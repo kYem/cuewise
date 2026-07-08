@@ -1,0 +1,6 @@
+# SwiftPM build output
+posture-spike/.build/
+posture-spike/.swiftpm/
+
+# Spike output — derived numbers, never images, but not worth committing
+posture-samples.jsonl
