@@ -1,0 +1,61 @@
+---
+import { getImage } from 'astro:assets';
+import insights from '../../assets/demo/insights.webp';
+import pomodoro from '../../assets/demo/pomodoro.webp';
+import recall from '../../assets/demo/recall.webp';
+import { FEATURES, MAKE_IT_YOURS } from '../../lib/home-content';
+import Icon from './Icon.astro';
+
+const SHOTS = { pomodoro, recall, insights };
+
+const features = await Promise.all(
+  FEATURES.map(async (feature) => ({
+    ...feature,
+    image: await getImage({ src: SHOTS[feature.shot], format: 'webp', width: 1280 }),
+  }))
+);
+---
+
+{
+  features.map((feature, index) => (
+    <section class:list={['feature', { flip: index % 2 === 1 }]} id={feature.id} aria-labelledby={`${feature.id}-title`}>
+      <div class="home-wrap feature-grid">
+        <div class="feature-text">
+          <h2 id={`${feature.id}-title`}>{feature.title}</h2>
+          <p class="feature-lead">{feature.text}</p>
+          <ul class="feature-rows">
+            {feature.rows.map((row) => (
+              <li>
+                <Icon name={row.icon} />
+                <div>
+                  <strong>{row.name}</strong>
+                  <span>{row.line}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <figure class="feature-shot">
+          <img src={feature.image.src} alt={feature.alt} width={feature.image.attributes.width} height={feature.image.attributes.height} loading="lazy" decoding="async" />
+        </figure>
+      </div>
+    </section>
+  ))
+}
+
+<section class="yours" aria-labelledby="yours-title">
+  <div class="home-wrap">
+    <h2 id="yours-title">Make it yours.</h2>
+    <ul class="yours-rows">
+      {
+        MAKE_IT_YOURS.map((row) => (
+          <li>
+            <Icon name={row.icon} />
+            <strong>{row.name}</strong>
+            <span>{row.line}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

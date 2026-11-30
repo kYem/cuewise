@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { startPlainSite } from '../e2e/static-server.ts';
-import { DEMO_STEPS } from '../public/scripts/demo-remote.js';
+import { DEMO_STEPS, lookFor } from '../public/scripts/demo-remote.js';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
 import { fetchPinnedDemo } from './lib/demo-install.mts';
 
@@ -54,20 +54,20 @@ async function main() {
     await ready();
 
     for (const step of DEMO_STEPS) {
-      if (step === 'themes') {
-        await page.evaluate(() =>
-          localStorage.setItem('settings.colorTheme', JSON.stringify('purple'))
-        );
-        await page.goto(DEMO_URL);
-        await ready();
-      } else {
-        const done = await page.evaluate(async (name) => {
-          const { createDemoRemote } = await import('/scripts/demo-remote.js');
-          return createDemoRemote(window, localStorage).go(name);
-        }, step);
-        if (!done) {
-          throw new Error(`Demo step "${step}" failed.`);
+      // The remote reloads the page to change look, which would end it here, so the look goes first.
+      await page.evaluate((look) => {
+        for (const [key, value] of Object.entries(look)) {
+          localStorage.setItem(`settings.${key}`, JSON.stringify(value));
         }
+      }, lookFor(step));
+      await page.goto(DEMO_URL);
+      await ready();
+      const done = await page.evaluate(async (name) => {
+        const { createDemoRemote } = await import('/scripts/demo-remote.js');
+        return createDemoRemote(window, localStorage).go(name);
+      }, step);
+      if (!done) {
+        throw new Error(`Demo step "${step}" failed.`);
       }
       await page.waitForTimeout(SETTLE_MS);
 

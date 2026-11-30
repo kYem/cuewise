@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-30T01:51:45.536Z",
+        "reason": "brand design system: the cuewise-design skill specifies Poppins display + Inter body, which the extension itself ships"
+      }
+    ]
+  }
+}

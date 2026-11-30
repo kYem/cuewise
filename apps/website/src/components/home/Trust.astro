@@ -1,0 +1,43 @@
+---
+import { FIT_CHECK, PRIVACY_POINTS } from '../../lib/home-content';
+import Icon from './Icon.astro';
+---
+
+<section class="trust" id="private" aria-labelledby="private-title">
+  <div class="home-wrap">
+    <h2 id="private-title">Your day stays on your computer.</h2>
+    <p class="trust-lead">No account, no tracking, and code you can read.</p>
+    <ul class="trust-points">
+      {
+        PRIVACY_POINTS.map((point) => (
+          <li>
+            <Icon name={point.icon} />
+            <strong>{point.title}</strong>
+            <span>{point.text}</span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="fit" id="fit">
+      <h2 id="fit-title">Is it for you?</h2>
+      <div class="fit-cols">
+        {
+          FIT_CHECK.map((side) => (
+            <div>
+              <h3>{side.title}</h3>
+              <ul>
+                {side.items.map((item) => (
+                  <li>
+                    <Icon name={side.icon} />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>

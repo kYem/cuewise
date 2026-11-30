@@ -12,19 +12,25 @@ interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  world?: 'night' | 'day';
 }
 
-const { title, description = SITE.defaultDescription, ogImage = '/images/focus.png' } = Astro.props;
+const {
+  title,
+  description = SITE.defaultDescription,
+  ogImage = '/images/focus.png',
+  world = 'night',
+} = Astro.props;
 const canonical = new URL(Astro.url.pathname.replace(/([^/])$/, '$1/'), SITE.url).href;
 const ogImageUrl = new URL(ogImage, SITE.url).href;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="glass">
+<html lang="en" data-theme="glass" data-world={world}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0a16" />
+    <meta name="theme-color" content={world === 'day' ? '#e6eef7' : '#0b0a16'} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -53,9 +59,15 @@ const ogImageUrl = new URL(ogImage, SITE.url).href;
     <slot name="head" />
   </head>
   <body>
-    <div class="backdrop"><img src={bgAuroraOpt.src} alt="" loading="lazy" /></div>
-    <div class="orb a"></div>
-    <div class="orb b"></div>
+    {
+      world === 'night' && (
+        <>
+          <div class="backdrop"><img src={bgAuroraOpt.src} alt="" loading="lazy" /></div>
+          <div class="orb a" />
+          <div class="orb b" />
+        </>
+      )
+    }
     <Nav />
     <slot />
     <Footer />

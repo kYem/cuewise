@@ -8,5 +8,5 @@ export const SITE = {
   supportEmail: 'support@cuewise.app',
   privacyEmail: 'privacy@cuewise.app',
   defaultDescription:
-    'The new tab productivity extension that brings daily wisdom to your browser — a hand-picked quote, your focus for the day, and a calm Pomodoro timer.',
+    "A free, private new tab for Chrome: today's goals, a focus timer, reminders, and flashcards that come back when it's time to review them.",
 } as const;

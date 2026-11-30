@@ -34,19 +34,9 @@ export interface Row {
   line: string;
 }
 
-export interface SectionHead {
-  id: string;
-  kicker: string;
-  title: string;
-  muted: string;
-  text: string;
-}
-
 export const HERO = {
-  eyebrow: 'Free · No account · Open source',
-  title: 'Focus on today.',
-  accent: 'Remember what you learn.',
-  sub: "Cuewise turns every new tab into a calm place to start: today's goals, a focus timer, reminders, and flashcards that return when it's time to review them.",
+  title: 'Turn every new tab into a meaningful moment.',
+  sub: "Today's goals, a focus timer, and flashcards that come back when it's time to review them.",
   primaryCta: 'Add to Chrome — Free',
   secondaryCta: 'See it in action',
   secondaryCtaLive: 'Try it right here',
@@ -103,106 +93,114 @@ export const DOCK_STEPS: readonly DockStep[] = [
     icon: 'palette',
     label: 'Themes',
     title: 'Four themes.',
-    caption: 'Glass over a daily photo or your own image, or Purple, Forest and Rose.',
-    alt: 'Cuewise new tab in the Purple theme',
+    caption: 'Light or dark, in Glass, Purple, Forest or Rose. Pick one in the panel.',
+    alt: 'Cuewise new tab in the dark Forest theme, with the theme panel open',
   },
 ];
 
-export const SECTION_HEADS = {
-  features: {
-    id: 'features',
-    kicker: 'On every new tab',
-    title: 'Everything for today.',
-    muted: 'Nothing in the way.',
-    text: "The demo above is the whole product. This is what's in it.",
-  },
-  privacy: {
-    id: 'privacy',
-    kicker: 'Private by default',
-    title: 'Local first.',
-    muted: 'Synced only if you ask.',
-    text: 'No account, no tracking, and code you can read.',
-  },
-  fit: {
-    id: 'fit',
-    kicker: 'An honest fit check',
-    title: 'Great for some.',
-    muted: 'Not for everyone.',
-    text: 'A new tab is personal. Here is where Cuewise fits, and where another one will serve you better.',
-  },
-} as const satisfies Record<string, SectionHead>;
+export interface Feature {
+  id: string;
+  title: string;
+  text: string;
+  shot: 'pomodoro' | 'recall' | 'insights';
+  alt: string;
+  rows: readonly Row[];
+}
 
-export const INSIDE_GROUPS: readonly { title: string; rows: readonly Row[] }[] = [
+export const HERO_FACTS = 'Free · No account · Open source';
+
+export const HERO_PHOTO = {
+  alt: 'Snow-capped mountains above a river valley',
+  credit: 'Photo by Kalen Emsley on Unsplash',
+  href: 'https://unsplash.com/@kalenemsley',
+} as const;
+
+export const SUMMARY: readonly { title: string; text: string }[] = [
+  { title: 'Plan the day', text: "Every new tab opens on today's goals and your reminders." },
   {
-    title: 'Focus',
+    title: 'Focus on one thing',
+    text: 'One click starts a 25-minute timer, with rain or cafe noise if you want it.',
+  },
+  {
+    title: 'Remember what you read',
+    text: "Save a line from any page. It comes back as a flashcard when it's due.",
+  },
+];
+export const DESKTOP_NOTE = 'Cuewise installs on desktop Chrome, Edge and Brave.';
+
+export const FEATURES: readonly Feature[] = [
+  {
+    id: 'focus',
+    title: 'Focus.',
+    text: 'Pick one thing and give it twenty-five minutes.',
+    shot: 'pomodoro',
+    alt: 'Cuewise Pomodoro timer paused at 24:16 beside a quote',
     rows: [
-      {
-        icon: 'target',
-        name: "Today's Focus",
-        line: 'A short list of goals, with subtasks and due dates.',
-      },
       {
         icon: 'timer',
         name: 'Pomodoro',
         line: '25 on, 5 off, or your own rhythm. Pops out to float over other tabs.',
       },
       { icon: 'max', name: 'Focus mode', line: 'One goal, one timer, full screen.' },
-      {
-        icon: 'music',
-        name: 'Sounds',
-        line: 'Six soundscapes, or your own YouTube playlists.',
-      },
+      { icon: 'music', name: 'Sounds', line: 'Six soundscapes, or your own YouTube playlists.' },
     ],
   },
   {
-    title: 'Remember',
+    id: 'capture',
+    title: 'Keep what you read.',
+    text: 'Save a line from any page before the tab closes. It comes back as a card when it is due.',
+    shot: 'recall',
+    alt: 'Cuewise new tab showing a concept card to recall',
     rows: [
+      { icon: 'save', name: 'Capture', line: 'Save a line from any page as a card or a quote.' },
       {
         icon: 'brain',
         name: 'Concept cards',
-        line: 'Active recall on a spaced-repetition schedule, with ten starter packs.',
-      },
-      {
-        icon: 'save',
-        name: 'Capture',
-        line: 'Save a line from any page as a card or a quote.',
-      },
-      {
-        icon: 'bell',
-        name: 'Reminders and habits',
-        line: 'Nudges you can snooze, and streaks for habits.',
-      },
-      {
-        icon: 'quote',
-        name: 'Quotes',
-        line: 'Ten categories. Favorite them, group them into collections, or add your own.',
+        line: 'Bring it to mind, reveal, grade. Ten starter packs.',
       },
     ],
   },
   {
-    title: 'Make it yours',
+    id: 'review',
+    title: 'See how the day went.',
+    text: 'Streaks, focus time and the hours you do your best work.',
+    shot: 'insights',
+    alt: 'Cuewise Insights with a 17-day streak and a focus heatmap',
     rows: [
-      {
-        icon: 'palette',
-        name: 'Themes',
-        line: 'Glass over a daily photo or your own, or Purple, Forest and Rose.',
-      },
-      {
-        icon: 'clock',
-        name: 'Widgets',
-        line: 'Clock, world clock, weather, quick links, notes, calendar.',
-      },
       {
         icon: 'chart',
         name: 'Insights',
         line: 'Streaks, trends, and a heatmap of your focus hours.',
       },
       {
-        icon: 'cmd',
-        name: 'Shortcuts',
-        line: 'A command palette, and keys for the things you do most.',
+        icon: 'bell',
+        name: 'Reminders and habits',
+        line: 'Nudges you can snooze, and streaks for habits.',
       },
     ],
+  },
+];
+
+export const MAKE_IT_YOURS: readonly Row[] = [
+  {
+    icon: 'palette',
+    name: 'Themes',
+    line: 'Glass over a daily photo or your own, or Purple, Forest and Rose.',
+  },
+  {
+    icon: 'clock',
+    name: 'Widgets',
+    line: 'Clock, world clock, weather, quick links, notes, calendar.',
+  },
+  {
+    icon: 'quote',
+    name: 'Quotes',
+    line: 'Ten categories. Favorite them, group them, or add your own.',
+  },
+  {
+    icon: 'cmd',
+    name: 'Shortcuts',
+    line: 'A command palette, and keys for the things you do most.',
   },
 ];
 
