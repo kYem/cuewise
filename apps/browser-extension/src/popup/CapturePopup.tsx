@@ -215,7 +215,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   return (
     <main className="w-[360px] space-y-3 p-4 text-primary">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="font-display text-sm font-semibold">Save to Cuewise</h1>
+        <h1 className="text-sm font-semibold">Save to Cuewise</h1>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
       </div>
 

@@ -18,12 +18,7 @@ function Figure({
 }) {
   return (
     <div>
-      <div
-        className={cn(
-          'font-display text-xl font-bold',
-          accent ? 'text-orange-500' : 'text-primary'
-        )}
-      >
+      <div className={cn('text-xl font-bold', accent ? 'text-orange-500' : 'text-primary')}>
         {value}
       </div>
       <div className="text-[11px] text-secondary">{label}</div>

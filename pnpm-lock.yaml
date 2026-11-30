@@ -261,7 +261,7 @@ importers:
       '@fontsource/inter':
         specifier: ^5.3.0
         version: 5.3.0
-      '@fontsource/poppins':
+      '@fontsource/newsreader':
         specifier: ^5.3.0
         version: 5.3.0
       lucide-react:
@@ -364,6 +364,9 @@ importers:
       '@cuewise/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@fontsource/newsreader':
+        specifier: ^5.3.0
+        version: 5.3.0
       '@tauri-apps/api':
         specifier: ~2.12.4
         version: 2.12.4
@@ -1474,6 +1477,9 @@ packages:
 
   '@fontsource/inter@5.3.0':
     resolution: {integrity: sha512-RofMylZmjlJEfELXeNHFWBRcSs75rGU/6bV2S2jfnvv/3rPXPGe0LgUJTklcHZ9lM4OZmAVFhcJPnACfb91A3g==}
+
+  '@fontsource/newsreader@5.3.0':
+    resolution: {integrity: sha512-AFR6ZKY89GNL+9qBI2P2+66NhD5bhOj/v6fsLnFYLM4E0JnMB1yKb+Ro8cA64i1hwAWoBfTq5CHJGWH1toLDkw==}
 
   '@fontsource/poppins@5.3.0':
     resolution: {integrity: sha512-cms1nM7U6SN8epIV1WMVOV8VsA645aSm3wHfzIQnkk188U341ThbJGSl2Sv54V29gnDbT2arMPfLzvVIIVCceQ==}
@@ -5441,6 +5447,8 @@ snapshots:
   '@floating-ui/utils@0.2.10': {}
 
   '@fontsource/inter@5.3.0': {}
+
+  '@fontsource/newsreader@5.3.0': {}
 
   '@fontsource/poppins@5.3.0': {}
 

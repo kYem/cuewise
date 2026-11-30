@@ -110,7 +110,7 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
         {queueLabel && <span className="text-xs text-tertiary">· {queueLabel}</span>}
       </div>
 
-      <h2 className="font-display font-semibold tracking-tight text-[clamp(28px,4vw,46px)] leading-tight m-0">
+      <h2 className="font-display font-medium tracking-tight text-[clamp(28px,4vw,46px)] leading-tight m-0">
         {card.term}
       </h2>
 

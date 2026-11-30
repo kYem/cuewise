@@ -282,7 +282,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
           <p
             className={cn(
               getQuoteFontSize(currentQuote.text),
-              'font-semibold text-primary leading-relaxed text-center text-balance transition-all duration-300',
+              'font-display font-medium text-primary leading-relaxed text-center text-balance transition-all duration-300',
               isBottom ? 'mb-2' : 'mb-6'
             )}
             style={{ textShadow: '0 2px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3)' }}

@@ -51,7 +51,7 @@ export const GoalProgressRing: React.FC<GoalProgressRingProps> = ({
           className="text-primary-600 transition-[stroke-dashoffset] duration-500 ease-out"
         />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center font-display text-xs font-bold tabular-nums text-primary">
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-bold tabular-nums text-primary">
         {completed}/{total}
       </span>
     </span>

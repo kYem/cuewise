@@ -25,6 +25,7 @@
     "@cuewise/sync-client": "workspace:*",
     "@cuewise/sync-engine": "workspace:*",
     "@cuewise/ui": "workspace:*",
+    "@fontsource/newsreader": "^5.3.0",
     "@tauri-apps/api": "~2.12.4",
     "@tauri-apps/plugin-deep-link": "~2.6.3",
     "@tauri-apps/plugin-http": "~2.8.3",

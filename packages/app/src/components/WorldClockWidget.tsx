@@ -138,7 +138,7 @@ const ZoneRow: React.FC<{
         </div>
       </div>
       <div className="text-right">
-        <div className="font-display font-semibold text-lg text-primary tabular-nums leading-none">
+        <div className="font-semibold text-lg text-primary tabular-nums leading-none">
           {reading.time}
           {reading.period !== '' && (
             <span className="ml-0.5 text-[10px] font-medium text-secondary">{reading.period}</span>
