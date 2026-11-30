@@ -124,7 +124,7 @@ const WeatherPopover: React.FC<{ snapshot: WeatherSnapshot; alignRight: boolean 
       <div className="flex items-center gap-3 pb-3 border-b border-divider">
         <Icon className="w-9 h-9 text-primary-600" />
         <div className="flex-1">
-          <div className="text-3xl font-display font-bold text-primary leading-none">
+          <div className="text-3xl font-bold text-primary leading-none">
             {formatTemperature(current.temperature)}
           </div>
           <div className="text-xs text-secondary mt-1">

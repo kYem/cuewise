@@ -48,7 +48,7 @@ export const ConceptFormPreview: React.FC<ConceptFormPreviewProps> = ({
             )}
           </div>
 
-          <div className="font-display text-xl font-semibold leading-tight text-white">
+          <div className="font-display text-xl font-medium leading-tight text-white">
             {term.trim() || 'Your term'}
           </div>
 

@@ -292,7 +292,7 @@ export function ReminderPanelHeader({
         </span>
         <div className="min-w-0">
           <div className="flex items-baseline gap-1.5">
-            <span className="font-display font-semibold text-base text-primary">Reminders</span>
+            <span className="font-semibold text-base text-primary">Reminders</span>
             {count > 0 && <span className="text-sm text-secondary">{count}</span>}
           </div>
           {subNote && <div className={cn('text-xs mt-0.5', noteTone)}>{subNote.text}</div>}

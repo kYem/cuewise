@@ -67,7 +67,7 @@ html.dark[data-theme="rose"] {
 
   /* Custom fonts */
   --font-sans: Inter, system-ui, sans-serif;
-  --font-display: Poppins, system-ui, sans-serif;
+  --font-display: Newsreader, Georgia, serif;
 
   /* Default font scale (overridden by density) */
   --font-scale: 1;

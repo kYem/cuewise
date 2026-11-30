@@ -502,7 +502,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
             <div className="flex items-center gap-2.5 mb-4">
               {sourceMark(fullMark)}
               <div className="flex-1 min-w-0">
-                <h2 className="text-base font-semibold text-primary font-display">Today's Focus</h2>
+                <h2 className="text-base font-semibold text-primary">Today's Focus</h2>
                 <p className="text-xs text-secondary truncate">{subtitle}</p>
               </div>
               {optionsMenu()}
@@ -515,7 +515,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
               )}
               <h2
                 className={cn(
-                  'text-base font-semibold text-primary font-display',
+                  'text-base font-semibold text-primary',
                   notionListHost === undefined && 'flex-1'
                 )}
               >

@@ -2,6 +2,8 @@ import type { NotionHost, SyncController } from '@cuewise/app';
 import { isNotionEnabled, PomodoroPipProvider, useToastStore } from '@cuewise/app';
 import { handleReminderFire } from '@cuewise/app/reminder-notifications';
 import '@cuewise/app/styles.css';
+import '@fontsource/newsreader/500.css';
+import '@fontsource/newsreader/500-italic.css';
 import { configurePlatform, logger, NoopScheduler } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';

@@ -22,7 +22,7 @@ export const Clock: React.FC = () => {
 
   return (
     <div className="text-center mb-12 animate-slide-up">
-      <div className="text-7xl md:text-8xl font-bold text-primary mb-2 font-display tracking-tight">
+      <div className="text-7xl md:text-8xl font-bold text-primary mb-2 tracking-tight tabular-nums">
         {formattedTime}
         {period && (
           <span className="text-4xl md:text-5xl ml-2 text-secondary font-medium">{period}</span>

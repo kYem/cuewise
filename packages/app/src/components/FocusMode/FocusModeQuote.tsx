@@ -14,7 +14,7 @@ export function FocusModeQuote() {
   return (
     <div className="absolute bottom-44 left-0 right-0 px-8 md:px-16">
       <blockquote className="max-w-3xl mx-auto text-center">
-        <p className="text-white/80 text-lg md:text-xl italic leading-relaxed drop-shadow-lg">
+        <p className="font-display font-medium text-white/80 text-lg md:text-xl italic leading-relaxed drop-shadow-lg">
           "{currentQuote.text}"
         </p>
         <footer className="mt-2 text-white/60 text-sm">— {currentQuote.author}</footer>
