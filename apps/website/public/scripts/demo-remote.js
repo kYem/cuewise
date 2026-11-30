@@ -8,7 +8,18 @@ export const DEMO_STEPS = /** @type {const} */ ([
   'insights',
   'themes',
 ]);
-const LIGHT_THEMES = ['purple', 'forest', 'rose'];
+const GLASS_LOOK = {
+  colorTheme: 'glass',
+  theme: 'auto',
+  showThemeSwitcher: false,
+  backgroundDim: 0,
+  backgroundBlur: 0,
+};
+const INSIGHTS_LOOK = { ...GLASS_LOOK, backgroundDim: 45, backgroundBlur: 10 };
+const THEMES_LOOK = { colorTheme: 'forest', theme: 'dark', showThemeSwitcher: true };
+const LOOKS = { insights: INSIGHTS_LOOK, themes: THEMES_LOOK };
+/** The settings a step is shown in; a step whose look differs from the current one reloads. */
+export const lookFor = (step) => LOOKS[step] ?? GLASS_LOOK;
 export const PHOTO_WAIT_MS = 4000;
 
 /** True once the glass theme's photo has faded in; the app adds that layer only after the photo loads. */
@@ -18,9 +29,8 @@ export function photoShown(win) {
 }
 
 /**
- * Steers the app running in `win`: a frame's contentWindow, or `window` itself. A theme change
- * reloads `win` (`themes` always, other steps when the theme is not glass), which ends a top-level
- * caller.
+ * Steers the app running in `win`: a frame's contentWindow, or `window` itself. Moving between the
+ * themes step and any other reloads `win`, which ends a top-level caller.
  * @param {Window} win
  * @param {Storage} storage
  * @returns {{ go(step: string): Promise<boolean>, reloads(step: string): boolean }}
@@ -62,16 +72,23 @@ export function createDemoRemote(win, storage) {
 
   let photoMissed = false;
 
-  async function setTheme(name) {
-    if (theme() !== name) {
-      storage.setItem('settings.colorTheme', JSON.stringify(name));
+  const stored = (key) =>
+    JSON.parse(storage.getItem(`settings.${key}`) ?? 'null') ?? GLASS_LOOK[key];
+  const wears = (look) =>
+    theme() === look.colorTheme && Object.keys(look).every((key) => stored(key) === look[key]);
+
+  async function wear(look) {
+    if (!wears(look)) {
+      for (const [key, value] of Object.entries(look)) {
+        storage.setItem(`settings.${key}`, JSON.stringify(value));
+      }
       win.location.reload();
       await sleep(150);
-      if (!(await until(() => appReady() && theme() === name, 6000))) {
+      if (!(await until(() => appReady() && theme() === look.colorTheme, 6000))) {
         return false;
       }
     }
-    if (name === 'glass' && !photoMissed) {
+    if (look.colorTheme === 'glass' && !photoMissed) {
       photoMissed = !(await until(() => photoShown(win), PHOTO_WAIT_MS));
     }
     return true;
@@ -147,19 +164,11 @@ export function createDemoRemote(win, storage) {
       return true;
     },
     insights: () => showPage('insights', () => /Current Streak/.test(text())),
-    async themes() {
-      if (!(await showHome(false))) {
-        return false;
-      }
-      const current = LIGHT_THEMES.indexOf(theme() ?? '');
-      return setTheme(
-        current === -1 ? 'purple' : LIGHT_THEMES[(current + 1) % LIGHT_THEMES.length]
-      );
-    },
+    themes: async () => (await showHome(false)) && wear(THEMES_LOOK),
   };
 
   async function perform(step) {
-    if (step !== 'themes' && !(await setTheme('glass'))) {
+    if (step !== 'themes' && !(await wear(lookFor(step)))) {
       return false;
     }
     return steps[step]();
@@ -171,7 +180,7 @@ export function createDemoRemote(win, storage) {
   return {
     reloads(step) {
       try {
-        return step === 'themes' || theme() !== 'glass';
+        return !wears(lookFor(step));
       } catch {
         return true;
       }

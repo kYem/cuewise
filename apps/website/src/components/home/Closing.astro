@@ -1,0 +1,25 @@
+---
+import { getImage } from 'astro:assets';
+import mountains from '../../assets/photos/kluane-mountains.jpg';
+import { HERO, HERO_FACTS, HERO_PHOTO } from '../../lib/home-content';
+import { SITE } from '../../lib/site';
+import NewsletterForm from '../NewsletterForm.astro';
+
+const photo = await getImage({ src: mountains, format: 'webp', width: 2400, quality: 78 });
+---
+
+<section class="closing" id="get" aria-labelledby="get-title">
+  <img class="closing-photo" src={photo.src} alt="" width={photo.attributes.width} height={photo.attributes.height} loading="lazy" decoding="async" />
+  <div class="closing-inner">
+    <h2 id="get-title">Tomorrow starts on the next tab.</h2>
+    <div class="hero-cta">
+      <a class="btn btn-light btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
+        {HERO.primaryCta}
+      </a>
+    </div>
+    <p class="hero-facts">{HERO_FACTS}</p>
+    <NewsletterForm />
+  </div>
+  <a class="photo-credit" href={HERO_PHOTO.href} target="_blank" rel="noopener noreferrer">{HERO_PHOTO.credit}</a>
+</section>

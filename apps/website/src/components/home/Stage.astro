@@ -7,7 +7,16 @@ import pomodoro from '../../assets/demo/pomodoro.webp';
 import recall from '../../assets/demo/recall.webp';
 import themes from '../../assets/demo/themes.webp';
 import today from '../../assets/demo/today.webp';
-import { DOCK_STEPS, HERO, STAGE_NOTES, type StepKey } from '../../lib/home-content';
+import mountains from '../../assets/photos/kluane-mountains.jpg';
+import {
+  DESKTOP_NOTE,
+  DOCK_STEPS,
+  HERO,
+  HERO_FACTS,
+  HERO_PHOTO,
+  STAGE_NOTES,
+  type StepKey,
+} from '../../lib/home-content';
 import { SITE } from '../../lib/site';
 import Icon from './Icon.astro';
 
@@ -19,24 +28,31 @@ const shots = await Promise.all(
     image: await getImage({ src: SHOTS[step.key], format: 'webp', width: 1440 }),
   }))
 );
+const photo = await getImage({ src: mountains, format: 'webp', width: 2400, quality: 78 });
+const photoSmall = await getImage({ src: mountains, format: 'webp', width: 1100, quality: 74 });
 const [first] = DOCK_STEPS;
 ---
 
 <header class="hero">
-  <div class="wrap">
-    <span class="eyebrow">{HERO.eyebrow}</span>
-    <h1 class="hero-title hero-title-wide">{HERO.title} <span class="accent">{HERO.accent}</span></h1>
+  <picture class="hero-photo">
+    <source media="(max-width: 700px)" srcset={photoSmall.src} />
+    <img src={photo.src} alt={HERO_PHOTO.alt} width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
+  </picture>
+  <div class="hero-copy">
+    <h1 class="hero-title">{HERO.title}</h1>
     <p class="hero-sub">{HERO.sub}</p>
     <div class="hero-cta">
-      <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+      <a class="btn btn-light btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
         {HERO.primaryCta}
       </a>
-      <a class="btn btn-ghost btn-lg" href="#showcase" data-stage-cta>{HERO.secondaryCta}</a>
     </div>
+    <p class="hero-facts">{HERO_FACTS} · <a href="#showcase" data-stage-cta>{HERO.secondaryCta}</a></p>
+    <p class="desktop-note">{DESKTOP_NOTE}</p>
+  </div>
 
-    <div class="stage" id="showcase" data-stage data-note-live={STAGE_NOTES.live} data-cta-live={HERO.secondaryCtaLive}>
-      <div class="hero-glow"></div>
+  <div class="stage" id="showcase" data-stage data-note-live={STAGE_NOTES.live} data-cta-live={HERO.secondaryCtaLive}>
+    <div class="stage-rim">
       <div class="browser">
         <div class="browser-bar">
           <div class="dots">
@@ -65,6 +81,8 @@ const [first] = DOCK_STEPS;
           <div class="stage-live" data-stage-live hidden></div>
         </div>
       </div>
+    </div>
+    <div class="stage-meta">
       <div class="dock" role="group" aria-label="Tour the demo">
         {
           DOCK_STEPS.map((step, index) => (

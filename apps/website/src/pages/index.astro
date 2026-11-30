@@ -1,11 +1,12 @@
 ---
-import FinalCta from '../components/FinalCta.astro';
-import FitCheck from '../components/home/FitCheck.astro';
-import Inside from '../components/home/Inside.astro';
-import PrivacyRow from '../components/home/PrivacyRow.astro';
+import Closing from '../components/home/Closing.astro';
+import Features from '../components/home/Features.astro';
 import Stage from '../components/home/Stage.astro';
+import Summary from '../components/home/Summary.astro';
+import Trust from '../components/home/Trust.astro';
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
+import '../styles/day.css';
 
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -21,13 +22,13 @@ const jsonLd = JSON.stringify({
 }).replace(/</g, '\\u003c');
 ---
 
-<Base title="Cuewise — Turn every new tab into a meaningful moment">
+<Base title="Cuewise — Turn every new tab into a meaningful moment" world="day">
   <script type="application/ld+json" set:html={jsonLd} slot="head" />
   <main>
     <Stage />
-    <Inside />
-    <PrivacyRow />
-    <FitCheck />
-    <FinalCta />
+    <Summary />
+    <Features />
+    <Trust />
+    <Closing />
   </main>
 </Base>

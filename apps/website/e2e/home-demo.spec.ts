@@ -106,7 +106,8 @@ test('the dock steers the running app', async ({ page }) => {
     [
       'themes',
       async () => {
-        await expect(frame.locator('html[data-theme="purple"]')).toBeAttached(STEP_TIMEOUT);
+        await expect(frame.locator('html[data-theme="forest"]')).toBeAttached(STEP_TIMEOUT);
+        await expect(frame.getByText('Live Theme Preview')).toBeVisible(STEP_TIMEOUT);
         await expect(frame.getByText("Today's Focus").first()).toBeVisible(STEP_TIMEOUT);
         await expect(frame.getByText('Current Streak')).toHaveCount(0);
       },
@@ -235,7 +236,7 @@ test('a step that reloads the frame hides it until the new theme is up', async (
 
   const samples = await watchStep(page, 'themes', 2500);
 
-  const beforeTheNewTheme = samples.filter((sample) => sample.theme !== 'purple');
+  const beforeTheNewTheme = samples.filter((sample) => sample.theme !== 'forest');
   expect(beforeTheNewTheme.length).toBeGreaterThan(0);
   expect(Math.max(...beforeTheNewTheme.map((sample) => sample.live))).toBe(0);
   expect(samples.at(-1)?.live).toBe(1);

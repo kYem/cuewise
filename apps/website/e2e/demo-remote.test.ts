@@ -54,9 +54,36 @@ describe('createDemoRemote', () => {
       expect(createDemoRemote(win, fakeStorage()).reloads('pomodoro')).toBe(false);
     });
 
+    it('is true for the insights step, which dims and blurs the photo', () => {
+      const { win } = fakeAppWindow(fakeStorage());
+      expect(createDemoRemote(win, fakeStorage()).reloads('insights')).toBe(true);
+    });
+
     it('is true for the themes step', () => {
       const { win } = fakeAppWindow(fakeStorage());
       expect(createDemoRemote(win, fakeStorage()).reloads('themes')).toBe(true);
+    });
+
+    it('is false for the themes step once it is showing', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      const remote = createDemoRemote(win, storage);
+      const themed = remote.go('themes');
+      await vi.runAllTimersAsync();
+      await themed;
+
+      expect(remote.reloads('themes')).toBe(false);
+    });
+
+    it('opens the theme panel in dark mode for the themes step', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      const themed = createDemoRemote(win, storage).go('themes');
+      await vi.runAllTimersAsync();
+      await themed;
+
+      expect(storage.getItem('settings.theme')).toBe('"dark"');
+      expect(storage.getItem('settings.showThemeSwitcher')).toBe('true');
     });
 
     it('is true for any step once the theme is not glass', async () => {
@@ -81,7 +108,7 @@ describe('createDemoRemote', () => {
       const result = createDemoRemote(documentMidNavigation(), storage).go('themes');
       await vi.runAllTimersAsync();
       await expect(result).resolves.toBe(false);
-      expect(storage.getItem('settings.colorTheme')).toBe('"purple"');
+      expect(storage.getItem('settings.colorTheme')).toBe('"forest"');
     });
 
     it('presses a key on a missing body as a no-op', async () => {
