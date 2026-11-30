@@ -15,7 +15,6 @@ import type { SettingsSection } from './components/settings/SettingsSections';
 import { syncSettingsSection } from './components/settings/SyncSettingsSection';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { useDayChange } from './hooks/useDayChange';
-import { GoalWallpaperContext } from './hooks/useGoalContrast';
 import type { NotionHost } from './notion/notion-host';
 import { ShortcutProvider } from './shortcuts/ShortcutProvider';
 import { useBackgroundStore } from './stores/background-store';
@@ -291,19 +290,7 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
               {currentPage === 'goals' && <GoalsPage />}
               {currentPage === 'concepts' && <ConceptsPage />}
               {currentPage === 'home' && (
-                <GoalWallpaperContext.Provider
-                  value={
-                    showBackgroundImage &&
-                    imageLoaded &&
-                    backgroundDim === 0 &&
-                    backgroundBlur === 0 &&
-                    !settings.glassEnhanced
-                      ? backgroundImage
-                      : null
-                  }
-                >
-                  <NewTabPage extraSections={effectiveExtraSections} notionHost={notionHost} />
-                </GoalWallpaperContext.Provider>
+                <NewTabPage extraSections={effectiveExtraSections} notionHost={notionHost} />
               )}
             </main>
 

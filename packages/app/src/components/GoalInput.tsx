@@ -3,7 +3,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Check, Flag, Link2, Plus } from 'lucide-react';
 import type React from 'react';
 import { forwardRef, useEffect, useRef, useState } from 'react';
-import { useGoalContrast } from '../hooks/useGoalContrast';
 import { useGoalStore } from '../stores/goal-store';
 
 /** 'minimal' for direct background use, 'boxed' for panels/modals, 'widget' for the soft pill add-row */
@@ -199,12 +198,7 @@ function GoalPicker({
   );
 }
 
-const goalTextShadows = {
-  plain: 'none',
-  soft: '0 1px 2px rgb(0 0 0 / 45%)',
-  medium: '0 0 2px rgb(0 0 0 / 70%), 0 1px 3px rgb(0 0 0 / 60%)',
-  strong: '0 0 1px #000, 0 0 2px rgb(0 0 0 / 85%), 0 1px 3px rgb(0 0 0 / 70%)',
-};
+const GOAL_TEXT_SHADOW = '0 0 1px #000, 0 0 2px rgb(0 0 0 / 85%), 0 1px 3px rgb(0 0 0 / 70%)';
 
 interface GoalInputProps {
   defaultGoalId?: string;
@@ -229,8 +223,6 @@ export function GoalInput({
   const [selectedGoalId, setSelectedGoalId] = useState<string | null>(defaultGoalId ?? null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  const contrast = useGoalContrast(formRef, variant === 'minimal');
   const inputRef = useRef<HTMLInputElement>(null);
   const addTask = useGoalStore((state) => state.addTask);
   const getActiveGoals = useGoalStore((state) => state.getActiveGoals);
@@ -295,10 +287,9 @@ export function GoalInput({
   if (variant === 'minimal') {
     return (
       <form
-        ref={formRef}
         onSubmit={handleSubmit}
         className="flex flex-col items-center text-white"
-        style={{ textShadow: goalTextShadows[contrast] }}
+        style={{ textShadow: GOAL_TEXT_SHADOW }}
       >
         <label htmlFor="goal-input-minimal" className="text-2xl md:text-3xl font-medium mb-4">
           What is your main goal for today?
