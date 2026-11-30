@@ -1,10 +1,11 @@
+import { SITE } from './site';
+
 export type StepKey = 'today' | 'pomodoro' | 'focus' | 'recall' | 'insights' | 'themes';
 
 export type IconName =
   | 'target'
   | 'timer'
   | 'max'
-  | 'music'
   | 'brain'
   | 'save'
   | 'bell'
@@ -61,7 +62,7 @@ export const DOCK_STEPS: readonly DockStep[] = [
     icon: 'timer',
     label: 'Pomodoro',
     title: 'Pomodoro.',
-    caption: '25 minutes on, 5 off, with rain or cafe noise if you want it.',
+    caption: '25 on, 5 off, with six soundscapes. Pops out to float over other tabs.',
     alt: 'Cuewise Pomodoro timer paused at 24:16 beside a quote',
   },
   {
@@ -85,7 +86,7 @@ export const DOCK_STEPS: readonly DockStep[] = [
     icon: 'chart',
     label: 'Insights',
     title: 'Insights.',
-    caption: 'Streaks, focus time and the hours you do your best work.',
+    caption: 'Streaks, trends and the hours you do your best work.',
     alt: 'Cuewise Insights with a 17-day streak and a focus heatmap',
   },
   {
@@ -98,15 +99,6 @@ export const DOCK_STEPS: readonly DockStep[] = [
   },
 ];
 
-export interface Feature {
-  id: string;
-  title: string;
-  text: string;
-  shot: 'pomodoro' | 'recall' | 'insights';
-  alt: string;
-  rows: readonly Row[];
-}
-
 export const HERO_FACTS = 'Free · No account · Open source';
 
 export const HERO_PHOTO = {
@@ -115,77 +107,32 @@ export const HERO_PHOTO = {
   href: 'https://unsplash.com/@kalenemsley',
 } as const;
 
-export const SUMMARY: readonly { title: string; text: string }[] = [
-  { title: 'Plan the day', text: "Every new tab opens on today's goals and your reminders." },
-  {
-    title: 'Focus on one thing',
-    text: 'One click starts a 25-minute timer, with rain or cafe noise if you want it.',
-  },
-  {
-    title: 'Remember what you read',
-    text: "Save a line from any page. It comes back as a flashcard when it's due.",
-  },
-];
 export const DESKTOP_NOTE = 'Cuewise installs on desktop Chrome, Edge and Brave.';
 
-export const FEATURES: readonly Feature[] = [
-  {
-    id: 'focus',
-    title: 'Focus.',
-    text: 'Pick one thing and give it twenty-five minutes.',
-    shot: 'pomodoro',
-    alt: 'Cuewise Pomodoro timer paused at 24:16 beside a quote',
-    rows: [
-      {
-        icon: 'timer',
-        name: 'Pomodoro',
-        line: '25 on, 5 off, or your own rhythm. Pops out to float over other tabs.',
-      },
-      { icon: 'max', name: 'Focus mode', line: 'One goal, one timer, full screen.' },
-      { icon: 'music', name: 'Sounds', line: 'Six soundscapes, or your own YouTube playlists.' },
-    ],
-  },
-  {
-    id: 'capture',
-    title: 'Keep what you read.',
-    text: 'Save a line from any page before the tab closes. It comes back as a card when it is due.',
-    shot: 'recall',
-    alt: 'Cuewise new tab showing a concept card to recall',
-    rows: [
-      { icon: 'save', name: 'Capture', line: 'Save a line from any page as a card or a quote.' },
-      {
-        icon: 'brain',
-        name: 'Concept cards',
-        line: 'Bring it to mind, reveal, grade. Ten starter packs.',
-      },
-    ],
-  },
-  {
-    id: 'review',
-    title: 'See how the day went.',
-    text: 'Streaks, focus time and the hours you do your best work.',
-    shot: 'insights',
-    alt: 'Cuewise Insights with a 17-day streak and a focus heatmap',
-    rows: [
-      {
-        icon: 'chart',
-        name: 'Insights',
-        line: 'Streaks, trends, and a heatmap of your focus hours.',
-      },
-      {
-        icon: 'bell',
-        name: 'Reminders and habits',
-        line: 'Nudges you can snooze, and streaks for habits.',
-      },
-    ],
-  },
-];
+export const CAPTURE = {
+  title: 'Keep what you read.',
+  text: "Save a line from any page before the tab closes. It comes back as a card when it's due.",
+  captureAlt: 'Cuewise capture popup saving "Confirmation bias" from a Wikipedia page as a concept',
+  recallAlt: 'Cuewise new tab asking you to recall the "Confirmation bias" card',
+  rows: [
+    {
+      icon: 'save',
+      name: 'Capture',
+      line: 'Select text, right-click, and save it as a concept or a quote.',
+    },
+    {
+      icon: 'brain',
+      name: 'Recall',
+      line: 'Ten starter packs to begin with, or the cards you saved yourself.',
+    },
+  ],
+} as const;
 
-export const MAKE_IT_YOURS: readonly Row[] = [
+export const ALSO_INSIDE: readonly Row[] = [
   {
-    icon: 'palette',
-    name: 'Themes',
-    line: 'Glass over a daily photo or your own, or Purple, Forest and Rose.',
+    icon: 'bell',
+    name: 'Reminders and habits',
+    line: 'Nudges you can snooze, and streaks for habits.',
   },
   {
     icon: 'clock',
@@ -204,7 +151,14 @@ export const MAKE_IT_YOURS: readonly Row[] = [
   },
 ];
 
-export const PRIVACY_POINTS: readonly { icon: IconName; title: string; text: string }[] = [
+export interface PrivacyPoint {
+  icon: IconName;
+  title: string;
+  text: string;
+  links?: readonly { label: string; href: string }[];
+}
+
+export const PRIVACY_POINTS: readonly PrivacyPoint[] = [
   {
     icon: 'lock',
     title: 'Local first',
@@ -219,6 +173,10 @@ export const PRIVACY_POINTS: readonly { icon: IconName; title: string; text: str
     icon: 'shield',
     title: 'Open and signed',
     text: 'The code is public, and every release is reviewed and signed.',
+    links: [
+      { label: 'Read the code', href: SITE.githubUrl },
+      { label: 'How releases are signed', href: '/blog/securing-cuewise-releases/' },
+    ],
   },
 ];
 
@@ -228,8 +186,8 @@ export const FIT_CHECK: readonly { title: string; icon: IconName; items: readonl
     icon: 'check',
     items: [
       'Goals, a timer, reminders and recall in one tab',
+      'Flashcards from the lines you save while reading',
       'Everything free, with no paid tier',
-      'Your data on your device',
     ],
   },
   {
@@ -242,3 +200,5 @@ export const FIT_CHECK: readonly { title: string; icon: IconName; items: readonl
     ],
   },
 ];
+
+export const FIT_CTA = { lead: 'Sounds like you?', label: 'Add to Chrome' } as const;
