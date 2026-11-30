@@ -306,7 +306,7 @@ export function GoalInput({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             placeholder="Type here and press Enter..."
-            className="w-full bg-transparent border-none text-center text-xl md:text-2xl font-semibold text-current placeholder:text-current placeholder:opacity-100 focus:outline-none pb-2"
+            className="w-full bg-transparent border-none text-center text-xl md:text-2xl font-semibold text-current placeholder:text-current placeholder:opacity-75 focus:outline-none pb-2"
             maxLength={200}
           />
           <div
