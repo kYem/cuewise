@@ -69,25 +69,22 @@ interface SelectedGoalIndicatorProps {
 
 const INDICATOR_STYLES: Record<
   GoalInputVariant,
-  { container: string; button: string; label: string; textShadow: string | undefined }
+  { container: string; button: string; label: string }
 > = {
   minimal: {
-    container: 'flex items-center gap-1 text-xs text-white/80 mt-2',
-    button: 'ml-1 text-white/60 hover:text-white underline',
+    container: 'flex items-center gap-1 text-xs mt-2',
+    button: 'ml-1 underline',
     label: 'Linked to:',
-    textShadow: '0 1px 2px rgba(0,0,0,0.3)',
   },
   boxed: {
     container: 'flex items-center gap-1 text-xs text-primary-600',
     button: 'ml-1 text-secondary hover:text-primary underline',
     label: 'Will link to:',
-    textShadow: undefined,
   },
   widget: {
     container: 'flex items-center gap-1 text-xs text-primary-600 mt-1',
     button: 'ml-1 text-secondary hover:text-primary underline',
     label: 'Will link to:',
-    textShadow: undefined,
   },
 };
 
@@ -99,7 +96,7 @@ function SelectedGoalIndicator({
   const styles = INDICATOR_STYLES[variant];
 
   return (
-    <div className={styles.container} style={{ textShadow: styles.textShadow }}>
+    <div className={styles.container}>
       <Link2 className="w-3 h-3" />
       <span>
         {styles.label} {goalText}
@@ -124,7 +121,7 @@ const LINK_BUTTON_STYLES: Record<
   minimal: {
     base: 'p-2 rounded-full transition-all',
     selected: 'bg-primary-500/80 text-white',
-    unselected: 'text-white/60 hover:text-white hover:bg-white/10',
+    unselected: 'text-current hover:bg-current/10',
   },
   boxed: {
     base: 'p-3 rounded-lg border-2 transition-all',
@@ -200,6 +197,8 @@ function GoalPicker({
     </Popover>
   );
 }
+
+const GOAL_TEXT_SHADOW = '0 0 1px #000, 0 0 2px rgb(0 0 0 / 85%), 0 1px 3px rgb(0 0 0 / 70%)';
 
 interface GoalInputProps {
   defaultGoalId?: string;
@@ -284,17 +283,15 @@ export function GoalInput({
     setIsPickerOpen(false);
   };
 
-  const textShadow = '0 2px 8px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3)';
-
   // Minimal variant - for direct background use
   if (variant === 'minimal') {
     return (
-      <form onSubmit={handleSubmit} className="flex flex-col items-center">
-        <label
-          htmlFor="goal-input-minimal"
-          className="text-2xl md:text-3xl font-medium text-white mb-4"
-          style={{ textShadow }}
-        >
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col items-center text-white"
+        style={{ textShadow: GOAL_TEXT_SHADOW }}
+      >
+        <label htmlFor="goal-input-minimal" className="text-2xl md:text-3xl font-medium mb-4">
           What is your main goal for today?
         </label>
 
@@ -309,12 +306,11 @@ export function GoalInput({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             placeholder="Type here and press Enter..."
-            className="w-full bg-transparent border-none text-center text-xl md:text-2xl font-semibold text-white placeholder:text-white/50 focus:outline-none pb-2"
-            style={{ textShadow }}
+            className="w-full bg-transparent border-none text-center text-xl md:text-2xl font-semibold text-current placeholder:text-current placeholder:opacity-75 focus:outline-none pb-2"
             maxLength={200}
           />
           <div
-            className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-white/60 transition-all duration-300 ${
+            className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 bg-current transition-all duration-300 ${
               isFocused || text ? 'w-full' : 'w-3/4'
             }`}
           />
