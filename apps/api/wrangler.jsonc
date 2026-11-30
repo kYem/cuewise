@@ -31,8 +31,9 @@
     "NOTION_CLIENT_ID": "",
     "ALLOWED_RETURN_URIS": "cuewise://auth,cuewise://notion,https://abjkbnhoepcnmbabflkedbapbldnpkbf.chromiumapp.org/notion",
     // Comma-separated browser origins allowed CORS access; the extension and Tauri clients need
-    // none. cuewise.app is the homepage demo's weather. localhost is allowed only with DEV_FAKE_AUTH.
-    "ALLOWED_ORIGINS": "https://cuewise.app"
+    // none. cuewise.app is the homepage demo's weather, and *.cuewise.pages.dev its Pages previews.
+    // localhost is allowed only with DEV_FAKE_AUTH.
+    "ALLOWED_ORIGINS": "https://cuewise.app,https://*.cuewise.pages.dev"
     // STATE_SIGNING_KEY, GOOGLE_CLIENT_SECRET, NOTION_CLIENT_SECRET and PROVIDER_TOKEN_KEY are
     // SECRETS, not vars (`wrangler secret put`); local dev sets them in .dev.vars. Unset ⇒ the
     // routes that need them fail closed (see apps/api/CLAUDE.md gotcha 3).

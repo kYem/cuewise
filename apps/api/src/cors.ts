@@ -32,9 +32,32 @@ export function isLocalhostOrigin(origin: string): boolean {
   return host.endsWith('.localhost');
 }
 
+const SUBDOMAIN_WILDCARD = 'https://*.';
+
+/**
+ * True when `origin` is `pattern` exactly, or `pattern` is `https://*.<domain>` and `origin` is an
+ * https origin on a subdomain of it, on the default port.
+ */
+export function matchesAllowedOrigin(origin: string, pattern: string): boolean {
+  if (!pattern.startsWith(SUBDOMAIN_WILDCARD)) {
+    return origin === pattern;
+  }
+  if (!URL.canParse(origin)) {
+    return false;
+  }
+  const url = new URL(origin);
+  const domain = pattern.slice(SUBDOMAIN_WILDCARD.length);
+  return (
+    url.origin === origin &&
+    url.protocol === 'https:' &&
+    url.port === '' &&
+    url.hostname.endsWith(`.${domain}`)
+  );
+}
+
 /**
  * Resolves the `Access-Control-Allow-Origin` value for a request Origin, or `null` to deny.
- * An origin is allowed when it's listed in `ALLOWED_ORIGINS`, or — only when `DEV_FAKE_AUTH`
+ * An origin is allowed when it matches an `ALLOWED_ORIGINS` entry, or — only when `DEV_FAKE_AUTH`
  * is on — it's a localhost origin. Never returns `*`; the exact origin is echoed so the policy
  * stays credential-safe if cookies are ever added. Production allows exactly the configured list.
  */
@@ -42,7 +65,11 @@ export function resolveAllowedOrigin(origin: string | null | undefined, env: Env
   if (origin === undefined || origin === null || origin === '') {
     return null;
   }
-  if (parseAllowedOrigins(env.ALLOWED_ORIGINS).includes(origin)) {
+  if (
+    parseAllowedOrigins(env.ALLOWED_ORIGINS).some((pattern) =>
+      matchesAllowedOrigin(origin, pattern)
+    )
+  ) {
     return origin;
   }
   if (env.DEV_FAKE_AUTH === '1' && isLocalhostOrigin(origin)) {
