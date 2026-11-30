@@ -14,18 +14,14 @@ const DENY = 'Deny';
 const TAMPERED_MESSAGE = "Pairing blocked: the request didn't verify. Try again on the new device.";
 const APPROVE_FAILED = "Couldn't approve this device — try again.";
 const DENY_FAILED = "Couldn't decline — try again.";
-const PRIMARY_BUTTON =
-  'rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** What one card shows for the one request it was handed. */
 type CardState =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'committing' }
   | { readonly kind: 'waiting' }
   | { readonly kind: 'confirm'; readonly sas: string };
 
 const IDLE: CardState = { kind: 'idle' };
-const COMMITTING: CardState = { kind: 'committing' };
 const WAITING: CardState = { kind: 'waiting' };
 
 interface PairingRequestCardProps {
@@ -43,7 +39,7 @@ interface PairingRequestCardProps {
 export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request, onResolved }) => {
   const controller = useSyncController();
   const [state, setState] = useState<CardState>(IDLE);
-  const [resolving, setResolving] = useState(false);
+  const [busy, setBusy] = useState(false);
   // Read through a ref, so a parent re-render's new closure cannot restart the poll interval.
   const onResolvedRef = useRef(onResolved);
   // The latest row the section's list poll fetched. pollApproval reads it so the engine reuses this
@@ -63,10 +59,10 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
     }
   }, [request]);
 
-  // Live only while waiting and not resolving — cleared on confirm, approve/deny, removal, or
-  // unmount, same overlap guard as PairingPanel's poll.
+  // Live only while waiting and not busy — cleared on confirm, approve/deny, removal, or unmount,
+  // same overlap guard as PairingPanel's poll.
   useEffect(() => {
-    if (controller === null || state.kind !== 'waiting' || resolving) {
+    if (controller === null || state.kind !== 'waiting' || busy) {
       return undefined;
     }
     let cancelled = false;
@@ -110,14 +106,14 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
       pollRef.current = null;
       clearInterval(timer);
     };
-  }, [controller, state.kind, resolving, request.id]);
+  }, [controller, state.kind, busy, request.id]);
 
   if (controller === null) {
     return null;
   }
 
   const handleCompareCodes = async () => {
-    setState(COMMITTING);
+    setBusy(true);
     let result: { pending: true } | null;
     try {
       result = await controller.commitPairing(request.id);
@@ -131,10 +127,11 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
       return;
     }
     setState(WAITING);
+    setBusy(false);
   };
 
   const handleApprove = async () => {
-    setResolving(true);
+    setBusy(true);
     let approved = false;
     try {
       approved = await controller.approvePairing(request.id);
@@ -143,29 +140,31 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
     }
     if (!approved) {
       useToastStore.getState().error(APPROVE_FAILED);
-      setResolving(false);
+      setBusy(false);
       return;
     }
     onResolved(request.id);
   };
 
   const handleDeny = async () => {
-    setResolving(true);
+    setBusy(true);
     try {
       await controller.denyPairing(request.id);
     } catch (error) {
       logger.error(`Cloud sync pairing deny failed: ${describeThrown(error)}`, error);
       useToastStore.getState().error(DENY_FAILED);
-      setResolving(false);
+      setBusy(false);
       return;
     }
     onResolved(request.id);
   };
 
-  const waiting = state.kind === 'waiting';
-  const codeShown = state.kind === 'confirm';
-  const canCompare = state.kind === 'idle' || state.kind === 'committing';
-  const busy = state.kind === 'committing' || resolving;
+  const primary =
+    state.kind === 'idle'
+      ? { label: COMPARE_CODES, onClick: handleCompareCodes }
+      : state.kind === 'confirm'
+        ? { label: APPROVE, onClick: handleApprove }
+        : null;
 
   return (
     <div
@@ -175,7 +174,7 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
       <p className="text-sm text-primary">
         <strong className="font-medium">{request.deviceName}</strong> wants to join your sync
       </p>
-      {waiting && (
+      {state.kind === 'waiting' && (
         <p
           data-testid="pairing-request-waiting"
           className="flex items-center gap-1.5 text-xs text-tertiary"
@@ -184,7 +183,7 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
           {`Waiting for ${request.deviceName} to confirm…`}
         </p>
       )}
-      {codeShown && (
+      {state.kind === 'confirm' && (
         <div className="flex flex-col gap-1">
           <p
             data-testid="pairing-request-sas"
@@ -196,24 +195,14 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {canCompare && (
+        {primary !== null && (
           <button
             type="button"
-            onClick={() => void handleCompareCodes()}
+            onClick={() => void primary.onClick()}
             disabled={busy}
-            className={PRIMARY_BUTTON}
+            className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {COMPARE_CODES}
-          </button>
-        )}
-        {codeShown && (
-          <button
-            type="button"
-            onClick={() => void handleApprove()}
-            disabled={busy}
-            className={PRIMARY_BUTTON}
-          >
-            {APPROVE}
+            {primary.label}
           </button>
         )}
         <button
