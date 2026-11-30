@@ -2916,14 +2916,18 @@ describe('SyncSettingsSectionComponent', () => {
       requesterPublicKey: 'requester-public-key' as PendingPairing['requesterPublicKey'],
     };
     const PAIRING_REQUEST_WAITING = `Waiting for ${REQUEST.deviceName} to confirm…`;
+    const COMPARE_CODES = 'Compare codes';
 
-    const showCode = async (user: ReturnType<typeof userEvent.setup>) => {
-      await user.click(screen.getByRole('button', { name: 'Show code' }));
+    const compareCodes = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getByRole('button', { name: COMPARE_CODES }));
     };
 
-    /** Renders the card, activates the section, and clicks Show code — the shared setup every
-     * wait-state/poll test below starts from. Assumes fake timers are already armed. */
-    async function renderAndShowCode(controller: FakeSyncController, delayMs = 0): Promise<void> {
+    /** Renders the card, activates the section, and clicks Compare codes — the shared setup
+     * every wait-state/poll test below starts from. Assumes fake timers are already armed. */
+    async function renderAndCompareCodes(
+      controller: FakeSyncController,
+      delayMs = 0
+    ): Promise<void> {
       renderSection(controller);
       act(() => controller.setStatus('active'));
       await flush();
@@ -2932,7 +2936,7 @@ describe('SyncSettingsSectionComponent', () => {
           vi.advanceTimersByTime(delayMs);
         });
       }
-      fireEvent.click(screen.getByRole('button', { name: 'Show code' }));
+      fireEvent.click(screen.getByRole('button', { name: COMPARE_CODES }));
       await flush();
     }
 
@@ -2945,6 +2949,18 @@ describe('SyncSettingsSectionComponent', () => {
       expect(await screen.findByTestId('pairing-request-card')).toHaveTextContent(
         `${REQUEST.deviceName} wants to join your sync`
       );
+    });
+
+    it('offers Compare codes and Deny on a new request, with no Approve yet', async () => {
+      const controller = new FakeSyncController();
+      controller.pairingRequests = [REQUEST];
+      renderSection(controller);
+      act(() => controller.setStatus('active'));
+      await screen.findByTestId('pairing-request-card');
+
+      expect(screen.getByRole('button', { name: COMPARE_CODES })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     });
 
     it('logs and keeps the panel up when the pending-requests poll rejects', async () => {
@@ -2965,18 +2981,19 @@ describe('SyncSettingsSectionComponent', () => {
       errorSpy.mockRestore();
     });
 
-    it('shows the wait-state copy after Show code, before the other device replies', async () => {
+    it('shows only the wait-state copy and Deny after Compare codes, before the other device replies', async () => {
       vi.useFakeTimers();
       const controller = new FakeSyncController();
       controller.pairingRequests = [REQUEST];
       controller.scriptCommitPairing({ pending: true });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         expect(screen.getByText(PAIRING_REQUEST_WAITING)).toBeInTheDocument();
         expect(controller.calls).toContainEqual({ method: 'commitPairing', args: [REQUEST.id] });
-        expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Show code' })).toBeDisabled();
+        expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: COMPARE_CODES })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
       } finally {
         vi.useRealTimers();
       }
@@ -2989,7 +3006,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         await pollTick();
 
@@ -2997,6 +3014,7 @@ describe('SyncSettingsSectionComponent', () => {
         expect(screen.getByText('Do the codes match?')).toBeInTheDocument();
         expect(screen.queryByText(PAIRING_REQUEST_WAITING)).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
+        expect(screen.queryByRole('button', { name: COMPARE_CODES })).not.toBeInTheDocument();
       } finally {
         vi.useRealTimers();
       }
@@ -3009,7 +3027,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller, PAIRING_POLL_MS / 3);
+        await renderAndCompareCodes(controller, PAIRING_POLL_MS / 3);
         controller.pairingRequests = [REVEALED_REQUEST];
 
         await act(async () => {
@@ -3033,7 +3051,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'error' }, { kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         await pollTick();
         expect(screen.getByText(PAIRING_REQUEST_WAITING)).toBeInTheDocument();
@@ -3059,7 +3077,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.failNext('pollApproval');
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         await pollTick();
         expect(screen.getByText(PAIRING_REQUEST_WAITING)).toBeInTheDocument();
@@ -3085,7 +3103,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'failed', reason: 'gone' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         await pollTick();
 
@@ -3103,7 +3121,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'failed', reason: 'tampered' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
 
         await pollTick();
 
@@ -3123,7 +3141,7 @@ describe('SyncSettingsSectionComponent', () => {
         const { unmount } = renderSection(controller);
         act(() => controller.setStatus('active'));
         await flush();
-        fireEvent.click(screen.getByRole('button', { name: 'Show code' }));
+        fireEvent.click(screen.getByRole('button', { name: COMPARE_CODES }));
         await flush();
         await pollTick();
         const before = controller.calls.filter((call) => call.method === 'pollApproval').length;
@@ -3149,7 +3167,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.pairingRequests = [REQUEST];
       controller.scriptCommitPairing({ pending: true });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
         await pollTick();
         const before = controller.calls.filter((call) => call.method === 'pollApproval').length;
         expect(before).toBeGreaterThan(0);
@@ -3177,7 +3195,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
         await pollTick();
         expect(screen.getByTestId('pairing-request-sas')).toHaveTextContent('391 554');
 
@@ -3202,7 +3220,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       controller.scriptApprovePairing(false);
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
         await pollTick();
 
         fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
@@ -3216,6 +3234,79 @@ describe('SyncSettingsSectionComponent', () => {
       }
     });
 
+    it('keeps the code on screen, with both buttons disabled, while approve is in flight', async () => {
+      vi.useFakeTimers();
+      const controller = new FakeSyncController();
+      controller.pairingRequests = [REQUEST];
+      controller.scriptCommitPairing({ pending: true });
+      controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
+      controller.deferNextApprovePairing();
+      try {
+        await renderAndCompareCodes(controller);
+        await pollTick();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+        await flush();
+
+        expect(screen.getByTestId('pairing-request-sas')).toHaveTextContent('391 554');
+        expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled();
+
+        await act(async () => {
+          controller.resolveApprovePairing(true);
+        });
+        expect(screen.queryByTestId('pairing-request-card')).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('pauses the approval poll while a deny from the waiting step is in flight', async () => {
+      vi.useFakeTimers();
+      const controller = new FakeSyncController();
+      controller.pairingRequests = [REQUEST];
+      controller.scriptCommitPairing({ pending: true });
+      controller.deferNextDenyPairing();
+      try {
+        await renderAndCompareCodes(controller);
+        fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
+        await flush();
+        const before = controller.calls.filter((call) => call.method === 'pollApproval').length;
+
+        await pollTick();
+
+        expect(controller.calls.filter((call) => call.method === 'pollApproval')).toHaveLength(
+          before
+        );
+        expect(screen.getByText(PAIRING_REQUEST_WAITING)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('resumes the approval poll when a deny from the waiting step fails', async () => {
+      vi.useFakeTimers();
+      const controller = new FakeSyncController();
+      controller.pairingRequests = [REQUEST];
+      controller.scriptCommitPairing({ pending: true });
+      controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
+      controller.failNext('denyPairing');
+      try {
+        await renderAndCompareCodes(controller);
+        fireEvent.click(screen.getByRole('button', { name: 'Deny' }));
+        await flush();
+        expect(toastError).toHaveBeenCalledWith(PAIRING_DENY_FAILED);
+        expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
+
+        await pollTick();
+
+        expect(screen.getByTestId('pairing-request-sas')).toHaveTextContent('391 554');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('keeps the card for another try when approvePairing throws', async () => {
       vi.useFakeTimers();
       const controller = new FakeSyncController();
@@ -3224,7 +3315,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       controller.failNext('approvePairing');
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
         await pollTick();
 
         fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
@@ -3232,6 +3323,7 @@ describe('SyncSettingsSectionComponent', () => {
 
         expect(toastError).toHaveBeenCalledWith(PAIRING_APPROVE_FAILED);
         expect(screen.getByTestId('pairing-request-sas')).toHaveTextContent('391 554');
+        expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
       } finally {
         vi.useRealTimers();
       }
@@ -3251,6 +3343,7 @@ describe('SyncSettingsSectionComponent', () => {
       await waitFor(() => expect(toastError).toHaveBeenCalledWith(PAIRING_DENY_FAILED));
       expect(screen.getByTestId('pairing-request-card')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: COMPARE_CODES })).toBeEnabled();
     });
 
     it('calls approvePairing with the id and removes the card', async () => {
@@ -3260,7 +3353,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptCommitPairing({ pending: true });
       controller.scriptPollApproval({ kind: 'confirm', sas: '391554' });
       try {
-        await renderAndShowCode(controller);
+        await renderAndCompareCodes(controller);
         await pollTick();
         expect(screen.getByTestId('pairing-request-sas')).toBeInTheDocument();
 
@@ -3302,7 +3395,7 @@ describe('SyncSettingsSectionComponent', () => {
       act(() => controller.setStatus('active'));
       await screen.findByTestId('pairing-request-card');
 
-      await showCode(user);
+      await compareCodes(user);
 
       await waitFor(() =>
         expect(screen.queryByTestId('pairing-request-card')).not.toBeInTheDocument()

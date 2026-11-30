@@ -574,6 +574,9 @@ export class FakeSyncController implements SyncController {
   private readonly approvePairingResults: boolean[] = [];
   private deferredPairingRequests = false;
   private pendingPairingRequests: ((requests: PendingPairing[]) => void) | null = null;
+  private deferredApprovePairing = false;
+  private pendingApprovePairing: ((approved: boolean) => void) | null = null;
+  private deferredDenyPairing = false;
 
   /** Makes the next listPairingRequests() hang until resolveListPairingRequests() — for asserting the poll's overlap guard. */
   deferNextListPairingRequests(): void {
@@ -587,6 +590,25 @@ export class FakeSyncController implements SyncController {
     }
     this.pendingPairingRequests(requests);
     this.pendingPairingRequests = null;
+  }
+
+  /** Makes the next approvePairing() hang until resolveApprovePairing() releases it. */
+  deferNextApprovePairing(): void {
+    this.deferredApprovePairing = true;
+  }
+
+  /** Releases an approvePairing() call armed via deferNextApprovePairing(). */
+  resolveApprovePairing(approved: boolean): void {
+    if (this.pendingApprovePairing === null) {
+      throw new Error('FakeSyncController: no pending approvePairing() to resolve');
+    }
+    this.pendingApprovePairing(approved);
+    this.pendingApprovePairing = null;
+  }
+
+  /** Makes the next denyPairing() hang for the rest of the test. */
+  deferNextDenyPairing(): void {
+    this.deferredDenyPairing = true;
   }
 
   /** Queues the result the next `commitPairing()` call resolves to. */
@@ -639,6 +661,12 @@ export class FakeSyncController implements SyncController {
   async approvePairing(id: string): Promise<boolean> {
     this.calls.push({ method: 'approvePairing', args: [id] });
     this.maybeFail('approvePairing');
+    if (this.deferredApprovePairing) {
+      this.deferredApprovePairing = false;
+      return new Promise((resolve) => {
+        this.pendingApprovePairing = resolve;
+      });
+    }
     const next = this.approvePairingResults.shift();
     if (next !== undefined) {
       return next;
@@ -649,5 +677,9 @@ export class FakeSyncController implements SyncController {
   async denyPairing(id: string): Promise<void> {
     this.calls.push({ method: 'denyPairing', args: [id] });
     this.maybeFail('denyPairing');
+    if (this.deferredDenyPairing) {
+      this.deferredDenyPairing = false;
+      return new Promise(() => {});
+    }
   }
 }
