@@ -1,11 +1,18 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { isLocalhostOrigin, parseAllowedOrigins, resolveAllowedOrigin } from './cors';
+import {
+  isLocalhostOrigin,
+  matchesAllowedOrigin,
+  parseAllowedOrigins,
+  resolveAllowedOrigin,
+} from './cors';
 import type { Env } from './env';
 import app from './index';
 
 const WEB_ORIGIN = 'https://app.cuewise.app';
 const DEV_ORIGIN = 'http://localhost:1420';
+const PREVIEWS = 'https://*.cuewise.pages.dev';
+const PREVIEW_ORIGIN = 'https://claude-homepage-daylight.cuewise.pages.dev';
 
 function envWith(overrides: Partial<Env>): typeof env {
   return { ...env, ...overrides } as typeof env;
@@ -40,7 +47,35 @@ describe('isLocalhostOrigin', () => {
   });
 });
 
+describe('matchesAllowedOrigin', () => {
+  it('matches a plain entry only exactly', () => {
+    expect(matchesAllowedOrigin(WEB_ORIGIN, WEB_ORIGIN)).toBe(true);
+    expect(matchesAllowedOrigin('https://x.app.cuewise.app', WEB_ORIGIN)).toBe(false);
+  });
+
+  it('matches any https subdomain of a wildcard entry', () => {
+    expect(matchesAllowedOrigin(PREVIEW_ORIGIN, PREVIEWS)).toBe(true);
+    expect(matchesAllowedOrigin('https://bdf87640.cuewise.pages.dev', PREVIEWS)).toBe(true);
+  });
+
+  it('rejects the bare domain, look-alikes, http, ports and malformed origins', () => {
+    expect(matchesAllowedOrigin('https://cuewise.pages.dev', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('https://evilcuewise.pages.dev', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('https://cuewise.pages.dev.evil.example', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('https://x.cuewise.pages.dev.evil.example', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('http://x.cuewise.pages.dev', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('https://x.cuewise.pages.dev:8443', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('https://x.cuewise.pages.dev/', PREVIEWS)).toBe(false);
+    expect(matchesAllowedOrigin('not-a-url', PREVIEWS)).toBe(false);
+  });
+});
+
 describe('resolveAllowedOrigin', () => {
+  it('echoes a preview origin matched by a wildcard entry', () => {
+    const withPreviews = envWith({ ALLOWED_ORIGINS: `${WEB_ORIGIN},${PREVIEWS}` });
+    expect(resolveAllowedOrigin(PREVIEW_ORIGIN, withPreviews)).toBe(PREVIEW_ORIGIN);
+  });
+
   it('denies a missing origin (non-browser request)', () => {
     expect(resolveAllowedOrigin(undefined, envWith({}))).toBeNull();
     expect(resolveAllowedOrigin('', envWith({}))).toBeNull();
