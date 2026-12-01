@@ -1,0 +1,101 @@
+---
+import { getImage } from 'astro:assets';
+import FaqSection from '../../components/FaqSection.astro';
+import FinalCta from '../../components/FinalCta.astro';
+import Base from '../../layouts/Base.astro';
+import { INTEGRATIONS, type Integration } from '../../lib/integrations';
+import { SITE } from '../../lib/site';
+
+export function getStaticPaths() {
+  return INTEGRATIONS.map((integration) => ({
+    params: { slug: integration.slug },
+    props: { integration },
+  }));
+}
+
+interface Props {
+  integration: Integration;
+}
+
+const { integration } = Astro.props;
+const live = integration.status === 'live';
+const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/integrations/*.webp', {
+  eager: true,
+});
+const shotFile = shots[`../../assets/integrations/${integration.slug}.webp`];
+const shot =
+  shotFile && integration.shotAlt
+    ? await getImage({ src: shotFile.default, format: 'webp', width: 1440 })
+    : null;
+---
+
+<Base
+  title={integration.title}
+  description={`${integration.summary} ${live ? 'Free in the Cuewise new tab extension.' : 'Coming soon to Cuewise.'}`}
+>
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="eyebrow">{live ? 'Integration' : 'Integration · Coming soon'}</div>
+        <h1>{integration.name} + Cuewise</h1>
+        <p class="hero-sub">{integration.intro}</p>
+        {live && (
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
+          </div>
+        )}
+      </div>
+    </section>
+
+    {shot && (
+      <section class="section-pad" style="padding-top:0;">
+        <div class="wrap">
+          <img class="integration-shot" src={shot.src} alt={integration.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
+        </div>
+      </section>
+    )}
+
+    <section class="section-pad" style={shot ? 'padding-top:0;' : undefined}>
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="kicker">Setup</p>
+          <h2 class="section-title">{live ? 'Connect it in a minute' : 'How it will work'}</h2>
+        </div>
+        <ol class="steps">
+          {integration.steps.map((step, index) => (
+            <li class="step glass reveal">
+              <span class="step-num">{index + 1}</span>
+              <p>{step}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <div class="content-card glass reveal">
+          <h2>Privacy</h2>
+          <p>{integration.privacy}</p>
+        </div>
+      </div>
+    </section>
+
+    <FaqSection faqs={integration.faqs} />
+    {live && <FinalCta />}
+  </main>
+</Base>
+
+<style>
+  .steps {
+    list-style: none;
+    padding: 0;
+  }
+  .integration-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+</style>
