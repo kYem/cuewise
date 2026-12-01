@@ -1,7 +1,8 @@
+import { isMacPlatform } from '@cuewise/app/keyboard-shortcut';
 import { Segmented } from '@cuewise/app/setting-controls';
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
-import { Button, cn, Input, Label, Textarea } from '@cuewise/ui';
+import { Button, cn } from '@cuewise/ui';
 import { Check, Command, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -23,14 +24,16 @@ const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
 
 const CARD_CLASS =
   'rounded-xl border border-border bg-surface p-4 transition-colors duration-200 focus-within:border-primary-500';
-const BARE_FIELD_CLASS = 'rounded-none border-0 bg-transparent p-0 font-display font-medium';
-const RULED_CLASS = 'border-b border-border pb-3';
-const GROWING_CLASS = 'field-sizing-content max-h-56 [scrollbar-width:thin]';
+const FIELD_CLASS =
+  'block w-full resize-none bg-transparent font-display font-medium text-primary placeholder:text-secondary focus:outline-none field-sizing-content';
+const RULED_CLASS =
+  'border-b border-border pb-3 transition-colors duration-200 focus:border-primary-500';
+const LONG_FIELD_CLASS = 'max-h-56 [scrollbar-width:thin]';
+const MOD_KEY_CLASS = 'hidden group-has-[[data-mod-enter]:focus]:inline-flex';
 const SAVE_ON_FLAT_GLASS_CLASS =
   'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
 const SAVED_CLASS = 'bg-success text-white hover:bg-success disabled:opacity-100';
 const ORIGIN_CLASS = 'mt-3 truncate font-sans text-xs text-secondary';
-const IS_MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 type Status = 'loading' | 'ready' | 'saving' | 'saved';
 
@@ -77,7 +80,6 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const loaded = status !== 'loading';
   const [error, setError] = useState<string | null>(null);
   const [termInferred, setTermInferred] = useState(false);
-  const [enterBreaksLine, setEnterBreaksLine] = useState(false);
   const onGlass = useSettingsStore((state) => state.settings.colorTheme === 'glass');
 
   const termRef = useRef<HTMLTextAreaElement>(null);
@@ -210,10 +212,13 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
     }
   };
 
-  const saveOnEnterWithoutLineBreak = (event: React.KeyboardEvent) => {
-    saveOnEnter(event);
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-      event.preventDefault();
+  const saveOnEnterNeverBreakLine = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.shiftKey) {
+      void save();
     }
   };
 
@@ -232,7 +237,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const busy = status !== 'ready';
 
   return (
-    <main className="w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
+    <main className="group w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-sm font-semibold">Save to Cuewise</h1>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
@@ -241,37 +246,26 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
       <div className={CARD_CLASS}>
         {kind === 'concept' ? (
           <>
-            <Label htmlFor="capture-term" className="sr-only">
-              Term
-            </Label>
-            <Textarea
-              id="capture-term"
+            <textarea
+              aria-label="Term"
+              aria-multiline={false}
               ref={termRef}
               rows={1}
-              aria-multiline={false}
-              className={cn(
-                BARE_FIELD_CLASS,
-                RULED_CLASS,
-                'field-sizing-content text-2xl leading-tight tracking-tight'
-              )}
+              className={cn(FIELD_CLASS, RULED_CLASS, 'text-2xl leading-tight tracking-tight')}
               value={fields.term}
               placeholder="What is this called?"
               onChange={(event) => setField('term', event.target.value.replace(/\s*\n\s*/g, ' '))}
-              onKeyDown={saveOnEnterWithoutLineBreak}
+              onKeyDown={saveOnEnterNeverBreakLine}
             />
-            <Label htmlFor="capture-definition" className="sr-only">
-              Definition
-            </Label>
-            <Textarea
-              id="capture-definition"
+            <textarea
+              aria-label="Definition"
+              data-mod-enter
               className={cn(
-                BARE_FIELD_CLASS,
-                GROWING_CLASS,
+                FIELD_CLASS,
+                LONG_FIELD_CLASS,
                 'mt-3 min-h-[3lh] text-base leading-relaxed'
               )}
               value={fields.definition}
-              onFocus={() => setEnterBreaksLine(true)}
-              onBlur={() => setEnterBreaksLine(false)}
               placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
               onKeyDown={saveOnModEnter}
@@ -279,30 +273,23 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
           </>
         ) : (
           <>
-            <Label htmlFor="capture-quote" className="sr-only">
-              Quote
-            </Label>
-            <Textarea
-              id="capture-quote"
-              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'min-h-[2lh] text-lg leading-relaxed')}
+            <textarea
+              aria-label="Quote"
+              data-mod-enter
+              className={cn(FIELD_CLASS, LONG_FIELD_CLASS, 'min-h-[2lh] text-lg leading-relaxed')}
               value={fields.quoteText}
-              onFocus={() => setEnterBreaksLine(true)}
-              onBlur={() => setEnterBreaksLine(false)}
               placeholder="The words worth keeping"
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-            <div className="mt-3 flex items-baseline gap-2 border-t border-border pt-3">
-              <span aria-hidden="true" className="text-sm text-secondary">
+            <div className="mt-3 flex items-baseline gap-2 border-t border-border pt-3 text-sm">
+              <span aria-hidden="true" className="text-secondary">
                 —
               </span>
-              <Label htmlFor="capture-author" className="sr-only">
-                Author
-              </Label>
-              <Input
-                id="capture-author"
+              <input
+                aria-label="Author"
                 ref={authorRef}
-                className={cn(BARE_FIELD_CLASS, 'font-sans text-sm font-normal')}
+                className={cn(FIELD_CLASS, 'font-sans font-normal')}
                 value={fields.author}
                 placeholder="Unknown"
                 onChange={(event) => setField('author', event.target.value)}
@@ -329,13 +316,21 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
         disabled={busy}
         onClick={() => void save()}
       >
-        {status === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
-        {status === 'saved' ? 'Saved' : 'Save'}
-        {status !== 'saved' && (
-          <span aria-hidden="true" className="flex items-center gap-0.5 text-xs opacity-70">
-            {enterBreaksLine && (IS_MAC ? <Command className="h-3.5 w-3.5" /> : 'Ctrl')}
-            <CornerDownLeft className="h-3.5 w-3.5" />
-          </span>
+        {status === 'saved' ? (
+          <>
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Saved
+          </>
+        ) : (
+          <>
+            Save
+            <span aria-hidden="true" className="flex items-center gap-0.5 text-xs opacity-70">
+              <span className={MOD_KEY_CLASS}>
+                {isMacPlatform() ? <Command className="h-3.5 w-3.5" /> : 'Ctrl'}
+              </span>
+              <CornerDownLeft className="h-3.5 w-3.5" />
+            </span>
+          </>
         )}
       </Button>
     </main>
