@@ -529,11 +529,7 @@
 }
 [data-world="day"] footer {
   margin-top: 0;
-  padding-bottom: 40px;
   border-top: 0;
-}
-[data-world="day"] .foot-art {
-  display: none;
 }
 [data-world="day"] .foot-links {
   gap: 4px 26px;
