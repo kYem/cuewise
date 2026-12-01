@@ -1,5 +1,11 @@
 # @cuewise/ui
 
+## 1.30.0
+
+### Patch Changes
+
+- a9085d5: Quotes and concept cards are set in Newsreader, a serif; headings and numbers use Inter.
+
 ## 1.28.0
 
 ### Minor Changes

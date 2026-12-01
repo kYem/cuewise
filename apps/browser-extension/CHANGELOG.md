@@ -1,5 +1,17 @@
 # @cuewise/browser-extension
 
+## 1.30.0
+
+### Minor Changes
+
+- c59baf3: The Save to Cuewise popup shows the card you are saving, with the term and definition edited in place.
+- a9085d5: Quotes and concept cards are set in Newsreader, a serif; headings and numbers use Inter.
+
+### Patch Changes
+
+- 27ba7f8: The focus-view goal prompt stays readable over bright wallpapers.
+- 7ea91ad: The pairing request card shows one main action per step, so Approve only appears once there's a code to compare.
+
 ## 1.29.0
 
 ### Minor Changes
