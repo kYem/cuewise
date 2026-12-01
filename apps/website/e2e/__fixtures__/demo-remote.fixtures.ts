@@ -1,4 +1,4 @@
-import { dayKey, writeDemoSeed } from '../../public/scripts/demo-seed.js';
+import { DEMO_PHOTOS, dayKey, writeDemoSeed } from '../../public/scripts/demo-seed.js';
 import { fakeStorage } from './storage.fixtures';
 
 const FOCUS_DIALOG = '[role="dialog"][aria-label="Focus mode"]';
@@ -38,7 +38,7 @@ export function bodylessWindowWithFocusDialogClosingOnItsOwn(): Window {
           dialogChecks += 1;
           return dialogChecks === 1 ? {} : null;
         }
-        return {};
+        return { getAttribute: () => `background-image: url("${DEMO_PHOTOS.nature}");` };
       },
     },
     getComputedStyle: () => ({ opacity: '1' }),
@@ -65,6 +65,9 @@ export function fakeAppWindow(
   let hash = startHash;
   let theme = 'glass';
   let photo = startPhoto;
+  const pinnedPhoto = (): string =>
+    JSON.parse(storage.getItem('dailyBackground') ?? 'null')?.url ?? DEMO_PHOTOS.nature;
+  let photoUrl = pinnedPhoto();
   const text = () => {
     if (hash === 'pomodoro') {
       return 'Focus Session';
@@ -87,7 +90,9 @@ export function fakeAppWindow(
       getElementById: () => ({ childElementCount: 1 }),
       querySelector: (selector: string) => {
         if (selector === PHOTO_LAYER) {
-          return photo === 'absent' ? null : {};
+          return photo === 'absent'
+            ? null
+            : { getAttribute: () => `background-image: url("${photoUrl}");` };
         }
         return selector === HOME_INPUT && hash === '' ? {} : null;
       },
@@ -116,6 +121,7 @@ export function fakeAppWindow(
       reload() {
         events.push('reload');
         theme = JSON.parse(storage.getItem('settings.colorTheme') ?? JSON.stringify(theme));
+        photoUrl = pinnedPhoto();
       },
     },
     history: {

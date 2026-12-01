@@ -34,8 +34,23 @@ function daysAgo(now, n) {
   return d;
 }
 
-export const DEMO_BACKGROUND_URL =
-  'https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=1920&h=1080&fit=crop&auto=format';
+const unsplashPhoto = (id) =>
+  `https://images.unsplash.com/${id}?w=1920&h=1080&fit=crop&auto=format`;
+
+/** One photo per category the demo shows, pinned so the screenshots and tests can match it. */
+export const DEMO_PHOTOS = {
+  nature: unsplashPhoto('photo-1426604966848-d7adac402bff'),
+  ocean: unsplashPhoto('photo-1505142468610-359e7d316be0'),
+  forest: unsplashPhoto('photo-1448375240586-882707db888b'),
+  mountains: unsplashPhoto('photo-1464822759023-fed622ff2c3b'),
+};
+
+/** @param {keyof typeof DEMO_PHOTOS} category @param {Date} now */
+export const dailyBackgroundFor = (category, now) => ({
+  url: DEMO_PHOTOS[category],
+  category,
+  date: dayKey(now),
+});
 
 export const DEMO_WEATHER_LOCATION = {
   id: '2643743',
@@ -172,7 +187,7 @@ export function buildDemoSeed(now) {
       },
       version: 0,
     },
-    dailyBackground: { url: DEMO_BACKGROUND_URL, category: 'nature', date: dayKey(now) },
+    dailyBackground: dailyBackgroundFor('nature', now),
     currentQuote: {
       id: 'seed-89',
       text: 'The first wealth is health.',

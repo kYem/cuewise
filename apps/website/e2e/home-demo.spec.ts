@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { BACKGROUND_CATEGORIES } from '../public/scripts/demo-remote.js';
+import { DEMO_PHOTOS } from '../public/scripts/demo-seed.js';
 import type { StepKey } from '../src/lib/home-content';
 import { STAGE_NOTES } from '../src/lib/home-content';
 import { SITE } from '../src/lib/site';
@@ -12,6 +14,7 @@ import {
   GOES_LIVE,
   liveLayerOf,
   openLiveHomepage,
+  photoOf,
   readPageState,
   STEP_TIMEOUT,
   STEPS,
@@ -104,10 +107,9 @@ test('the dock steers the running app', async ({ page }) => {
       },
     ],
     [
-      'themes',
+      'backgrounds',
       async () => {
-        await expect(frame.locator('html[data-theme="forest"]')).toBeAttached(STEP_TIMEOUT);
-        await expect(frame.getByText('Live Theme Preview')).toBeVisible(STEP_TIMEOUT);
+        await expect(photoOf(frame, DEMO_PHOTOS.ocean)).toHaveCSS('opacity', '1', STEP_TIMEOUT);
         await expect(frame.getByText("Today's Focus").first()).toBeVisible(STEP_TIMEOUT);
         await expect(frame.getByText('Current Streak')).toHaveCount(0);
       },
@@ -115,7 +117,7 @@ test('the dock steers the running app', async ({ page }) => {
     [
       'today',
       async () => {
-        await expect(frame.locator('html[data-theme="glass"]')).toBeAttached(STEP_TIMEOUT);
+        await expect(photoOf(frame, DEMO_PHOTOS.nature)).toHaveCSS('opacity', '1', STEP_TIMEOUT);
         await expect(frame.getByText("Today's Focus").first()).toBeVisible(STEP_TIMEOUT);
       },
     ],
@@ -166,14 +168,14 @@ test("the app's own Back to Home does not move the page", async ({ page }) => {
   await expectBackToHomeKeepsThePageStill(page);
 });
 
-test('Back to Home still does not move the page after a themes step reloaded the frame', async ({
+test('Back to Home still does not move the page after the backgrounds step reloaded the frame', async ({
   page,
 }) => {
   test.setTimeout(60_000);
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await openLiveHomepage(page);
   await scrollStageIntoView(page);
-  await selectStep(page, 'themes');
+  await selectStep(page, 'backgrounds');
 
   await expectBackToHomeKeepsThePageStill(page);
 });
@@ -231,15 +233,26 @@ test('a step that needs no reload never dims the live frame', async ({ page }) =
   expect(Math.min(...samples.map((sample) => sample.live))).toBe(1);
 });
 
-test('a step that reloads the frame hides it until the new theme is up', async ({ page }) => {
+test('a step that reloads the frame hides it until the new photo is up', async ({ page }) => {
   await openLiveHomepage(page);
 
-  const samples = await watchStep(page, 'themes', 2500);
+  const samples = await watchStep(page, 'backgrounds', 4000);
 
-  const beforeTheNewTheme = samples.filter((sample) => sample.theme !== 'forest');
-  expect(beforeTheNewTheme.length).toBeGreaterThan(0);
-  expect(Math.max(...beforeTheNewTheme.map((sample) => sample.live))).toBe(0);
+  const beforeTheNewPhoto = samples.filter((sample) => !sample.photo.includes(DEMO_PHOTOS.ocean));
+  expect(beforeTheNewPhoto.length).toBeGreaterThan(0);
+  expect(Math.max(...beforeTheNewPhoto.map((sample) => sample.live))).toBe(0);
   expect(samples.at(-1)?.live).toBe(1);
+});
+
+test('each visit to Backgrounds shows the next category', async ({ page }) => {
+  test.setTimeout(60_000);
+  const frame = demoFrameOf(page);
+  await openLiveHomepage(page);
+
+  for (const category of BACKGROUND_CATEGORIES) {
+    await selectStep(page, 'backgrounds');
+    await expect(photoOf(frame, DEMO_PHOTOS[category])).toHaveCSS('opacity', '1', STEP_TIMEOUT);
+  }
 });
 
 test('switching screenshots never lets the background show through', async ({ page }) => {

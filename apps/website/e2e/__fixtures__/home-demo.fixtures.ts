@@ -86,6 +86,8 @@ export const demoFrameOf = (page: Page): FrameLocator =>
 export const demoIframeOf = (page: Page) => page.locator('[data-stage-live] iframe');
 export const dockButtonOf = (page: Page, step: StepKey) =>
   page.locator(`.dock button[data-step="${step}"]`);
+export const photoOf = (frame: FrameLocator, url: string) =>
+  frame.locator(`[style*="background-image"][style*="${url}"]`);
 export const shotOf = (page: Page, step: StepKey) =>
   page.locator(`.stage-shot[data-step="${step}"]`);
 
@@ -107,7 +109,7 @@ export function collectDemoWarnings(page: Page): string[] {
 }
 
 export async function waitForUpgradeDecision(page: Page) {
-  await expect(shotOf(page, 'themes')).toHaveAttribute('src', /.+/);
+  await expect(shotOf(page, 'backgrounds')).toHaveAttribute('src', /.+/);
 }
 
 export async function scrollStageIntoView(page: Page) {
@@ -136,7 +138,7 @@ export async function selectStep(page: Page, step: StepKey) {
 export interface StageSample {
   live: number;
   coverage: number;
-  theme: string | null;
+  photo: string;
 }
 
 /** Clicks a dock step and reads, every animation frame, how much of each layer is showing. */
@@ -155,7 +157,10 @@ export async function watchStep(page: Page, step: StepKey, forMs: number): Promi
           samples.push({
             live: layer ? Number(getComputedStyle(layer).opacity) : 0,
             coverage: 1 - shots.reduce((gap, opacity) => gap * (1 - opacity), 1),
-            theme: frame?.contentDocument?.documentElement?.getAttribute('data-theme') ?? null,
+            photo:
+              frame?.contentDocument
+                ?.querySelector('[style*="background-image"]')
+                ?.getAttribute('style') ?? '',
           });
           if (performance.now() - started < duration) {
             requestAnimationFrame(sample);

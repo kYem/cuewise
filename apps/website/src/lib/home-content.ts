@@ -1,6 +1,6 @@
 import { SITE } from './site';
 
-export type StepKey = 'today' | 'pomodoro' | 'focus' | 'recall' | 'insights' | 'themes';
+export type StepKey = 'today' | 'pomodoro' | 'focus' | 'recall' | 'insights' | 'backgrounds';
 
 export type IconName =
   | 'target'
@@ -10,7 +10,7 @@ export type IconName =
   | 'save'
   | 'bell'
   | 'quote'
-  | 'palette'
+  | 'image'
   | 'clock'
   | 'chart'
   | 'cmd'
@@ -90,12 +90,13 @@ export const DOCK_STEPS: readonly DockStep[] = [
     alt: 'Cuewise Insights with a 17-day streak and a focus heatmap',
   },
   {
-    key: 'themes',
-    icon: 'palette',
-    label: 'Themes',
-    title: 'Four themes.',
-    caption: 'Light or dark, in Glass, Purple, Forest or Rose. Pick one in the panel.',
-    alt: 'Cuewise new tab in the dark Forest theme, with the theme panel open',
+    key: 'backgrounds',
+    icon: 'image',
+    label: 'Backgrounds',
+    title: 'A new photo every day.',
+    caption:
+      'Ocean, forest, mountains, space and more. Pick a category and each day brings a new photo.',
+    alt: 'Cuewise new tab over a photo of ocean waves',
   },
 ];
 

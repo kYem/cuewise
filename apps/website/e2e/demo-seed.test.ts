@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDemoSeed, DEMO_BACKGROUND_URL, writeDemoSeed } from '../public/scripts/demo-seed.js';
+import { buildDemoSeed, DEMO_PHOTOS, writeDemoSeed } from '../public/scripts/demo-seed.js';
 import { fakeStorage } from './__fixtures__/storage.fixtures';
 
 const NOON = new Date(2026, 10, 23, 12, 0, 0);
@@ -122,7 +122,7 @@ describe('buildDemoSeed', () => {
 
   it('pins the daily background to today', () => {
     expect(buildDemoSeed(NOON).dailyBackground).toEqual({
-      url: DEMO_BACKGROUND_URL,
+      url: DEMO_PHOTOS.nature,
       category: 'nature',
       date: '2026-11-23',
     });
