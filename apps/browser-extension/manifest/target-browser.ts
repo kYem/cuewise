@@ -18,13 +18,8 @@ export function targetBrowser(
   throw new Error(`CUEWISE_BROWSER must be "chrome" or "firefox", got "${value}"`);
 }
 
-const STORE_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro Timer';
-// AMO rejects a name over 45 characters.
-const FIREFOX_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
-
-export function nameFor(browser: TargetBrowser): string {
-  return browser === 'firefox' ? FIREFOX_NAME : STORE_NAME;
-}
+/** One name for every store; AMO rejects one over 45 characters. */
+export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
 
 export function outDirFor(browser: TargetBrowser): string {
   return browser === 'firefox' ? 'dist-firefox' : 'dist';

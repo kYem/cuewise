@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   backgroundFor,
   browserSpecificSettings,
+  EXTENSION_NAME,
   FIREFOX_ADDON_ID,
-  nameFor,
   outDirFor,
   targetBrowser,
 } from './target-browser';
 
 const AMO_NAME_LIMIT = 45;
+
+it('names the extension within the AMO limit', () => {
+  expect(EXTENSION_NAME.length).toBeLessThanOrEqual(AMO_NAME_LIMIT);
+});
 
 describe('targetBrowser', () => {
   it.each([undefined, '', 'chrome'])('reads %j as Chrome', (value) => {
@@ -50,10 +54,6 @@ describe('the Firefox manifest', () => {
     expect(browserSpecificSettings('firefox')).toMatchObject({
       browser_specific_settings: { gecko: { id: FIREFOX_ADDON_ID } },
     });
-  });
-
-  it('keeps the name within the AMO limit', () => {
-    expect(nameFor('firefox').length).toBeLessThanOrEqual(AMO_NAME_LIMIT);
   });
 
   it('builds into its own directory', () => {

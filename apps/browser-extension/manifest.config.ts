@@ -4,7 +4,7 @@ import { devHostPermissions } from './manifest/dev-host-permissions';
 import {
   backgroundFor,
   browserSpecificSettings,
-  nameFor,
+  EXTENSION_NAME,
   targetBrowser,
 } from './manifest/target-browser';
 import pkg from './package.json';
@@ -110,7 +110,7 @@ export default defineManifest(async (env) => {
     // Local-only: pins the unpacked build to the Web Store ID (omitted in release).
     ...(extensionKey ? { key: extensionKey } : {}),
     // Store title and search summary — keep keyword-rich (CWS search indexes both)
-    name: nameFor(browser),
+    name: EXTENSION_NAME,
     short_name: 'Cuewise',
     version: pkg.version,
     description:
