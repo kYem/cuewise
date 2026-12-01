@@ -55,10 +55,10 @@ const shot =
       </section>
     )}
 
-    <section class="section-pad" style="padding-top:0;">
+    <section class="section-pad" style={shot ? 'padding-top:0;' : undefined}>
       <div class="wrap">
         <div class="section-head reveal">
-          <p class="kicker">How it works</p>
+          <p class="kicker">Setup</p>
           <h2 class="section-title">{live ? 'Connect it in a minute' : 'How it will work'}</h2>
         </div>
         <ol class="steps">
