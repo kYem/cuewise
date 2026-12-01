@@ -26,9 +26,8 @@ const CARD_CLASS =
 const BARE_FIELD_CLASS = 'rounded-none border-0 bg-transparent p-0 font-display font-medium';
 const RULED_CLASS = 'border-b border-border pb-3';
 const GROWING_CLASS = 'field-sizing-content max-h-56 [scrollbar-width:thin]';
-// Glass turns bg-primary-600 into a dark wash meant for photos; on the popup's flat ground that
-// reads as disabled.
-const GLASS_SAVE_CLASS = 'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
+const SAVE_ON_FLAT_GLASS_CLASS =
+  'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
 const SAVED_CLASS = 'bg-success text-white hover:bg-success disabled:opacity-100';
 const ORIGIN_CLASS = 'mt-3 truncate font-sans text-xs text-secondary';
 const IS_MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
@@ -78,8 +77,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const loaded = status !== 'loading';
   const [error, setError] = useState<string | null>(null);
   const [termInferred, setTermInferred] = useState(false);
-  // Enter is a line break in the long fields, so the hint on Save follows the focused field.
-  const [inLongField, setInLongField] = useState(false);
+  const [enterBreaksLine, setEnterBreaksLine] = useState(false);
   const onGlass = useSettingsStore((state) => state.settings.colorTheme === 'glass');
 
   const termRef = useRef<HTMLTextAreaElement>(null);
@@ -264,8 +262,8 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
                 'mt-3 min-h-[3lh] text-base leading-relaxed'
               )}
               value={fields.definition}
-              onFocus={() => setInLongField(true)}
-              onBlur={() => setInLongField(false)}
+              onFocus={() => setEnterBreaksLine(true)}
+              onBlur={() => setEnterBreaksLine(false)}
               placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
               onKeyDown={saveOnModEnter}
@@ -280,8 +278,8 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
               id="capture-quote"
               className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'min-h-[2lh] text-lg leading-relaxed')}
               value={fields.quoteText}
-              onFocus={() => setInLongField(true)}
-              onBlur={() => setInLongField(false)}
+              onFocus={() => setEnterBreaksLine(true)}
+              onBlur={() => setEnterBreaksLine(false)}
               placeholder="The words worth keeping"
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
@@ -318,7 +316,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
         type="button"
         className={cn(
           'h-9 w-full gap-2 text-sm',
-          status === 'saved' ? SAVED_CLASS : onGlass && GLASS_SAVE_CLASS
+          status === 'saved' ? SAVED_CLASS : onGlass && SAVE_ON_FLAT_GLASS_CLASS
         )}
         disabled={busy}
         onClick={() => void save()}
@@ -327,7 +325,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
         {status === 'saved' ? 'Saved' : 'Save'}
         {status !== 'saved' && (
           <span aria-hidden="true" className="flex items-center gap-0.5 text-xs opacity-70">
-            {inLongField && (IS_MAC ? <Command className="h-3.5 w-3.5" /> : 'Ctrl')}
+            {enterBreaksLine && (IS_MAC ? <Command className="h-3.5 w-3.5" /> : 'Ctrl')}
             <CornerDownLeft className="h-3.5 w-3.5" />
           </span>
         )}
