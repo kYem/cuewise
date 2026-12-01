@@ -379,6 +379,19 @@ test('a narrow window gets screenshots and no frame', async ({ page }) => {
   await expect(page.locator('[data-stage-note]')).toHaveText('Real screenshots of the extension.');
 });
 
+test('a narrow window skips the screenshots only the live demo swaps in', async ({ page }) => {
+  const requested: string[] = [];
+  page.on('request', (request) => {
+    requested.push(request.url());
+  });
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto(`${WITH_DEMO}/`);
+  await waitForUpgradeDecision(page);
+  await page.waitForTimeout(4000);
+
+  expect(requested.filter((url) => /backgrounds-(forest|mountains)\./.test(url))).toEqual([]);
+});
+
 test('under reduced motion the tour never advances', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openLiveHomepage(page);

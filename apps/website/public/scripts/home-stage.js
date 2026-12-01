@@ -286,9 +286,6 @@ function init(stage) {
     for (const shot of shots.values()) {
       load(shot);
     }
-    for (const variant of Object.values(backgroundVariants())) {
-      preload(variant.src);
-    }
   }
 
   function trackScale() {
@@ -337,6 +334,9 @@ function init(stage) {
 
     remote = createDemoRemote(frame.contentWindow, localStorage);
     remote.preloadBackground();
+    for (const variant of Object.values(backgroundVariants())) {
+      preload(variant.src);
+    }
     keepPageStillOnFragmentNavigation(frame);
     frame.addEventListener('load', () => {
       if (frameRoot(frame) === null) {
