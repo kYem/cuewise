@@ -2,7 +2,7 @@ import { Segmented } from '@cuewise/app/setting-controls';
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
 import { Button, cn, Input, Label, Textarea } from '@cuewise/ui';
-import { Check, CornerDownLeft } from 'lucide-react';
+import { Check, Command, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -25,11 +25,13 @@ const CARD_CLASS =
   'rounded-xl border border-border bg-surface p-4 transition-colors duration-200 focus-within:border-primary-500';
 const BARE_FIELD_CLASS = 'rounded-none border-0 bg-transparent p-0 font-display font-medium';
 const RULED_CLASS = 'border-b border-border pb-3';
-const GROWING_CLASS = 'field-sizing-content min-h-[4.5rem] max-h-56';
+const GROWING_CLASS = 'field-sizing-content max-h-56 [scrollbar-width:thin]';
 // Glass turns bg-primary-600 into a dark wash meant for photos; on the popup's flat ground that
 // reads as disabled.
 const GLASS_SAVE_CLASS = 'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
-const SAVED_CLASS = 'bg-success text-white hover:bg-success';
+const SAVED_CLASS = 'bg-success text-white hover:bg-success disabled:opacity-100';
+const ORIGIN_CLASS = 'mt-3 truncate font-sans text-xs text-secondary';
+const IS_MAC = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 type Status = 'loading' | 'ready' | 'saving' | 'saved';
 
@@ -76,6 +78,8 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const loaded = status !== 'loading';
   const [error, setError] = useState<string | null>(null);
   const [termInferred, setTermInferred] = useState(false);
+  // Enter is a line break in the long fields, so the hint on Save follows the focused field.
+  const [inLongField, setInLongField] = useState(false);
   const onGlass = useSettingsStore((state) => state.settings.colorTheme === 'glass');
 
   const termRef = useRef<HTMLTextAreaElement>(null);
@@ -223,7 +227,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const busy = status !== 'ready';
 
   return (
-    <main className="w-[360px] space-y-3 p-4 text-primary">
+    <main className="w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-sm font-semibold">Save to Cuewise</h1>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
@@ -254,8 +258,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
             </Label>
             <Textarea
               id="capture-definition"
-              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'mt-3 text-base leading-relaxed')}
+              className={cn(
+                BARE_FIELD_CLASS,
+                GROWING_CLASS,
+                'mt-3 min-h-[3lh] text-base leading-relaxed'
+              )}
               value={fields.definition}
+              onFocus={() => setInLongField(true)}
+              onBlur={() => setInLongField(false)}
               placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
               onKeyDown={saveOnModEnter}
@@ -268,8 +278,10 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
             </Label>
             <Textarea
               id="capture-quote"
-              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'text-lg leading-relaxed')}
+              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'min-h-[2lh] text-lg leading-relaxed')}
               value={fields.quoteText}
+              onFocus={() => setInLongField(true)}
+              onBlur={() => setInLongField(false)}
               placeholder="The words worth keeping"
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
@@ -293,9 +305,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
             </div>
           </>
         )}
+        {origin && <p className={ORIGIN_CLASS}>{origin}</p>}
       </div>
 
-      {origin && <p className="truncate text-xs text-secondary">{origin}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-error">
+          {error}
+        </p>
+      )}
 
       <Button
         type="button"
@@ -309,15 +326,12 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
         {status === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
         {status === 'saved' ? 'Saved' : 'Save'}
         {status !== 'saved' && (
-          <CornerDownLeft className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+          <span aria-hidden="true" className="flex items-center gap-0.5 text-xs opacity-70">
+            {inLongField && (IS_MAC ? <Command className="h-3.5 w-3.5" /> : 'Ctrl')}
+            <CornerDownLeft className="h-3.5 w-3.5" />
+          </span>
         )}
       </Button>
-
-      {error && (
-        <p role="alert" className="text-xs text-error">
-          {error}
-        </p>
-      )}
     </main>
   );
 };
