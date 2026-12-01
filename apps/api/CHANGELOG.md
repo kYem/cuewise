@@ -1,5 +1,11 @@
 # @cuewise/api
 
+## 0.4.1
+
+### Patch Changes
+
+- 5d66ffc: Allow the website's Cloudflare Pages previews to call the API from the browser.
+
 ## 0.4.0
 
 ### Minor Changes

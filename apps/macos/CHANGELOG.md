@@ -1,5 +1,21 @@
 # @cuewise/macos
 
+## 0.13.0
+
+### Minor Changes
+
+- a9085d5: Quotes and concept cards are set in Newsreader, a serif; headings and numbers use Inter.
+
+### Patch Changes
+
+- 27ba7f8: The focus-view goal prompt stays readable over bright wallpapers.
+- 7ea91ad: The pairing request card shows one main action per step, so Approve only appears once there's a code to compare.
+- Updated dependencies [27ba7f8]
+- Updated dependencies [7ea91ad]
+- Updated dependencies [a9085d5]
+  - @cuewise/app@1.28.0
+  - @cuewise/ui@1.30.0
+
 ## 0.12.0
 
 ### Minor Changes
