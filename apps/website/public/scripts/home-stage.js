@@ -114,6 +114,32 @@ function init(stage) {
     }
   }
 
+  function backgroundVariants() {
+    try {
+      return JSON.parse(shots.get('backgrounds')?.dataset.variants ?? '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  function preload(src) {
+    const image = new Image();
+    image.src = src;
+  }
+
+  function useBackgroundShot(category) {
+    const shot = shots.get('backgrounds');
+    const variant = backgroundVariants()[category];
+    if (!shot || !variant || shot.dataset.src === variant.src) {
+      return;
+    }
+    shot.dataset.src = variant.src;
+    shot.alt = variant.alt;
+    if (shot.getAttribute('src')) {
+      shot.src = variant.src;
+    }
+  }
+
   function show(step) {
     if (!shots.has(step)) {
       return;
@@ -158,6 +184,9 @@ function init(stage) {
 
   // The screenshot covers the frame only while it reloads or runs late: the app switches views itself.
   async function select(step, cover = remote?.reloads(step) ?? false) {
+    if (step === 'backgrounds' && remote) {
+      useBackgroundShot(remote.background());
+    }
     show(step);
     if (!remote) {
       return;
@@ -171,6 +200,9 @@ function init(stage) {
       coverTimer = window.setTimeout(() => setFallback(true), COVER_AFTER_MS);
     }
     const arrived = await remote.go(step);
+    if (step === 'backgrounds') {
+      remote.preloadBackground();
+    }
     if (mine !== steering) {
       return;
     }
@@ -254,6 +286,9 @@ function init(stage) {
     for (const shot of shots.values()) {
       load(shot);
     }
+    for (const variant of Object.values(backgroundVariants())) {
+      preload(variant.src);
+    }
   }
 
   function trackScale() {
@@ -301,6 +336,7 @@ function init(stage) {
     }
 
     remote = createDemoRemote(frame.contentWindow, localStorage);
+    remote.preloadBackground();
     keepPageStillOnFragmentNavigation(frame);
     frame.addEventListener('load', () => {
       if (frameRoot(frame) === null) {

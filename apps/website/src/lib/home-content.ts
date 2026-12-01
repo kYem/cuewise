@@ -18,6 +18,14 @@ export type IconName =
   | 'cloud'
   | 'shield';
 
+export type BackgroundCategory = 'ocean' | 'forest' | 'mountains';
+
+export const BACKGROUND_ALTS: Record<BackgroundCategory, string> = {
+  ocean: 'Cuewise new tab over a photo of ocean waves',
+  forest: 'Cuewise new tab over a photo of a misty, sunlit forest',
+  mountains: 'Cuewise new tab over a photo of snowy mountains above a forested valley',
+};
+
 export interface DockStep {
   key: StepKey;
   icon: IconName;
@@ -94,7 +102,7 @@ export const DOCK_STEPS: readonly DockStep[] = [
     title: 'A new photo every day.',
     caption:
       'Ocean, forest, mountains, space and more. Pick a category and each day brings a new photo.',
-    alt: 'Cuewise new tab over a photo of ocean waves',
+    alt: BACKGROUND_ALTS.ocean,
   },
 ];
 

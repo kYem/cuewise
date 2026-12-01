@@ -263,5 +263,45 @@ describe('createDemoRemote', () => {
       const { win } = fakeAppWindow(storage, '', 'absent');
       await expect(visitBackgrounds(createDemoRemote(win, storage))).resolves.toBe(false);
     });
+
+    it('moves on to the next category even when the photo never shows', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage, '', 'absent');
+      const remote = createDemoRemote(win, storage);
+      await visitBackgrounds(remote);
+
+      expect(remote.background()).toBe(BACKGROUND_CATEGORIES[1]);
+    });
+
+    it('reports the category the next visit shows', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      const remote = createDemoRemote(win, storage);
+      const before = remote.background();
+      await visitBackgrounds(remote);
+
+      expect([before, remote.background()]).toEqual(BACKGROUND_CATEGORIES.slice(0, 2));
+    });
+
+    it('preloads the next photo inside the frame', async () => {
+      const storage = fakeStorage();
+      const { win, events } = fakeAppWindow(storage);
+      const remote = createDemoRemote(win, storage);
+      await visitBackgrounds(remote);
+
+      remote.preloadBackground();
+
+      expect(events.at(-1)).toBe(`preload ${DEMO_PHOTOS[BACKGROUND_CATEGORIES[1]]}`);
+    });
+
+    it('starts from the turn it is given', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      await visitBackgrounds(createDemoRemote(win, storage, { backgroundTurn: 2 }));
+
+      expect(storage.getItem('settings.focusModeImageCategory')).toBe(
+        JSON.stringify(BACKGROUND_CATEGORIES[2])
+      );
+    });
   });
 });

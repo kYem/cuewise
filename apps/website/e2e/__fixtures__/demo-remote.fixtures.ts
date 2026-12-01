@@ -134,6 +134,11 @@ export function fakeAppWindow(
     HashChangeEvent: class {
       constructor(readonly type: string) {}
     },
+    Image: class {
+      set src(url: string) {
+        events.push(`preload ${url}`);
+      }
+    },
     dispatchEvent(event: { type: string }) {
       events.push(event.type);
       return true;

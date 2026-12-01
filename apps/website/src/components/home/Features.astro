@@ -35,7 +35,7 @@ const captureShot = await getImage({ src: capture, format: 'webp', width: 720 })
       <div class="recall-crop">
         <img src={recallShot.src} alt={CAPTURE.recallAlt} width={recallShot.attributes.width} height={recallShot.attributes.height} loading="lazy" decoding="async" />
       </div>
-      <img class="capture-popup" src={captureShot.src} alt={CAPTURE.captureAlt} width="360" height="370" loading="lazy" decoding="async" />
+      <img class="capture-popup" src={captureShot.src} alt={CAPTURE.captureAlt} width={captureShot.attributes.width} height={captureShot.attributes.height} loading="lazy" decoding="async" />
     </div>
   </div>
 </section>

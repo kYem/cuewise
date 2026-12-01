@@ -245,13 +245,16 @@ test('a step that reloads the frame hides it until the new photo is up', async (
   expect(samples.at(-1)?.live).toBe(1);
 });
 
-test('each visit to Backgrounds shows the next category', async ({ page }) => {
+test('each visit to Backgrounds shows the next category, live and in its screenshot', async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   const frame = demoFrameOf(page);
   await openLiveHomepage(page);
 
   for (const category of BACKGROUND_CATEGORIES) {
     await selectStep(page, 'backgrounds');
+    await expect(shotOf(page, 'backgrounds')).toHaveAttribute('src', new RegExp(`-${category}\\.`));
     await expect(photoOf(frame, DEMO_PHOTOS[category])).toHaveCSS('opacity', '1', STEP_TIMEOUT);
   }
 });
