@@ -210,6 +210,13 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
     }
   };
 
+  const saveOnEnterWithoutLineBreak = (event: React.KeyboardEvent) => {
+    saveOnEnter(event);
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+    }
+  };
+
   const saveOnModEnter = (event: React.KeyboardEvent) => {
     if (isModEnter(event)) {
       event.preventDefault();
@@ -241,6 +248,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
               id="capture-term"
               ref={termRef}
               rows={1}
+              aria-multiline={false}
               className={cn(
                 BARE_FIELD_CLASS,
                 RULED_CLASS,
@@ -249,7 +257,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
               value={fields.term}
               placeholder="What is this called?"
               onChange={(event) => setField('term', event.target.value.replace(/\s*\n\s*/g, ' '))}
-              onKeyDown={saveOnEnter}
+              onKeyDown={saveOnEnterWithoutLineBreak}
             />
             <Label htmlFor="capture-definition" className="sr-only">
               Definition

@@ -124,6 +124,31 @@ describe('CapturePopup', () => {
     expect(api.save).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores Shift+Enter in the term', async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    await renderPopup(api);
+
+    await user.type(screen.getByLabelText('Term'), '{Shift>}{Enter}{/Shift}', {
+      initialSelectionStart: 11,
+    });
+
+    expect(screen.getByLabelText('Term')).toHaveValue('Idempotence');
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('saves on Ctrl+Enter in a long field, where Enter alone is a line break', async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    await renderPopup(api);
+
+    await user.type(screen.getByLabelText('Definition'), '{Enter}');
+    expect(api.save).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Definition'), '{Control>}{Enter}{/Control}');
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let a pending draft write land after the save', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -162,7 +187,7 @@ describe('CapturePopup', () => {
     expect(api.close).toHaveBeenCalled();
   });
 
-  it('explains a failed save under the button and keeps the fields for a retry', async () => {
+  it('explains a failed save and keeps the fields for a retry', async () => {
     const user = userEvent.setup();
     const api = createFakeApi(GLOSSARY_DRAFT, {
       ok: false,
