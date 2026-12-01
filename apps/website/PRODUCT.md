@@ -33,7 +33,7 @@ Everything is free and private: no paid tier, no account, local-first storage, n
 ## Brand Commitments
 
 - Name: Cuewise. Voice: warm, calm coach; second person; short concrete lines.
-- Honesty is the brand strategy: marketing shows only real extension UI and claims verified against the code; the fit check openly says who should look elsewhere.
+- Honesty is the brand strategy: marketing shows only real extension UI and claims verified against the code; the closing install button states which browsers and languages work, and what is not there yet.
 
 ## Evidence on Hand
 

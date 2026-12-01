@@ -1,6 +1,5 @@
 ---
-import { FIT_CHECK, FIT_CTA, PRIVACY_POINTS } from '../../lib/home-content';
-import { SITE } from '../../lib/site';
+import { PRIVACY_POINTS } from '../../lib/home-content';
 import Icon from './Icon.astro';
 ---
 
@@ -26,31 +25,5 @@ import Icon from './Icon.astro';
         ))
       }
     </ul>
-
-    <div class="fit" id="fit">
-      <h2 id="fit-title">Is it for you?</h2>
-      <div class="fit-cols">
-        {
-          FIT_CHECK.map((side, index) => (
-            <div>
-              <h3>{side.title}</h3>
-              <ul>
-                {side.items.map((item) => (
-                  <li>
-                    <Icon name={side.icon} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              {index === 0 && (
-                <p class="fit-cta">
-                  {FIT_CTA.lead} <a class="text-link" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">{FIT_CTA.label}</a>
-                </p>
-              )}
-            </div>
-          ))
-        }
-      </div>
-    </div>
   </div>
 </section>
