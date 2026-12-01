@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import { INTEGRATIONS } from '../../lib/integrations';
+---
+
+<Base
+  title="Integrations — Cuewise"
+  description="Connect Cuewise, the calm new tab for goals and focus, to the tools you already use: Google Calendar today, Notion soon."
+>
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>Integrations</h1>
+        <p class="hero-sub">Bring what you already use into your new tab. Each one is off until you connect it.</p>
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <ul class="integration-list">
+          {INTEGRATIONS.map((integration) => (
+            <li class="content-card glass reveal">
+              <h2><a href={`/integrations/${integration.slug}/`}>{integration.name}</a></h2>
+              <p>
+                {integration.summary}
+                {integration.status === 'soon' && <span class="integration-soon"> Coming soon.</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .integration-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 18px;
+  }
+  .integration-list a {
+    color: inherit;
+  }
+  .integration-soon {
+    color: rgba(255, 255, 255, 0.6);
+  }
+</style>
