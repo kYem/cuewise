@@ -2,7 +2,6 @@
 import Closing from '../components/home/Closing.astro';
 import Features from '../components/home/Features.astro';
 import Stage from '../components/home/Stage.astro';
-import Summary from '../components/home/Summary.astro';
 import Trust from '../components/home/Trust.astro';
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
@@ -26,7 +25,6 @@ const jsonLd = JSON.stringify({
   <script type="application/ld+json" set:html={jsonLd} slot="head" />
   <main>
     <Stage />
-    <Summary />
     <Features />
     <Trust />
     <Closing />

@@ -1,7 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import mountains from '../../assets/photos/kluane-mountains.jpg';
-import { HERO, HERO_FACTS, HERO_PHOTO } from '../../lib/home-content';
+import { DESKTOP_NOTE, HERO, HERO_PHOTO } from '../../lib/home-content';
 import { SITE } from '../../lib/site';
 import NewsletterForm from '../NewsletterForm.astro';
 
@@ -18,7 +18,7 @@ const photo = await getImage({ src: mountains, format: 'webp', width: 2400, qual
         {HERO.primaryCta}
       </a>
     </div>
-    <p class="hero-facts">{HERO_FACTS}</p>
+    <p class="desktop-note">{DESKTOP_NOTE}</p>
     <NewsletterForm />
   </div>
   <a class="photo-credit" href={HERO_PHOTO.href} target="_blank" rel="noopener noreferrer">{HERO_PHOTO.credit}</a>

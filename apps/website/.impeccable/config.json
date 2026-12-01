@@ -8,6 +8,13 @@
         "value": "inter",
         "createdAt": "2026-11-30T01:51:45.536Z",
         "reason": "brand design system: the cuewise-design skill specifies Poppins display + Inter body, which the extension itself ships"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": ["public/demo/index.html"],
+        "createdAt": "2026-11-30T03:15:33.865Z",
+        "reason": "agent: public/demo is the gitignored, hash-pinned release of the extension fetched by scripts/fetch-demo.mts, not website source"
       }
     ]
   }
