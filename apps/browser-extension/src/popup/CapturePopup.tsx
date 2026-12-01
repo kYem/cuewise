@@ -1,7 +1,8 @@
 import { Segmented } from '@cuewise/app/setting-controls';
+import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
 import { Button, cn, Input, Label, Textarea } from '@cuewise/ui';
-import { Check } from 'lucide-react';
+import { Check, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -20,7 +21,15 @@ const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
   { value: 'quote', label: 'Quote' },
 ];
 
-const FIELD_CLASS = 'px-3 py-2 text-sm';
+const CARD_CLASS =
+  'rounded-xl border border-border bg-surface p-4 transition-colors duration-200 focus-within:border-primary-500';
+const BARE_FIELD_CLASS = 'rounded-none border-0 bg-transparent p-0 font-display font-medium';
+const RULED_CLASS = 'border-b border-border pb-3';
+const GROWING_CLASS = 'field-sizing-content min-h-[4.5rem] max-h-56';
+// Glass turns bg-primary-600 into a dark wash meant for photos; on the popup's flat ground that
+// reads as disabled.
+const GLASS_SAVE_CLASS = 'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
+const SAVED_CLASS = 'bg-success text-white hover:bg-success';
 
 type Status = 'loading' | 'ready' | 'saving' | 'saved';
 
@@ -67,8 +76,9 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const loaded = status !== 'loading';
   const [error, setError] = useState<string | null>(null);
   const [termInferred, setTermInferred] = useState(false);
+  const onGlass = useSettingsStore((state) => state.settings.colorTheme === 'glass');
 
-  const termRef = useRef<HTMLInputElement>(null);
+  const termRef = useRef<HTMLTextAreaElement>(null);
   const authorRef = useRef<HTMLInputElement>(null);
   const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingWrite = useRef<Promise<void>>(Promise.resolve());
@@ -219,79 +229,88 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
       </div>
 
-      {kind === 'concept' ? (
-        <>
-          <div>
-            <Label htmlFor="capture-term" className="mb-1">
+      <div className={CARD_CLASS}>
+        {kind === 'concept' ? (
+          <>
+            <Label htmlFor="capture-term" className="sr-only">
               Term
             </Label>
-            <Input
+            <Textarea
               id="capture-term"
               ref={termRef}
-              className={FIELD_CLASS}
+              rows={1}
+              className={cn(
+                BARE_FIELD_CLASS,
+                RULED_CLASS,
+                'field-sizing-content text-2xl leading-tight tracking-tight'
+              )}
               value={fields.term}
               placeholder="What is this called?"
-              onChange={(event) => setField('term', event.target.value)}
+              onChange={(event) => setField('term', event.target.value.replace(/\s*\n\s*/g, ' '))}
               onKeyDown={saveOnEnter}
             />
-          </div>
-          <div>
-            <Label htmlFor="capture-definition" className="mb-1">
+            <Label htmlFor="capture-definition" className="sr-only">
               Definition
             </Label>
             <Textarea
               id="capture-definition"
-              className={FIELD_CLASS}
-              rows={5}
+              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'mt-3 text-base leading-relaxed')}
               value={fields.definition}
+              placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <Label htmlFor="capture-quote" className="mb-1">
+          </>
+        ) : (
+          <>
+            <Label htmlFor="capture-quote" className="sr-only">
               Quote
             </Label>
             <Textarea
               id="capture-quote"
-              className={FIELD_CLASS}
-              rows={5}
+              className={cn(BARE_FIELD_CLASS, GROWING_CLASS, 'text-lg leading-relaxed')}
               value={fields.quoteText}
+              placeholder="The words worth keeping"
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-          </div>
-          <div>
-            <Label htmlFor="capture-author" className="mb-1">
-              Author
-            </Label>
-            <Input
-              id="capture-author"
-              ref={authorRef}
-              className={FIELD_CLASS}
-              value={fields.author}
-              placeholder="Unknown"
-              onChange={(event) => setField('author', event.target.value)}
-              onKeyDown={saveOnEnter}
-            />
-          </div>
-        </>
-      )}
+            <div className="mt-3 flex items-baseline gap-2 border-t border-border pt-3">
+              <span aria-hidden="true" className="text-sm text-secondary">
+                —
+              </span>
+              <Label htmlFor="capture-author" className="sr-only">
+                Author
+              </Label>
+              <Input
+                id="capture-author"
+                ref={authorRef}
+                className={cn(BARE_FIELD_CLASS, 'font-sans text-sm font-normal')}
+                value={fields.author}
+                placeholder="Unknown"
+                onChange={(event) => setField('author', event.target.value)}
+                onKeyDown={saveOnEnter}
+              />
+            </div>
+          </>
+        )}
+      </div>
 
       {origin && <p className="truncate text-xs text-secondary">{origin}</p>}
 
       <Button
         type="button"
-        size="sm"
-        className={cn('w-full gap-1.5', status === 'saved' && 'bg-success hover:bg-success')}
+        className={cn(
+          'h-9 w-full gap-2 text-sm',
+          status === 'saved' ? SAVED_CLASS : onGlass && GLASS_SAVE_CLASS
+        )}
         disabled={busy}
         onClick={() => void save()}
       >
         {status === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
         {status === 'saved' ? 'Saved' : 'Save'}
+        {status !== 'saved' && (
+          <CornerDownLeft className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+        )}
       </Button>
 
       {error && (

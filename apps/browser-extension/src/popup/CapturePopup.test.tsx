@@ -15,7 +15,7 @@ async function renderPopup(api: FakeCaptureApi) {
   render(<CapturePopup api={api} />);
   await screen.findByRole('button', { name: 'Save' });
   // The field focuses in an effect that can land after Save renders; typing before it is lost.
-  await waitFor(() => expect(document.activeElement).toBeInstanceOf(HTMLInputElement));
+  await waitFor(() => expect(document.activeElement).not.toBe(document.body));
 }
 
 afterEach(() => {
@@ -34,10 +34,19 @@ describe('CapturePopup', () => {
 
   it('selects an inferred term, so typing replaces it', async () => {
     await renderPopup(createFakeApi());
-    const term = screen.getByLabelText<HTMLInputElement>('Term');
+    const term = screen.getByLabelText<HTMLTextAreaElement>('Term');
 
     expect(term).toHaveFocus();
     expect(term.value.slice(term.selectionStart ?? 0, term.selectionEnd ?? 0)).toBe('Idempotence');
+  });
+
+  it('keeps a pasted multi-line term on one line', async () => {
+    const user = userEvent.setup();
+    await renderPopup(createFakeApi());
+
+    await user.paste('Dunning–Kruger\n  effect');
+
+    expect(screen.getByLabelText('Term')).toHaveValue('Dunning–Kruger effect');
   });
 
   // Host first: the line truncates, and a long title would push the host off the end.
