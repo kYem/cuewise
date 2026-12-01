@@ -1,7 +1,9 @@
+import { isMacPlatform } from '@cuewise/app/keyboard-shortcut';
 import { Segmented } from '@cuewise/app/setting-controls';
+import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
-import { Button, cn, Input, Label, Textarea } from '@cuewise/ui';
-import { Check } from 'lucide-react';
+import { Button, cn } from '@cuewise/ui';
+import { Check, Command, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -20,7 +22,17 @@ const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
   { value: 'quote', label: 'Quote' },
 ];
 
-const FIELD_CLASS = 'px-3 py-2 text-sm';
+const CARD_CLASS =
+  'rounded-xl border border-border bg-surface p-4 transition-colors duration-200 focus-within:border-primary-500';
+const FIELD_CLASS =
+  '-mx-1.5 -my-1 block w-[calc(100%+0.75rem)] resize-none rounded-md bg-transparent px-1.5 py-1 font-display font-medium text-primary transition-colors duration-200 placeholder:text-secondary focus:bg-surface-variant focus:outline-none field-sizing-content';
+const RULE_CLASS = 'my-3 border-t border-border';
+const LONG_FIELD_CLASS = 'max-h-56 [scrollbar-width:thin]';
+const MOD_KEY_CLASS = 'hidden group-has-[[data-mod-enter]:focus]:inline-flex';
+const SAVE_ON_FLAT_GLASS_CLASS =
+  'bg-white/90 text-slate-900 hover:bg-white focus-visible:ring-white';
+const SAVED_CLASS = 'bg-success text-white hover:bg-success disabled:opacity-100';
+const ORIGIN_CLASS = 'mt-3 truncate font-sans text-xs text-secondary';
 
 type Status = 'loading' | 'ready' | 'saving' | 'saved';
 
@@ -67,8 +79,9 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const loaded = status !== 'loading';
   const [error, setError] = useState<string | null>(null);
   const [termInferred, setTermInferred] = useState(false);
+  const onGlass = useSettingsStore((state) => state.settings.colorTheme === 'glass');
 
-  const termRef = useRef<HTMLInputElement>(null);
+  const termRef = useRef<HTMLTextAreaElement>(null);
   const authorRef = useRef<HTMLInputElement>(null);
   const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingWrite = useRef<Promise<void>>(Promise.resolve());
@@ -198,6 +211,16 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
     }
   };
 
+  const saveOnEnterNeverBreakLine = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.shiftKey) {
+      void save();
+    }
+  };
+
   const saveOnModEnter = (event: React.KeyboardEvent) => {
     if (isModEnter(event)) {
       event.preventDefault();
@@ -213,92 +236,100 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   const busy = status !== 'ready';
 
   return (
-    <main className="w-[360px] space-y-3 p-4 text-primary">
+    <main className="group w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-sm font-semibold">Save to Cuewise</h1>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
       </div>
 
-      {kind === 'concept' ? (
-        <>
-          <div>
-            <Label htmlFor="capture-term" className="mb-1">
-              Term
-            </Label>
-            <Input
-              id="capture-term"
+      <div className={CARD_CLASS}>
+        {kind === 'concept' ? (
+          <>
+            <textarea
+              aria-label="Term"
+              aria-multiline={false}
               ref={termRef}
-              className={FIELD_CLASS}
+              rows={1}
+              className={cn(FIELD_CLASS, 'text-2xl leading-tight tracking-tight')}
               value={fields.term}
               placeholder="What is this called?"
-              onChange={(event) => setField('term', event.target.value)}
-              onKeyDown={saveOnEnter}
+              onChange={(event) => setField('term', event.target.value.replace(/\s*\n\s*/g, ' '))}
+              onKeyDown={saveOnEnterNeverBreakLine}
             />
-          </div>
-          <div>
-            <Label htmlFor="capture-definition" className="mb-1">
-              Definition
-            </Label>
-            <Textarea
-              id="capture-definition"
-              className={FIELD_CLASS}
-              rows={5}
+            <div className={RULE_CLASS} />
+            <textarea
+              aria-label="Definition"
+              data-mod-enter
+              className={cn(FIELD_CLASS, LONG_FIELD_CLASS, 'min-h-[3lh] text-base leading-relaxed')}
               value={fields.definition}
+              placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <Label htmlFor="capture-quote" className="mb-1">
-              Quote
-            </Label>
-            <Textarea
-              id="capture-quote"
-              className={FIELD_CLASS}
-              rows={5}
+          </>
+        ) : (
+          <>
+            <textarea
+              aria-label="Quote"
+              data-mod-enter
+              className={cn(FIELD_CLASS, LONG_FIELD_CLASS, 'min-h-[2lh] text-lg leading-relaxed')}
               value={fields.quoteText}
+              placeholder="The words worth keeping"
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-          </div>
-          <div>
-            <Label htmlFor="capture-author" className="mb-1">
-              Author
-            </Label>
-            <Input
-              id="capture-author"
-              ref={authorRef}
-              className={FIELD_CLASS}
-              value={fields.author}
-              placeholder="Unknown"
-              onChange={(event) => setField('author', event.target.value)}
-              onKeyDown={saveOnEnter}
-            />
-          </div>
-        </>
-      )}
-
-      {origin && <p className="truncate text-xs text-secondary">{origin}</p>}
-
-      <Button
-        type="button"
-        size="sm"
-        className={cn('w-full gap-1.5', status === 'saved' && 'bg-success hover:bg-success')}
-        disabled={busy}
-        onClick={() => void save()}
-      >
-        {status === 'saved' && <Check className="h-4 w-4" aria-hidden="true" />}
-        {status === 'saved' ? 'Saved' : 'Save'}
-      </Button>
+            <div className={RULE_CLASS} />
+            <div className="flex items-baseline gap-2 text-sm">
+              <span aria-hidden="true" className="text-secondary">
+                —
+              </span>
+              <input
+                aria-label="Author"
+                ref={authorRef}
+                className={cn(FIELD_CLASS, 'w-auto min-w-0 flex-1 font-sans font-normal')}
+                value={fields.author}
+                placeholder="Unknown"
+                onChange={(event) => setField('author', event.target.value)}
+                onKeyDown={saveOnEnter}
+              />
+            </div>
+          </>
+        )}
+        {origin && <p className={ORIGIN_CLASS}>{origin}</p>}
+      </div>
 
       {error && (
         <p role="alert" className="text-xs text-error">
           {error}
         </p>
       )}
+
+      <Button
+        type="button"
+        className={cn(
+          'h-9 w-full gap-2 text-sm',
+          status === 'saved' ? SAVED_CLASS : onGlass && SAVE_ON_FLAT_GLASS_CLASS
+        )}
+        disabled={busy}
+        onClick={() => void save()}
+      >
+        {status === 'saved' ? (
+          <>
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Saved
+          </>
+        ) : (
+          <>
+            Save
+            <span aria-hidden="true" className="flex items-center gap-0.5 text-xs opacity-70">
+              <span className={MOD_KEY_CLASS}>
+                {isMacPlatform() ? <Command className="h-3.5 w-3.5" /> : 'Ctrl'}
+              </span>
+              <CornerDownLeft className="h-3.5 w-3.5" />
+            </span>
+          </>
+        )}
+      </Button>
     </main>
   );
 };

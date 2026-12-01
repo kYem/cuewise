@@ -15,7 +15,7 @@ async function renderPopup(api: FakeCaptureApi) {
   render(<CapturePopup api={api} />);
   await screen.findByRole('button', { name: 'Save' });
   // The field focuses in an effect that can land after Save renders; typing before it is lost.
-  await waitFor(() => expect(document.activeElement).toBeInstanceOf(HTMLInputElement));
+  await waitFor(() => expect(document.activeElement).not.toBe(document.body));
 }
 
 afterEach(() => {
@@ -34,10 +34,19 @@ describe('CapturePopup', () => {
 
   it('selects an inferred term, so typing replaces it', async () => {
     await renderPopup(createFakeApi());
-    const term = screen.getByLabelText<HTMLInputElement>('Term');
+    const term = screen.getByLabelText<HTMLTextAreaElement>('Term');
 
     expect(term).toHaveFocus();
     expect(term.value.slice(term.selectionStart ?? 0, term.selectionEnd ?? 0)).toBe('Idempotence');
+  });
+
+  it('keeps a pasted multi-line term on one line', async () => {
+    const user = userEvent.setup();
+    await renderPopup(createFakeApi());
+
+    await user.paste('Dunning–Kruger\n  effect');
+
+    expect(screen.getByLabelText('Term')).toHaveValue('Dunning–Kruger effect');
   });
 
   // Host first: the line truncates, and a long title would push the host off the end.
@@ -115,6 +124,31 @@ describe('CapturePopup', () => {
     expect(api.save).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores Shift+Enter in the term', async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    await renderPopup(api);
+
+    await user.type(screen.getByLabelText('Term'), '{Shift>}{Enter}{/Shift}', {
+      initialSelectionStart: 11,
+    });
+
+    expect(screen.getByLabelText('Term')).toHaveValue('Idempotence');
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('saves on Ctrl+Enter in a long field, where Enter alone is a line break', async () => {
+    const user = userEvent.setup();
+    const api = createFakeApi();
+    await renderPopup(api);
+
+    await user.type(screen.getByLabelText('Definition'), '{Enter}');
+    expect(api.save).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Definition'), '{Control>}{Enter}{/Control}');
+    expect(api.save).toHaveBeenCalledTimes(1);
+  });
+
   it('does not let a pending draft write land after the save', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -153,7 +187,7 @@ describe('CapturePopup', () => {
     expect(api.close).toHaveBeenCalled();
   });
 
-  it('explains a failed save under the button and keeps the fields for a retry', async () => {
+  it('explains a failed save and keeps the fields for a retry', async () => {
     const user = userEvent.setup();
     const api = createFakeApi(GLOSSARY_DRAFT, {
       ok: false,
