@@ -7,6 +7,11 @@ import {
 
 const ICON_PATH = 'icons/icon-128.png';
 
+// Firefox notifications have no buttons and ignore requireInteraction; a click opens Cuewise instead.
+function supportsActionButtons(): boolean {
+  return !chrome.runtime.getURL('').startsWith('moz-extension:');
+}
+
 /** Notifier backed by chrome.notifications (selected only where the API exists). */
 export class ChromeNotifier implements NotifierHost {
   async notify(opts: NotifyOptions): Promise<void> {
@@ -17,11 +22,13 @@ export class ChromeNotifier implements NotifierHost {
       message: opts.body,
       priority: 2,
     };
-    if (opts.requireInteraction !== undefined) {
-      options.requireInteraction = opts.requireInteraction;
-    }
-    if (opts.actions && opts.actions.length > 0) {
-      options.buttons = opts.actions.map((title) => ({ title }));
+    if (supportsActionButtons()) {
+      if (opts.requireInteraction !== undefined) {
+        options.requireInteraction = opts.requireInteraction;
+      }
+      if (opts.actions && opts.actions.length > 0) {
+        options.buttons = opts.actions.map((title) => ({ title }));
+      }
     }
     await chrome.notifications.create(opts.id, options);
   }
@@ -31,6 +38,10 @@ export class ChromeNotifier implements NotifierHost {
   }
 
   async permission(): Promise<NotifierPermission> {
+    // Firefox has no getPermissionLevel: the manifest's notifications permission is granted at install.
+    if (typeof chrome.notifications.getPermissionLevel !== 'function') {
+      return 'granted';
+    }
     return chrome.notifications.getPermissionLevel();
   }
 

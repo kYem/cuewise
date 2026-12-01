@@ -1,5 +1,6 @@
 # Build output
 dist/
+dist-firefox/
 
 # Playwright e2e output
 test-results/

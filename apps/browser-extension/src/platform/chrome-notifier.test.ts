@@ -90,3 +90,32 @@ describe('ChromeNotifier', () => {
     expect(await new ChromeNotifier().permission()).toBe(level);
   });
 });
+
+describe('ChromeNotifier in Firefox', () => {
+  beforeEach(() => {
+    const c = chrome as unknown as {
+      notifications: Partial<typeof notifications>;
+      runtime: { getURL: (path: string) => string };
+    };
+    c.runtime = { getURL: (path) => `moz-extension://abc/${path}` };
+    c.notifications = { ...notifications, getPermissionLevel: undefined };
+  });
+
+  it('leaves out the buttons and requireInteraction Firefox does not support', async () => {
+    await new ChromeNotifier().notify({
+      id: 'reminder-1',
+      title: '🔔 Reminder',
+      body: 'Drink water',
+      actions: ['Done', 'Snooze 5 min'],
+      requireInteraction: true,
+    });
+
+    const options = notifications.create.mock.calls[0][1] as Record<string, unknown>;
+    expect(options).not.toHaveProperty('buttons');
+    expect(options).not.toHaveProperty('requireInteraction');
+  });
+
+  it('reports granted without getPermissionLevel', async () => {
+    expect(await new ChromeNotifier().permission()).toBe('granted');
+  });
+});

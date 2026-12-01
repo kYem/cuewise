@@ -1,6 +1,12 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import { loadEnv } from 'vite';
 import { devHostPermissions } from './manifest/dev-host-permissions';
+import {
+  backgroundFor,
+  browserSpecificSettings,
+  nameFor,
+  targetBrowser,
+} from './manifest/target-browser';
 import pkg from './package.json';
 
 export default defineManifest(async (env) => {
@@ -10,8 +16,10 @@ export default defineManifest(async (env) => {
   // un-provisioned build ships a clean manifest (no empty client_id) and the
   // companion is hidden (not-configured mode).
   const viteEnv = loadEnv(env.mode, process.cwd(), '');
+  const browser = targetBrowser();
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
-  const calendarEnabled = oauthClientId !== '';
+  // getAuthToken and the manifest's oauth2 key are Chrome-only.
+  const calendarEnabled = oauthClientId !== '' && browser === 'chrome';
 
   // Cloud-sync "Sign in with Google": a separate Web-app OAuth client via launchWebAuthFlow
   // (opens a tab, no CSP fetch) — shares only the `identity` optional permission with calendar.
@@ -30,7 +38,7 @@ export default defineManifest(async (env) => {
   // "bad client id". Set VITE_EXTENSION_KEY in .env locally; leave it unset for
   // the release build so the published manifest omits `key` — the Web Store
   // manages the published ID.
-  const extensionKey = viteEnv.VITE_EXTENSION_KEY ?? '';
+  const extensionKey = browser === 'chrome' ? (viteEnv.VITE_EXTENSION_KEY ?? '') : '';
 
   // Local player override for ENG-48 CSP verification (see apps/macos/README.md).
   // Empty by default, so production frame-src is exactly 'self' https://cuewise.app.
@@ -102,7 +110,7 @@ export default defineManifest(async (env) => {
     // Local-only: pins the unpacked build to the Web Store ID (omitted in release).
     ...(extensionKey ? { key: extensionKey } : {}),
     // Store title and search summary — keep keyword-rich (CWS search indexes both)
-    name: 'Cuewise: New Tab Quotes, Goals & Pomodoro Timer',
+    name: nameFor(browser),
     short_name: 'Cuewise',
     version: pkg.version,
     description:
@@ -143,10 +151,8 @@ export default defineManifest(async (env) => {
         description: 'Save selection to Cuewise',
       },
     },
-    background: {
-      service_worker: 'src/background.ts',
-      type: 'module',
-    },
+    background: backgroundFor(browser),
+    ...browserSpecificSettings(browser),
     // CSP: scoped connect-src (was a wildcard); proxy-page iframe + Google Fonts.
     content_security_policy: {
       extension_pages: `frame-src ${frameSrc.join(' ')}; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src ${connectSrc.join(' ')}; img-src * data: blob:;`,
