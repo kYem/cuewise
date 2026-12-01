@@ -37,6 +37,14 @@ async function main() {
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     });
+    // The weather API answers only the cuewise.app origin, so its reply gets the CORS header here.
+    await context.route('https://api.cuewise.app/**', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'access-control-allow-origin': '*' },
+      });
+    });
     const page = await context.newPage();
     await page.addInitScript((seed) => {
       if (localStorage.getItem('goals') !== null) {
