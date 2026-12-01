@@ -25,9 +25,8 @@ const KIND_OPTIONS: { value: CaptureKind; label: string }[] = [
 const CARD_CLASS =
   'rounded-xl border border-border bg-surface p-4 transition-colors duration-200 focus-within:border-primary-500';
 const FIELD_CLASS =
-  'block w-full resize-none bg-transparent font-display font-medium text-primary placeholder:text-secondary focus:outline-none field-sizing-content';
-const RULED_CLASS =
-  'border-b border-border pb-3 transition-colors duration-200 focus:border-primary-500';
+  '-mx-1.5 -my-1 block w-[calc(100%+0.75rem)] resize-none rounded-md bg-transparent px-1.5 py-1 font-display font-medium text-primary transition-colors duration-200 placeholder:text-secondary focus:bg-surface-variant focus:outline-none field-sizing-content';
+const RULE_CLASS = 'my-3 border-t border-border';
 const LONG_FIELD_CLASS = 'max-h-56 [scrollbar-width:thin]';
 const MOD_KEY_CLASS = 'hidden group-has-[[data-mod-enter]:focus]:inline-flex';
 const SAVE_ON_FLAT_GLASS_CLASS =
@@ -251,20 +250,17 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
               aria-multiline={false}
               ref={termRef}
               rows={1}
-              className={cn(FIELD_CLASS, RULED_CLASS, 'text-2xl leading-tight tracking-tight')}
+              className={cn(FIELD_CLASS, 'text-2xl leading-tight tracking-tight')}
               value={fields.term}
               placeholder="What is this called?"
               onChange={(event) => setField('term', event.target.value.replace(/\s*\n\s*/g, ' '))}
               onKeyDown={saveOnEnterNeverBreakLine}
             />
+            <div className={RULE_CLASS} />
             <textarea
               aria-label="Definition"
               data-mod-enter
-              className={cn(
-                FIELD_CLASS,
-                LONG_FIELD_CLASS,
-                'mt-3 min-h-[3lh] text-base leading-relaxed'
-              )}
+              className={cn(FIELD_CLASS, LONG_FIELD_CLASS, 'min-h-[3lh] text-base leading-relaxed')}
               value={fields.definition}
               placeholder="What does it mean?"
               onChange={(event) => setField('definition', event.target.value)}
@@ -282,14 +278,15 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
               onChange={(event) => setField('quoteText', event.target.value)}
               onKeyDown={saveOnModEnter}
             />
-            <div className="mt-3 flex items-baseline gap-2 border-t border-border pt-3 text-sm">
+            <div className={RULE_CLASS} />
+            <div className="flex items-baseline gap-2 text-sm">
               <span aria-hidden="true" className="text-secondary">
                 —
               </span>
               <input
                 aria-label="Author"
                 ref={authorRef}
-                className={cn(FIELD_CLASS, 'font-sans font-normal')}
+                className={cn(FIELD_CLASS, 'w-auto min-w-0 flex-1 font-sans font-normal')}
                 value={fields.author}
                 placeholder="Unknown"
                 onChange={(event) => setField('author', event.target.value)}
