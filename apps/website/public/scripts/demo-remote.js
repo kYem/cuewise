@@ -57,9 +57,11 @@ export function photoShown(win, url) {
  * differs from the current one reloads `win`, which ends a top-level caller.
  * @param {Window} win
  * @param {Storage} storage
- * @returns {{ go(step: string): Promise<boolean>, reloads(step: string): boolean }}
+ * @param {{ backgroundTurn?: number }} [options] how many backgrounds visits came before
+ * @returns {{ go(step: string): Promise<boolean>, reloads(step: string): boolean,
+ *   background(): (typeof BACKGROUND_CATEGORIES)[number], preloadBackground(): void }}
  */
-export function createDemoRemote(win, storage) {
+export function createDemoRemote(win, storage, { backgroundTurn = 0 } = {}) {
   const doc = () => win.document;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   async function until(test, timeoutMs = 4000) {
@@ -95,8 +97,8 @@ export function createDemoRemote(win, storage) {
   };
 
   let photoMissed = false;
-  let backgroundTurn = 0;
-  const nextLook = (step) => lookFor(step, backgroundTurn);
+  let turn = backgroundTurn;
+  const nextLook = (step) => lookFor(step, turn);
 
   const stored = (key) =>
     JSON.parse(storage.getItem(`settings.${key}`) ?? 'null') ?? GLASS_LOOK[key];
@@ -199,14 +201,9 @@ export function createDemoRemote(win, storage) {
     },
     insights: () => showPage('insights', () => /Current Streak/.test(text())),
     async backgrounds() {
-      if (!(await showHome(false))) {
-        return false;
-      }
-      const shown = await wear(nextLook('backgrounds'), { needsPhoto: true });
-      if (shown) {
-        backgroundTurn += 1;
-      }
-      return shown;
+      const look = nextLook('backgrounds');
+      turn += 1;
+      return (await showHome(false)) && wear(look, { needsPhoto: true });
     },
   };
 
@@ -221,6 +218,17 @@ export function createDemoRemote(win, storage) {
   let queue = Promise.resolve();
 
   return {
+    /** The category the next visit to the backgrounds step shows. */
+    background: () => nextLook('backgrounds').focusModeImageCategory,
+    /** Fetches the next backgrounds photo inside `win`, whose CSP (unlike the page's) allows it. */
+    preloadBackground() {
+      try {
+        const image = new win.Image();
+        image.src = DEMO_PHOTOS[nextLook('backgrounds').focusModeImageCategory];
+      } catch {
+        // A frame mid-navigation has no Image yet; the step then loads the photo itself.
+      }
+    },
     reloads(step) {
       try {
         return !wears(nextLook(step));

@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node
 /**
- * Screenshots the pinned demo (public/demo) into src/assets/demo/<step>.webp, one per demo step.
+ * Screenshots the pinned demo (public/demo) into src/assets/demo/<step>.webp, one per demo step, and
+ * backgrounds-<category>.webp, one per category the backgrounds step cycles through.
  * Fetches the pinned release first, so it needs network access for that and its background photo.
  *
  * Usage (from apps/website):
@@ -13,7 +14,12 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { startPlainSite } from '../e2e/static-server.ts';
-import { DEMO_STEPS, lookEntries, lookFor } from '../public/scripts/demo-remote.js';
+import {
+  BACKGROUND_CATEGORIES,
+  DEMO_STEPS,
+  lookEntries,
+  lookFor,
+} from '../public/scripts/demo-remote.js';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
 import { fetchPinnedDemo } from './lib/demo-install.mts';
 
@@ -23,6 +29,16 @@ const outDir = path.join(root, 'src', 'assets', 'demo');
 const PORT = 4610;
 const DEMO_URL = `http://localhost:${PORT}/demo/index.html`;
 const SETTLE_MS = 1200;
+
+const SHOTS = DEMO_STEPS.flatMap((step) =>
+  step === 'backgrounds'
+    ? BACKGROUND_CATEGORIES.map((category, turn) => ({
+        step,
+        turn,
+        name: `backgrounds-${category}`,
+      }))
+    : [{ step, turn: 0, name: step }]
+);
 
 async function main() {
   const { version, files } = await fetchPinnedDemo(root);
@@ -61,7 +77,7 @@ async function main() {
     await page.goto(DEMO_URL);
     await ready();
 
-    for (const step of DEMO_STEPS) {
+    for (const { step, turn, name } of SHOTS) {
       // The remote reloads the page to change look, which would end it here, so the look goes first.
       await page.evaluate(
         (entries) => {
@@ -69,24 +85,27 @@ async function main() {
             localStorage.setItem(key, JSON.stringify(value));
           }
         },
-        lookEntries(lookFor(step), new Date())
+        lookEntries(lookFor(step, turn), new Date())
       );
       await page.goto(DEMO_URL);
       await ready();
-      const done = await page.evaluate(async (name) => {
-        const { createDemoRemote } = await import('/scripts/demo-remote.js');
-        return createDemoRemote(window, localStorage).go(name);
-      }, step);
+      const done = await page.evaluate(
+        async ([stepName, backgroundTurn]) => {
+          const { createDemoRemote } = await import('/scripts/demo-remote.js');
+          return createDemoRemote(window, localStorage, { backgroundTurn }).go(stepName);
+        },
+        [step, turn] as const
+      );
       if (!done) {
-        throw new Error(`Demo step "${step}" failed.`);
+        throw new Error(`Demo shot "${name}" failed.`);
       }
       await page.waitForTimeout(SETTLE_MS);
 
       const webp = await sharp(await page.screenshot({ type: 'png' }))
         .webp({ quality: 80 })
         .toBuffer();
-      writeFileSync(path.join(outDir, `${step}.webp`), webp);
-      console.log(`${step}.webp ${(webp.length / 1024).toFixed(0)} KB`);
+      writeFileSync(path.join(outDir, `${name}.webp`), webp);
+      console.log(`${name}.webp ${(webp.length / 1024).toFixed(0)} KB`);
     }
   } finally {
     await browser.close();

@@ -245,13 +245,16 @@ test('a step that reloads the frame hides it until the new photo is up', async (
   expect(samples.at(-1)?.live).toBe(1);
 });
 
-test('each visit to Backgrounds shows the next category', async ({ page }) => {
+test('each visit to Backgrounds shows the next category, live and in its screenshot', async ({
+  page,
+}) => {
   test.setTimeout(60_000);
   const frame = demoFrameOf(page);
   await openLiveHomepage(page);
 
   for (const category of BACKGROUND_CATEGORIES) {
     await selectStep(page, 'backgrounds');
+    await expect(shotOf(page, 'backgrounds')).toHaveAttribute('src', new RegExp(`-${category}\\.`));
     await expect(photoOf(frame, DEMO_PHOTOS[category])).toHaveCSS('opacity', '1', STEP_TIMEOUT);
   }
 });
@@ -374,6 +377,19 @@ test('a narrow window gets screenshots and no frame', async ({ page }) => {
   await page.locator('.dock button[data-step="insights"]').click();
   await expect(page.locator('.stage-shot[data-step="insights"]')).toHaveClass(/is-on/);
   await expect(page.locator('[data-stage-note]')).toHaveText('Real screenshots of the extension.');
+});
+
+test('a narrow window skips the screenshots only the live demo swaps in', async ({ page }) => {
+  const requested: string[] = [];
+  page.on('request', (request) => {
+    requested.push(request.url());
+  });
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto(`${WITH_DEMO}/`);
+  await waitForUpgradeDecision(page);
+  await page.waitForTimeout(4000);
+
+  expect(requested.filter((url) => /backgrounds-(forest|mountains)\./.test(url))).toEqual([]);
 });
 
 test('under reduced motion the tour never advances', async ({ page }) => {
