@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDemoRemote, PHOTO_WAIT_MS } from '../public/scripts/demo-remote.js';
+import {
+  BACKGROUND_CATEGORIES,
+  createDemoRemote,
+  PHOTO_WAIT_MS,
+} from '../public/scripts/demo-remote.js';
+import { DEMO_PHOTOS, dayKey } from '../public/scripts/demo-seed.js';
 import {
   bodylessWindowWithFocusDialogClosingOnItsOwn,
   documentMidNavigation,
@@ -59,40 +64,29 @@ describe('createDemoRemote', () => {
       expect(createDemoRemote(win, fakeStorage()).reloads('insights')).toBe(true);
     });
 
-    it('is true for the themes step', () => {
+    it('is true for the backgrounds step', () => {
       const { win } = fakeAppWindow(fakeStorage());
-      expect(createDemoRemote(win, fakeStorage()).reloads('themes')).toBe(true);
+      expect(createDemoRemote(win, fakeStorage()).reloads('backgrounds')).toBe(true);
     });
 
-    it('is false for the themes step once it is showing', async () => {
+    it('is true for the backgrounds step again once it is showing', async () => {
       const storage = fakeStorage();
       const { win } = fakeAppWindow(storage);
       const remote = createDemoRemote(win, storage);
-      const themed = remote.go('themes');
+      const shown = remote.go('backgrounds');
       await vi.runAllTimersAsync();
-      await themed;
+      await shown;
 
-      expect(remote.reloads('themes')).toBe(false);
+      expect(remote.reloads('backgrounds')).toBe(true);
     });
 
-    it('opens the theme panel in dark mode for the themes step', async () => {
-      const storage = fakeStorage();
-      const { win } = fakeAppWindow(storage);
-      const themed = createDemoRemote(win, storage).go('themes');
-      await vi.runAllTimersAsync();
-      await themed;
-
-      expect(storage.getItem('settings.theme')).toBe('"dark"');
-      expect(storage.getItem('settings.showThemeSwitcher')).toBe('true');
-    });
-
-    it('is true for any step once the theme is not glass', async () => {
+    it('is true for any step once the backgrounds step is showing', async () => {
       const storage = fakeStorage();
       const { win } = fakeAppWindow(storage);
       const remote = createDemoRemote(win, storage);
-      const themed = remote.go('themes');
+      const shown = remote.go('backgrounds');
       await vi.runAllTimersAsync();
-      await themed;
+      await shown;
 
       expect(remote.reloads('pomodoro')).toBe(true);
     });
@@ -105,10 +99,10 @@ describe('createDemoRemote', () => {
   describe('while the document is mid-navigation', () => {
     it('reads a missing documentElement as no theme and asks for one', async () => {
       const storage = fakeStorage();
-      const result = createDemoRemote(documentMidNavigation(), storage).go('themes');
+      const result = createDemoRemote(documentMidNavigation(), storage).go('backgrounds');
       await vi.runAllTimersAsync();
       await expect(result).resolves.toBe(false);
-      expect(storage.getItem('settings.colorTheme')).toBe('"forest"');
+      expect(storage.getItem('settings.focusModeImageCategory')).toBe('"ocean"');
     });
 
     it('presses a key on a missing body as a no-op', async () => {
@@ -139,10 +133,10 @@ describe('createDemoRemote', () => {
       expect(events).toEqual([]);
     });
 
-    it('goes home before it changes the theme', async () => {
+    it('goes home before it changes the background', async () => {
       const storage = fakeStorage();
       const { win, events } = fakeAppWindow(storage, 'insights');
-      const result = createDemoRemote(win, storage).go('themes');
+      const result = createDemoRemote(win, storage).go('backgrounds');
       await vi.runAllTimersAsync();
       await expect(result).resolves.toBe(true);
       expect(events).toEqual(['replaceState http://localhost/demo/', 'hashchange', 'reload']);
@@ -213,6 +207,61 @@ describe('createDemoRemote', () => {
       const result = createDemoRemote(win, seededStorage({ cardDue: true })).go('recall');
       await vi.runAllTimersAsync();
       await expect(result).resolves.toBe(true);
+    });
+  });
+
+  describe('the backgrounds step', () => {
+    async function visitBackgrounds(remote: ReturnType<typeof createDemoRemote>) {
+      const result = remote.go('backgrounds');
+      await vi.runAllTimersAsync();
+      return result;
+    }
+
+    it("pins the first category's photo for today", async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      await expect(visitBackgrounds(createDemoRemote(win, storage))).resolves.toBe(true);
+
+      expect(JSON.parse(storage.getItem('dailyBackground') ?? 'null')).toEqual({
+        url: DEMO_PHOTOS.ocean,
+        category: 'ocean',
+        date: dayKey(new Date()),
+      });
+      expect(storage.getItem('settings.focusModeImageCategory')).toBe('"ocean"');
+    });
+
+    it('shows the next category on each visit, then starts over', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      const remote = createDemoRemote(win, storage);
+      const shown: string[] = [];
+      for (let visit = 0; visit <= BACKGROUND_CATEGORIES.length; visit++) {
+        await visitBackgrounds(remote);
+        shown.push(JSON.parse(storage.getItem('settings.focusModeImageCategory') ?? 'null'));
+      }
+
+      expect(shown).toEqual([...BACKGROUND_CATEGORIES, BACKGROUND_CATEGORIES[0]]);
+    });
+
+    it('puts the nature photo back for the next step', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage);
+      const remote = createDemoRemote(win, storage);
+      await visitBackgrounds(remote);
+
+      const result = remote.go('today');
+      await vi.runAllTimersAsync();
+
+      await expect(result).resolves.toBe(true);
+      expect(JSON.parse(storage.getItem('dailyBackground') ?? 'null')?.url).toBe(
+        DEMO_PHOTOS.nature
+      );
+    });
+
+    it('resolves false when the photo never shows', async () => {
+      const storage = fakeStorage();
+      const { win } = fakeAppWindow(storage, '', 'absent');
+      await expect(visitBackgrounds(createDemoRemote(win, storage))).resolves.toBe(false);
     });
   });
 });

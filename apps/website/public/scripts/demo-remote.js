@@ -1,4 +1,4 @@
-import { dayKey } from './demo-seed.js';
+import { DEMO_PHOTOS, dailyBackgroundFor, dayKey } from './demo-seed.js';
 
 export const DEMO_STEPS = /** @type {const} */ ([
   'today',
@@ -6,31 +6,55 @@ export const DEMO_STEPS = /** @type {const} */ ([
   'focus',
   'recall',
   'insights',
-  'themes',
+  'backgrounds',
 ]);
+/** Each visit to the backgrounds step shows the next of these. */
+export const BACKGROUND_CATEGORIES = /** @type {const} */ (['ocean', 'forest', 'mountains']);
 const GLASS_LOOK = {
   colorTheme: 'glass',
   theme: 'auto',
-  showThemeSwitcher: false,
   backgroundDim: 0,
   backgroundBlur: 0,
+  focusModeImageCategory: 'nature',
 };
 const INSIGHTS_LOOK = { ...GLASS_LOOK, backgroundDim: 45, backgroundBlur: 10 };
-const THEMES_LOOK = { colorTheme: 'forest', theme: 'dark', showThemeSwitcher: true };
-const LOOKS = { insights: INSIGHTS_LOOK, themes: THEMES_LOOK };
-/** The settings a step is shown in; a step whose look differs from the current one reloads. */
-export const lookFor = (step) => LOOKS[step] ?? GLASS_LOOK;
+/**
+ * The settings a step is shown in; a step whose look differs from the current one reloads.
+ * `turn` counts earlier visits to the backgrounds step.
+ */
+export function lookFor(step, turn = 0) {
+  if (step === 'insights') {
+    return INSIGHTS_LOOK;
+  }
+  if (step === 'backgrounds') {
+    const category = BACKGROUND_CATEGORIES[turn % BACKGROUND_CATEGORIES.length];
+    return { ...GLASS_LOOK, focusModeImageCategory: category };
+  }
+  return GLASS_LOOK;
+}
+
+/** The storage entries that put the app in `look`, with its category's photo pinned for today. */
+export function lookEntries(look, now) {
+  return [
+    ...Object.entries(look).map(([key, value]) => [`settings.${key}`, value]),
+    ['dailyBackground', dailyBackgroundFor(look.focusModeImageCategory, now)],
+  ];
+}
 export const PHOTO_WAIT_MS = 4000;
 
-/** True once the glass theme's photo has faded in; the app adds that layer only after the photo loads. */
-export function photoShown(win) {
+/** True once `url` has faded in as the glass photo; the app adds that layer only after the photo loads. */
+export function photoShown(win, url) {
   const photo = win.document.querySelector('[style*="background-image"]');
-  return photo !== null && win.getComputedStyle(photo).opacity === '1';
+  return (
+    photo !== null &&
+    (photo.getAttribute('style') ?? '').includes(url) &&
+    win.getComputedStyle(photo).opacity === '1'
+  );
 }
 
 /**
- * Steers the app running in `win`: a frame's contentWindow, or `window` itself. Moving between the
- * themes step and any other reloads `win`, which ends a top-level caller.
+ * Steers the app running in `win`: a frame's contentWindow, or `window` itself. A step whose look
+ * differs from the current one reloads `win`, which ends a top-level caller.
  * @param {Window} win
  * @param {Storage} storage
  * @returns {{ go(step: string): Promise<boolean>, reloads(step: string): boolean }}
@@ -71,16 +95,22 @@ export function createDemoRemote(win, storage) {
   };
 
   let photoMissed = false;
+  let backgroundTurn = 0;
+  const nextLook = (step) => lookFor(step, backgroundTurn);
 
   const stored = (key) =>
     JSON.parse(storage.getItem(`settings.${key}`) ?? 'null') ?? GLASS_LOOK[key];
+  const pinnedPhoto = () =>
+    JSON.parse(storage.getItem('dailyBackground') ?? 'null')?.url ?? DEMO_PHOTOS.nature;
   const wears = (look) =>
-    theme() === look.colorTheme && Object.keys(look).every((key) => stored(key) === look[key]);
+    theme() === look.colorTheme &&
+    Object.keys(look).every((key) => stored(key) === look[key]) &&
+    pinnedPhoto() === DEMO_PHOTOS[look.focusModeImageCategory];
 
-  async function wear(look) {
+  async function wear(look, { needsPhoto = false } = {}) {
     if (!wears(look)) {
-      for (const [key, value] of Object.entries(look)) {
-        storage.setItem(`settings.${key}`, JSON.stringify(value));
+      for (const [key, value] of lookEntries(look, new Date())) {
+        storage.setItem(key, JSON.stringify(value));
       }
       win.location.reload();
       await sleep(150);
@@ -88,8 +118,12 @@ export function createDemoRemote(win, storage) {
         return false;
       }
     }
-    if (look.colorTheme === 'glass' && !photoMissed) {
-      photoMissed = !(await until(() => photoShown(win), PHOTO_WAIT_MS));
+    const photo = DEMO_PHOTOS[look.focusModeImageCategory];
+    if (needsPhoto) {
+      return until(() => photoShown(win, photo), PHOTO_WAIT_MS);
+    }
+    if (!photoMissed) {
+      photoMissed = !(await until(() => photoShown(win, photo), PHOTO_WAIT_MS));
     }
     return true;
   }
@@ -164,11 +198,20 @@ export function createDemoRemote(win, storage) {
       return true;
     },
     insights: () => showPage('insights', () => /Current Streak/.test(text())),
-    themes: async () => (await showHome(false)) && wear(THEMES_LOOK),
+    async backgrounds() {
+      if (!(await showHome(false))) {
+        return false;
+      }
+      const shown = await wear(nextLook('backgrounds'), { needsPhoto: true });
+      if (shown) {
+        backgroundTurn += 1;
+      }
+      return shown;
+    },
   };
 
   async function perform(step) {
-    if (step !== 'themes' && !(await wear(lookFor(step)))) {
+    if (step !== 'backgrounds' && !(await wear(nextLook(step)))) {
       return false;
     }
     return steps[step]();
@@ -180,7 +223,7 @@ export function createDemoRemote(win, storage) {
   return {
     reloads(step) {
       try {
-        return !wears(lookFor(step));
+        return !wears(nextLook(step));
       } catch {
         return true;
       }

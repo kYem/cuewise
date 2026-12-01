@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { startPlainSite } from '../e2e/static-server.ts';
-import { DEMO_STEPS, lookFor } from '../public/scripts/demo-remote.js';
+import { DEMO_STEPS, lookEntries, lookFor } from '../public/scripts/demo-remote.js';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
 import { fetchPinnedDemo } from './lib/demo-install.mts';
 
@@ -55,11 +55,14 @@ async function main() {
 
     for (const step of DEMO_STEPS) {
       // The remote reloads the page to change look, which would end it here, so the look goes first.
-      await page.evaluate((look) => {
-        for (const [key, value] of Object.entries(look)) {
-          localStorage.setItem(`settings.${key}`, JSON.stringify(value));
-        }
-      }, lookFor(step));
+      await page.evaluate(
+        (entries) => {
+          for (const [key, value] of entries) {
+            localStorage.setItem(key, JSON.stringify(value));
+          }
+        },
+        lookEntries(lookFor(step), new Date())
+      );
       await page.goto(DEMO_URL);
       await ready();
       const done = await page.evaluate(async (name) => {
