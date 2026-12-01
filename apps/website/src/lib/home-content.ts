@@ -16,9 +16,7 @@ export type IconName =
   | 'cmd'
   | 'lock'
   | 'cloud'
-  | 'shield'
-  | 'check'
-  | 'x';
+  | 'shield';
 
 export interface DockStep {
   key: StepKey;
@@ -108,6 +106,8 @@ export const HERO_PHOTO = {
   href: 'https://unsplash.com/@kalenemsley',
 } as const;
 
+export const BROWSER_SUPPORT =
+  'Chrome, Edge and Brave today · Firefox coming soon · English only for now';
 export const DESKTOP_NOTE = 'Cuewise installs on desktop Chrome, Edge and Brave.';
 
 export const CAPTURE = {
@@ -180,26 +180,3 @@ export const PRIVACY_POINTS: readonly PrivacyPoint[] = [
     ],
   },
 ];
-
-export const FIT_CHECK: readonly { title: string; icon: IconName; items: readonly string[] }[] = [
-  {
-    title: 'A good fit if you want',
-    icon: 'check',
-    items: [
-      'Goals, a timer, reminders and recall in one tab',
-      'Flashcards from the lines you save while reading',
-      'Everything free, with no paid tier',
-    ],
-  },
-  {
-    title: 'Look elsewhere if you need',
-    icon: 'x',
-    items: [
-      'Firefox or Safari. Cuewise runs on Chrome, Edge, Brave and other Chromium browsers.',
-      "Another language. It's English only for now.",
-      'Custom CSS, clock faces or video backgrounds',
-    ],
-  },
-];
-
-export const FIT_CTA = { lead: 'Sounds like you?', label: 'Add to Chrome' } as const;
