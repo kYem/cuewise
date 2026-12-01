@@ -1,0 +1,22 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": ["apps/website/public/demo/index.html"],
+        "createdAt": "2026-12-01T12:55:36.049Z",
+        "reason": "Claude: vendored copy of the released extension, unpacked by demo:pin; editing it would break the pinned sha256"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": ["apps/website/public/assets/newtab-*.css"],
+        "createdAt": "2026-12-01T12:59:16.965Z",
+        "reason": "Claude: vendored CSS of the released extension unpacked by demo:pin; Inter is the shipped app font"
+      }
+    ]
+  }
+}
