@@ -37,6 +37,7 @@ const ALLOWED_HOSTS = new Set([
   'fonts.googleapis.com',
   'fonts.gstatic.com',
   'images.unsplash.com',
+  'api.cuewise.app',
 ]);
 const TOUR_DWELL_MS = 5200;
 const MISSING_DEMO_WAIT_MS = 8000;
@@ -265,7 +266,7 @@ test('switching screenshots never lets the background show through', async ({ pa
   expect(Math.min(...samples.map((sample) => sample.coverage))).toBeGreaterThan(0.99);
 });
 
-test('contacts only the site, the font hosts and Unsplash', async ({ page }) => {
+test('contacts only the site, the font hosts, Unsplash and the weather API', async ({ page }) => {
   test.setTimeout(120_000);
   const hosts = new Set<string>();
   page.on('request', (request) => {
