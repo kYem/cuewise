@@ -1,6 +1,7 @@
 export interface Integration {
   slug: string;
   name: string;
+  title: string;
   status: 'live' | 'soon';
   summary: string;
   intro: string;
@@ -15,6 +16,7 @@ export const INTEGRATIONS: readonly Integration[] = [
   {
     slug: 'google-calendar',
     name: 'Google Calendar',
+    title: 'Google Calendar on your new tab — Cuewise',
     status: 'live',
     summary: "See today's events under your goals and beside the Pomodoro timer.",
     intro:
@@ -50,6 +52,7 @@ export const INTEGRATIONS: readonly Integration[] = [
   {
     slug: 'notion',
     name: 'Notion',
+    title: 'Notion tasks on your new tab — Cuewise',
     status: 'soon',
     summary: 'Bring the tasks from one Notion table into your new tab.',
     intro:
@@ -57,10 +60,10 @@ export const INTEGRATIONS: readonly Integration[] = [
     steps: [
       'Turn on Cloud Sync in Settings. Notion needs the optional Cuewise sign-in.',
       "Click Connect Notion and share one table with Cuewise in Notion's window.",
-      'Pick that table. Its open tasks appear on your new tab.',
+      'Pick that table, then switch your goals card from My goals to Notion. Its open tasks appear on your new tab.',
     ],
     privacy:
-      "Notion connects through Cuewise's server, which keeps your Notion access token encrypted and calls Notion for you. Cuewise sees only the table you share. Disconnecting, or deleting your Cuewise account, removes the connection.",
+      "Notion connects through Cuewise's server, which keeps your Notion access token encrypted and calls Notion for you. Cuewise can see only what you share with it in Notion, and reads tasks only from the table you pick. Disconnecting, or deleting your Cuewise account, removes the connection.",
     faqs: [
       {
         q: 'When will Notion be available?',

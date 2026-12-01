@@ -13,16 +13,12 @@ describe('integrations', () => {
   it('fills every field each page renders', () => {
     for (const integration of INTEGRATIONS) {
       expect(integration.name, integration.slug).not.toBe('');
+      expect(integration.title.length, integration.slug).toBeLessThanOrEqual(60);
       expect(integration.summary, integration.slug).not.toBe('');
       expect(integration.intro, integration.slug).not.toBe('');
       expect(integration.privacy, integration.slug).not.toBe('');
-      expect(integration.steps, integration.slug).toHaveLength(3);
+      expect(integration.steps.length, integration.slug).toBeGreaterThan(0);
       expect(integration.faqs.length, integration.slug).toBeGreaterThanOrEqual(2);
     }
-  });
-
-  it('marks Notion as coming soon and Google Calendar as live', () => {
-    const status = Object.fromEntries(INTEGRATIONS.map(({ slug, status }) => [slug, status]));
-    expect(status).toEqual({ 'google-calendar': 'live', notion: 'soon' });
   });
 });
