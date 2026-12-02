@@ -112,9 +112,11 @@ describe('oauthFeatures', () => {
     });
   });
 
-  it('treats a blank client id as unset', () => {
-    expect(oauthFeatures('chrome', { ...FULL_ENV, VITE_NOTION_CLIENT_ID: '  ' }).notion).toBe(
-      false
-    );
+  it.each([
+    ['calendar', 'VITE_GOOGLE_OAUTH_CLIENT_ID'],
+    ['googleSync', 'VITE_GOOGLE_SYNC_CLIENT_ID'],
+    ['notion', 'VITE_NOTION_CLIENT_ID'],
+  ] as const)('treats a blank %s client id as unset', (feature, key) => {
+    expect(oauthFeatures('chrome', { ...FULL_ENV, [key]: '  ' })[feature]).toBe(false);
   });
 });

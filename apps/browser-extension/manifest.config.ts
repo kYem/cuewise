@@ -12,11 +12,6 @@ import {
 import pkg from './package.json';
 
 export default defineManifest(async (env) => {
-  // Chrome-Extension OAuth client id for Google Calendar (set per build env).
-  // Empty until the user registers a client in Google Cloud. When absent, the
-  // calendar optional-permissions/oauth2 block are omitted entirely so an
-  // un-provisioned build ships a clean manifest (no empty client_id) and the
-  // companion is hidden (not-configured mode).
   const viteEnv = loadEnv(env.mode, process.cwd(), '');
   const browser = targetBrowser();
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
@@ -95,7 +90,6 @@ export default defineManifest(async (env) => {
 
   return {
     manifest_version: 3,
-    // Local-only: pins the unpacked build to the Web Store ID (omitted in release).
     ...(extensionKey ? { key: extensionKey } : {}),
     // Store title and search summary — keep keyword-rich (CWS search indexes both)
     name: EXTENSION_NAME,

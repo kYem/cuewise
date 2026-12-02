@@ -29,7 +29,8 @@ function isSet(value: string | undefined): boolean {
 
 /**
  * Firefox has no getAuthToken for calendar, and sync and Notion return to chromiumapp.org, the only
- * URL Google and the API allowlist. Both need the sync base URL, or `identity` would be dead.
+ * URL Google and the API allowlist. Sync and Notion also need the sync base URL, or nothing could
+ * sign in and `identity` would be a dead permission.
  */
 export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   const chrome = browser === 'chrome';
@@ -66,7 +67,7 @@ export function backgroundFor(browser: TargetBrowser) {
   return { service_worker: BACKGROUND_ENTRY, type: 'module' as const };
 }
 
-/** Manifest keys only Firefox reads; empty for Chrome so its manifest is unchanged. */
+/** Manifest keys only Firefox reads; none for Chrome. */
 export function browserSpecificSettings(browser: TargetBrowser) {
   if (browser !== 'firefox') {
     return {};
