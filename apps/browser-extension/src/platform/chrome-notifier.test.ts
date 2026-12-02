@@ -98,7 +98,11 @@ describe('ChromeNotifier in Firefox', () => {
       runtime: { getURL: (path: string) => string };
     };
     c.runtime = { getURL: (path) => `moz-extension://abc/${path}` };
-    c.notifications = { ...notifications, getPermissionLevel: undefined };
+    c.notifications = {
+      ...notifications,
+      getPermissionLevel: undefined,
+      onButtonClicked: undefined,
+    };
   });
 
   it('leaves out the buttons and requireInteraction Firefox does not support', async () => {
@@ -117,5 +121,11 @@ describe('ChromeNotifier in Firefox', () => {
 
   it('reports granted without getPermissionLevel', async () => {
     expect(await new ChromeNotifier().permission()).toBe('granted');
+  });
+
+  it('subscribes to actions without onButtonClicked', () => {
+    const unsubscribe = new ChromeNotifier().onAction(vi.fn());
+
+    expect(unsubscribe).not.toThrow();
   });
 });

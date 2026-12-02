@@ -28,9 +28,10 @@ export default defineManifest(async (env) => {
   // then would be a dead permission. This keeps the client id inert until sync is actually enabled.
   const googleSyncClientId = viteEnv.VITE_GOOGLE_SYNC_CLIENT_ID ?? '';
   const syncEnabled = (viteEnv.VITE_SYNC_API_BASE_URL ?? '') !== '';
-  const googleSyncEnabled = googleSyncClientId !== '' && syncEnabled;
+  const googleSyncEnabled = googleSyncClientId !== '' && syncEnabled && browser === 'chrome';
   // Notion connects through launchWebAuthFlow too, and only where sync is (it rides that session).
-  const notionEnabled = (viteEnv.VITE_NOTION_CLIENT_ID ?? '').trim() !== '' && syncEnabled;
+  const notionEnabled =
+    (viteEnv.VITE_NOTION_CLIENT_ID ?? '').trim() !== '' && syncEnabled && browser === 'chrome';
 
   // Pinned extension key (base64 public key) for LOCAL unpacked builds only:
   // forces the same extension ID as the Web Store item, so chrome.identity OAuth

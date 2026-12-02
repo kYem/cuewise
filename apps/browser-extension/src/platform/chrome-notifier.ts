@@ -60,6 +60,9 @@ export class ChromeNotifier implements NotifierHost {
   }
 
   onAction(handler: (id: string, actionIndex: number) => void | Promise<void>): () => void {
+    if (!supportsActionButtons()) {
+      return () => {};
+    }
     const listener = async (id: string, buttonIndex: number) => {
       try {
         await handler(id, buttonIndex);

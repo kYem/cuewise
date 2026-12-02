@@ -4,6 +4,7 @@ import {
   browserSpecificSettings,
   EXTENSION_NAME,
   FIREFOX_ADDON_ID,
+  oauthEnvDefines,
   outDirFor,
   targetBrowser,
 } from './target-browser';
@@ -43,6 +44,10 @@ describe('the Chrome manifest', () => {
   it('builds into dist', () => {
     expect(outDirFor('chrome')).toBe('dist');
   });
+
+  it('keeps the OAuth client ids', () => {
+    expect(oauthEnvDefines('chrome')).toEqual({});
+  });
 });
 
 describe('the Firefox manifest', () => {
@@ -58,5 +63,12 @@ describe('the Firefox manifest', () => {
 
   it('builds into its own directory', () => {
     expect(outDirFor('firefox')).toBe('dist-firefox');
+  });
+
+  it('blanks the Google sync and Notion client ids', () => {
+    expect(oauthEnvDefines('firefox')).toEqual({
+      'import.meta.env.VITE_GOOGLE_SYNC_CLIENT_ID': '""',
+      'import.meta.env.VITE_NOTION_CLIENT_ID': '""',
+    });
   });
 });

@@ -21,6 +21,16 @@ export function targetBrowser(
 /** One name for every store; AMO rejects one over 45 characters. */
 export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
 
+/** Their OAuth return URLs are allowlisted for chromiumapp.org only, so Firefox builds leave them unset. */
+const CHROME_ONLY_OAUTH_ENV = ['VITE_GOOGLE_SYNC_CLIENT_ID', 'VITE_NOTION_CLIENT_ID'] as const;
+
+export function oauthEnvDefines(browser: TargetBrowser): Record<string, string> {
+  if (browser === 'chrome') {
+    return {};
+  }
+  return Object.fromEntries(CHROME_ONLY_OAUTH_ENV.map((key) => [`import.meta.env.${key}`, '""']));
+}
+
 export function outDirFor(browser: TargetBrowser): string {
   return browser === 'firefox' ? 'dist-firefox' : 'dist';
 }
