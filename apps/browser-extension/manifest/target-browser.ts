@@ -27,8 +27,8 @@ function isSet(value: string | undefined): boolean {
 }
 
 /**
- * Firefox has no getAuthToken, and Google and the API don't allowlist its getRedirectURL. Sync and
- * Notion also need the sync base URL, or `identity` would be a dead permission.
+ * Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its getRedirectURL.
+ * Sync and Notion also need the sync base URL, or `identity` would be a dead permission.
  */
 export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   const chrome = browser === 'chrome';
@@ -40,7 +40,7 @@ export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   };
 }
 
-/** Local Chrome builds only: pins the unpacked ID to the Web Store item's so OAuth works in dev. */
+/** Pins an unpacked Chrome build to the Web Store ID for dev OAuth; release builds must leave it unset. */
 export function extensionKeyFor(browser: TargetBrowser, env: BuildEnv): string {
   return browser === 'chrome' ? (env.VITE_EXTENSION_KEY ?? '') : '';
 }
