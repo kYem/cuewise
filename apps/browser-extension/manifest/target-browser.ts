@@ -21,14 +21,32 @@ export function targetBrowser(
 /** One name for every store; AMO rejects one over 45 characters. */
 export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
 
-/** Their OAuth return URLs are allowlisted for chromiumapp.org only, so Firefox builds leave them unset. */
-const CHROME_ONLY_OAUTH_ENV = ['VITE_GOOGLE_SYNC_CLIENT_ID', 'VITE_NOTION_CLIENT_ID'] as const;
+type BuildEnv = Record<string, string | undefined>;
 
+function isSet(value: string | undefined): boolean {
+  return (value ?? '').trim() !== '';
+}
+
+/**
+ * Every sign-in returns to the Chrome extension's chromiumapp.org URL, the only one the API and
+ * Google allowlist, so Firefox builds ship without calendar, cloud sync or Notion.
+ */
+export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
+  const chrome = browser === 'chrome';
+  const sync = chrome && isSet(env.VITE_SYNC_API_BASE_URL);
+  return {
+    calendar: chrome && isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),
+    googleSync: sync && isSet(env.VITE_GOOGLE_SYNC_CLIENT_ID),
+    notion: sync && isSet(env.VITE_NOTION_CLIENT_ID),
+  };
+}
+
+/** Blanks the sync base URL in Firefox builds, which turns off sync and Notion in the page and worker. */
 export function oauthEnvDefines(browser: TargetBrowser): Record<string, string> {
   if (browser === 'chrome') {
     return {};
   }
-  return Object.fromEntries(CHROME_ONLY_OAUTH_ENV.map((key) => [`import.meta.env.${key}`, '""']));
+  return { 'import.meta.env.VITE_SYNC_API_BASE_URL': '""' };
 }
 
 export function outDirFor(browser: TargetBrowser): string {

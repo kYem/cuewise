@@ -119,8 +119,18 @@ describe('ChromeNotifier in Firefox', () => {
     expect(options).not.toHaveProperty('requireInteraction');
   });
 
-  it('reports granted without getPermissionLevel', async () => {
-    expect(await new ChromeNotifier().permission()).toBe('granted');
+  it('reports an unknown permission without getPermissionLevel', async () => {
+    expect(await new ChromeNotifier().permission()).toBe('unknown');
+  });
+
+  it('still routes clicks, the only way to act on a Firefox notification', () => {
+    const handler = vi.fn();
+
+    new ChromeNotifier().onClick(handler);
+    const listener = notifications.onClicked.addListener.mock.calls[0][0] as ClickListener;
+    listener('reminder-9');
+
+    expect(handler).toHaveBeenCalledWith('reminder-9');
   });
 
   it('subscribes to actions without onButtonClicked', () => {

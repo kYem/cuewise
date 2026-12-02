@@ -5,6 +5,7 @@ import {
   backgroundFor,
   browserSpecificSettings,
   EXTENSION_NAME,
+  oauthFeatures,
   targetBrowser,
 } from './manifest/target-browser';
 import pkg from './package.json';
@@ -18,20 +19,13 @@ export default defineManifest(async (env) => {
   const viteEnv = loadEnv(env.mode, process.cwd(), '');
   const browser = targetBrowser();
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
-  // getAuthToken and the manifest's oauth2 key are Chrome-only.
-  const calendarEnabled = oauthClientId !== '' && browser === 'chrome';
-
-  // Cloud-sync "Sign in with Google": a separate Web-app OAuth client via launchWebAuthFlow
-  // (opens a tab, no CSP fetch) — shares only the `identity` optional permission with calendar.
-  // Requires BOTH the client id AND the sync base URL: without the base URL main.tsx never builds
-  // the sync controller, so the Sign in with Google flow is unreachable — declaring `identity`
-  // then would be a dead permission. This keeps the client id inert until sync is actually enabled.
-  const googleSyncClientId = viteEnv.VITE_GOOGLE_SYNC_CLIENT_ID ?? '';
-  const syncEnabled = (viteEnv.VITE_SYNC_API_BASE_URL ?? '') !== '';
-  const googleSyncEnabled = googleSyncClientId !== '' && syncEnabled && browser === 'chrome';
-  // Notion connects through launchWebAuthFlow too, and only where sync is (it rides that session).
-  const notionEnabled =
-    (viteEnv.VITE_NOTION_CLIENT_ID ?? '').trim() !== '' && syncEnabled && browser === 'chrome';
+  // Cloud-sync Google sign-in and Notion need the sync base URL too: without it main.tsx never
+  // builds the sync controller, so declaring `identity` for them would be a dead permission.
+  const {
+    calendar: calendarEnabled,
+    googleSync: googleSyncEnabled,
+    notion: notionEnabled,
+  } = oauthFeatures(browser, viteEnv);
 
   // Pinned extension key (base64 public key) for LOCAL unpacked builds only:
   // forces the same extension ID as the Web Store item, so chrome.identity OAuth

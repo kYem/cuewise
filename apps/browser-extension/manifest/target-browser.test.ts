@@ -5,6 +5,7 @@ import {
   EXTENSION_NAME,
   FIREFOX_ADDON_ID,
   oauthEnvDefines,
+  oauthFeatures,
   outDirFor,
   targetBrowser,
 } from './target-browser';
@@ -45,7 +46,7 @@ describe('the Chrome manifest', () => {
     expect(outDirFor('chrome')).toBe('dist');
   });
 
-  it('keeps the OAuth client ids', () => {
+  it('keeps the sync base URL', () => {
     expect(oauthEnvDefines('chrome')).toEqual({});
   });
 });
@@ -65,10 +66,46 @@ describe('the Firefox manifest', () => {
     expect(outDirFor('firefox')).toBe('dist-firefox');
   });
 
-  it('blanks the Google sync and Notion client ids', () => {
-    expect(oauthEnvDefines('firefox')).toEqual({
-      'import.meta.env.VITE_GOOGLE_SYNC_CLIENT_ID': '""',
-      'import.meta.env.VITE_NOTION_CLIENT_ID': '""',
+  it('blanks the sync base URL', () => {
+    expect(oauthEnvDefines('firefox')).toEqual({ 'import.meta.env.VITE_SYNC_API_BASE_URL': '""' });
+  });
+});
+
+const FULL_ENV = {
+  VITE_SYNC_API_BASE_URL: 'https://api.cuewise.app',
+  VITE_GOOGLE_OAUTH_CLIENT_ID: 'calendar-client',
+  VITE_GOOGLE_SYNC_CLIENT_ID: 'sync-client',
+  VITE_NOTION_CLIENT_ID: 'notion-client',
+};
+
+describe('oauthFeatures', () => {
+  it('turns on every provisioned sign-in for Chrome', () => {
+    expect(oauthFeatures('chrome', FULL_ENV)).toEqual({
+      calendar: true,
+      googleSync: true,
+      notion: true,
     });
+  });
+
+  it('turns off every sign-in for Firefox', () => {
+    expect(oauthFeatures('firefox', FULL_ENV)).toEqual({
+      calendar: false,
+      googleSync: false,
+      notion: false,
+    });
+  });
+
+  it('needs the sync base URL for Google sync and Notion', () => {
+    expect(oauthFeatures('chrome', { ...FULL_ENV, VITE_SYNC_API_BASE_URL: '' })).toEqual({
+      calendar: true,
+      googleSync: false,
+      notion: false,
+    });
+  });
+
+  it('treats a blank client id as unset', () => {
+    expect(oauthFeatures('chrome', { ...FULL_ENV, VITE_NOTION_CLIENT_ID: '  ' }).notion).toBe(
+      false
+    );
   });
 });
