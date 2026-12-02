@@ -28,8 +28,8 @@ function isSet(value: string | undefined): boolean {
 }
 
 /**
- * Every sign-in returns to the Chrome extension's chromiumapp.org URL, the only one the API and
- * Google allowlist, so Firefox builds ship without calendar, cloud sync or Notion.
+ * Firefox has no getAuthToken for calendar, and sync and Notion return to chromiumapp.org, the only
+ * URL Google and the API allowlist. Both need the sync base URL, or `identity` would be dead.
  */
 export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   const chrome = browser === 'chrome';
@@ -39,6 +39,11 @@ export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
     googleSync: sync && isSet(env.VITE_GOOGLE_SYNC_CLIENT_ID),
     notion: sync && isSet(env.VITE_NOTION_CLIENT_ID),
   };
+}
+
+/** Local Chrome builds only: pins the unpacked ID to the Web Store item's so OAuth works in dev. */
+export function extensionKeyFor(browser: TargetBrowser, env: BuildEnv): string {
+  return browser === 'chrome' ? (env.VITE_EXTENSION_KEY ?? '') : '';
 }
 
 /** Blanks the sync base URL in Firefox builds, which turns off sync and Notion in the page and worker. */

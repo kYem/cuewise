@@ -3,6 +3,7 @@ import {
   backgroundFor,
   browserSpecificSettings,
   EXTENSION_NAME,
+  extensionKeyFor,
   FIREFOX_ADDON_ID,
   oauthEnvDefines,
   oauthFeatures,
@@ -46,6 +47,10 @@ describe('the Chrome manifest', () => {
     expect(outDirFor('chrome')).toBe('dist');
   });
 
+  it('pins the local extension key', () => {
+    expect(extensionKeyFor('chrome', { VITE_EXTENSION_KEY: 'pinned-key' })).toBe('pinned-key');
+  });
+
   it('keeps the sync base URL', () => {
     expect(oauthEnvDefines('chrome')).toEqual({});
   });
@@ -64,6 +69,10 @@ describe('the Firefox manifest', () => {
 
   it('builds into its own directory', () => {
     expect(outDirFor('firefox')).toBe('dist-firefox');
+  });
+
+  it('never carries the Chrome extension key', () => {
+    expect(extensionKeyFor('firefox', { VITE_EXTENSION_KEY: 'pinned-key' })).toBe('');
   });
 
   it('blanks the sync base URL', () => {

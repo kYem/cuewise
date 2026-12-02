@@ -5,6 +5,7 @@ import {
   backgroundFor,
   browserSpecificSettings,
   EXTENSION_NAME,
+  extensionKeyFor,
   oauthFeatures,
   targetBrowser,
 } from './manifest/target-browser';
@@ -19,21 +20,13 @@ export default defineManifest(async (env) => {
   const viteEnv = loadEnv(env.mode, process.cwd(), '');
   const browser = targetBrowser();
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
-  // Cloud-sync Google sign-in and Notion need the sync base URL too: without it main.tsx never
-  // builds the sync controller, so declaring `identity` for them would be a dead permission.
   const {
     calendar: calendarEnabled,
     googleSync: googleSyncEnabled,
     notion: notionEnabled,
   } = oauthFeatures(browser, viteEnv);
 
-  // Pinned extension key (base64 public key) for LOCAL unpacked builds only:
-  // forces the same extension ID as the Web Store item, so chrome.identity OAuth
-  // (which is bound to that ID) works in dev instead of failing with
-  // "bad client id". Set VITE_EXTENSION_KEY in .env locally; leave it unset for
-  // the release build so the published manifest omits `key` — the Web Store
-  // manages the published ID.
-  const extensionKey = browser === 'chrome' ? (viteEnv.VITE_EXTENSION_KEY ?? '') : '';
+  const extensionKey = extensionKeyFor(browser, viteEnv);
 
   // Local player override for ENG-48 CSP verification (see apps/macos/README.md).
   // Empty by default, so production frame-src is exactly 'self' https://cuewise.app.

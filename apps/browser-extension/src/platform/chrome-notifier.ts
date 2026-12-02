@@ -7,7 +7,6 @@ import {
 
 const ICON_PATH = 'icons/icon-128.png';
 
-// Firefox notifications have no buttons and ignore requireInteraction; a click opens Cuewise instead.
 function isFirefox(): boolean {
   return chrome.runtime.getURL('').startsWith('moz-extension:');
 }
@@ -22,6 +21,7 @@ export class ChromeNotifier implements NotifierHost {
       message: opts.body,
       priority: 2,
     };
+    // Firefox has neither option, so its reminders are acted on by a click that opens Cuewise.
     if (!isFirefox()) {
       if (opts.requireInteraction !== undefined) {
         options.requireInteraction = opts.requireInteraction;
