@@ -638,10 +638,26 @@ describe('background: notification click', () => {
     chromeMock.notifications.clear.mockClear();
 
     fireClick('reminder-x');
-    await flushAsync();
-    await flushAsync();
 
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await flushAsync();
     expect(chromeMock.notifications.clear).not.toHaveBeenCalled();
+  });
+
+  it('opens a new tab when the open tab cannot be focused', async () => {
+    chromeMock.tabs.query.mockResolvedValueOnce([{ id: 5, windowId: 1 }]);
+    chromeMock.tabs.update.mockRejectedValueOnce(new Error('No tab with id: 5'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
   });
 
   it('ignores a non-reminder notification', async () => {
