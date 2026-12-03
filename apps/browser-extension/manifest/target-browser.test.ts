@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
-  backgroundFor,
-  browserSpecificSettings,
+  buildEnvFor,
   EXTENSION_NAME,
-  extensionKeyFor,
+  envDefines,
   FIREFOX_ADDON_ID,
-  oauthEnvDefines,
   oauthFeatures,
-  outDirFor,
+  TARGETS,
   targetBrowser,
 } from './target-browser';
 
 const AMO_NAME_LIMIT = 45;
+
+const FULL_ENV = {
+  VITE_SYNC_API_BASE_URL: 'https://api.cuewise.app',
+  VITE_GOOGLE_OAUTH_CLIENT_ID: 'calendar-client',
+  VITE_GOOGLE_SYNC_CLIENT_ID: 'sync-client',
+  VITE_NOTION_CLIENT_ID: 'notion-client',
+  VITE_EXTENSION_KEY: 'pinned-key',
+  VITE_PLAYER_ORIGIN: 'http://localhost:4321',
+};
 
 it('names the extension within the AMO limit', () => {
   expect(EXTENSION_NAME.length).toBeLessThanOrEqual(AMO_NAME_LIMIT);
@@ -31,81 +38,58 @@ describe('targetBrowser', () => {
   });
 });
 
-describe('the Chrome manifest', () => {
-  it('keeps the service worker', () => {
-    expect(backgroundFor('chrome')).toEqual({
-      service_worker: 'src/background.ts',
-      type: 'module',
+describe('the Chrome target', () => {
+  it('keeps the service worker, dist and no extra manifest keys', () => {
+    expect(TARGETS.chrome).toMatchObject({
+      outDir: 'dist',
+      background: { service_worker: 'src/background.ts', type: 'module' },
+      manifestExtras: {},
     });
   });
 
-  it('carries no Firefox settings', () => {
-    expect(browserSpecificSettings('chrome')).toEqual({});
-  });
-
-  it('builds into dist', () => {
-    expect(outDirFor('chrome')).toBe('dist');
-  });
-
-  it('pins the local extension key', () => {
-    expect(extensionKeyFor('chrome', { VITE_EXTENSION_KEY: 'pinned-key' })).toBe('pinned-key');
-  });
-
-  it('keeps the sync base URL', () => {
-    expect(oauthEnvDefines('chrome')).toEqual({});
+  it('keeps the build env as it is', () => {
+    expect(buildEnvFor('chrome', FULL_ENV)).toEqual(FULL_ENV);
+    expect(envDefines('chrome')).toEqual({});
   });
 });
 
-describe('the Firefox manifest', () => {
-  it('runs the background as an event page script', () => {
-    expect(backgroundFor('firefox')).toEqual({ scripts: ['src/background.ts'], type: 'module' });
+describe('the Firefox target', () => {
+  it('runs the background as an event page script in its own directory', () => {
+    expect(TARGETS.firefox).toMatchObject({
+      outDir: 'dist-firefox',
+      background: { scripts: ['src/background.ts'], type: 'module' },
+    });
   });
 
   it('pins the add-on id', () => {
-    expect(browserSpecificSettings('firefox')).toMatchObject({
+    expect(TARGETS.firefox.manifestExtras).toMatchObject({
       browser_specific_settings: { gecko: { id: FIREFOX_ADDON_ID } },
     });
   });
 
-  it('builds into its own directory', () => {
-    expect(outDirFor('firefox')).toBe('dist-firefox');
+  it('turns off every sign-in and drops the Chrome extension key', () => {
+    const env = buildEnvFor('firefox', FULL_ENV);
+
+    expect(oauthFeatures(env)).toEqual({ calendar: false, googleSync: false, notion: false });
+    expect(env.VITE_EXTENSION_KEY).toBe('');
+    expect(env.VITE_PLAYER_ORIGIN).toBe(FULL_ENV.VITE_PLAYER_ORIGIN);
   });
 
-  it('never carries the Chrome extension key', () => {
-    expect(extensionKeyFor('firefox', { VITE_EXTENSION_KEY: 'pinned-key' })).toBe('');
-  });
-
-  it('blanks the sync base URL', () => {
-    expect(oauthEnvDefines('firefox')).toEqual({ 'import.meta.env.VITE_SYNC_API_BASE_URL': '""' });
+  it('blanks the same keys in the bundles', () => {
+    expect(envDefines('firefox')).toEqual(
+      Object.fromEntries(TARGETS.firefox.blankedEnv.map((key) => [`import.meta.env.${key}`, '""']))
+    );
+    expect(envDefines('firefox')).toHaveProperty(['import.meta.env.VITE_SYNC_API_BASE_URL'], '""');
   });
 });
 
-const FULL_ENV = {
-  VITE_SYNC_API_BASE_URL: 'https://api.cuewise.app',
-  VITE_GOOGLE_OAUTH_CLIENT_ID: 'calendar-client',
-  VITE_GOOGLE_SYNC_CLIENT_ID: 'sync-client',
-  VITE_NOTION_CLIENT_ID: 'notion-client',
-};
-
 describe('oauthFeatures', () => {
-  it('turns on every provisioned sign-in for Chrome', () => {
-    expect(oauthFeatures('chrome', FULL_ENV)).toEqual({
-      calendar: true,
-      googleSync: true,
-      notion: true,
-    });
-  });
-
-  it('turns off every sign-in for Firefox', () => {
-    expect(oauthFeatures('firefox', FULL_ENV)).toEqual({
-      calendar: false,
-      googleSync: false,
-      notion: false,
-    });
+  it('turns on every provisioned sign-in', () => {
+    expect(oauthFeatures(FULL_ENV)).toEqual({ calendar: true, googleSync: true, notion: true });
   });
 
   it('needs the sync base URL for Google sync and Notion', () => {
-    expect(oauthFeatures('chrome', { ...FULL_ENV, VITE_SYNC_API_BASE_URL: '' })).toEqual({
+    expect(oauthFeatures({ ...FULL_ENV, VITE_SYNC_API_BASE_URL: '' })).toEqual({
       calendar: true,
       googleSync: false,
       notion: false,
@@ -117,6 +101,6 @@ describe('oauthFeatures', () => {
     ['googleSync', 'VITE_GOOGLE_SYNC_CLIENT_ID'],
     ['notion', 'VITE_NOTION_CLIENT_ID'],
   ] as const)('treats a blank %s client id as unset', (feature, key) => {
-    expect(oauthFeatures('chrome', { ...FULL_ENV, [key]: '  ' })[feature]).toBe(false);
+    expect(oauthFeatures({ ...FULL_ENV, [key]: '  ' })[feature]).toBe(false);
   });
 });

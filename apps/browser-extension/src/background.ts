@@ -186,32 +186,22 @@ if (syncApiBaseUrl) {
   });
 }
 
-// Firefox may refuse a url filter on its own moz-extension pages; opening a new tab still works.
-async function findCuewiseTab(url: string): Promise<chrome.tabs.Tab | undefined> {
+// Firefox may refuse a url filter on its own moz-extension pages; the caller opens a new tab.
+async function focusOpenCuewise(url: string): Promise<boolean> {
   try {
-    return (await chrome.tabs.query({ url }))[0];
-  } catch (error) {
-    logger.warn('Could not look up an open Cuewise tab', { error });
-    return undefined;
-  }
-}
-
-async function focusTab(tab: chrome.tabs.Tab): Promise<boolean> {
-  if (tab.id === undefined) {
-    return false;
-  }
-  try {
+    const [tab] = await chrome.tabs.query({ url });
+    if (tab?.id === undefined) {
+      return false;
+    }
     await chrome.tabs.update(tab.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true }).catch((error: unknown) => {
+      logger.warn('Could not raise the Cuewise window', { error });
+    });
+    return true;
   } catch (error) {
-    logger.warn('Could not focus the open Cuewise tab', { error });
+    logger.warn('Could not focus an open Cuewise tab', { error });
     return false;
   }
-  try {
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } catch (error) {
-    logger.warn('Could not raise the Cuewise window', { error });
-  }
-  return true;
 }
 
 // Clear only after Cuewise opens, so a failed open leaves the notification up.
@@ -222,9 +212,7 @@ notifier.onClick(async (notificationId) => {
     }
 
     const url = chrome.runtime.getURL('index.html');
-    const tab = await findCuewiseTab(url);
-    const focused = tab !== undefined && (await focusTab(tab));
-    if (!focused) {
+    if (!(await focusOpenCuewise(url))) {
       await chrome.tabs.create({ url });
     }
 

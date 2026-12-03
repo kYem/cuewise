@@ -7,8 +7,9 @@ import {
 
 const ICON_PATH = 'icons/icon-128.png';
 
-function isFirefox(): boolean {
-  return chrome.runtime.getURL('').startsWith('moz-extension:');
+// Firefox has no action buttons or requireInteraction; its reminders open Cuewise on click.
+function supportsActions(): boolean {
+  return chrome.notifications.onButtonClicked !== undefined;
 }
 
 /** Notifier backed by chrome.notifications (selected only where the API exists). */
@@ -21,8 +22,7 @@ export class ChromeNotifier implements NotifierHost {
       message: opts.body,
       priority: 2,
     };
-    // Firefox has neither option, so its reminders are acted on by a click that opens Cuewise.
-    if (!isFirefox()) {
+    if (supportsActions()) {
       if (opts.requireInteraction !== undefined) {
         options.requireInteraction = opts.requireInteraction;
       }
@@ -60,7 +60,7 @@ export class ChromeNotifier implements NotifierHost {
   }
 
   onAction(handler: (id: string, actionIndex: number) => void | Promise<void>): () => void {
-    if (isFirefox()) {
+    if (!supportsActions()) {
       return () => {};
     }
     const listener = async (id: string, buttonIndex: number) => {

@@ -2,26 +2,25 @@ import { defineManifest } from '@crxjs/vite-plugin';
 import { loadEnv } from 'vite';
 import { devHostPermissions } from './manifest/dev-host-permissions';
 import {
-  backgroundFor,
-  browserSpecificSettings,
+  buildEnvFor,
   EXTENSION_NAME,
-  extensionKeyFor,
   oauthFeatures,
+  TARGETS,
   targetBrowser,
 } from './manifest/target-browser';
 import pkg from './package.json';
 
 export default defineManifest(async (env) => {
-  const viteEnv = loadEnv(env.mode, process.cwd(), '');
   const browser = targetBrowser();
+  const viteEnv = buildEnvFor(browser, loadEnv(env.mode, process.cwd(), ''));
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
   const {
     calendar: calendarEnabled,
     googleSync: googleSyncEnabled,
     notion: notionEnabled,
-  } = oauthFeatures(browser, viteEnv);
+  } = oauthFeatures(viteEnv);
 
-  const extensionKey = extensionKeyFor(browser, viteEnv);
+  const extensionKey = viteEnv.VITE_EXTENSION_KEY ?? '';
 
   // Local player override for ENG-48 CSP verification (see apps/macos/README.md).
   // Empty by default, so production frame-src is exactly 'self' https://cuewise.app.
@@ -78,7 +77,7 @@ export default defineManifest(async (env) => {
     connectSrc.push('http://localhost:5173', 'ws://localhost:5173');
     // ENG-45 cloud sync, dev-only: the wrangler-dev cloud-sync API (see
     // VITE_SYNC_API_BASE_URL in src/vite-env.d.ts). Never added to a production build.
-    connectSrc.push(viteEnv.VITE_SYNC_API_BASE_URL ?? 'http://localhost:8787');
+    connectSrc.push(viteEnv.VITE_SYNC_API_BASE_URL || 'http://localhost:8787');
   }
 
   // frame-src: the player iframe's origin, extended only when VITE_PLAYER_ORIGIN
@@ -133,8 +132,8 @@ export default defineManifest(async (env) => {
         description: 'Save selection to Cuewise',
       },
     },
-    background: backgroundFor(browser),
-    ...browserSpecificSettings(browser),
+    background: TARGETS[browser].background,
+    ...TARGETS[browser].manifestExtras,
     // CSP: scoped connect-src (was a wildcard); proxy-page iframe + Google Fonts.
     content_security_policy: {
       extension_pages: `frame-src ${frameSrc.join(' ')}; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src ${connectSrc.join(' ')}; img-src * data: blob:;`,

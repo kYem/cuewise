@@ -3,6 +3,9 @@ export type TargetBrowser = 'chrome' | 'firefox';
 /** Permanent: AMO binds the listing to it, and Firefox derives the OAuth redirect URL from it. */
 export const FIREFOX_ADDON_ID = 'cuewise@cuewise.app';
 
+/** One name for every store; AMO rejects one over 45 characters. */
+export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
+
 const BACKGROUND_ENTRY = 'src/background.ts';
 
 export function targetBrowser(
@@ -17,67 +20,66 @@ export function targetBrowser(
   throw new Error(`CUEWISE_BROWSER must be "chrome" or "firefox", got "${value}"`);
 }
 
-/** One name for every store; AMO rejects one over 45 characters. */
-export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
+export const TARGETS = {
+  chrome: {
+    outDir: 'dist',
+    background: { service_worker: BACKGROUND_ENTRY, type: 'module' as const },
+    manifestExtras: {},
+    blankedEnv: [],
+  },
+  firefox: {
+    outDir: 'dist-firefox',
+    // Firefox runs MV3 background scripts as an event page; it has no background service worker.
+    background: { scripts: [BACKGROUND_ENTRY], type: 'module' as const },
+    manifestExtras: {
+      browser_specific_settings: {
+        gecko: {
+          id: FIREFOX_ADDON_ID,
+          strict_min_version: '140.0',
+          data_collection_permissions: { required: ['none' as const] },
+        },
+      },
+    },
+    // Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its
+    // getRedirectURL, so its builds drop every sign-in along with the Chrome store key.
+    blankedEnv: [
+      'VITE_SYNC_API_BASE_URL',
+      'VITE_GOOGLE_OAUTH_CLIENT_ID',
+      'VITE_GOOGLE_SYNC_CLIENT_ID',
+      'VITE_NOTION_CLIENT_ID',
+      'VITE_EXTENSION_KEY',
+    ],
+  },
+} satisfies Record<
+  TargetBrowser,
+  { outDir: string; background: object; manifestExtras: object; blankedEnv: string[] }
+>;
 
 type BuildEnv = Record<string, string | undefined>;
+
+/** The build env as the target browser sees it, for the manifest. */
+export function buildEnvFor(browser: TargetBrowser, env: BuildEnv): BuildEnv {
+  const blanked = TARGETS[browser].blankedEnv.map((key) => [key, '']);
+  return { ...env, ...Object.fromEntries(blanked) };
+}
+
+/** The same blanking for the page and worker bundles, as Vite defines. */
+export function envDefines(browser: TargetBrowser): Record<string, string> {
+  return Object.fromEntries(
+    TARGETS[browser].blankedEnv.map((key) => [`import.meta.env.${key}`, '""'])
+  );
+}
 
 function isSet(value: string | undefined): boolean {
   return (value ?? '').trim() !== '';
 }
 
-/**
- * Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its
- * getRedirectURL. Sync and Notion also need the sync base URL, or `identity` would be dead.
- */
-export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
-  const chrome = browser === 'chrome';
-  const sync = chrome && isSet(env.VITE_SYNC_API_BASE_URL);
+/** Sync and Notion also need the sync base URL, or `identity` would be a dead permission. */
+export function oauthFeatures(env: BuildEnv) {
+  const sync = isSet(env.VITE_SYNC_API_BASE_URL);
   return {
-    calendar: chrome && isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),
+    calendar: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),
     googleSync: sync && isSet(env.VITE_GOOGLE_SYNC_CLIENT_ID),
     notion: sync && isSet(env.VITE_NOTION_CLIENT_ID),
-  };
-}
-
-/**
- * Pins an unpacked Chrome build to the store ID for dev OAuth; keep VITE_EXTENSION_KEY out of CI.
- */
-export function extensionKeyFor(browser: TargetBrowser, env: BuildEnv): string {
-  return browser === 'chrome' ? (env.VITE_EXTENSION_KEY ?? '') : '';
-}
-
-/** Blanks the sync base URL in Firefox builds, turning off sync and Notion in page and worker. */
-export function oauthEnvDefines(browser: TargetBrowser): Record<string, string> {
-  if (browser === 'chrome') {
-    return {};
-  }
-  return { 'import.meta.env.VITE_SYNC_API_BASE_URL': '""' };
-}
-
-export function outDirFor(browser: TargetBrowser): string {
-  return browser === 'firefox' ? 'dist-firefox' : 'dist';
-}
-
-/** Firefox runs MV3 background scripts as an event page; it has no background service worker. */
-export function backgroundFor(browser: TargetBrowser) {
-  if (browser === 'firefox') {
-    return { scripts: [BACKGROUND_ENTRY], type: 'module' as const };
-  }
-  return { service_worker: BACKGROUND_ENTRY, type: 'module' as const };
-}
-
-export function browserSpecificSettings(browser: TargetBrowser) {
-  if (browser !== 'firefox') {
-    return {};
-  }
-  return {
-    browser_specific_settings: {
-      gecko: {
-        id: FIREFOX_ADDON_ID,
-        strict_min_version: '140.0',
-        data_collection_permissions: { required: ['none' as const] },
-      },
-    },
   };
 }
