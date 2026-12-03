@@ -186,25 +186,33 @@ if (syncApiBaseUrl) {
   });
 }
 
-// Notification click → focus (or open) the extension's new-tab page.
+// Firefox may refuse a url filter on its own moz-extension pages; opening a new tab still works.
+async function findCuewiseTab(url: string): Promise<chrome.tabs.Tab | undefined> {
+  try {
+    return (await chrome.tabs.query({ url }))[0];
+  } catch (error) {
+    logger.warn('Could not look up an open Cuewise tab', { error });
+    return undefined;
+  }
+}
+
+// The click is the only way to act on a buttonless Firefox reminder, so it clears only once Cuewise is open.
 notifier.onClick(async (notificationId) => {
   try {
     if (reminderIdFromAlarm(notificationId) === null) {
       return;
     }
 
-    await notifier.clear(notificationId);
-
-    const tabs = await chrome.tabs.query({ url: chrome.runtime.getURL('index.html') });
-
-    if (tabs.length > 0 && tabs[0].id) {
-      // Focus existing tab
-      await chrome.tabs.update(tabs[0].id, { active: true });
-      await chrome.windows.update(tabs[0].windowId || 0, { focused: true });
+    const url = chrome.runtime.getURL('index.html');
+    const tab = await findCuewiseTab(url);
+    if (tab?.id) {
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.windows.update(tab.windowId || 0, { focused: true });
     } else {
-      // Create new tab
-      await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
+      await chrome.tabs.create({ url });
     }
+
+    await notifier.clear(notificationId);
   } catch (error) {
     logger.error('Error handling reminder notification click', error);
   }

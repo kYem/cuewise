@@ -620,6 +620,30 @@ describe('background: notification click', () => {
     );
   });
 
+  it('opens a new tab when the tab lookup is refused', async () => {
+    chromeMock.tabs.query.mockRejectedValueOnce(new Error('Invalid url pattern'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+  });
+
+  it('keeps the notification when Cuewise cannot be opened', async () => {
+    chromeMock.tabs.create.mockRejectedValueOnce(new Error('No window'));
+    chromeMock.notifications.clear.mockClear();
+
+    fireClick('reminder-x');
+    await flushAsync();
+    await flushAsync();
+
+    expect(chromeMock.notifications.clear).not.toHaveBeenCalled();
+  });
+
   it('ignores a non-reminder notification', async () => {
     fireClick('pomodoro-complete');
     await flushAsync();
