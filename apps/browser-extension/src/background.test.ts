@@ -618,6 +618,19 @@ describe('background: notification click', () => {
     await vi.waitFor(() =>
       expect(chromeMock.tabs.update).toHaveBeenCalledWith(5, { active: true })
     );
+    expect(chromeMock.tabs.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focused tab when its window cannot be raised', async () => {
+    chromeMock.tabs.query.mockResolvedValueOnce([{ id: 5, windowId: 1 }]);
+    chromeMock.windows.update.mockRejectedValueOnce(new Error('No window with id: 1'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+    expect(chromeMock.tabs.create).not.toHaveBeenCalled();
   });
 
   it('opens a new tab when the tab lookup is refused', async () => {

@@ -27,8 +27,8 @@ function isSet(value: string | undefined): boolean {
 }
 
 /**
- * Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its getRedirectURL.
- * Sync and Notion also need the sync base URL, or `identity` would be a dead permission.
+ * Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its
+ * getRedirectURL. Sync and Notion also need the sync base URL, or `identity` would be dead.
  */
 export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   const chrome = browser === 'chrome';
@@ -40,12 +40,12 @@ export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   };
 }
 
-/** Pins an unpacked Chrome build to the Web Store ID for dev OAuth; release builds must leave it unset. */
+/** Pins an unpacked Chrome build to the Web Store ID for dev OAuth; never set it for a release. */
 export function extensionKeyFor(browser: TargetBrowser, env: BuildEnv): string {
   return browser === 'chrome' ? (env.VITE_EXTENSION_KEY ?? '') : '';
 }
 
-/** Blanks the sync base URL in Firefox builds, which turns off sync and Notion in the page and worker. */
+/** Blanks the sync base URL in Firefox builds, turning off sync and Notion in page and worker. */
 export function oauthEnvDefines(browser: TargetBrowser): Record<string, string> {
   if (browser === 'chrome') {
     return {};
@@ -74,7 +74,7 @@ export function browserSpecificSettings(browser: TargetBrowser) {
       gecko: {
         id: FIREFOX_ADDON_ID,
         strict_min_version: '140.0',
-        data_collection_permissions: { required: ['none'] },
+        data_collection_permissions: { required: ['none' as const] },
       },
     },
   };

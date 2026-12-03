@@ -202,15 +202,19 @@ async function focusTab(tab: chrome.tabs.Tab): Promise<boolean> {
   }
   try {
     await chrome.tabs.update(tab.id, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-    return true;
   } catch (error) {
     logger.warn('Could not focus the open Cuewise tab', { error });
     return false;
   }
+  try {
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } catch (error) {
+    logger.warn('Could not raise the Cuewise window', { error });
+  }
+  return true;
 }
 
-// The click is the only way to act on a buttonless Firefox reminder, so it clears only once Cuewise is open.
+// Clear only once Cuewise is open, so a failed open leaves the reminder to act on.
 notifier.onClick(async (notificationId) => {
   try {
     if (reminderIdFromAlarm(notificationId) === null) {

@@ -91,7 +91,7 @@ export default defineManifest(async (env) => {
   return {
     manifest_version: 3,
     ...(extensionKey ? { key: extensionKey } : {}),
-    // Store title and search summary — keep keyword-rich (CWS search indexes both)
+    // Keep keyword-rich (CWS search indexes both); EXTENSION_NAME is length-capped for AMO.
     name: EXTENSION_NAME,
     short_name: 'Cuewise',
     version: pkg.version,
