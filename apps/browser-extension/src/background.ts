@@ -214,7 +214,7 @@ async function focusTab(tab: chrome.tabs.Tab): Promise<boolean> {
   return true;
 }
 
-// Clear only after Cuewise opens, so a failed open doesn't dismiss the reminder itself.
+// Clear only after Cuewise opens, so a failed open leaves the notification up.
 notifier.onClick(async (notificationId) => {
   try {
     if (reminderIdFromAlarm(notificationId) === null) {

@@ -40,7 +40,9 @@ export function oauthFeatures(browser: TargetBrowser, env: BuildEnv) {
   };
 }
 
-/** Pins an unpacked Chrome build to the Web Store ID for dev OAuth; never set it for a release. */
+/**
+ * Pins an unpacked Chrome build to the store ID for dev OAuth; keep VITE_EXTENSION_KEY out of CI.
+ */
 export function extensionKeyFor(browser: TargetBrowser, env: BuildEnv): string {
   return browser === 'chrome' ? (env.VITE_EXTENSION_KEY ?? '') : '';
 }
