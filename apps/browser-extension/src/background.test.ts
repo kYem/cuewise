@@ -633,6 +633,16 @@ describe('background: notification click', () => {
     expect(chromeMock.tabs.create).not.toHaveBeenCalled();
   });
 
+  it('opens a new tab and then clears when no Cuewise tab is open', async () => {
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+    expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' });
+    expect(chromeMock.tabs.update).not.toHaveBeenCalled();
+  });
+
   it('opens a new tab when the tab lookup is refused', async () => {
     chromeMock.tabs.query.mockRejectedValueOnce(new Error('Invalid url pattern'));
 
