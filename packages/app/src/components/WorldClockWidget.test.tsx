@@ -6,6 +6,7 @@ import {
   BROKEN_ZONE,
   HOME_ZONE,
   MONDAY_NOON_UTC,
+  manyTokyoZones,
   mockWorldClockSettings,
   NEW_YORK_ZONE,
   TOKYO_ZONE,
@@ -72,8 +73,7 @@ describe('WorldClockWidget', () => {
   });
 
   it('shows at most four cities from a longer synced list', () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
-    mockWorldClockSettings({ worldClocks: many });
+    mockWorldClockSettings({ worldClocks: manyTokyoZones(6) });
     render(<WorldClockWidget />);
 
     expect(screen.getByRole('button', { name: /world clock/i })).toHaveTextContent('+3');
@@ -186,8 +186,7 @@ describe('WorldClockWidget', () => {
   });
 
   it('edits every synced city, not only the four shown', () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
-    mockWorldClockSettings({ worldClocks: many });
+    mockWorldClockSettings({ worldClocks: manyTokyoZones(6) });
     render(<WorldClockWidget />);
     const popover = openPopover();
 
@@ -205,5 +204,57 @@ describe('WorldClockWidget', () => {
     fireEvent.click(within(popover).getByRole('button', { name: 'Done' }));
 
     expect(within(popover).getByTestId('world-clock-row-tokyo')).toBeInTheDocument();
+  });
+
+  it('keeps the last city, so the editor does not vanish', () => {
+    mockWorldClockSettings();
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+
+    expect(within(popover).getByRole('button', { name: 'Remove Tokyo' })).toBeDisabled();
+  });
+
+  it('stays open while editing', () => {
+    mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] });
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    fireEvent.mouseDown(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
+
+    expect(screen.getByRole('dialog', { name: 'World clock' })).toBeInTheDocument();
+  });
+
+  it('keeps Escape in an edited label from closing the popover', () => {
+    mockWorldClockSettings();
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const label = within(popover).getByRole('textbox', { name: 'Label for Tokyo' });
+
+    fireEvent.change(label, { target: { value: 'Office' } });
+    fireEvent.keyDown(label, { key: 'Escape' });
+
+    expect(screen.getByRole('dialog', { name: 'World clock' })).toBeInTheDocument();
+    expect(label).toHaveValue('Tokyo');
+  });
+
+  it('saves a label draft when a click outside closes the popover', () => {
+    const updateSettings = vi.fn();
+    mockWorldClockSettings({}, updateSettings);
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const label = within(popover).getByRole('textbox', { name: 'Label for Tokyo' });
+    label.focus();
+
+    fireEvent.change(label, { target: { value: 'Office' } });
+    fireEvent.mouseDown(document.body);
+
+    expect(updateSettings).toHaveBeenCalledWith({
+      worldClocks: [{ ...TOKYO_ZONE, label: 'Office' }],
+    });
   });
 });

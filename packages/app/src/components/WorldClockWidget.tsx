@@ -186,6 +186,7 @@ const WorldClockPopover: React.FC<{
           <WorldClockSettings
             zones={allZones}
             onChange={(worldClocks) => updateSettings({ worldClocks })}
+            keepLast
           />
           <button
             type="button"
@@ -235,7 +236,16 @@ export const WorldClockWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useClickOutside(containerRef, () => setIsOpen(false), isOpen);
+  // Closing unmounts the editor before the browser moves focus, so blur first to save a label draft.
+  const close = () => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && containerRef.current?.contains(focused)) {
+      focused.blur();
+    }
+    setIsOpen(false);
+  };
+
+  useClickOutside(containerRef, close, isOpen);
 
   useEffect(() => {
     if (!isOpen) {

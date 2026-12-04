@@ -55,10 +55,12 @@ const LabelInput: React.FC<{ label: string; onSave: (label: string) => boolean }
   );
 };
 
+/** `keepLast` stops the last city being removed, for an editor that would vanish without one. */
 export const WorldClockSettings: React.FC<{
   zones: WorldClockZone[];
   onChange: (zones: WorldClockZone[]) => void;
-}> = ({ zones, onChange }) => {
+  keepLast?: boolean;
+}> = ({ zones, onChange, keepLast = false }) => {
   // Saves land asynchronously, so a second edit before the first comes back as `zones` must
   // build on the first, not on the stale prop.
   const pending = useRef(zones);
@@ -104,6 +106,7 @@ export const WorldClockSettings: React.FC<{
           <button
             type="button"
             onClick={() => commit((current) => removeWorldClock(current, zone.id))}
+            disabled={keepLast && zones.length === 1}
             aria-label={`Remove ${zone.label}`}
             className={ICON_BUTTON_CLASS}
           >

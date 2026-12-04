@@ -23,6 +23,11 @@ export const AUCKLAND_ZONE: WorldClockZone = {
   label: 'Auckland',
   timezone: 'Pacific/Auckland',
 };
+/** More Tokyo copies than the popover shows, as a longer synced list can hold. */
+export function manyTokyoZones(count: number): WorldClockZone[] {
+  return Array.from({ length: count }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
+}
+
 /** A zone with no country, so no flag. */
 export const UTC_ZONE: WorldClockZone = { id: 'utc', label: 'UTC', timezone: 'UTC' };
 /** A zone a newer engine could have synced that this one cannot format. */
