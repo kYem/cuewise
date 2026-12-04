@@ -41,7 +41,7 @@ export const TARGETS = {
       },
     },
     // Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its
-    // getRedirectURL, so its builds drop every sign-in along with the Chrome store key.
+    // getRedirectURL, so its builds drop every sign-in along with the local dev extension key.
     blankedEnv: [
       'VITE_SYNC_API_BASE_URL',
       'VITE_GOOGLE_OAUTH_CLIENT_ID',

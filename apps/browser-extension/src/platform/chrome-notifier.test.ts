@@ -133,7 +133,7 @@ describe('ChromeNotifier in Firefox', () => {
     expect(handler).toHaveBeenCalledWith('reminder-9');
   });
 
-  it('subscribes to actions without onButtonClicked', () => {
+  it('returns a no-op unsubscribe without onButtonClicked', () => {
     const unsubscribe = new ChromeNotifier().onAction(vi.fn());
 
     expect(unsubscribe).not.toThrow();

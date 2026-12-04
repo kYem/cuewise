@@ -10,7 +10,7 @@
     "build:store": "pnpm build && pnpm package",
     "package": "node scripts/build-store-zip.js",
     "preview": "vite preview",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

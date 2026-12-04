@@ -20,6 +20,7 @@ export default defineManifest(async (env) => {
     notion: notionEnabled,
   } = oauthFeatures(viteEnv);
 
+  // Local unpacked builds only: pins the Web Store ID for chrome.identity; release leaves it unset.
   const extensionKey = viteEnv.VITE_EXTENSION_KEY ?? '';
 
   // Local player override for ENG-48 CSP verification (see apps/macos/README.md).
