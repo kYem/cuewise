@@ -5,6 +5,7 @@ import {
   BROKEN_ZONE,
   HOME_ZONE,
   MONDAY_NOON_UTC,
+  manyTokyoZones,
   mockWorldClockSettings,
   TOKYO_ZONE,
 } from './__fixtures__/world-clock.fixtures';
@@ -50,8 +51,7 @@ describe('WorldClockStrip', () => {
   });
 
   it('shows at most four cities from a longer synced list', () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
-    mockWorldClockSettings({ worldClocks: many });
+    mockWorldClockSettings({ worldClocks: manyTokyoZones() });
     render(<WorldClockStrip />);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4);

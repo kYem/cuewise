@@ -12,14 +12,14 @@ export function useClickOutside(
   enabled = true
 ): void {
   const handleMouseDown = useEffectEvent((event: MouseEvent) => {
-    const target = event.target as Node;
     const list = Array.isArray(refs) ? refs : [refs];
-    if (list.some((ref) => ref.current?.contains(target))) {
+    const isInside = (node: Node) => list.some((ref) => ref.current?.contains(node));
+    if (isInside(event.target as Node)) {
       return;
     }
     // Closing can unmount the focused field before the browser moves focus, losing its onBlur save.
     const focused = document.activeElement;
-    if (focused instanceof HTMLElement && list.some((ref) => ref.current?.contains(focused))) {
+    if (focused instanceof HTMLElement && isInside(focused)) {
       focused.blur();
     }
     onClickOutside();
