@@ -34,6 +34,12 @@ function openPopover() {
   return screen.getByRole('dialog', { name: 'World clock' });
 }
 
+function openEditor() {
+  const popover = openPopover();
+  fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+  return popover;
+}
+
 describe('WorldClockWidget', () => {
   it('renders nothing while the world clock is off', () => {
     mockWorldClockSettings({ showWorldClock: false });
@@ -177,9 +183,7 @@ describe('WorldClockWidget', () => {
     const updateSettings = vi.fn();
     mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] }, updateSettings);
     render(<WorldClockWidget />);
-    const popover = openPopover();
-
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
     fireEvent.click(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
 
     expect(updateSettings).toHaveBeenCalledWith({ worldClocks: [NEW_YORK_ZONE] });
@@ -188,9 +192,7 @@ describe('WorldClockWidget', () => {
   it('edits every synced city, not only the four shown', () => {
     mockWorldClockSettings({ worldClocks: manyTokyoZones(6) });
     render(<WorldClockWidget />);
-    const popover = openPopover();
-
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
 
     expect(within(popover).getAllByRole('button', { name: 'Remove Tokyo' })).toHaveLength(6);
   });
@@ -198,9 +200,7 @@ describe('WorldClockWidget', () => {
   it('goes back to the times when done editing', () => {
     mockWorldClockSettings();
     render(<WorldClockWidget />);
-    const popover = openPopover();
-
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
     fireEvent.click(within(popover).getByRole('button', { name: 'Done' }));
 
     expect(within(popover).getByTestId('world-clock-row-tokyo')).toBeInTheDocument();
@@ -209,9 +209,7 @@ describe('WorldClockWidget', () => {
   it('keeps the last city, so the editor does not vanish', () => {
     mockWorldClockSettings();
     render(<WorldClockWidget />);
-    const popover = openPopover();
-
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
 
     expect(within(popover).getByRole('button', { name: 'Remove Tokyo' })).toBeDisabled();
   });
@@ -219,9 +217,7 @@ describe('WorldClockWidget', () => {
   it('stays open while editing', () => {
     mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] });
     render(<WorldClockWidget />);
-    const popover = openPopover();
-
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
     fireEvent.mouseDown(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
 
     expect(screen.getByRole('dialog', { name: 'World clock' })).toBeInTheDocument();
@@ -230,8 +226,7 @@ describe('WorldClockWidget', () => {
   it('keeps Escape in an edited label from closing the popover', () => {
     mockWorldClockSettings();
     render(<WorldClockWidget />);
-    const popover = openPopover();
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
     const label = within(popover).getByRole('textbox', { name: 'Label for Tokyo' });
 
     fireEvent.change(label, { target: { value: 'Office' } });
@@ -245,8 +240,7 @@ describe('WorldClockWidget', () => {
     const updateSettings = vi.fn();
     mockWorldClockSettings({}, updateSettings);
     render(<WorldClockWidget />);
-    const popover = openPopover();
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
     const label = within(popover).getByRole('textbox', { name: 'Label for Tokyo' });
     label.focus();
 
@@ -262,8 +256,7 @@ describe('WorldClockWidget', () => {
     const updateSettings = vi.fn();
     mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] }, updateSettings);
     render(<WorldClockWidget />);
-    const popover = openPopover();
-    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    const popover = openEditor();
 
     fireEvent.click(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
     fireEvent.click(within(popover).getByRole('button', { name: 'Remove NYC team' }));

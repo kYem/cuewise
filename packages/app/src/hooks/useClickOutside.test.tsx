@@ -108,4 +108,16 @@ describe('useClickOutside', () => {
 
     expect(onClickOutside).not.toHaveBeenCalled();
   });
+
+  it('blurs focus inside the refs before firing, so a field saves before it unmounts', () => {
+    const events: string[] = [];
+    render(<Harness onClickOutside={() => events.push('outside')} />);
+    const trigger = screen.getByText('trigger');
+    trigger.addEventListener('blur', () => events.push('blur'));
+    trigger.focus();
+
+    fireEvent.mouseDown(screen.getByText('elsewhere'));
+
+    expect(events).toEqual(['blur', 'outside']);
+  });
 });

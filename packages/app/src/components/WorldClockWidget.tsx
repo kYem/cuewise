@@ -158,19 +158,16 @@ const ZoneRow: React.FC<{
   );
 };
 
-const POPOVER_ACTION_CLASS =
-  'mt-2 ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-secondary hover:text-primary hover:bg-surface-variant transition-colors';
-
 const WorldClockPopover: React.FC<{
-  zones: WorldClockZone[];
+  allZones: WorldClockZone[];
   now: Date;
   homeZone: string;
   alignRight: boolean;
-}> = ({ zones, now, homeZone, alignRight }) => {
+}> = ({ allZones, now, homeZone, alignRight }) => {
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
-  const allZones = useSettingsStore((state) => state.settings.worldClocks);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const [isEditing, setIsEditing] = useState(false);
+  const ActionIcon = isEditing ? Check : Pencil;
 
   return (
     <div
@@ -182,21 +179,11 @@ const WorldClockPopover: React.FC<{
       )}
     >
       {isEditing ? (
-        <>
-          <WorldClockSettings
-            zones={allZones}
-            onChange={(worldClocks) => updateSettings({ worldClocks })}
-            keepLast
-          />
-          <button
-            type="button"
-            onClick={() => setIsEditing(false)}
-            className={POPOVER_ACTION_CLASS}
-          >
-            <Check className="w-3.5 h-3.5" aria-hidden="true" />
-            Done
-          </button>
-        </>
+        <WorldClockSettings
+          zones={allZones}
+          onChange={(worldClocks) => updateSettings({ worldClocks })}
+          keepLast
+        />
       ) : (
         <>
           <ZoneRow
@@ -206,7 +193,7 @@ const WorldClockPopover: React.FC<{
             reading={readZone({ timezone: homeZone }, now, homeZone, timeFormat)}
             isHome
           />
-          {zones.map((zone) => (
+          {shownWorldClocks(allZones).map((zone) => (
             <ZoneRow
               key={zone.id}
               rowId={zone.id}
@@ -215,12 +202,16 @@ const WorldClockPopover: React.FC<{
               reading={readZone(zone, now, homeZone, timeFormat)}
             />
           ))}
-          <button type="button" onClick={() => setIsEditing(true)} className={POPOVER_ACTION_CLASS}>
-            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-            Edit cities
-          </button>
         </>
       )}
+      <button
+        type="button"
+        onClick={() => setIsEditing(!isEditing)}
+        className="mt-2 ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-secondary hover:text-primary hover:bg-surface-variant transition-colors"
+      >
+        <ActionIcon className="w-3.5 h-3.5" aria-hidden="true" />
+        {isEditing ? 'Done' : 'Edit cities'}
+      </button>
     </div>
   );
 };
@@ -229,23 +220,15 @@ const WorldClockPopover: React.FC<{
 export const WorldClockWidget: React.FC = () => {
   const showWorldClock = useSettingsStore((state) => state.settings.showWorldClock);
   const showClock = useSettingsStore((state) => state.settings.showClock);
-  const zones = shownWorldClocks(useSettingsStore((state) => state.settings.worldClocks));
+  const allZones = useSettingsStore((state) => state.settings.worldClocks);
+  const zones = shownWorldClocks(allZones);
   const position = useSettingsStore((state) => state.settings.worldClockPosition);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
   const now = useMinuteNow();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Closing unmounts the editor before the browser moves focus, so blur first to save a label draft.
-  const close = () => {
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && containerRef.current?.contains(focused)) {
-      focused.blur();
-    }
-    setIsOpen(false);
-  };
-
-  useClickOutside(containerRef, close, isOpen);
+  useClickOutside(containerRef, () => setIsOpen(false), isOpen);
 
   useEffect(() => {
     if (!isOpen) {
@@ -297,7 +280,7 @@ export const WorldClockWidget: React.FC = () => {
 
       {isOpen && (
         <WorldClockPopover
-          zones={zones}
+          allZones={allZones}
           now={now}
           homeZone={homeZone}
           alignRight={position === 'right'}
