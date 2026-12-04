@@ -2,7 +2,10 @@ import { type RefObject, useEffect, useEffectEvent } from 'react';
 
 type ElementRef = RefObject<Element | null>;
 
-/** Calls `onClickOutside` on a document mousedown that lands in none of `refs`, blurring focus inside them first. */
+/**
+ * Calls `onClickOutside` on a document mousedown that lands in none of `refs`,
+ * blurring focus inside them first.
+ */
 export function useClickOutside(
   refs: ElementRef | readonly ElementRef[],
   onClickOutside: () => void,

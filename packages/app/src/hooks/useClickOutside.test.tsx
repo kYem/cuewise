@@ -21,6 +21,7 @@ function Harness({ onClickOutside, enabled }: HarnessProps) {
         <span>menu item</span>
       </div>
       <p>elsewhere</p>
+      <input aria-label="outside field" />
     </div>
   );
 }
@@ -123,13 +124,11 @@ describe('useClickOutside', () => {
 
   it('leaves focus outside the refs alone', () => {
     render(<Harness onClickOutside={vi.fn()} />);
-    const outside = document.createElement('input');
-    document.body.append(outside);
+    const outside = screen.getByRole('textbox', { name: 'outside field' });
     outside.focus();
 
     fireEvent.mouseDown(screen.getByText('elsewhere'));
 
     expect(outside).toHaveFocus();
-    outside.remove();
   });
 });
