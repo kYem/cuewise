@@ -2,11 +2,14 @@ import path from 'node:path';
 import { crx } from '@crxjs/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { envDefines, TARGETS, targetBrowser } from './manifest/target-browser';
 import manifest from './manifest.config';
 import pkg from './package.json';
 
+const browser = targetBrowser();
+
 export default defineConfig({
-  plugins: [react(), crx({ manifest })],
+  plugins: [react(), crx({ manifest, browser })],
   resolve: {
     alias: {
       // Ensure single React instance for libraries that bundle their own React
@@ -17,6 +20,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_NAME__: JSON.stringify('Cuewise'),
+    ...envDefines(browser),
   },
   server: {
     hmr: {
@@ -32,6 +36,7 @@ export default defineConfig({
     skipWebSocketTokenCheck: true,
   },
   build: {
+    outDir: TARGETS[browser].outDir,
     rollupOptions: {
       input: {
         newtab: 'index.html',

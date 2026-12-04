@@ -618,6 +618,69 @@ describe('background: notification click', () => {
     await vi.waitFor(() =>
       expect(chromeMock.tabs.update).toHaveBeenCalledWith(5, { active: true })
     );
+    expect(chromeMock.tabs.create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focused tab when its window cannot be raised', async () => {
+    chromeMock.tabs.query.mockResolvedValueOnce([{ id: 5, windowId: 1 }]);
+    chromeMock.windows.update.mockRejectedValueOnce(new Error('No window with id: 1'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+    expect(chromeMock.tabs.create).not.toHaveBeenCalled();
+  });
+
+  it('opens a new tab and then clears when no Cuewise tab is open', async () => {
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+    expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' });
+    expect(chromeMock.tabs.update).not.toHaveBeenCalled();
+  });
+
+  it('opens a new tab when the tab lookup is refused', async () => {
+    chromeMock.tabs.query.mockRejectedValueOnce(new Error('Invalid url pattern'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
+  });
+
+  it('keeps the notification when Cuewise cannot be opened', async () => {
+    chromeMock.tabs.create.mockRejectedValueOnce(new Error('No window'));
+    chromeMock.notifications.clear.mockClear();
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await flushAsync();
+    expect(chromeMock.notifications.clear).not.toHaveBeenCalled();
+  });
+
+  it('opens a new tab when the open tab cannot be focused', async () => {
+    chromeMock.tabs.query.mockResolvedValueOnce([{ id: 5, windowId: 1 }]);
+    chromeMock.tabs.update.mockRejectedValueOnce(new Error('No tab with id: 5'));
+
+    fireClick('reminder-x');
+
+    await vi.waitFor(() =>
+      expect(chromeMock.tabs.create).toHaveBeenCalledWith({ url: 'index.html' })
+    );
+    await vi.waitFor(() =>
+      expect(chromeMock.notifications.clear).toHaveBeenCalledWith('reminder-x')
+    );
   });
 
   it('ignores a non-reminder notification', async () => {

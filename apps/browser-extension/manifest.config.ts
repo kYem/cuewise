@@ -1,35 +1,26 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import { loadEnv } from 'vite';
 import { devHostPermissions } from './manifest/dev-host-permissions';
+import {
+  buildEnvFor,
+  EXTENSION_NAME,
+  oauthFeatures,
+  TARGETS,
+  targetBrowser,
+} from './manifest/target-browser';
 import pkg from './package.json';
 
 export default defineManifest(async (env) => {
-  // Chrome-Extension OAuth client id for Google Calendar (set per build env).
-  // Empty until the user registers a client in Google Cloud. When absent, the
-  // calendar optional-permissions/oauth2 block are omitted entirely so an
-  // un-provisioned build ships a clean manifest (no empty client_id) and the
-  // companion is hidden (not-configured mode).
-  const viteEnv = loadEnv(env.mode, process.cwd(), '');
+  const browser = targetBrowser();
+  const viteEnv = buildEnvFor(browser, loadEnv(env.mode, process.cwd(), ''));
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
-  const calendarEnabled = oauthClientId !== '';
+  const {
+    calendar: calendarEnabled,
+    googleSync: googleSyncEnabled,
+    notion: notionEnabled,
+  } = oauthFeatures(viteEnv);
 
-  // Cloud-sync "Sign in with Google": a separate Web-app OAuth client via launchWebAuthFlow
-  // (opens a tab, no CSP fetch) — shares only the `identity` optional permission with calendar.
-  // Requires BOTH the client id AND the sync base URL: without the base URL main.tsx never builds
-  // the sync controller, so the Sign in with Google flow is unreachable — declaring `identity`
-  // then would be a dead permission. This keeps the client id inert until sync is actually enabled.
-  const googleSyncClientId = viteEnv.VITE_GOOGLE_SYNC_CLIENT_ID ?? '';
-  const syncEnabled = (viteEnv.VITE_SYNC_API_BASE_URL ?? '') !== '';
-  const googleSyncEnabled = googleSyncClientId !== '' && syncEnabled;
-  // Notion connects through launchWebAuthFlow too, and only where sync is (it rides that session).
-  const notionEnabled = (viteEnv.VITE_NOTION_CLIENT_ID ?? '').trim() !== '' && syncEnabled;
-
-  // Pinned extension key (base64 public key) for LOCAL unpacked builds only:
-  // forces the same extension ID as the Web Store item, so chrome.identity OAuth
-  // (which is bound to that ID) works in dev instead of failing with
-  // "bad client id". Set VITE_EXTENSION_KEY in .env locally; leave it unset for
-  // the release build so the published manifest omits `key` — the Web Store
-  // manages the published ID.
+  // Local unpacked builds only: pins the Web Store ID for chrome.identity; release leaves it unset.
   const extensionKey = viteEnv.VITE_EXTENSION_KEY ?? '';
 
   // Local player override for ENG-48 CSP verification (see apps/macos/README.md).
@@ -87,7 +78,7 @@ export default defineManifest(async (env) => {
     connectSrc.push('http://localhost:5173', 'ws://localhost:5173');
     // ENG-45 cloud sync, dev-only: the wrangler-dev cloud-sync API (see
     // VITE_SYNC_API_BASE_URL in src/vite-env.d.ts). Never added to a production build.
-    connectSrc.push(viteEnv.VITE_SYNC_API_BASE_URL ?? 'http://localhost:8787');
+    connectSrc.push(viteEnv.VITE_SYNC_API_BASE_URL || 'http://localhost:8787');
   }
 
   // frame-src: the player iframe's origin, extended only when VITE_PLAYER_ORIGIN
@@ -99,12 +90,11 @@ export default defineManifest(async (env) => {
 
   return {
     manifest_version: 3,
-    // Local-only: pins the unpacked build to the Web Store ID (omitted in release).
     ...(extensionKey ? { key: extensionKey } : {}),
-    // Store title and search summary — keep keyword-rich (CWS search indexes both)
-    name: 'Cuewise: New Tab Quotes, Goals & Pomodoro Timer',
+    name: EXTENSION_NAME,
     short_name: 'Cuewise',
     version: pkg.version,
+    // Keep keyword-rich: CWS search indexes the summary.
     description:
       'Beautiful new tab with motivational quotes, goals, Pomodoro timer, insights & optional encrypted sync. Free and private.',
     icons: {
@@ -143,10 +133,8 @@ export default defineManifest(async (env) => {
         description: 'Save selection to Cuewise',
       },
     },
-    background: {
-      service_worker: 'src/background.ts',
-      type: 'module',
-    },
+    background: TARGETS[browser].background,
+    ...TARGETS[browser].manifestExtras,
     // CSP: scoped connect-src (was a wildcard); proxy-page iframe + Google Fonts.
     content_security_policy: {
       extension_pages: `frame-src ${frameSrc.join(' ')}; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src ${connectSrc.join(' ')}; img-src * data: blob:;`,

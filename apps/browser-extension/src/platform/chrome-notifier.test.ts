@@ -90,3 +90,52 @@ describe('ChromeNotifier', () => {
     expect(await new ChromeNotifier().permission()).toBe(level);
   });
 });
+
+describe('ChromeNotifier in Firefox', () => {
+  beforeEach(() => {
+    const c = chrome as unknown as {
+      notifications: Partial<typeof notifications>;
+      runtime: { getURL: (path: string) => string };
+    };
+    c.runtime = { getURL: (path) => `moz-extension://abc/${path}` };
+    c.notifications = {
+      ...notifications,
+      getPermissionLevel: undefined,
+      onButtonClicked: undefined,
+    };
+  });
+
+  it('leaves out the buttons and requireInteraction Firefox does not support', async () => {
+    await new ChromeNotifier().notify({
+      id: 'reminder-1',
+      title: '🔔 Reminder',
+      body: 'Drink water',
+      actions: ['Done', 'Snooze 5 min'],
+      requireInteraction: true,
+    });
+
+    const options = notifications.create.mock.calls[0][1] as Record<string, unknown>;
+    expect(options).not.toHaveProperty('buttons');
+    expect(options).not.toHaveProperty('requireInteraction');
+  });
+
+  it('reports an unknown permission without getPermissionLevel', async () => {
+    expect(await new ChromeNotifier().permission()).toBe('unknown');
+  });
+
+  it('still routes clicks, the only way to act on a Firefox notification', () => {
+    const handler = vi.fn();
+
+    new ChromeNotifier().onClick(handler);
+    const listener = notifications.onClicked.addListener.mock.calls[0][0] as ClickListener;
+    listener('reminder-9');
+
+    expect(handler).toHaveBeenCalledWith('reminder-9');
+  });
+
+  it('returns a no-op unsubscribe without onButtonClicked', () => {
+    const unsubscribe = new ChromeNotifier().onAction(vi.fn());
+
+    expect(unsubscribe).not.toThrow();
+  });
+});

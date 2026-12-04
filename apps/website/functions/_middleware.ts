@@ -17,11 +17,12 @@ const SITE_CSP = [
 ].join('; ');
 
 // Legitimate embedders that ship: the published extension (id is src/lib/site.ts's
-// storeUrl — a re-key must update both or the embed silently breaks) and the macOS
-// app (tauri://localhost). The `tauri dev` origin is appended only for requests
+// storeUrl — a re-key must update both or the embed silently breaks), the Firefox add-on
+// (moz-extension:, scheme-wide because each install gets a random UUID origin) and the
+// macOS app (tauri://localhost). The `tauri dev` origin is appended only for requests
 // served from localhost — see isLocalhostHost — so prod never emits a dev origin.
 const PLAYER_FRAME_ANCESTORS =
-  'chrome-extension://abjkbnhoepcnmbabflkedbapbldnpkbf tauri://localhost';
+  'chrome-extension://abjkbnhoepcnmbabflkedbapbldnpkbf moz-extension: tauri://localhost';
 const LOCALHOST_DEV_ORIGIN = 'http://localhost:1420';
 
 function defaultPlayerFrameAncestors(isLocalhostRequest: boolean): string {

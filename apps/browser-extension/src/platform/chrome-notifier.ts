@@ -7,6 +7,11 @@ import {
 
 const ICON_PATH = 'icons/icon-128.png';
 
+// Firefox has no action buttons or requireInteraction; its reminders open Cuewise on click.
+function supportsActions(): boolean {
+  return chrome.notifications.onButtonClicked !== undefined;
+}
+
 /** Notifier backed by chrome.notifications (selected only where the API exists). */
 export class ChromeNotifier implements NotifierHost {
   async notify(opts: NotifyOptions): Promise<void> {
@@ -17,11 +22,13 @@ export class ChromeNotifier implements NotifierHost {
       message: opts.body,
       priority: 2,
     };
-    if (opts.requireInteraction !== undefined) {
-      options.requireInteraction = opts.requireInteraction;
-    }
-    if (opts.actions && opts.actions.length > 0) {
-      options.buttons = opts.actions.map((title) => ({ title }));
+    if (supportsActions()) {
+      if (opts.requireInteraction !== undefined) {
+        options.requireInteraction = opts.requireInteraction;
+      }
+      if (opts.actions && opts.actions.length > 0) {
+        options.buttons = opts.actions.map((title) => ({ title }));
+      }
     }
     await chrome.notifications.create(opts.id, options);
   }
@@ -31,6 +38,10 @@ export class ChromeNotifier implements NotifierHost {
   }
 
   async permission(): Promise<NotifierPermission> {
+    // Firefox has no getPermissionLevel and cannot report an OS-level block.
+    if (typeof chrome.notifications.getPermissionLevel !== 'function') {
+      return 'unknown';
+    }
     return chrome.notifications.getPermissionLevel();
   }
 
@@ -49,6 +60,9 @@ export class ChromeNotifier implements NotifierHost {
   }
 
   onAction(handler: (id: string, actionIndex: number) => void | Promise<void>): () => void {
+    if (!supportsActions()) {
+      return () => {};
+    }
     const listener = async (id: string, buttonIndex: number) => {
       try {
         await handler(id, buttonIndex);

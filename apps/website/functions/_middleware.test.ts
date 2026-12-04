@@ -25,7 +25,7 @@ describe('applySecurityHeaders', () => {
     const response = applySecurityHeaders('/player.html', makeUpstreamResponse());
     const csp = response.headers.get('Content-Security-Policy');
     expect(csp).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors chrome-extension://abjkbnhoepcnmbabflkedbapbldnpkbf tauri://localhost"
+      "default-src 'none'; script-src 'self'; style-src 'self'; frame-src https://www.youtube-nocookie.com; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors chrome-extension://abjkbnhoepcnmbabflkedbapbldnpkbf moz-extension: tauri://localhost"
     );
   });
 
@@ -38,11 +38,12 @@ describe('applySecurityHeaders', () => {
     );
   });
 
-  it('lists both production embedder origins in frame-ancestors by default', () => {
+  it('lists every production embedder origin in frame-ancestors by default', () => {
     const csp = applySecurityHeaders('/player', makeUpstreamResponse()).headers.get(
       'Content-Security-Policy'
     );
     expect(csp).toContain('chrome-extension://abjkbnhoepcnmbabflkedbapbldnpkbf');
+    expect(csp).toContain('moz-extension:');
     expect(csp).toContain('tauri://localhost');
   });
 
