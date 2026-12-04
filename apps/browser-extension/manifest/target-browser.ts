@@ -1,3 +1,7 @@
+import type { ManifestV3Export } from '@crxjs/vite-plugin';
+
+type Manifest = Extract<Awaited<ManifestV3Export>, { manifest_version: number }>;
+
 export type TargetBrowser = 'chrome' | 'firefox';
 
 /** Permanent: AMO binds the listing to it, and Firefox derives the OAuth redirect URL from it. */
@@ -52,7 +56,12 @@ export const TARGETS = {
   },
 } satisfies Record<
   TargetBrowser,
-  { outDir: string; background: object; manifestExtras: object; blankedEnv: string[] }
+  {
+    outDir: string;
+    background: Manifest['background'];
+    manifestExtras: Pick<Manifest, 'browser_specific_settings'>;
+    blankedEnv: string[];
+  }
 >;
 
 type BuildEnv = Record<string, string | undefined>;
