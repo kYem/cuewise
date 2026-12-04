@@ -1,0 +1,7 @@
+language js(typescript)
+
+// A catch in a test turns an expected rejection into a pass even when nothing throws.
+`try { $_ } catch ($_) { $_ }` as $caught where {
+  $filename <: r".*\.test\.tsx?$",
+  register_diagnostic(span=$caught, message="Assert the failure instead: `await expect(promise).rejects.toThrow(...)` or `expect(() => fn()).toThrow(...)`. try/finally for cleanup is fine.", severity="error")
+}

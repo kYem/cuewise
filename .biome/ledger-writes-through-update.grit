@@ -1,0 +1,13 @@
+language js(typescript)
+
+// The ledger is one blob: a save of a snapshot taken before a round trip erases every edit
+// marked dirty during it. Production code changes it through SyncMetadataStore.update.
+`$store.save($_)` as $write where {
+  $filename <: r".*packages/sync-engine/src/.*",
+  $filename <: not or {
+    r".*\.test\.ts$",
+    r".*/metadata-store\.ts$",
+    r".*/__fixtures__/.*"
+  },
+  register_diagnostic(span=$write, message="Change the sync ledger through SyncMetadataStore.update with a delta, never load → mutate → save.", severity="error")
+}

@@ -997,6 +997,7 @@ export function registerNotionRoutes(
     if (outcome === 'write_forbidden') {
       return problem('provider_write_forbidden');
     }
+    // biome-ignore lint/suspicious/noUnusedExpressions: compile-time exhaustiveness check
     outcome satisfies 'written';
     return c.body(null, 204);
   });

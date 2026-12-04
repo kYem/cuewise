@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -37,18 +37,13 @@ function deadlockDiagnostics(source: string): number {
   try {
     const file = join(dir, 'fixture.ts');
     writeFileSync(file, source);
-    try {
-      execFileSync(BIOME, ['lint', file], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      return 0;
-    } catch (err) {
-      // Biome prints the summary to stdout and the diagnostics themselves to stderr.
-      const output = String((err as { stderr?: string }).stderr ?? '');
-      return output.split('Deadlock:').length - 1;
-    }
+    const { stderr } = spawnSync(BIOME, ['lint', file], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    // Biome prints the summary to stdout and the diagnostics themselves to stderr.
+    return stderr.split('Deadlock:').length - 1;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
