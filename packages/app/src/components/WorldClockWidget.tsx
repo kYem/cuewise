@@ -7,7 +7,7 @@ import {
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import * as Flags from 'country-flag-icons/react/1x1';
-import { Globe, Moon, Sun } from 'lucide-react';
+import { Check, Globe, Moon, Pencil, Sun } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
@@ -15,6 +15,7 @@ import { useMinuteNow } from '../hooks/useMinuteNow';
 import { useSettingsStore } from '../stores/settings-store';
 import { readZone, type ZoneReading } from '../utils/world-clock';
 import { CHIP_CLASS } from './chip-class';
+import { WorldClockSettings } from './settings/WorldClockSettings';
 
 type FlagComponent = (props: { className?: string }) => React.JSX.Element;
 
@@ -157,6 +158,9 @@ const ZoneRow: React.FC<{
   );
 };
 
+const POPOVER_ACTION_CLASS =
+  'mt-2 ml-auto flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-secondary hover:text-primary hover:bg-surface-variant transition-colors';
+
 const WorldClockPopover: React.FC<{
   zones: WorldClockZone[];
   now: Date;
@@ -164,32 +168,58 @@ const WorldClockPopover: React.FC<{
   alignRight: boolean;
 }> = ({ zones, now, homeZone, alignRight }) => {
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
+  const allZones = useSettingsStore((state) => state.settings.worldClocks);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
+  const [isEditing, setIsEditing] = useState(false);
 
   return (
     <div
       role="dialog"
       aria-label="World clock"
       className={cn(
-        'absolute top-full mt-2 z-50 w-72 rounded-2xl border border-border bg-surface-elevated shadow-xl p-3',
+        'absolute top-full mt-2 z-50 w-72 rounded-2xl border border-border bg-surface-elevated shadow-xl p-3 flex flex-col',
         alignRight ? 'right-0' : 'left-0'
       )}
     >
-      <ZoneRow
-        rowId="home"
-        label={`${cityFromTimeZone(homeZone)} (you)`}
-        timezone={homeZone}
-        reading={readZone({ timezone: homeZone }, now, homeZone, timeFormat)}
-        isHome
-      />
-      {zones.map((zone) => (
-        <ZoneRow
-          key={zone.id}
-          rowId={zone.id}
-          label={zone.label}
-          timezone={zone.timezone}
-          reading={readZone(zone, now, homeZone, timeFormat)}
-        />
-      ))}
+      {isEditing ? (
+        <>
+          <WorldClockSettings
+            zones={allZones}
+            onChange={(worldClocks) => updateSettings({ worldClocks })}
+          />
+          <button
+            type="button"
+            onClick={() => setIsEditing(false)}
+            className={POPOVER_ACTION_CLASS}
+          >
+            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            Done
+          </button>
+        </>
+      ) : (
+        <>
+          <ZoneRow
+            rowId="home"
+            label={`${cityFromTimeZone(homeZone)} (you)`}
+            timezone={homeZone}
+            reading={readZone({ timezone: homeZone }, now, homeZone, timeFormat)}
+            isHome
+          />
+          {zones.map((zone) => (
+            <ZoneRow
+              key={zone.id}
+              rowId={zone.id}
+              label={zone.label}
+              timezone={zone.timezone}
+              reading={readZone(zone, now, homeZone, timeFormat)}
+            />
+          ))}
+          <button type="button" onClick={() => setIsEditing(true)} className={POPOVER_ACTION_CLASS}>
+            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+            Edit cities
+          </button>
+        </>
+      )}
     </div>
   );
 };

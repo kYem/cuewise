@@ -172,4 +172,38 @@ describe('WorldClockWidget', () => {
 
     expect(screen.queryByRole('dialog', { name: 'World clock' })).not.toBeInTheDocument();
   });
+
+  it('removes a city from the popover', () => {
+    const updateSettings = vi.fn();
+    mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] }, updateSettings);
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
+
+    expect(updateSettings).toHaveBeenCalledWith({ worldClocks: [NEW_YORK_ZONE] });
+  });
+
+  it('edits every synced city, not only the four shown', () => {
+    const many = Array.from({ length: 6 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
+    mockWorldClockSettings({ worldClocks: many });
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+
+    expect(within(popover).getAllByRole('button', { name: 'Remove Tokyo' })).toHaveLength(6);
+  });
+
+  it('goes back to the times when done editing', () => {
+    mockWorldClockSettings();
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Done' }));
+
+    expect(within(popover).getByTestId('world-clock-row-tokyo')).toBeInTheDocument();
+  });
 });
