@@ -7,7 +7,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -111,7 +111,7 @@ function checkFrozenFiles(): void {
   }
 }
 
-function sourceFiles(dir: string, extension: string): string[] {
+function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'dist') {
@@ -119,87 +119,66 @@ function sourceFiles(dir: string, extension: string): string[] {
     }
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      out.push(...sourceFiles(full, extension));
-    } else if (entry.name.endsWith(extension)) {
+      out.push(...sourceFiles(full));
+    } else if (/\.tsx?$/.test(entry.name)) {
       out.push(full);
     }
   }
   return out;
 }
 
-function checkNoJsxComments(): void {
-  for (const dir of workspaceDirs()) {
-    const src = path.join(root, dir, 'src');
-    let files: string[];
-    try {
-      files = sourceFiles(src, '.tsx');
-    } catch {
-      continue;
-    }
-    for (const file of files) {
-      readFileSync(file, 'utf8')
-        .split('\n')
-        .forEach((line, index) => {
-          if (line.includes('{/*')) {
-            fail(
-              `${path.relative(root, file)}:${index + 1}: no comments inside JSX; name the value the markup reads instead.`
-            );
-          }
-        });
-    }
-  }
-}
-
-const RULE_CASES: { rule: string; file: string; bad: string; good: string }[] = [
+const LINE_RULES: { applies: (file: string) => boolean; pattern: RegExp; message: string }[] = [
   {
-    rule: 'no-catch-in-tests',
-    file: 'packages/shared/src/__lint-probe__.test.ts',
-    bad: 'export async function f(g: () => Promise<void>) {\n  try {\n    await g();\n  } catch (e) {\n    void e;\n  }\n}\n',
-    good: 'export async function f(g: () => Promise<void>, h: () => void) {\n  try {\n    await g();\n  } finally {\n    h();\n  }\n}\n',
+    applies: (file) => file.endsWith('.tsx'),
+    pattern: /\{\/\*/,
+    message: 'no comments inside JSX; name the value the markup reads instead.',
   },
   {
-    rule: 'ledger-writes-through-update',
-    file: 'packages/sync-engine/src/__lint-probe__.ts',
-    bad: 'export async function f(s: { save(m: object): Promise<void> }) {\n  await s.save({});\n}\n',
-    good: 'export async function f(s: { update(m: () => object): Promise<void> }) {\n  await s.update(() => ({}));\n}\n',
+    applies: (file) => /\.test\.tsx?$/.test(file),
+    pattern: /\}\s*catch\b/,
+    message:
+      'no catch in tests; assert with `.rejects.toThrow()` or `toThrow()` (try/finally is fine).',
   },
   {
-    rule: 'no-cross-package-relative-imports',
-    file: 'apps/api/src/__lint-probe__.ts',
-    bad: "import { logger } from '../../../packages/shared/src/logger';\nexport const l = logger;\n",
-    good: "import { logger } from '@cuewise/shared';\nexport const l = logger;\n",
+    applies: (file) =>
+      file.startsWith('packages/sync-engine/src/') &&
+      !/(\.test\.ts|\/metadata-store\.ts)$/.test(file) &&
+      !file.includes('/__fixtures__/'),
+    pattern: /\.save\(/,
+    message:
+      'change the sync ledger through SyncMetadataStore.update with a delta, never load → save.',
+  },
+  {
+    applies: () => true,
+    pattern: /from '(\.\.\/){2,}.*(packages|apps)\/[a-z-]+\/src/,
+    message: 'import another workspace through its @cuewise/* name, not a relative path.',
   },
 ];
 
-/** A GritQL arm that matches nothing lints clean and enforces nothing, so each rule is exercised. */
-function checkLintRulesFire(): void {
-  const biome = path.join(root, 'node_modules/.bin/biome');
-  for (const { rule, file, bad, good } of RULE_CASES) {
-    const message = readFileSync(path.join(root, '.biome', `${rule}.grit`), 'utf8').match(
-      /message="([^"]{20})/
-    )?.[1];
-    if (message === undefined) {
-      fail(`.biome/${rule}.grit: could not read its diagnostic message.`);
+/** Plain line scans: GritQL plugins cost Biome several seconds a run for rules this simple. */
+function checkSourceLines(): void {
+  for (const dir of workspaceDirs()) {
+    let files: string[];
+    try {
+      files = sourceFiles(path.join(root, dir, 'src'));
+    } catch {
       continue;
     }
-    const target = path.join(root, file);
-    for (const [label, source, expected] of [
-      ['bad', bad, true],
-      ['good', good, false],
-    ] as const) {
-      writeFileSync(target, source);
-      try {
-        const { stderr, stdout } = spawnSync(biome, ['lint', '--vcs-use-ignore-file=false', file], {
-          cwd: root,
-          encoding: 'utf8',
-        });
-        const fired = `${stdout}${stderr}`.includes(message);
-        if (fired !== expected) {
-          fail(`.biome/${rule}.grit ${expected ? 'missed' : 'flagged'} its ${label} example.`);
-        }
-      } finally {
-        rmSync(target, { force: true });
+    for (const full of files) {
+      const file = path.relative(root, full);
+      const rules = LINE_RULES.filter((rule) => rule.applies(file));
+      if (rules.length === 0) {
+        continue;
       }
+      readFileSync(full, 'utf8')
+        .split('\n')
+        .forEach((line, index) => {
+          for (const rule of rules) {
+            if (rule.pattern.test(line)) {
+              fail(`${file}:${index + 1}: ${rule.message}`);
+            }
+          }
+        });
     }
   }
 }
@@ -209,8 +188,7 @@ checkCryptoHasNoRuntimeDependencies();
 checkDevFakeAuthNeverConfigured();
 checkMigrationNumbering();
 checkFrozenFiles();
-checkNoJsxComments();
-checkLintRulesFire();
+checkSourceLines();
 
 if (failures.length > 0) {
   for (const message of failures) {

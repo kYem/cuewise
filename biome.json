@@ -158,9 +158,6 @@
   ],
   "plugins": [
     "./.biome/no-reentrant-envelope-queue.grit",
-    "./.biome/whole-array-writes-hold-the-lock.grit",
-    "./.biome/no-catch-in-tests.grit",
-    "./.biome/ledger-writes-through-update.grit",
-    "./.biome/no-cross-package-relative-imports.grit"
+    "./.biome/whole-array-writes-hold-the-lock.grit"
   ]
 }
