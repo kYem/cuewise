@@ -1,4 +1,4 @@
-import { countryFromTimeZone, engineTimeZones } from '@cuewise/shared';
+import { countryFromTimeZone, engineTimeZones, MAX_WORLD_CLOCKS } from '@cuewise/shared';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as Flags from 'country-flag-icons/react/1x1';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -79,7 +79,7 @@ describe('WorldClockWidget', () => {
   });
 
   it('shows at most four cities from a longer synced list', () => {
-    mockWorldClockSettings({ worldClocks: manyTokyoZones(6) });
+    mockWorldClockSettings({ worldClocks: manyTokyoZones() });
     render(<WorldClockWidget />);
 
     expect(screen.getByRole('button', { name: /world clock/i })).toHaveTextContent('+3');
@@ -190,11 +190,13 @@ describe('WorldClockWidget', () => {
   });
 
   it('edits every synced city, not only the four shown', () => {
-    mockWorldClockSettings({ worldClocks: manyTokyoZones(6) });
+    mockWorldClockSettings({ worldClocks: manyTokyoZones() });
     render(<WorldClockWidget />);
     const popover = openEditor();
 
-    expect(within(popover).getAllByRole('button', { name: 'Remove Tokyo' })).toHaveLength(6);
+    expect(within(popover).getAllByRole('button', { name: 'Remove Tokyo' })).toHaveLength(
+      MAX_WORLD_CLOCKS + 2
+    );
   });
 
   it('goes back to the times when done editing', () => {

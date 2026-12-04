@@ -101,6 +101,15 @@ describe('WorldClockSettings', () => {
     expect(input).toHaveValue('Tokyo');
   });
 
+  it('lets the settings remove the last city', () => {
+    const onChange = vi.fn();
+    render(<WorldClockSettings zones={[TOKYO_ZONE]} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Tokyo' }));
+
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
   it('moves a city up', () => {
     const onChange = vi.fn();
     render(<WorldClockSettings zones={[TOKYO_ZONE, NEW_YORK_ZONE]} onChange={onChange} />);

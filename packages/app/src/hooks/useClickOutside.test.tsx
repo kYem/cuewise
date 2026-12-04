@@ -120,4 +120,16 @@ describe('useClickOutside', () => {
 
     expect(events).toEqual(['blur', 'outside']);
   });
+
+  it('leaves focus outside the refs alone', () => {
+    render(<Harness onClickOutside={vi.fn()} />);
+    const outside = document.createElement('input');
+    document.body.append(outside);
+    outside.focus();
+
+    fireEvent.mouseDown(screen.getByText('elsewhere'));
+
+    expect(outside).toHaveFocus();
+    outside.remove();
+  });
 });

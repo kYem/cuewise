@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  MAX_WORLD_CLOCKS,
   type Settings,
   type WeatherLocation,
   type WorldClockZone,
@@ -24,8 +25,8 @@ export const AUCKLAND_ZONE: WorldClockZone = {
   timezone: 'Pacific/Auckland',
 };
 /** More Tokyo copies than the popover shows, as a longer synced list can hold. */
-export function manyTokyoZones(count: number): WorldClockZone[] {
-  return Array.from({ length: count }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
+export function manyTokyoZones(): WorldClockZone[] {
+  return Array.from({ length: MAX_WORLD_CLOCKS + 2 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
 }
 
 /** A zone with no country, so no flag. */
