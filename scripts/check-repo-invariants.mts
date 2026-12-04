@@ -189,7 +189,7 @@ function checkLintRulesFire(): void {
     ] as const) {
       writeFileSync(target, source);
       try {
-        const { stderr, stdout } = spawnSync(biome, ['lint', file], {
+        const { stderr, stdout } = spawnSync(biome, ['lint', '--vcs-use-ignore-file=false', file], {
           cwd: root,
           encoding: 'utf8',
         });

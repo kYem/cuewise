@@ -183,3 +183,7 @@ skills-lock.json
 # macOS
 .DS_Store
 **/.DS_Store
+
+# Temporary fixtures the lint-rule guards write and lint; a killed run can leave them behind.
+.lint-guard-*/
+__lint-probe__*

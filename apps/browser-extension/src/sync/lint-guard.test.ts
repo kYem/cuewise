@@ -37,7 +37,7 @@ function deadlockDiagnostics(source: string): number {
   try {
     const file = join(dir, 'fixture.ts');
     writeFileSync(file, source);
-    const { stderr } = spawnSync(BIOME, ['lint', file], {
+    const { stderr } = spawnSync(BIOME, ['lint', '--vcs-use-ignore-file=false', file], {
       cwd: REPO_ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
