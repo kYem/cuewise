@@ -7,10 +7,20 @@ export type TargetBrowser = 'chrome' | 'firefox';
 /** Permanent: AMO binds the listing to it, and Firefox derives the OAuth redirect URL from it. */
 export const FIREFOX_ADDON_ID = 'cuewise@cuewise.app';
 
-/** One name for every store; AMO rejects one over 45 characters. */
+/** Keyword-rich, since CWS search indexes it, but AMO rejects a name over 45 characters. */
 export const EXTENSION_NAME = 'Cuewise: New Tab Quotes, Goals & Pomodoro';
 
 const BACKGROUND_ENTRY = 'src/background.ts';
+
+const OAUTH_ENV_KEYS = [
+  'VITE_SYNC_API_BASE_URL',
+  'VITE_GOOGLE_OAUTH_CLIENT_ID',
+  'VITE_GOOGLE_SYNC_CLIENT_ID',
+  'VITE_NOTION_CLIENT_ID',
+] as const;
+
+type OAuthEnvKey = (typeof OAUTH_ENV_KEYS)[number];
+type BlankableEnvKey = OAuthEnvKey | 'VITE_EXTENSION_KEY';
 
 export function targetBrowser(
   value: string | undefined = process.env.CUEWISE_BROWSER
@@ -46,13 +56,7 @@ export const TARGETS = {
     },
     // Firefox has no getAuthToken, and neither Google nor the Cuewise API allowlists its
     // getRedirectURL, so its builds drop every sign-in along with the local dev extension key.
-    blankedEnv: [
-      'VITE_SYNC_API_BASE_URL',
-      'VITE_GOOGLE_OAUTH_CLIENT_ID',
-      'VITE_GOOGLE_SYNC_CLIENT_ID',
-      'VITE_NOTION_CLIENT_ID',
-      'VITE_EXTENSION_KEY',
-    ],
+    blankedEnv: [...OAUTH_ENV_KEYS, 'VITE_EXTENSION_KEY'],
   },
 } satisfies Record<
   TargetBrowser,
@@ -60,7 +64,7 @@ export const TARGETS = {
     outDir: string;
     background: Manifest['background'];
     manifestExtras: Pick<Manifest, 'browser_specific_settings'>;
-    blankedEnv: string[];
+    blankedEnv: readonly BlankableEnvKey[];
   }
 >;
 
@@ -84,7 +88,7 @@ function isSet(value: string | undefined): boolean {
 }
 
 /** Sync and Notion also need the sync base URL, or `identity` would be a dead permission. */
-export function oauthFeatures(env: BuildEnv) {
+export function oauthFeatures(env: Partial<Record<OAuthEnvKey, string>>) {
   const sync = isSet(env.VITE_SYNC_API_BASE_URL);
   return {
     calendar: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),

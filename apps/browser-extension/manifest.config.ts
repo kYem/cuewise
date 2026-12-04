@@ -91,10 +91,10 @@ export default defineManifest(async (env) => {
   return {
     manifest_version: 3,
     ...(extensionKey ? { key: extensionKey } : {}),
-    // Store title and summary: keep keyword-rich, CWS search indexes both.
     name: EXTENSION_NAME,
     short_name: 'Cuewise',
     version: pkg.version,
+    // Keep keyword-rich: CWS search indexes the summary.
     description:
       'Beautiful new tab with motivational quotes, goals, Pomodoro timer, insights & optional encrypted sync. Free and private.',
     icons: {

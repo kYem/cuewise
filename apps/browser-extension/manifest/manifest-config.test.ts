@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from '../manifest.config';
-import { FIREFOX_ADDON_ID } from './target-browser';
+import { FIREFOX_ADDON_ID, type TargetBrowser } from './target-browser';
 
 const FULL_ENV = {
   VITE_SYNC_API_BASE_URL: 'https://sync.example',
@@ -10,7 +10,7 @@ const FULL_ENV = {
   VITE_EXTENSION_KEY: 'pinned-key',
 };
 
-async function buildManifest(browser: 'chrome' | 'firefox', mode = 'production') {
+async function buildManifest(browser: TargetBrowser, mode = 'production') {
   vi.stubEnv('CUEWISE_BROWSER', browser);
   for (const [key, value] of Object.entries(FULL_ENV)) {
     vi.stubEnv(key, value);
