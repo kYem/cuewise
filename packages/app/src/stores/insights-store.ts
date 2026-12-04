@@ -3,7 +3,6 @@ import {
   assertPersisted,
   calculateAdvancedAnalytics,
   calculateInsights,
-  downloadFile,
   EXPORT_FORMAT_VERSION,
   type ExportData,
   exportDailyTrendsCSV,
@@ -45,7 +44,7 @@ import {
   withCollectionLock,
 } from '@cuewise/storage';
 import { create } from 'zustand';
-import { readFileAsText } from '../utils/file-utils';
+import { downloadFile, readFileAsText } from '../utils/file-utils';
 import { splitReminders } from '../utils/reminder-classify';
 import { useToastStore } from './toast-store';
 

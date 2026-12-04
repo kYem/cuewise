@@ -63,7 +63,8 @@ vi.mock('@cuewise/storage', () => ({
   isCustomQuote: (quote: Quote) => quote.isCustom || quote.isFavorite || quote.isHidden,
 }));
 
-vi.mock('../utils/file-utils', () => ({
+vi.mock('../utils/file-utils', async () => ({
+  ...(await vi.importActual('../utils/file-utils')),
   readFileAsText: vi.fn(),
 }));
 

@@ -40,13 +40,15 @@
         "noUnusedVariables": "warn"
       },
       "style": {
+        "useBlockStatements": "error",
         "useConst": "error",
         "useTemplate": "warn"
       },
       "suspicious": {
         "noDebugger": "warn",
         "noDoubleEquals": "warn",
-        "noExplicitAny": "warn"
+        "noExplicitAny": "warn",
+        "noUnusedExpressions": "error"
       }
     }
   },
@@ -91,6 +93,54 @@
           "correctness": {
             "noUnusedImports": "off",
             "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/*/src/**", "packages/*/src/**", "!packages/shared/src/logger.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/shared/src/**",
+        "packages/sync-client/src/**",
+        "packages/sync-engine/src/**",
+        "packages/crypto/src/**",
+        "!**/*.test.ts",
+        "!**/__fixtures__/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "chrome": "Platform-agnostic package: go through a @cuewise/shared/platform port.",
+                  "document": "Platform-agnostic package: no DOM. Put DOM code in packages/app or a host app.",
+                  "window": "Platform-agnostic package: no DOM. Put DOM code in packages/app or a host app.",
+                  "localStorage": "Platform-agnostic package: use the KeyValueStore port."
+                }
+              }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@tauri-apps/*", "react", "react-dom", "zustand"],
+                    "message": "Platform-agnostic package: no host or UI framework imports."
+                  }
+                ]
+              }
+            }
           }
         }
       }

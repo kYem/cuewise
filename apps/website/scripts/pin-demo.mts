@@ -28,6 +28,9 @@ async function main() {
     `${JSON.stringify({ version, sha256 }, null, 2)}\n`
   );
   console.log(sha256);
+  console.log(
+    'Retake every screenshot from the new build: pnpm demo:shots && pnpm demo:capture-shot && pnpm demo:integration-shot && pnpm e2e'
+  );
 }
 
 main().catch((error) => {
