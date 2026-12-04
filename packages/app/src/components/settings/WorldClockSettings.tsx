@@ -70,8 +70,12 @@ export const WorldClockSettings: React.FC<{
     pending.current = zones;
   }
   const commit = (edit: (current: WorldClockZone[]) => WorldClockZone[]) => {
-    pending.current = edit(pending.current);
-    onChange(pending.current);
+    const next = edit(pending.current);
+    if (keepLast && next.length === 0) {
+      return;
+    }
+    pending.current = next;
+    onChange(next);
   };
   const rename = (id: string, label: string): boolean => {
     const before = pending.current.find((zone) => zone.id === id)?.label;

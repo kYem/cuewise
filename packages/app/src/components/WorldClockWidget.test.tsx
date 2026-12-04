@@ -257,4 +257,18 @@ describe('WorldClockWidget', () => {
       worldClocks: [{ ...TOKYO_ZONE, label: 'Office' }],
     });
   });
+
+  it('keeps the last city when two removals land before the save', () => {
+    const updateSettings = vi.fn();
+    mockWorldClockSettings({ worldClocks: [TOKYO_ZONE, NEW_YORK_ZONE] }, updateSettings);
+    render(<WorldClockWidget />);
+    const popover = openPopover();
+    fireEvent.click(within(popover).getByRole('button', { name: 'Edit cities' }));
+
+    fireEvent.click(within(popover).getByRole('button', { name: 'Remove Tokyo' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Remove NYC team' }));
+
+    expect(updateSettings).toHaveBeenCalledTimes(1);
+    expect(updateSettings).toHaveBeenCalledWith({ worldClocks: [NEW_YORK_ZONE] });
+  });
 });
