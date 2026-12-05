@@ -1,5 +1,6 @@
 import { getNextDayDateString, getTodayDateString, getYesterdayDateString } from '@cuewise/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { gmailHost } from '../gmail/__fixtures__/gmail.fixtures';
 import {
   CalendarConsentError,
   connectCalendar,
@@ -158,6 +159,22 @@ describe('connectCalendar', () => {
 });
 
 describe('disconnectCalendar', () => {
+  it('leaves the Google grant and permissions to a connected Gmail', async () => {
+    await gmailHost([]);
+    const { identity, permissions } = installIdentity({
+      token: 'tok',
+      clientId: 'abc.apps.googleusercontent.com',
+    });
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await disconnectCalendar();
+
+    expect(identity.removeCachedAuthToken).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(permissions.remove).not.toHaveBeenCalled();
+  });
+
   it('revokes the token and releases the optional permissions', async () => {
     const { identity, permissions } = installIdentity({
       token: 'tok',

@@ -5,6 +5,7 @@ import {
   type KeyValueStore,
   logger,
 } from '@cuewise/shared';
+import { getCalendarState } from '@cuewise/storage';
 import { z } from 'zod/mini';
 import { resetInboxWatch } from '../inbox/inbox-watcher';
 import { type GmailAuth, GmailAuthRequiredError, GmailConsentDeclinedError } from './gmail-auth';
@@ -16,7 +17,9 @@ const PAGE_SIZE = 20;
 const ACCOUNT_KEY = 'gmailInbox';
 const CACHE_KEY = 'gmailInboxCache';
 
-export type GmailConnectResult = 'connected' | 'declined' | 'failed';
+/** `offline`: Google couldn't be reached; `failed`: Google answered and refused. */
+export type GmailConnectResult = 'connected' | 'declined' | 'offline' | 'failed';
+const RATE_LIMITED = new Set(['rateLimitExceeded', 'userRateLimitExceeded', 'RESOURCE_EXHAUSTED']);
 
 export interface GmailAccount {
   email: string;
@@ -49,6 +52,34 @@ const messageSchema = z.looseObject({
   ),
 });
 type GmailMessage = z.infer<typeof messageSchema>;
+const errorSchema = z.looseObject({
+  error: z.optional(
+    z.looseObject({
+      status: z.optional(z.string()),
+      errors: z.optional(z.array(z.looseObject({ reason: z.optional(z.string()) }))),
+    })
+  ),
+});
+
+async function errorReason(response: Response): Promise<string> {
+  const parsed = errorSchema.safeParse(await response.json().catch(() => null));
+  const error = parsed.success ? parsed.data.error : undefined;
+  return error?.errors?.[0]?.reason ?? error?.status ?? 'unknown';
+}
+
+function isNetworkFault(error: unknown): boolean {
+  return (
+    error instanceof TypeError ||
+    (error instanceof DOMException &&
+      (error.name === 'AbortError' || error.name === 'TimeoutError'))
+  );
+}
+
+/** Whether the Chrome profile's Gmail grant is in use, so a Calendar disconnect must leave it. */
+export async function isGmailConnected(storage: KeyValueStore = getStorage()): Promise<boolean> {
+  const account = await storage.get<GmailAccount>(ACCOUNT_KEY, 'local');
+  return account !== null && !account.needsReconnect;
+}
 
 /** `"Maya Chen" <maya@example.com>` → `Maya Chen`; a bare address stays as it is. */
 export function senderName(from: string): string {
@@ -83,14 +114,18 @@ export interface GmailInboxHostDeps {
   auth: GmailAuth;
   fetchFn?: typeof fetch;
   storage?: KeyValueStore;
+  /** Calendar shares the Google grant, so revoking it would disconnect Calendar too. */
+  grantShared?: () => Promise<boolean>;
 }
 
 export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
   const fetchFn = deps.fetchFn ?? fetch.bind(globalThis);
   const storage = () => deps.storage ?? getStorage();
   const readAccount = () => storage().get<GmailAccount>(ACCOUNT_KEY, 'local');
+  const grantShared =
+    deps.grantShared ?? (async () => (await getCalendarState())?.connected === true);
 
-  /** GET with a cached token, retrying once with a fresh one after a 401. */
+  /** GET with a cached token, retrying once with a fresh one after a 401; `null` for a 404. */
   async function get(url: string): Promise<unknown> {
     const send = (token: string) =>
       fetchFn(url, {
@@ -107,7 +142,15 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     if (response.status === 401) {
       throw new GmailAuthRequiredError('Gmail refused a fresh token');
     }
+    if (response.status === 404) {
+      return null;
+    }
     if (!response.ok) {
+      const reason = await errorReason(response);
+      if (response.status === 403 && !RATE_LIMITED.has(reason)) {
+        throw new GmailAuthRequiredError(`Gmail refused access: ${reason}`);
+      }
+      logger.warn('Gmail API request failed', { status: response.status, reason });
       throw new Error(`Gmail API: ${response.status}`);
     }
     return response.json();
@@ -126,16 +169,31 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
         notices.push(known);
         continue;
       }
-      const message = messageSchema.parse(
-        await get(
-          `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`
-        )
+      const body = await get(
+        `${GMAIL_API}/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`
       );
-      notices.push(toNotice(email, message));
+      // Deleted between the list and this read.
+      if (body !== null) {
+        notices.push(toNotice(email, messageSchema.parse(body)));
+      }
     }
     // Only what Gmail still lists, so the cache never outgrows one page.
     await storage().set(CACHE_KEY, Object.fromEntries(notices.map((n) => [n.id, n])), 'local');
     return notices.sort((a, b) => b.receivedAt - a.receivedAt);
+  }
+
+  async function revoke(token: string): Promise<void> {
+    try {
+      const response = await fetchFn(`${REVOKE_URL}?token=${encodeURIComponent(token)}`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        logger.warn('Google refused to revoke the Gmail token', { status: response.status });
+      }
+    } catch (error) {
+      logger.warn('Could not revoke the Gmail token', { error });
+    }
   }
 
   return {
@@ -158,18 +216,22 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
           return 'declined';
         }
         logger.warn('Could not connect Gmail', { error });
-        return 'failed';
+        return isNetworkFault(error) ? 'offline' : 'failed';
       }
     },
 
     async disconnect() {
-      const token = await deps.auth.token(false).catch(() => null);
+      const token = await deps.auth.token(false).catch((error: unknown) => {
+        if (!(error instanceof GmailAuthRequiredError)) {
+          logger.warn('Could not read the Gmail token to revoke it', { error });
+        }
+        return null;
+      });
       if (token !== null) {
         await deps.auth.forget(token);
-        await fetchFn(`${REVOKE_URL}?token=${encodeURIComponent(token)}`, {
-          method: 'POST',
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        }).catch((error: unknown) => logger.warn('Could not revoke the Gmail token', { error }));
+        if (!(await grantShared())) {
+          await revoke(token);
+        }
       }
       await storage().remove(ACCOUNT_KEY, 'local');
       await storage().remove(CACHE_KEY, 'local');

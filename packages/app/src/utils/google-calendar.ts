@@ -1,5 +1,6 @@
 import { type CalendarEvent, getTodayDateString, logger } from '@cuewise/shared';
 import { z } from 'zod/mini';
+import { isGmailConnected } from '../gmail/gmail-inbox-host';
 
 // Read-only Google Calendar access via chrome.identity. All client-side: the
 // extension talks to Google directly, no Cuewise backend ever sees the data.
@@ -304,10 +305,14 @@ function removeCalendarPermission(): Promise<void> {
 // Revoke the token, drop the cached one, then release the optional permissions so
 // disconnect is a clean reset back to a no-Google-access state.
 export async function disconnectCalendar(): Promise<void> {
+  const keepGrant = await isGmailConnected().catch(() => false);
   try {
     const token = await getToken(false).catch(() => null);
     if (token) {
       await removeCachedToken(token);
+    }
+    // Gmail reads through the same Google grant and identity permission.
+    if (token && !keepGrant) {
       await fetch(`${REVOKE_URL}?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(
         () => {}
       );
@@ -315,5 +320,7 @@ export async function disconnectCalendar(): Promise<void> {
   } catch (error) {
     logger.warn('Calendar disconnect cleanup failed', { error });
   }
-  await removeCalendarPermission();
+  if (!keepGrant) {
+    await removeCalendarPermission();
+  }
 }

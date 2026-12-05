@@ -13,6 +13,8 @@ interface SettingRowProps {
   filter: string;
   /** Stack the control under the label instead of placing it inline on the right. */
   stack?: boolean;
+  /** Full-width content under the row, such as a list the control column can't hold. */
+  below?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -26,6 +28,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   keywords = '',
   filter,
   stack = false,
+  below,
   children,
 }) => {
   if (!settingsMatch(filter, label, help, keywords)) {
@@ -44,14 +47,24 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       <div className="flex flex-col items-stretch gap-3 py-3">
         {labelEl}
         {children}
+        {below}
       </div>
     );
   }
 
-  return (
+  const inline = (
     <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
       {labelEl}
       <div className="flex flex-none items-center">{children}</div>
+    </div>
+  );
+  if (below === undefined || below === null || below === false) {
+    return inline;
+  }
+  return (
+    <div className="pb-3">
+      {inline}
+      {below}
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMAIL, fakeAuth, gmailHost, noGrant } from './__fixtures__/gmail.fixtures';
 import { GmailConsentDeclinedError } from './gmail-auth';
-import { senderName } from './gmail-inbox-host';
+import { isGmailConnected, senderName } from './gmail-inbox-host';
 
 beforeEach(() => {
   localStorage.clear();
@@ -44,10 +44,23 @@ describe('Gmail connect', () => {
 
     expect(await host.connect()).toBe('declined');
   });
+
+  it('tells an unreachable Google apart from a refusal', async () => {
+    const auth = fakeAuth({ token: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
+    const { host } = await gmailHost([], { auth, connected: false });
+
+    expect(await host.connect()).toBe('offline');
+  });
+
+  it('reads a refused profile as a failed connect', async () => {
+    const { host } = await gmailHost([], { status: 403, connected: false });
+
+    expect(await host.connect()).toBe('failed');
+  });
 });
 
 describe('Gmail unread list', () => {
-  it('is null while no account is connected', async () => {
+  it('is not connected while no account is stored', async () => {
     const { host } = await gmailHost([], { connected: false });
 
     expect(await host.listUnread()).toEqual({ kind: 'not-connected' });
@@ -82,12 +95,46 @@ describe('Gmail unread list', () => {
     expect(fetchFn).toHaveBeenCalledOnce();
   });
 
-  it('retries once with a fresh token after a 401', async () => {
-    const { host, auth } = await gmailHost([], { status: 401 });
+  it('reads the inbox with a fresh token after a 401', async () => {
+    const auth = fakeAuth({
+      token: vi.fn().mockResolvedValueOnce('token-1').mockResolvedValue('token-2'),
+    });
+    const { host, fetchFn } = await gmailHost([], { auth, statuses: [401] });
+
+    expect(await host.listUnread()).toEqual({ kind: 'emails', emails: [] });
+    expect(auth.forget).toHaveBeenCalledExactlyOnceWith('token-1');
+    expect(fetchFn.mock.calls.at(-1)?.[1]?.headers).toEqual({ Authorization: 'Bearer token-2' });
+  });
+
+  it('asks to reconnect when a fresh token is also refused', async () => {
+    const { host } = await gmailHost([], { status: 401 });
 
     expect(await host.listUnread()).toEqual({ kind: 'reauth' });
+  });
 
-    expect(auth.forget).toHaveBeenCalledExactlyOnceWith('token-1');
+  it('asks to reconnect when Gmail refuses access with a 403', async () => {
+    const { host } = await gmailHost([], { status: 403 });
+
+    expect(await host.listUnread()).toEqual({ kind: 'reauth' });
+  });
+
+  it('lists the newest email first', async () => {
+    const { host } = await gmailHost([
+      { id: 'old', internalDate: 1 },
+      { id: 'new', internalDate: 9 },
+    ]);
+
+    const feed = await host.listUnread();
+
+    expect(feed.kind === 'emails' && feed.emails.map((email) => email.id)).toEqual(['new', 'old']);
+  });
+
+  it('skips a message deleted between the list and its read', async () => {
+    const { host } = await gmailHost([{ id: 'gone', deleted: true }, { id: 'kept' }]);
+
+    const feed = await host.listUnread();
+
+    expect(feed.kind === 'emails' && feed.emails.map((email) => email.id)).toEqual(['kept']);
   });
 
   it('pauses checks once Google stops issuing tokens', async () => {
@@ -116,6 +163,42 @@ describe('Gmail disconnect', () => {
       expect.objectContaining({ method: 'POST' })
     );
     expect(await host.account()).toBeNull();
+  });
+
+  it('keeps the Google grant while Calendar still uses it', async () => {
+    const { host, auth, fetchFn } = await gmailHost([], { grantShared: true });
+
+    await host.disconnect();
+
+    expect(auth.forget).toHaveBeenCalledExactlyOnceWith('token-1');
+    expect(fetchFn).not.toHaveBeenCalledWith(
+      expect.stringContaining('oauth2.googleapis.com/revoke'),
+      expect.anything()
+    );
+  });
+
+  it('forgets the account when Google already dropped the grant', async () => {
+    const { host, fetchFn } = await gmailHost([], { auth: fakeAuth({ token: noGrant() }) });
+
+    await host.disconnect();
+
+    expect(await host.account()).toBeNull();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('isGmailConnected', () => {
+  it('is true once an account is connected', async () => {
+    await gmailHost([]);
+
+    expect(await isGmailConnected()).toBe(true);
+  });
+
+  it('is false while Gmail waits to be reconnected', async () => {
+    const { host } = await gmailHost([], { auth: fakeAuth({ token: noGrant() }) });
+    await host.listUnread();
+
+    expect(await isGmailConnected()).toBe(false);
   });
 });
 

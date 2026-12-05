@@ -129,7 +129,7 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
       setBusy(false);
     }
     setApiKey('');
-    setView({ status: 'connected', recent: [] });
+    setAttempt((n) => n + 1);
     await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after connecting', { error });
     });
@@ -183,12 +183,9 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
     );
   } else if (view.status === 'connected') {
     controls = (
-      <div>
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
-          Disconnect
-        </button>
-        {view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />}
-      </div>
+      <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
+        Disconnect
+      </button>
     );
   } else if (view.status === 'failed') {
     controls = (
@@ -204,7 +201,11 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
       help={problem ?? HELP[view.status]}
       keywords={KEYWORDS}
       filter={filter}
-      stack={view.status !== 'loading' && view.status !== 'unavailable'}
+      stack={view.status === 'disconnected' || view.status === 'reauth'}
+      below={
+        view.status === 'connected' &&
+        view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />
+      }
     >
       {controls}
     </SettingRow>

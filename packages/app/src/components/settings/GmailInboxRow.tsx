@@ -1,7 +1,8 @@
-import type { InboxNotice } from '@cuewise/shared';
+import { type InboxNotice, logger } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
+import type { GmailConnectResult, GmailInboxHost } from '../../gmail/gmail-inbox-host';
+import { markInboxReauth } from '../../inbox/inbox-watcher';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 
@@ -17,8 +18,11 @@ type GmailView =
   | { status: 'reconnect'; email: string }
   | { status: 'connected'; email: string; recent: InboxNotice[] };
 
-const DECLINED = 'Gmail was not connected. Connect again whenever you like.';
-const CONNECT_FAILED = "Couldn't connect Gmail. Check your connection and try again.";
+const CONNECT_PROBLEM: Record<Exclude<GmailConnectResult, 'connected'>, string> = {
+  declined: 'Gmail was not connected. Connect again whenever you like.',
+  offline: "Couldn't reach Google. Check your connection and try again.",
+  failed: "Google didn't let Cuewise connect. Check that Chrome is signed in to Google.",
+};
 
 function helpFor(view: GmailView): string {
   switch (view.status) {
@@ -55,13 +59,26 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       if (account.needsReconnect) {
         return { status: 'reconnect', email: account.email };
       }
-      const feed = await host.listUnread().catch(() => null);
-      const recent = feed?.kind === 'emails' ? feed.emails : [];
-      return { status: 'connected', email: account.email, recent };
+      const feed = await host.listUnread();
+      if (feed.kind === 'emails') {
+        return { status: 'connected', email: account.email, recent: feed.emails };
+      }
+      // Gmail answers "reauth" once; record it so the watcher doesn't wait for another.
+      if (feed.kind === 'reauth') {
+        await markInboxReauth('gmail');
+      }
+      return { status: 'reconnect', email: account.email };
     };
     load()
-      .then((next) => live && setView(next))
-      .catch(() => live && setView({ status: 'failed' }));
+      .catch((error: unknown): GmailView => {
+        logger.warn('Could not read the Gmail inbox', { error });
+        return { status: 'failed' };
+      })
+      .then((next) => {
+        if (live) {
+          setView(next);
+        }
+      });
     return () => {
       live = false;
     };
@@ -76,7 +93,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       setAttempt((n) => n + 1);
       return;
     }
-    setProblem(result === 'declined' ? DECLINED : CONNECT_FAILED);
+    setProblem(CONNECT_PROBLEM[result]);
   };
 
   const disconnect = async (): Promise<void> => {
@@ -101,12 +118,9 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     );
   } else if (view.status === 'connected') {
     controls = (
-      <div>
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
-          Disconnect
-        </button>
-        {view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />}
-      </div>
+      <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
+        Disconnect
+      </button>
     );
   } else if (view.status === 'failed') {
     controls = (
@@ -122,7 +136,10 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       help={problem ?? helpFor(view)}
       keywords={KEYWORDS}
       filter={filter}
-      stack={view.status === 'connected'}
+      below={
+        view.status === 'connected' &&
+        view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />
+      }
     >
       {controls}
     </SettingRow>

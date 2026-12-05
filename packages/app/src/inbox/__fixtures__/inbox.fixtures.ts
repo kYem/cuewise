@@ -25,13 +25,14 @@ export function notice(id: string, overrides: Partial<InboxNotice> = {}): InboxN
 export function fakeSource(
   feed: InboxNotice[] | null,
   id: InboxProviderId = 'resend',
-  label = 'Resend'
+  label = 'Resend',
+  reauthUrl: string | null = `https://${id}.example/reconnect`
 ) {
   return {
     id,
     label,
     listUrl: `https://${id}.example/inbox`,
-    reauthUrl: `https://${id}.example/reconnect`,
+    reauthUrl,
     reauthMessage: { title: `${label} needs you`, body: 'Connect again.' },
     list: vi.fn<InboxSource['list']>(async () =>
       feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
