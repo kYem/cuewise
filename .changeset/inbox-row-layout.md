@@ -3,4 +3,4 @@
 '@cuewise/browser-extension': patch
 ---
 
-In Settings › Inbox, Disconnect now sits beside Resend, with recent emails listed below it.
+Settings › Inbox now confirms before disconnecting Resend and shows connection problems in red.

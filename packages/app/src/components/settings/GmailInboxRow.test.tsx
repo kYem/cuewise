@@ -33,7 +33,7 @@ describe('Gmail row in Settings › Inbox', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
 
     expect(await screen.findByText(GMAIL_EMAIL)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Disconnect Gmail' })).toBeInTheDocument();
   });
 
   it('says so when the user declines Google consent', async () => {
@@ -61,6 +61,27 @@ describe('Gmail row in Settings › Inbox', () => {
     expect(host.listUnread).not.toHaveBeenCalled();
   });
 
+  it('announces paused checks as a problem', async () => {
+    renderGmailInboxSection(fakeGmailHost({ email: GMAIL_EMAIL, needsReconnect: true }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Checks are paused/);
+  });
+
+  it('can disconnect while checks are paused', async () => {
+    const host = fakeGmailHost({ email: GMAIL_EMAIL, needsReconnect: true });
+    renderGmailInboxSection(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Gmail' }));
+
+    expect(host.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('labels its list as unread mail', async () => {
+    renderGmailInboxSection(fakeGmailHost(connectedAccount, [gmailNotice('m1')]));
+
+    expect(await screen.findByText('Unread')).toBeInTheDocument();
+  });
+
   it('asks to reconnect when Google refuses access while Settings is open', async () => {
     const host = fakeGmailHost(connectedAccount);
     host.listUnread.mockResolvedValue({ kind: 'reauth' });
@@ -78,7 +99,7 @@ describe('Gmail row in Settings › Inbox', () => {
     renderGmailInboxSection(host);
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Disconnect Gmail' })).toBeInTheDocument();
   });
 
   it('points to the network when Google is unreachable', async () => {
@@ -103,7 +124,7 @@ describe('Gmail row in Settings › Inbox', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Reconnect' }));
 
-    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Disconnect Gmail' })).toBeInTheDocument();
   });
 
   it('keeps Disconnect available after it fails', async () => {
@@ -111,17 +132,17 @@ describe('Gmail row in Settings › Inbox', () => {
     host.disconnect.mockRejectedValueOnce(new Error('offline'));
     renderGmailInboxSection(host);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Gmail' }));
 
     expect(await screen.findByText(/Couldn't disconnect Gmail/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Disconnect Gmail' })).toBeEnabled();
   });
 
   it('offers to connect again after disconnecting', async () => {
     const host = fakeGmailHost(connectedAccount);
     renderGmailInboxSection(host);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Gmail' }));
 
     expect(host.disconnect).toHaveBeenCalledOnce();
     expect(await screen.findByRole('button', { name: 'Connect Gmail' })).toBeInTheDocument();

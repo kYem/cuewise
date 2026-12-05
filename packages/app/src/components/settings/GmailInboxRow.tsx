@@ -1,6 +1,6 @@
 import { type InboxNotice, logger } from '@cuewise/shared';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GmailConnectResult, GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import { markInboxReauth } from '../../inbox/inbox-watcher';
 import { InboxRecentEmails } from './InboxRecentEmails';
@@ -24,6 +24,8 @@ const CONNECT_PROBLEM: Record<Exclude<GmailConnectResult, 'connected'>, string> 
   failed: "Google didn't let Cuewise connect. Check that Chrome is signed in to Google.",
 };
 
+const RECONNECT_PROBLEM = "Google stopped accepting Cuewise's access. Checks are paused.";
+
 function helpFor(view: GmailView): string {
   switch (view.status) {
     case 'loading':
@@ -33,7 +35,7 @@ function helpFor(view: GmailView): string {
     case 'disconnected':
       return 'Get a notification for new mail in your Gmail inbox. Read-only: Cuewise sees the sender and subject, never the message.';
     case 'reconnect':
-      return `Google stopped accepting Cuewise's access for ${view.email}. Checks are paused.`;
+      return view.email;
     case 'connected':
       return view.email;
   }
@@ -48,6 +50,15 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const disconnectRef = useRef<HTMLButtonElement>(null);
+  const focusDisconnect = useRef(false);
+
+  useEffect(() => {
+    if (view.status === 'connected' && focusDisconnect.current) {
+      focusDisconnect.current = false;
+      disconnectRef.current?.focus();
+    }
+  }, [view]);
 
   useEffect(() => {
     let live = true;
@@ -90,6 +101,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     const result = await host.connect().catch(() => 'failed' as const);
     setBusy(false);
     if (result === 'connected') {
+      focusDisconnect.current = true;
       setAttempt((n) => n + 1);
       return;
     }
@@ -109,19 +121,37 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     }
   };
 
+  const disconnectButton = (
+    <button
+      ref={disconnectRef}
+      type="button"
+      aria-label="Disconnect Gmail"
+      className={BUTTON}
+      disabled={busy}
+      onClick={() => void disconnect()}
+    >
+      Disconnect
+    </button>
+  );
+
   let controls: React.ReactNode = null;
-  if (view.status === 'disconnected' || view.status === 'reconnect') {
+  if (view.status === 'disconnected') {
     controls = (
       <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect()}>
-        {view.status === 'reconnect' ? 'Reconnect' : 'Connect Gmail'}
+        Connect Gmail
       </button>
+    );
+  } else if (view.status === 'reconnect') {
+    controls = (
+      <div className="flex gap-2">
+        <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect()}>
+          Reconnect
+        </button>
+        {disconnectButton}
+      </div>
     );
   } else if (view.status === 'connected') {
-    controls = (
-      <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
-        Disconnect
-      </button>
-    );
+    controls = disconnectButton;
   } else if (view.status === 'failed') {
     controls = (
       <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>
@@ -133,12 +163,13 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
   return (
     <SettingRow
       label={LABEL}
-      help={problem ?? helpFor(view)}
+      help={helpFor(view)}
+      error={problem ?? (view.status === 'reconnect' ? RECONNECT_PROBLEM : null)}
       keywords={KEYWORDS}
       filter={filter}
       below={
         view.status === 'connected' &&
-        view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />
+        view.recent.length > 0 && <InboxRecentEmails caption="Unread" emails={view.recent} />
       }
     >
       {controls}

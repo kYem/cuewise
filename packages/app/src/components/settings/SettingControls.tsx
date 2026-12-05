@@ -7,6 +7,8 @@ interface SettingRowProps {
   label: string;
   /** Inline helper text shown under the label. */
   help?: string;
+  /** A problem the user should act on, announced and shown under the help text. */
+  error?: string | null;
   /** Extra search terms that should surface this row. */
   keywords?: string;
   /** Active search query; the row hides itself when it doesn't match. */
@@ -28,6 +30,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   keywords = '',
   filter,
   stack = false,
+  error,
   below,
   children,
 }) => {
@@ -39,6 +42,11 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-sm font-medium text-primary">{label}</span>
       {help && <span className="max-w-[420px] text-xs leading-snug text-tertiary">{help}</span>}
+      {error && (
+        <p role="alert" className="max-w-[420px] text-xs leading-snug text-error">
+          {error}
+        </p>
+      )}
     </div>
   );
 

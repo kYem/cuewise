@@ -4,6 +4,7 @@ import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { GmailInboxRow } from './GmailInboxRow';
 import { ResendInboxRow } from './ResendInboxRow';
+import { SettingDivider } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 
@@ -20,6 +21,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
   const Section: React.FC<SettingsSectionProps> = ({ filter }) => (
     <>
       {hosts.gmail !== undefined && <GmailInboxRow host={hosts.gmail} filter={filter} />}
+      {hosts.gmail !== undefined && hosts.resend !== undefined && <SettingDivider />}
       {hosts.resend !== undefined && <ResendInboxRow api={hosts.resend} filter={filter} />}
     </>
   );
