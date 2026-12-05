@@ -17,7 +17,7 @@ Cuewise ships the same React application in a browser extension and a macOS desk
 | [packages/ui](packages/ui) | Provides reusable React UI components for composing screens. |
 | [packages/shared](packages/shared) | Defines domain types, business logic, constants, and platform interfaces used across workspaces. |
 | [packages/storage](packages/storage) | Provides local key-value storage adapters and typed helpers for reading and writing application data. |
-| [packages/crypto](packages/crypto) | Implements cryptographic primitives, key envelopes, recovery codes, and device-pairing cryptography. |
+| [packages/crypto](packages/crypto) | Builds key envelopes, recovery codes, and device-pairing cryptography on Web Crypto. |
 | [packages/sync-client](packages/sync-client) | Implements the sync API client, wire types, and client session management. |
 | [packages/sync-engine](packages/sync-engine) | Tracks local mutations, coordinates push and pull cycles, and manages sync keys and pairing. |
 | [packages/test-utils](packages/test-utils) | Supplies shared test fixtures, factories, and mocks. |

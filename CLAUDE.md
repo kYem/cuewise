@@ -3,7 +3,7 @@
 One React app shipped as a Chrome extension and a macOS (Tauri) app, plus a Cloudflare Worker sync API. pnpm + Turbo monorepo.
 
 - A feature both clients show goes in `packages/app`; domain logic and platform ports go in `packages/shared`. Each host registers its adapters with `configurePlatform`.
-- Verify with `pnpm lint && pnpm type-check && pnpm test` (add `--filter <package>` to narrow). Lint also runs `scripts/check-repo-invariants.mts`.
+- Verify with `pnpm lint && pnpm type-check && pnpm test` (add `--filter <package>` to narrow).
 - A user-visible change needs a changeset (`pnpm changeset`) of one short sentence.
 - Comments: default to none. Write one only for a non-obvious *why*, in one or two lines. No narration, history or ticket references. If it needs more, change the code instead.
 - Tests: one behaviour per test. Shared data, mocks and presets go in a `__fixtures__/` folder beside the test. Build entities with `@cuewise/test-utils` factories.
