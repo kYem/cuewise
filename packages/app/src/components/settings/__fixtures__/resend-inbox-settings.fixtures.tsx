@@ -25,6 +25,11 @@ export function fakeResendApi(feed: ResendNotice[] | null = null, keyAccepted = 
   };
 }
 
+/** An error shaped like the API client's, carrying a problem code. */
+export function apiProblem(code: string): Error {
+  return Object.assign(new Error(code), { code });
+}
+
 export function renderResendInboxSection(api: ResendInboxApi, status: SyncUiStatus = 'active') {
   const controller = new FakeSyncController();
   controller.setStatus(status);
