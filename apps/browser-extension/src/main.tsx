@@ -1,8 +1,8 @@
 import type { NotionHost, SettingsSection, SyncController } from '@cuewise/app';
 import {
   App,
+  createInboxSettingsSection,
   createNotionSettingsSection,
-  createResendInboxSettingsSection,
   isNotionEnabled,
   isResendInboxEnabled,
   PomodoroPipProvider,
@@ -61,7 +61,7 @@ if (syncApiBaseUrl && hasExtensionApis) {
   }
   if (isResendInboxEnabled()) {
     const resendApi = createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() });
-    extraSections = [...(extraSections ?? []), createResendInboxSettingsSection(resendApi)];
+    extraSections = [...(extraSections ?? []), createInboxSettingsSection({ resend: resendApi })];
   }
 }
 

@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import type { ResendInboxApi } from '../../../resend/resend-inbox-host';
 import { FakeSyncController } from '../../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-controller';
-import { createResendInboxSettingsSection } from '../ResendInboxSettingsSection';
+import { createInboxSettingsSection } from '../InboxSettingsSection';
 
 export function resendNotice(id: string): ResendNotice {
   return {
@@ -33,7 +33,7 @@ export function apiProblem(code: string): Error {
 export function renderResendInboxSection(api: ResendInboxApi, status: SyncUiStatus = 'active') {
   const controller = new FakeSyncController();
   controller.setStatus(status);
-  const Section = createResendInboxSettingsSection(api).component;
+  const Section = createInboxSettingsSection({ resend: api }).component;
   return render(
     <SyncControllerContext.Provider value={controller}>
       <Section

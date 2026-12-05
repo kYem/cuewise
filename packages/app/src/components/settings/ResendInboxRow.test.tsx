@@ -15,7 +15,7 @@ beforeEach(() => {
   configurePlatform({ storage: new LocalStorageKeyValueStore() });
 });
 
-describe('Resend inbox settings', () => {
+describe('Resend row in Settings › Inbox', () => {
   it('asks for Cloud Sync, and reads nothing, while signed out', () => {
     const api = fakeResendApi();
 

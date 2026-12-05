@@ -1,0 +1,222 @@
+import { configurePlatform } from '@cuewise/shared';
+import { LocalStorageKeyValueStore } from '@cuewise/storage';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fakeSource, NOW, notice, poller, watchHarness } from './__fixtures__/inbox.fixtures';
+import { InboxReauthRequiredError } from './inbox-source';
+import {
+  INBOX_WAKE_ID,
+  inboxNotificationUrl,
+  isInboxNotification,
+  pollInboxes,
+  resetInboxWatch,
+} from './inbox-watcher';
+
+beforeEach(() => {
+  localStorage.clear();
+  configurePlatform({ storage: new LocalStorageKeyValueStore() });
+});
+
+describe('pollInboxes', () => {
+  it('records the existing inbox on the first poll without notifying', async () => {
+    const { deps, notifier } = poller([fakeSource([notice('em_1')])]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).not.toHaveBeenCalled();
+  });
+
+  it('notifies once per new email with sender and subject', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+    const { deps, notifier } = poller([fakeSource([notice('em_2'), notice('em_1')])]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).toHaveBeenCalledExactlyOnceWith({
+      id: 'inbox:resend:em_2',
+      title: 'em_2@example.com',
+      body: 'Subject em_2',
+    });
+  });
+
+  it('folds a burst of new emails from one inbox into one summary', async () => {
+    await pollInboxes(poller([fakeSource([])]).deps);
+    const feed = ['em_4', 'em_3', 'em_2', 'em_1'].map((id) => notice(id, { sender: 'Ada' }));
+    const { deps, notifier } = poller([fakeSource(feed)]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).toHaveBeenCalledExactlyOnceWith({
+      id: 'inbox:summary',
+      title: '4 new emails in Resend',
+      body: 'Ada',
+    });
+  });
+
+  it('names each inbox in a summary that spans several', async () => {
+    await pollInboxes(poller([fakeSource([]), fakeSource([], 'gmail', 'Gmail')]).deps);
+    const resend = fakeSource([
+      notice('em_2', { sender: 'Ada' }),
+      notice('em_1', { sender: 'Ada' }),
+    ]);
+    const gmail = fakeSource(
+      [notice('g_2', { sender: 'Bo' }), notice('g_1', { sender: 'Cy' })],
+      'gmail',
+      'Gmail'
+    );
+    const { deps, notifier } = poller([resend, gmail]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).toHaveBeenCalledExactlyOnceWith({
+      id: 'inbox:summary',
+      title: '4 new emails',
+      body: 'Resend: Ada. Gmail: Cy, Bo',
+    });
+  });
+
+  it('keeps polling the other inboxes when one fails', async () => {
+    const gmail = fakeSource([notice('g_1')], 'gmail', 'Gmail');
+    await pollInboxes(poller([fakeSource([]), fakeSource([], 'gmail', 'Gmail')]).deps);
+    const broken = fakeSource([]);
+    broken.list.mockRejectedValue(new Error('offline'));
+    const { deps, notifier } = poller([broken, gmail]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'inbox:gmail:g_1' })
+    );
+  });
+
+  it('asks again only after a back-off when nothing is connected', async () => {
+    await pollInboxes(poller([fakeSource(null)]).deps);
+    const source = fakeSource([notice('em_1')]);
+
+    await pollInboxes(poller([source], NOW + 60_000).deps);
+
+    expect(source.list).not.toHaveBeenCalled();
+  });
+
+  it('polls straight away after a connect clears the back-off', async () => {
+    await pollInboxes(poller([fakeSource(null)]).deps);
+    await resetInboxWatch('resend');
+    const source = fakeSource([notice('em_1')]);
+
+    await pollInboxes(poller([source], NOW + 60_000).deps);
+
+    expect(source.list).toHaveBeenCalledOnce();
+  });
+
+  it('does not announce an older email that re-enters the feed', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_2', { receivedAt: NOW })])]).deps);
+    const older = notice('em_1', { receivedAt: NOW - 60_000 });
+    const { deps, notifier } = poller([fakeSource([older])]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).not.toHaveBeenCalled();
+  });
+
+  it('tells the user once when an inbox needs connecting again', async () => {
+    const source = fakeSource([]);
+    source.list.mockRejectedValue(new InboxReauthRequiredError('dropped'));
+    const { deps, notifier } = poller([source]);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).toHaveBeenCalledExactlyOnceWith({
+      id: 'inbox:resend:reauth',
+      title: 'Resend needs you',
+      body: 'Connect again.',
+    });
+  });
+
+  it('does not replay the inbox as new after the back-off ends', async () => {
+    await pollInboxes(poller([fakeSource(null)]).deps);
+    const { deps, notifier } = poller([fakeSource([notice('em_1')])], NOW + 60 * 60_000);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe('inbox notification clicks', () => {
+  it('opens the email the notification announced', async () => {
+    const source = fakeSource([notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+
+    expect(await inboxNotificationUrl('inbox:resend:em_1', [source])).toBe(
+      'https://mail.example/em_1'
+    );
+  });
+
+  it("opens the inbox's list for a one-inbox summary", async () => {
+    expect(await inboxNotificationUrl('inbox:summary', [fakeSource([])])).toBe(
+      'https://resend.example/inbox'
+    );
+  });
+
+  it('leaves a summary across inboxes to the host', async () => {
+    const sources = [fakeSource([]), fakeSource([], 'gmail', 'Gmail')];
+
+    expect(await inboxNotificationUrl('inbox:summary', sources)).toBeNull();
+  });
+
+  it('opens the reconnect page for dropped credentials', async () => {
+    expect(await inboxNotificationUrl('inbox:resend:reauth', [fakeSource([])])).toBe(
+      'https://resend.example/reconnect'
+    );
+  });
+
+  it('leaves reminder notifications alone', () => {
+    expect(isInboxNotification('reminder-r1')).toBe(false);
+  });
+});
+
+describe('startInboxWatch', () => {
+  it('wakes in a minute when the user is at the machine', async () => {
+    const { watch, lastWake } = watchHarness();
+
+    await watch.userActive();
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('does not push a pending wake back when the user returns again', async () => {
+    const { watch, clock, lastWake } = watchHarness();
+    await watch.userActive();
+
+    clock.now = NOW + 30_000;
+    await watch.userActive();
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('wakes in fifteen minutes after a poll while the user is away', async () => {
+    const { fire, source, lastWake } = watchHarness({ isActive: () => false });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(source.list).toHaveBeenCalledOnce();
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
+  it('brings a fifteen-minute wake forward when the user returns', async () => {
+    const { watch, fire, lastWake } = watchHarness({ isActive: () => false });
+    await fire(INBOX_WAKE_ID);
+
+    await watch.userActive();
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('keeps waking after a failed poll', async () => {
+    const { fire, source, lastWake } = watchHarness();
+    source.list.mockRejectedValueOnce(new Error('offline'));
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+});

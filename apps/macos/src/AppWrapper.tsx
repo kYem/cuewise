@@ -1,7 +1,7 @@
 import {
   App,
+  createInboxSettingsSection,
   createNotionSettingsSection,
-  createResendInboxSettingsSection,
   type NotionHost,
   type ResendInboxApi,
   type SettingsSection,
@@ -39,7 +39,7 @@ export function AppWrapper({
       sections.push(createNotionSettingsSection(notionHost));
     }
     if (resendApi !== undefined) {
-      sections.push(createResendInboxSettingsSection(resendApi));
+      sections.push(createInboxSettingsSection({ resend: resendApi }));
     }
     return sections.length > 0 ? sections : undefined;
   }, [inTauri, notionHost, resendApi]);
