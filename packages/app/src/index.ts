@@ -35,6 +35,7 @@ export {
   isInboxNotification,
   startInboxWatch,
 } from './inbox/inbox-watcher';
+export { offerInboxWidget } from './inbox/inbox-widget';
 export type { NotionApi, NotionHost } from './notion/notion-host';
 export type { ResendInboxApi } from './resend/resend-inbox-host';
 export { createResendInboxSource } from './resend/resend-inbox-source';

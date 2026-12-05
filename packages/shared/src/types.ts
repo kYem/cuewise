@@ -502,6 +502,7 @@ export interface Settings {
   showClock: boolean; // Show clock and date on home page (default false)
   showQuickLinks: boolean; // Show quick-link shortcut tiles top-left on home page (default true)
   showNotes: boolean; // Show the scratchpad pill top-left on home page (default true)
+  showInbox: boolean; // New mail from the connected inboxes, top-left (default false)
   // Written per-key, so a burst of typing never rewrites a list. The cap is clampNoteLength on
   // the write path, not the schema — a schema .max() would refuse to *read* an oversized note.
   note: string; // The scratchpad's contents (default '')

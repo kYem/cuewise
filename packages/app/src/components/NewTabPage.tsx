@@ -32,6 +32,7 @@ import { ConceptNudge } from './ConceptNudge';
 import { ConceptRotation } from './ConceptRotation';
 import { GoalsSection } from './GoalsSection';
 import { GoalButton } from './goals';
+import { InboxWidget } from './InboxWidget';
 import { Modal } from './Modal';
 import { NotesWidget } from './NotesWidget';
 import { QuickLinksWidget } from './QuickLinksWidget';
@@ -40,6 +41,7 @@ import { ReminderWidget } from './ReminderWidget';
 import { ReviewPromptModal } from './ReviewPromptModal';
 import { SettingsModal } from './SettingsModal';
 import { SyncMenuFooter } from './SyncMenuFooter';
+import { INBOX_SECTION_ID } from './settings/InboxSettingsSection';
 import { INTEGRATIONS_SECTION_ID } from './settings/NotionSettingsSection';
 import type { SettingsSection } from './settings/SettingsSections';
 import { CLOUD_SYNC_SECTION_ID } from './settings/SyncSettingsSection';
@@ -47,6 +49,7 @@ import { WeatherWidget } from './WeatherWidget';
 import { WelcomeModal } from './WelcomeModal';
 import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
+import { offeredHomeWidgets } from './widgets/widget-catalog';
 
 interface NewTabPageProps {
   /** Platform-specific settings sections injected by the host (macOS Posture). */
@@ -64,6 +67,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const showClock = useSettingsStore((state) => state.settings.showClock);
   const showQuickLinks = useSettingsStore((state) => state.settings.showQuickLinks);
   const showNotes = useSettingsStore((state) => state.settings.showNotes);
+  const showInbox = useSettingsStore((state) => state.settings.showInbox);
+  const inboxOffered = useMemo(
+    () => offeredHomeWidgets().some((widget) => widget.key === 'showInbox'),
+    []
+  );
   const weatherPosition = useSettingsStore((state) => state.settings.weatherPosition);
   const worldClockPosition = useSettingsStore((state) => state.settings.worldClockPosition);
   const conceptCardsEnabled = useSettingsStore((state) => state.settings.conceptCardsEnabled);
@@ -273,6 +281,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     setIsSettingsModalOpen(true);
   };
 
+  const handleOpenInboxSettings = () => {
+    setSettingsSection(INBOX_SECTION_ID);
+    setIsSettingsModalOpen(true);
+  };
+
   const handleOpenIntegrations = () => {
     setSettingsSection(INTEGRATIONS_SECTION_ID);
     setIsSettingsModalOpen(true);
@@ -454,6 +467,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
             <GoalButton />
             {showQuickLinks && <QuickLinksWidget />}
             {showNotes && <NotesWidget />}
+            {showInbox && inboxOffered && <InboxWidget onOpenSettings={handleOpenInboxSettings} />}
             {weatherPosition === 'left' && <WeatherWidget />}
             {worldClockPosition === 'left' && <WorldClockWidget />}
             <AddWidgetChip />

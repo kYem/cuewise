@@ -77,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showClock: false, // Clock hidden by default for simpler UI
   showQuickLinks: true, // Quick-link tiles shown by default
   showNotes: true, // Scratchpad tile shown by default
+  showInbox: false,
   note: '',
   notesExpanded: false,
   notesPinned: false,

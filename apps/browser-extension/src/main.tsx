@@ -2,10 +2,13 @@ import type { InboxSettingsHosts, NotionHost, SettingsSection, SyncController } 
 import {
   App,
   createGmailInboxHost,
+  createGmailInboxSource,
   createInboxSettingsSection,
   createNotionSettingsSection,
+  createResendInboxSource,
   isGmailInboxEnabled,
   isNotionEnabled,
+  offerInboxWidget,
   PomodoroPipProvider,
   useToastStore,
 } from '@cuewise/app';
@@ -72,6 +75,10 @@ if (hasExtensionApis && isGmailInboxEnabled() && hasGoogleOAuthClient()) {
 if (inboxHosts.resend !== undefined || inboxHosts.gmail !== undefined) {
   extraSections = [...(extraSections ?? []), createInboxSettingsSection(inboxHosts)];
 }
+offerInboxWidget([
+  ...(inboxHosts.gmail === undefined ? [] : [createGmailInboxSource(inboxHosts.gmail)]),
+  ...(inboxHosts.resend === undefined ? [] : [createResendInboxSource(inboxHosts.resend)]),
+]);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

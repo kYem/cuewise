@@ -1,6 +1,7 @@
 import type { Settings } from '@cuewise/shared';
-import { Calendar, Clock, CloudSun, Globe, LayoutGrid, NotebookPen } from 'lucide-react';
+import { Calendar, Clock, CloudSun, Globe, LayoutGrid, Mail, NotebookPen } from 'lucide-react';
 import type React from 'react';
+import { inboxWidgetSources } from '../../inbox/inbox-widget';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { WeatherSetupRow } from './WeatherSetupRow';
 import { WorldClockSetupRow } from './WorldClockSetupRow';
@@ -10,6 +11,7 @@ export type HomeWidgetKey = Extract<
   | 'showClock'
   | 'showQuickLinks'
   | 'showNotes'
+  | 'showInbox'
   | 'showWeather'
   | 'showWorldClock'
   | 'newTabShowCalendar'
@@ -60,6 +62,14 @@ export const HOME_WIDGETS = [
     where: () => 'Top left',
   },
   {
+    key: 'showInbox',
+    label: 'Inbox',
+    help: 'New mail from the inboxes you connect in Settings, in the top-left of the home page',
+    keywords: 'inbox email mail resend gmail unread new messages',
+    icon: <Mail className={iconClass} />,
+    where: () => 'Top left',
+  },
+  {
     key: 'showWeather',
     label: 'Weather',
     help: "Current conditions and today's forecast, fetched through Cuewise's own proxy",
@@ -97,12 +107,14 @@ export const HOME_WIDGETS = [
 // So no surface offers a switch this build cannot render; folds the gate the same way
 // calendar-visibility.ts does (featureEnabled defaults live, passed explicitly in tests).
 export function offeredHomeWidgets(
-  featureEnabled: boolean = isCalendarFeatureEnabled()
+  featureEnabled: boolean = isCalendarFeatureEnabled(),
+  inboxOffered: boolean = inboxWidgetSources().length > 0
 ): readonly HomeWidget[] {
-  if (featureEnabled) {
-    return HOME_WIDGETS;
-  }
-  return HOME_WIDGETS.filter((widget) => widget.key !== 'newTabShowCalendar');
+  return HOME_WIDGETS.filter(
+    (widget) =>
+      (featureEnabled || widget.key !== 'newTabShowCalendar') &&
+      (inboxOffered || widget.key !== 'showInbox')
+  );
 }
 
 export function isWidgetShowing(widget: HomeWidget, s: Settings, world: WidgetWorld): boolean {

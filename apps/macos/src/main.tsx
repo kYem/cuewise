@@ -2,6 +2,7 @@ import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
 import {
   createResendInboxSource,
   isNotionEnabled,
+  offerInboxWidget,
   PomodoroPipProvider,
   startInboxWatch,
   useToastStore,
@@ -113,8 +114,10 @@ if (window.location.hash === '#glow') {
       fetchFn: inTauri ? tauriFetch : undefined,
     });
     // Window focus is the only presence signal the webview has.
+    const resendSource = createResendInboxSource(resendApi);
+    offerInboxWidget([resendSource]);
     const watch = startInboxWatch({
-      sources: [createResendInboxSource(resendApi)],
+      sources: [resendSource],
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),

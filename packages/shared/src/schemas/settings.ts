@@ -38,6 +38,7 @@ export const settingsSchema = z.object({
   showClock: z.boolean(),
   showQuickLinks: z.boolean(),
   showNotes: z.boolean(),
+  showInbox: z.boolean(),
   note: z.string(),
   notesExpanded: z.boolean(),
   notesPinned: z.boolean(),

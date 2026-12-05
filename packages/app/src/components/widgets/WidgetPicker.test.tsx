@@ -2,6 +2,8 @@ import { DEFAULT_SETTINGS } from '@cuewise/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
+import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import {
   ALL_WIDGETS_OFF,
@@ -22,6 +24,11 @@ vi.mock('../../utils/google-calendar', () => ({ isCalendarFeatureEnabled: vi.fn(
 vi.mock('../settings/WeatherLocationPicker', () => ({
   WeatherLocationPicker: () => <div data-testid="location-picker" />,
 }));
+
+// Every widget is on offer unless a test withholds one.
+beforeEach(() => {
+  offerInboxWidget([fakeSource([])]);
+});
 
 describe('WidgetPicker', () => {
   beforeEach(() => {
