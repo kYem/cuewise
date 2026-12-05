@@ -4,7 +4,6 @@ import {
   createInboxSettingsSection,
   createNotionSettingsSection,
   isNotionEnabled,
-  isResendInboxEnabled,
   PomodoroPipProvider,
   useToastStore,
 } from '@cuewise/app';
@@ -59,10 +58,8 @@ if (syncApiBaseUrl && hasExtensionApis) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
     extraSections = [createNotionSettingsSection(notionHost)];
   }
-  if (isResendInboxEnabled()) {
-    const resendApi = createExtensionApiClient(syncApiBaseUrl);
-    extraSections = [...(extraSections ?? []), createInboxSettingsSection({ resend: resendApi })];
-  }
+  const resendApi = createExtensionApiClient(syncApiBaseUrl);
+  extraSections = [...(extraSections ?? []), createInboxSettingsSection({ resend: resendApi })];
 }
 
 const rootElement = document.getElementById('root');

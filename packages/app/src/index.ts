@@ -57,7 +57,7 @@ export {
   SyncControllerContext,
   useSyncController,
 } from './sync/sync-controller';
-export { isNotionEnabled, isResendInboxEnabled } from './utils/feature-flags';
+export { isNotionEnabled } from './utils/feature-flags';
 export { computeCodeChallenge, generateCodeVerifier } from './utils/pkce';
 export type { SessionType } from './utils/pomodoro-styles';
 export { getSessionLabel } from './utils/pomodoro-styles';

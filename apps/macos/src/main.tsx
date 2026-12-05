@@ -2,7 +2,6 @@ import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
 import {
   createResendInboxSource,
   isNotionEnabled,
-  isResendInboxEnabled,
   PomodoroPipProvider,
   startInboxWatch,
   useToastStore,
@@ -108,22 +107,20 @@ if (window.location.hash === '#glow') {
         fetchFn: inTauri ? tauriFetch : undefined,
       });
     }
-    if (isResendInboxEnabled()) {
-      resendApi = createSessionApiClient({
-        baseUrl: syncApiBaseUrl,
-        keyStore: storage,
-        fetchFn: inTauri ? tauriFetch : undefined,
-      });
-      // Window focus is the only presence signal the webview has.
-      const watch = startInboxWatch({
-        sources: [createResendInboxSource(resendApi)],
-        scheduler,
-        notifier: getNotifier(),
-        isActive: () => document.hasFocus(),
-      });
-      window.addEventListener('focus', () => void watch.userActive());
-      void watch.userActive();
-    }
+    resendApi = createSessionApiClient({
+      baseUrl: syncApiBaseUrl,
+      keyStore: storage,
+      fetchFn: inTauri ? tauriFetch : undefined,
+    });
+    // Window focus is the only presence signal the webview has.
+    const watch = startInboxWatch({
+      sources: [createResendInboxSource(resendApi)],
+      scheduler,
+      notifier: getNotifier(),
+      isActive: () => document.hasFocus(),
+    });
+    window.addEventListener('focus', () => void watch.userActive());
+    void watch.userActive();
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

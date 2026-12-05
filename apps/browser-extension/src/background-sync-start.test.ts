@@ -17,7 +17,12 @@ const chromeMock = {
   alarms: {
     create: vi.fn(() => Promise.resolve()),
     clear: vi.fn(() => Promise.resolve(true)),
+    get: vi.fn(() => Promise.resolve(undefined)),
     onAlarm: { addListener: vi.fn(), removeListener: vi.fn() },
+  },
+  idle: {
+    queryState: vi.fn(() => Promise.resolve('active')),
+    onStateChanged: { addListener: vi.fn() },
   },
   notifications: {
     create: vi.fn(() => Promise.resolve('id')),

@@ -8,7 +8,6 @@ import {
   INBOX_WAKE_ID,
   inboxNotificationUrl,
   isInboxNotification,
-  isResendInboxEnabled,
   mapSyncStatusToUi,
   startInboxWatch,
 } from '@cuewise/app';
@@ -140,31 +139,27 @@ if (syncApiBaseUrl) {
       syncEngine.handlePullWake();
     }
   });
-  if (isResendInboxEnabled()) {
-    const sources = [createResendInboxSource(createExtensionApiClient(syncApiBaseUrl))];
-    const watch = startInboxWatch({
-      sources,
-      scheduler,
-      notifier,
-      isActive: async () => (await chrome.idle.queryState(60)) === 'active',
-    });
-    chrome.idle.onStateChanged.addListener(
-      (state) => state === 'active' && void watch.userActive()
-    );
-    // Only when missing: the watch forgets its armed wake each time the worker restarts.
-    void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => (armed ? undefined : watch.userActive()));
-    notifier.onClick(async (id) => {
-      if (isInboxNotification(id)) {
-        const url = await inboxNotificationUrl(id, sources);
-        if (url !== null) {
-          await chrome.tabs.create({ url });
-        } else if (!(await focusOpenCuewise(chrome.runtime.getURL('index.html')))) {
-          await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
-        }
-        await notifier.clear(id);
+  const sources = [createResendInboxSource(createExtensionApiClient(syncApiBaseUrl))];
+  const watch = startInboxWatch({
+    sources,
+    scheduler,
+    notifier,
+    isActive: async () => (await chrome.idle.queryState(60)) === 'active',
+  });
+  chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
+  // Only when missing: the watch forgets its armed wake each time the worker restarts.
+  void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => (armed ? undefined : watch.userActive()));
+  notifier.onClick(async (id) => {
+    if (isInboxNotification(id)) {
+      const url = await inboxNotificationUrl(id, sources);
+      if (url !== null) {
+        await chrome.tabs.create({ url });
+      } else if (!(await focusOpenCuewise(chrome.runtime.getURL('index.html')))) {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
       }
-    });
-  }
+      await notifier.clear(id);
+    }
+  });
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
   // stay synchronous and never wait on it.
