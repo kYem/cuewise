@@ -53,13 +53,14 @@ if (syncApiBaseUrl && hasExtensionApis) {
     toast: (message) => useToastStore.getState().warning(message),
     googleClientId: import.meta.env.VITE_GOOGLE_SYNC_CLIENT_ID,
   });
+  extraSections = [
+    createInboxSettingsSection({ resend: createExtensionApiClient(syncApiBaseUrl) }),
+  ];
   // Notion rides the same Cuewise session as sync, so it is offered only where sync is.
   if (isNotionEnabled()) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
-    extraSections = [createNotionSettingsSection(notionHost)];
+    extraSections.unshift(createNotionSettingsSection(notionHost));
   }
-  const resendApi = createExtensionApiClient(syncApiBaseUrl);
-  extraSections = [...(extraSections ?? []), createInboxSettingsSection({ resend: resendApi })];
 }
 
 const rootElement = document.getElementById('root');

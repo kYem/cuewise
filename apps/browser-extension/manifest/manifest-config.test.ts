@@ -73,7 +73,7 @@ describe('the built manifest', () => {
   });
 
   it('leaves idle detection out of a build without sync', async () => {
-    const built = await buildManifest('firefox');
+    const built = await buildManifest('chrome', 'production', { VITE_SYNC_API_BASE_URL: '' });
 
     expect(built.permissions).not.toContain('idle');
   });
