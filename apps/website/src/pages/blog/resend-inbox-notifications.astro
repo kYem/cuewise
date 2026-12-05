@@ -5,8 +5,8 @@ import { SITE } from '../../lib/site';
 const sources = {
   androidAuthority:
     'https://androidauthority.com/google-antigravity-terms-changes-account-ban-3741555/',
-  techRadar:
-    'https://www.techradar.com/ai-platforms-assistants/im-not-risking-my-gmail-account-google-gemini-users-are-worried-that-a-single-ai-mistake-could-delete-20-years-of-gmail',
+  infoWorld:
+    'https://www.infoworld.com/article/4255695/google-limits-antigravity-bans-to-the-coding-tool-spells-out-banned-agent-setups.html',
   resendInboxes: 'https://resend.com/blog/announcing-inboxes',
   resendLimits: 'https://resend.com/docs/knowledge-base/account-quotas-and-limits',
 };
@@ -14,7 +14,7 @@ const sources = {
 
 <Base
   title="A second inbox that isn't tied to Google - Cuewise"
-  description="Receive email on Resend's free plan and get a Cuewise notification for every new message, in Chrome and on your Mac. A calm Gmail alternative for your side projects."
+  description="Receive email on Resend's free plan and get a Cuewise notification for every new message, in Chrome and on your Mac. Built for the mail of your side projects."
 >
   <main>
 
@@ -27,7 +27,7 @@ const sources = {
           New in Cuewise
         </div>
         <h1>A Second Inbox That Isn't Tied to Google</h1>
-        <p class="hero-sub">Receive email on Resend's free plan, and Cuewise tells you who sent it and what it's about within a minute, in Chrome and on your Mac. Click the notification to open the email in Resend.</p>
+        <p class="hero-sub">Receive email on Resend's free plan, and Cuewise tells you who sent it and what it's about within a minute while you're at your computer, in Chrome and on your Mac. Click the notification to open the email in Resend.</p>
         <p class="post-meta">December 5, 2026 · The Cuewise team</p>
       </div>
     </section>
@@ -37,9 +37,9 @@ const sources = {
 
         <div class="content-card glass reveal">
           <h2>Why This, Why Now</h2>
-          <p>At the end of November, a number of developers reported that their Google accounts were suspended while they were trying Google's new Gemini 4 Neon model and its Antigravity coding tool, often through third-party tools. Some said they lost access to their email and Drive along with the AI tool.</p>
-          <p>To be fair to Google: it said some of those suspensions were mistakes, reinstated at least one high-profile account, and on December 1 rewrote the Antigravity terms so that a violation now suspends <em>only</em> Antigravity access and "will have no impact on your broader Google account" (<a href={sources.androidAuthority} target="_blank" rel="noopener noreferrer">Android Authority</a>, <a href={sources.techRadar} target="_blank" rel="noopener noreferrer">TechRadar</a>).</p>
-          <p>Still, the week was a useful reminder. When one sign-in holds your email, your files and the tools you experiment with, one automated decision can lock you out of all of them. The mail for your side projects, your domains and your sign-up confirmations doesn't have to live behind that same sign-in.</p>
+          <p>At the end of November, a developer's post went viral after Google disabled their account while they were using Antigravity, Google's AI coding tool. Other developers reported similar suspensions. A disabled Google account takes its email and Drive with it.</p>
+          <p>Google said that suspension was not caused by Antigravity or Gemini use, and blamed its automated checks for hijacked accounts. It then rewrote the Antigravity terms, so a violation now suspends <em>only</em> Antigravity access and "will have no impact on your broader Google account". <a href={sources.androidAuthority} target="_blank" rel="noopener noreferrer">Android Authority</a> and <a href={sources.infoWorld} target="_blank" rel="noopener noreferrer">InfoWorld</a> covered the change.</p>
+          <p>When one Google sign-in holds your email and your files, one automated suspension locks you out of both. The mail for your side projects doesn't have to sit behind that sign-in.</p>
         </div>
 
         <div class="content-card glass reveal">
@@ -50,14 +50,15 @@ const sources = {
             Resend Receives It, Cuewise Tells You
           </h2>
           <p><a href="https://resend.com" target="_blank" rel="noopener noreferrer">Resend</a> is an email platform built for developers. Besides sending, it can receive mail, and its free plan includes up to three <a href={sources.resendInboxes} target="_blank" rel="noopener noreferrer">inboxes</a>. You read your mail in Resend's dashboard.</p>
-          <p>Cuewise adds the missing piece: a notifier where you already are. Connect your Resend account and Cuewise checks for new mail every minute while you work, and every 15 minutes when you step away:</p>
+          <p>Cuewise tells you when that mail arrives. Connect your Resend account, and Cuewise checks for new mail every minute while you're at your computer and every 15 minutes when you're away. You get:</p>
           <ul>
             <li>A notification for each new email, with the sender and subject.</li>
             <li>In Chrome, click the notification and the email opens in Resend.</li>
             <li>On the Mac app, the latest emails are listed in Settings as links into Resend.</li>
-            <li>Only mail that arrives after you connect is announced, and a burst of mail becomes one summary instead of a pile of pop-ups.</li>
+            <li>Notifications only for mail that arrives after you connect.</li>
+            <li>One summary notification when more than three new emails arrive at once.</li>
           </ul>
-          <p>Cuewise is a notifier, not an email client. It never reads or stores the body of your emails.</p>
+          <p>Cuewise is a notifier, not an email client. It keeps the sender and subject, and never stores your emails.</p>
         </div>
 
         <div class="content-card glass reveal">
@@ -70,7 +71,7 @@ const sources = {
           <ol class="setup">
             <li>Create a free Resend account and turn on receiving. You can use the <code>&lt;id&gt;.resend.app</code> address Resend gives you, or point your own domain's MX record at Resend.</li>
             <li>In Resend, open API Keys and create a key with <strong>Full access</strong>. Resend doesn't offer a read-only key, and a sending-only key can't list received mail.</li>
-            <li>In Cuewise, turn on Cloud Sync, open Settings → Resend inbox, paste the key and click Connect.</li>
+            <li>In Cuewise, turn on Cloud Sync, open Settings, then Resend inbox, paste the key and click Connect.</li>
           </ol>
           <p>Every device signed in to the same Cuewise account then gets the notifications.</p>
         </div>
@@ -82,7 +83,7 @@ const sources = {
             </svg>
             Where Your Key Lives
           </h2>
-          <p>Your Resend key is checked with Resend and then stored encrypted on the Cuewise server, which asks Resend for the newest received emails on your behalf. That's what lets the same connection work in Chrome and on your Mac. Disconnecting deletes the key, and so does deleting your Cuewise account. If Resend stops accepting the key, Cuewise deletes it and asks for a new one.</p>
+          <p>The Cuewise server checks your key with Resend, then stores it encrypted. The server asks Resend for your newest received emails, so one connection works in Chrome and on your Mac. Disconnecting deletes the key, and so does deleting your Cuewise account. If Resend stops accepting the key, Cuewise deletes it and asks for a new one.</p>
           <p>Because Resend keys can't be read-only, the key you paste could also send email. If that matters to you, keep a separate Resend account just for receiving.</p>
         </div>
 
@@ -93,7 +94,7 @@ const sources = {
             </svg>
             Know the Limits
           </h2>
-          <p>This is a good home for project and side-domain mail. It isn't a drop-in replacement for a personal Gmail account, and we'd rather say so up front. On Resend's free plan (<a href={sources.resendLimits} target="_blank" rel="noopener noreferrer">limits</a>):</p>
+          <p>Use it for project and side-domain mail. It doesn't replace a personal Gmail account. Resend's free plan has these <a href={sources.resendLimits} target="_blank" rel="noopener noreferrer">limits</a>:</p>
           <ul>
             <li>Sent and received mail share one quota of 100 emails a day and 3,000 a month.</li>
             <li>Email data is kept for 30 days, so it isn't an archive.</li>
