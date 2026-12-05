@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   apiProblem,
   fakeResendApi,
-  renderResendInboxSection,
+  renderResendInboxRow,
   resendNotice,
 } from './__fixtures__/resend-inbox-settings.fixtures';
 
@@ -15,11 +15,11 @@ beforeEach(() => {
   configurePlatform({ storage: new LocalStorageKeyValueStore() });
 });
 
-describe('Resend inbox settings', () => {
+describe('Resend row in Settings › Inbox', () => {
   it('asks for Cloud Sync, and reads nothing, while signed out', () => {
     const api = fakeResendApi();
 
-    renderResendInboxSection(api, 'off');
+    renderResendInboxRow(api, 'off');
 
     expect(screen.getByText('Turn on Cloud Sync to connect Resend.')).toBeInTheDocument();
     expect(api.listResendEmails).not.toHaveBeenCalled();
@@ -27,7 +27,7 @@ describe('Resend inbox settings', () => {
 
   it('connects with the pasted key, trimmed', async () => {
     const api = fakeResendApi();
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), '  re_key ');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -37,7 +37,7 @@ describe('Resend inbox settings', () => {
   });
 
   it('says why Resend refused the key', async () => {
-    renderResendInboxSection(fakeResendApi(null, false));
+    renderResendInboxRow(fakeResendApi(null, false));
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), 're_bad');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -46,7 +46,7 @@ describe('Resend inbox settings', () => {
   });
 
   it('links the most recent emails into Resend once connected', async () => {
-    renderResendInboxSection(fakeResendApi([resendNotice('em_1')]));
+    renderResendInboxRow(fakeResendApi([resendNotice('em_1')]));
 
     const link = await screen.findByRole('link', { name: /em_1@example.com/ });
 
@@ -58,7 +58,7 @@ describe('Resend inbox settings', () => {
     const api = fakeResendApi();
     api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
 
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     expect(await screen.findByText(/Resend stopped accepting your key/)).toBeInTheDocument();
     expect(screen.getByLabelText('Resend API key')).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('Resend inbox settings', () => {
     const api = fakeResendApi();
     api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
 
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     expect(await screen.findByText(/Your Cuewise sign-in has expired/)).toBeInTheDocument();
   });
@@ -76,7 +76,7 @@ describe('Resend inbox settings', () => {
   it('retries a failed check', async () => {
     const api = fakeResendApi([]);
     api.listResendEmails.mockRejectedValueOnce(new Error('offline'));
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
@@ -86,7 +86,7 @@ describe('Resend inbox settings', () => {
   it('keeps Disconnect available after it fails', async () => {
     const api = fakeResendApi([]);
     api.disconnectResend.mockRejectedValueOnce(new Error('offline'));
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
 
@@ -96,7 +96,7 @@ describe('Resend inbox settings', () => {
 
   it('forgets the key on disconnect', async () => {
     const api = fakeResendApi([]);
-    renderResendInboxSection(api);
+    renderResendInboxRow(api);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
 

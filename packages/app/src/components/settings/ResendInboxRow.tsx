@@ -1,17 +1,13 @@
 import { logger, type ResendNotice } from '@cuewise/shared';
-import { Mail } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
+import { resetInboxWatch } from '../../inbox/inbox-watcher';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
-import { resetResendInboxWatch } from '../../resend/resend-inbox-watcher';
-import { problemCode } from '../../utils/problem-code';
+import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { SettingRow } from './SettingControls';
-import type { SettingsSection } from './SettingsSections';
-import type { SettingsSectionProps } from './settings-types';
 
-export const RESEND_INBOX_SECTION_ID = 'resend-inbox';
-const LABEL = 'Resend inbox';
+const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications api key received mail';
 const RECENT_SHOWN = 5;
 const BUTTON =
@@ -47,11 +43,10 @@ const DISCONNECT_FAILED = "Couldn't disconnect. Check your connection and try ag
 
 /** Faults that change what the section shows; null for anything else. */
 function viewForFault(error: unknown): ResendView | null {
-  const code = problemCode(error);
-  if (code === 'invalid_token' || code === 'unauthorized') {
+  if (isNoSessionProblem(error)) {
     return { status: 'unavailable' };
   }
-  if (code === 'provider_reauth_required') {
+  if (problemCode(error) === 'provider_reauth_required') {
     return { status: 'reauth' };
   }
   return null;
@@ -74,7 +69,8 @@ const RecentEmails: React.FC<{ emails: ResendNotice[] }> = ({ emails }) => (
   </ul>
 );
 
-const ResendInboxSettings: React.FC<{ api: ResendInboxApi; filter: string }> = ({
+/** Connects the user's Resend account through the Cuewise API, which keeps the key sealed. */
+export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> = ({
   api,
   filter,
 }) => {
@@ -144,7 +140,7 @@ const ResendInboxSettings: React.FC<{ api: ResendInboxApi; filter: string }> = (
     }
     setApiKey('');
     setView({ status: 'connected', recent: [] });
-    await resetResendInboxWatch().catch((error: unknown) => {
+    await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after connecting', { error });
     });
   };
@@ -166,7 +162,7 @@ const ResendInboxSettings: React.FC<{ api: ResendInboxApi; filter: string }> = (
       setBusy(false);
     }
     setView({ status: 'disconnected' });
-    await resetResendInboxWatch().catch((error: unknown) => {
+    await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after disconnecting', { error });
     });
   };
@@ -224,17 +220,3 @@ const ResendInboxSettings: React.FC<{ api: ResendInboxApi; filter: string }> = (
     </SettingRow>
   );
 };
-
-/** Built once per client, at startup: a section made per render would remount and reload each time. */
-export function createResendInboxSettingsSection(api: ResendInboxApi): SettingsSection {
-  const Section: React.FC<SettingsSectionProps> = ({ filter }) => (
-    <ResendInboxSettings api={api} filter={filter} />
-  );
-  return {
-    id: RESEND_INBOX_SECTION_ID,
-    label: LABEL,
-    icon: Mail,
-    component: Section,
-    terms: KEYWORDS,
-  };
-}

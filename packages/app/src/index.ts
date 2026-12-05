@@ -4,9 +4,9 @@
 // via @cuewise/shared's configurePlatform before rendering.
 export { default as App } from './App';
 export { PomodoroPipProvider } from './components/PomodoroPipProvider';
+export { createInboxSettingsSection } from './components/settings/InboxSettingsSection';
 // Notion (ENG-147): hosts supply the consent window; the build gate decides whether they wire it.
 export { createNotionSettingsSection } from './components/settings/NotionSettingsSection';
-export { createResendInboxSettingsSection } from './components/settings/ResendInboxSettingsSection';
 // Settings-section kit for hosts that inject a platform-specific section into the
 // shared Settings modal (e.g. the macOS "Posture" section).
 export {
@@ -18,14 +18,15 @@ export {
 } from './components/settings/SettingControls';
 export type { SettingsSection } from './components/settings/SettingsSections';
 export type { SettingsSectionProps } from './components/settings/settings-types';
+export {
+  INBOX_WAKE_ID,
+  inboxNotificationUrl,
+  isInboxNotification,
+  startInboxWatch,
+} from './inbox/inbox-watcher';
 export type { NotionApi, NotionHost } from './notion/notion-host';
 export type { ResendInboxApi } from './resend/resend-inbox-host';
-export {
-  isResendInboxNotification,
-  RESEND_INBOX_WAKE_ID,
-  resendInboxNotificationUrl,
-  startResendInboxWatch,
-} from './resend/resend-inbox-watcher';
+export { createResendInboxSource } from './resend/resend-inbox-source';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).
 export { useFocusModeStore } from './stores/focus-mode-store';
