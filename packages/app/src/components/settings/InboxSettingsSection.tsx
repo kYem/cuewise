@@ -5,10 +5,10 @@ import { ResendInboxRow } from './ResendInboxRow';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 
-export const INBOX_SECTION_ID = 'inbox';
+const INBOX_SECTION_ID = 'inbox';
 
 /** The inboxes this client can offer; a provider left out is not shown. */
-export interface InboxSettingsHosts {
+interface InboxSettingsHosts {
   resend?: ResendInboxApi;
 }
 

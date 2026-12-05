@@ -156,7 +156,11 @@ if (syncApiBaseUrl) {
     notifier.onClick(async (id) => {
       if (isInboxNotification(id)) {
         const url = await inboxNotificationUrl(id, sources);
-        await chrome.tabs.create({ url: url ?? chrome.runtime.getURL('index.html') });
+        if (url !== null) {
+          await chrome.tabs.create({ url });
+        } else if (!(await focusOpenCuewise(chrome.runtime.getURL('index.html')))) {
+          await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
+        }
         await notifier.clear(id);
       }
     });

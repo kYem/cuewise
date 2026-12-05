@@ -1,12 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import {
+  apiProblem,
+  fakeResendApi,
+} from '../components/settings/__fixtures__/resend-inbox-settings.fixtures';
 import { createResendInboxSource } from './resend-inbox-source';
 
 function rejecting(code: string) {
-  return createResendInboxSource({
-    listResendEmails: vi.fn(async () => {
-      throw Object.assign(new Error(code), { code });
-    }),
-  });
+  const api = fakeResendApi();
+  api.listResendEmails.mockRejectedValue(apiProblem(code));
+  return createResendInboxSource(api);
 }
 
 describe('createResendInboxSource', () => {

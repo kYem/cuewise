@@ -10,8 +10,8 @@ import {
 } from '@cuewise/shared';
 
 export const INBOX_WAKE_ID = 'inbox-poll';
-export const INBOX_ACTIVE_POLL_MS = 60_000;
-export const INBOX_IDLE_POLL_MS = 15 * 60_000;
+const INBOX_ACTIVE_POLL_MS = 60_000;
+const INBOX_IDLE_POLL_MS = 15 * 60_000;
 const NOTIFICATION_PREFIX = 'inbox:';
 // Only a summary across several inboxes; a one-inbox summary is `inbox:<provider>:summary`.
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
@@ -20,13 +20,13 @@ const MAX_SINGLE_NOTIFICATIONS = 3;
 const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
 
 /** Absent until the first poll after connecting, which only records what is already there. */
-export type InboxWatchState =
+type InboxWatchState =
   | {
       status: 'watching';
-      seen: string[];
+      /** Each email in the latest feed, by id, to the page that opens it. */
+      links: Record<string, string>;
       /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
       newestAt: number;
-      links: Record<string, string>;
     }
   | { status: 'not-connected'; until: number };
 
@@ -68,18 +68,17 @@ async function readState(
 /** Polls one source and records what it holds; returns the emails that are news. */
 async function pollSource(
   source: InboxSource,
-  deps: InboxPollDeps,
-  storage: KeyValueStore
+  { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources'>>
 ): Promise<InboxNotice[]> {
   const state = await readState(storage, source.id);
-  const now = deps.now();
+  const now = clock();
   if (state?.status === 'not-connected' && state.until > now) {
     return [];
   }
   const feed = await source.list();
   if (feed.kind === 'reauth') {
     // Repeats each time the back-off below runs out, until the user connects again.
-    await deps.notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
+    await notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
   }
   if (feed.kind !== 'emails') {
     const idle: InboxWatchState = {
@@ -91,45 +90,50 @@ async function pollSource(
   }
   const { emails } = feed;
   const watching = state?.status === 'watching' ? state : null;
-  const known = new Set(watching?.seen ?? []);
   const fresh =
     watching === null
       ? []
       : emails
-          .filter((email) => !known.has(email.id) && email.receivedAt >= watching.newestAt)
+          .filter(
+            (email) =>
+              !Object.hasOwn(watching.links, email.id) && email.receivedAt >= watching.newestAt
+          )
           .reverse();
-  const links: Record<string, string> = {};
-  for (const email of emails) {
-    links[emailNotificationId(source.id, email)] = email.url;
+  const links = Object.fromEntries(emails.map((email) => [email.id, email.url]));
+  const newestAt = Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt));
+  const unchanged =
+    watching !== null &&
+    newestAt === watching.newestAt &&
+    emails.length === Object.keys(watching.links).length &&
+    emails.every((email) => watching.links[email.id] === email.url);
+  if (!unchanged) {
+    const next: InboxWatchState = { status: 'watching', links, newestAt };
+    await storage.set(stateKey(source.id), next, 'local');
   }
-  const next: InboxWatchState = {
-    status: 'watching',
-    seen: emails.map((email) => email.id),
-    newestAt: Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt)),
-    links,
-  };
-  await storage.set(stateKey(source.id), next, 'local');
   return fresh;
 }
 
-function summaryBody(fresh: Fresh[]): string {
-  const senders = (emails: InboxNotice[]) =>
-    [...new Set(emails.map((email) => email.sender))].join(', ');
-  if (fresh.length === 1) {
-    return senders(fresh[0].emails);
-  }
-  return fresh.map(({ source, emails }) => `${source.label}: ${senders(emails)}`).join('. ');
+function senders(emails: InboxNotice[]): string {
+  return [...new Set(emails.map((email) => email.sender))].join(', ');
 }
 
 async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   const total = fresh.reduce((sum, { emails }) => sum + emails.length, 0);
   if (total > MAX_SINGLE_NOTIFICATIONS) {
-    const only = fresh.length === 1 ? fresh[0].source : null;
-    await notifier.notify({
-      id: only === null ? SUMMARY_NOTIFICATION_ID : sourceSummaryId(only.id),
-      title: only === null ? `${total} new emails` : `${total} new emails in ${only.label}`,
-      body: summaryBody(fresh),
-    });
+    if (fresh.length === 1) {
+      const [{ source, emails }] = fresh;
+      await notifier.notify({
+        id: sourceSummaryId(source.id),
+        title: `${total} new emails in ${source.label}`,
+        body: senders(emails),
+      });
+    } else {
+      await notifier.notify({
+        id: SUMMARY_NOTIFICATION_ID,
+        title: `${total} new emails`,
+        body: fresh.map(({ source, emails }) => `${source.label}: ${senders(emails)}`).join('. '),
+      });
+    }
     return;
   }
   for (const { source, emails } of fresh) {
@@ -143,20 +147,28 @@ async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   }
 }
 
-/** One poll of every connected inbox; a failing source never holds up the others. */
+/** One poll of every connected inbox, side by side; a failing source never holds up the others. */
 export async function pollInboxes(deps: InboxPollDeps): Promise<void> {
-  const storage = deps.storage ?? getStorage();
+  const resolved = {
+    notifier: deps.notifier,
+    now: deps.now,
+    storage: deps.storage ?? getStorage(),
+  };
+  const results = await Promise.allSettled(
+    deps.sources.map((source) => pollSource(source, resolved))
+  );
   const fresh: Fresh[] = [];
-  for (const source of deps.sources) {
-    try {
-      const emails = await pollSource(source, deps, storage);
-      if (emails.length > 0) {
-        fresh.push({ source, emails });
-      }
-    } catch (error) {
-      logger.debug('Inbox poll failed; the next wake retries', { source: source.id, error });
+  results.forEach((result, index) => {
+    const source = deps.sources[index];
+    if (result.status === 'rejected') {
+      logger.debug('Inbox poll failed; the next wake retries', {
+        source: source.id,
+        error: result.reason,
+      });
+    } else if (result.value.length > 0) {
+      fresh.push({ source, emails: result.value });
     }
-  }
+  });
   if (fresh.length > 0) {
     await announce(deps.notifier, fresh);
   }
@@ -235,5 +247,10 @@ export async function inboxNotificationUrl(
     return source.reauthUrl;
   }
   const state = await readState(storage, source.id);
-  return (state?.status === 'watching' ? state.links[notificationId] : undefined) ?? source.listUrl;
+  const emailId = rest.slice(source.id.length + 1);
+  const link =
+    state?.status === 'watching' && Object.hasOwn(state.links, emailId)
+      ? state.links[emailId]
+      : undefined;
+  return link ?? source.listUrl;
 }

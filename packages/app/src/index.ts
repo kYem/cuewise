@@ -4,10 +4,7 @@
 // via @cuewise/shared's configurePlatform before rendering.
 export { default as App } from './App';
 export { PomodoroPipProvider } from './components/PomodoroPipProvider';
-export {
-  createInboxSettingsSection,
-  type InboxSettingsHosts,
-} from './components/settings/InboxSettingsSection';
+export { createInboxSettingsSection } from './components/settings/InboxSettingsSection';
 // Notion (ENG-147): hosts supply the consent window; the build gate decides whether they wire it.
 export { createNotionSettingsSection } from './components/settings/NotionSettingsSection';
 // Settings-section kit for hosts that inject a platform-specific section into the

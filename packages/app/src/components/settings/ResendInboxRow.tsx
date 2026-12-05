@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import { resetInboxWatch } from '../../inbox/inbox-watcher';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
-import { problemCode } from '../../utils/problem-code';
+import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { SettingRow } from './SettingControls';
 
 const LABEL = 'Resend';
@@ -43,11 +43,10 @@ const DISCONNECT_FAILED = "Couldn't disconnect. Check your connection and try ag
 
 /** Faults that change what the section shows; null for anything else. */
 function viewForFault(error: unknown): ResendView | null {
-  const code = problemCode(error);
-  if (code === 'invalid_token' || code === 'unauthorized') {
+  if (isNoSessionProblem(error)) {
     return { status: 'unavailable' };
   }
-  if (code === 'provider_reauth_required') {
+  if (problemCode(error) === 'provider_reauth_required') {
     return { status: 'reauth' };
   }
   return null;
