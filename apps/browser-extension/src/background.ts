@@ -4,7 +4,6 @@
  */
 
 import {
-  isResendInboxEnabled,
   isResendInboxNotification,
   mapSyncStatusToUi,
   RESEND_INBOX_WAKE_ID,
@@ -138,27 +137,23 @@ if (syncApiBaseUrl) {
       syncEngine.handlePullWake();
     }
   });
-  if (isResendInboxEnabled()) {
-    const watch = startResendInboxWatch({
-      api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
-      scheduler,
-      notifier,
-      isActive: async () => (await chrome.idle.queryState(60)) === 'active',
-    });
-    chrome.idle.onStateChanged.addListener(
-      (state) => state === 'active' && void watch.userActive()
-    );
-    // Only when missing: the watch forgets its armed wake each time the worker restarts.
-    void chrome.alarms
-      .get(RESEND_INBOX_WAKE_ID)
-      .then((armed) => (armed ? undefined : watch.userActive()));
-    notifier.onClick(async (id) => {
-      if (isResendInboxNotification(id)) {
-        await chrome.tabs.create({ url: await resendInboxNotificationUrl(id) });
-        await notifier.clear(id);
-      }
-    });
-  }
+  const watch = startResendInboxWatch({
+    api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
+    scheduler,
+    notifier,
+    isActive: async () => (await chrome.idle.queryState(60)) === 'active',
+  });
+  chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
+  // Only when missing: the watch forgets its armed wake each time the worker restarts.
+  void chrome.alarms
+    .get(RESEND_INBOX_WAKE_ID)
+    .then((armed) => (armed ? undefined : watch.userActive()));
+  notifier.onClick(async (id) => {
+    if (isResendInboxNotification(id)) {
+      await chrome.tabs.create({ url: await resendInboxNotificationUrl(id) });
+      await notifier.clear(id);
+    }
+  });
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
   // stay synchronous and never wait on it.
