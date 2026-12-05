@@ -4,8 +4,3 @@
 export function isNotionEnabled(): boolean {
   return (import.meta.env.VITE_NOTION_CLIENT_ID ?? '').trim() !== '';
 }
-
-/** Whether this build ships Resend new-email notifications. */
-export function isResendInboxEnabled(): boolean {
-  return import.meta.env.VITE_RESEND_INBOX === 'true';
-}
