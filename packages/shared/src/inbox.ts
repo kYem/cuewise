@@ -9,20 +9,20 @@ export interface InboxNotice {
   url: string;
 }
 
-/** The provider no longer accepts the stored credentials; the user has to connect again. */
-export class InboxReauthRequiredError extends Error {
-  override readonly name = 'InboxReauthRequiredError';
-}
+/** What one look at an inbox found. */
+export type InboxFeed =
+  | { kind: 'emails'; emails: InboxNotice[] }
+  /** Nothing connected, or no session can ask. */
+  | { kind: 'not-connected' }
+  /** The provider no longer accepts the stored credentials; the user has to connect again. */
+  | { kind: 'reauth' };
 
 /** One inbox the watcher polls. */
 export interface InboxSource {
   readonly id: InboxProviderId;
   readonly label: string;
-  /**
-   * The newest emails, newest first; null when nothing is connected or no session can ask.
-   * Rejects with InboxReauthRequiredError once the provider dropped the credentials.
-   */
-  list(): Promise<InboxNotice[] | null>;
+  /** The newest emails come newest first. */
+  list(): Promise<InboxFeed>;
   /** Opened by a summary notification, or when an email's own link is gone. */
   readonly listUrl: string;
   /** Opened by the "connect again" notification. */

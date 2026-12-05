@@ -24,6 +24,7 @@ export * from './hlc';
 export * from './ids';
 // Export backup import parsing and validation
 export * from './import-validation';
+export * from './inbox';
 // Export logger
 export * from './logger';
 // Export Notion integration wire types

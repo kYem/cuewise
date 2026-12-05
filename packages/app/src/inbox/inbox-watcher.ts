@@ -1,21 +1,19 @@
 import {
   getStorage,
+  type InboxNotice,
+  type InboxProviderId,
+  type InboxSource,
   type KeyValueStore,
   logger,
   type Notifier,
   type SchedulerHost,
 } from '@cuewise/shared';
-import {
-  type InboxNotice,
-  type InboxProviderId,
-  InboxReauthRequiredError,
-  type InboxSource,
-} from './inbox-source';
 
 export const INBOX_WAKE_ID = 'inbox-poll';
 export const INBOX_ACTIVE_POLL_MS = 60_000;
 export const INBOX_IDLE_POLL_MS = 15 * 60_000;
 const NOTIFICATION_PREFIX = 'inbox:';
+// Only a summary across several inboxes; a one-inbox summary is `inbox:<provider>:summary`.
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
 const MAX_SINGLE_NOTIFICATIONS = 3;
 // A source with nothing connected is asked this rarely; connecting from settings clears it.
@@ -44,6 +42,10 @@ function reauthNotificationId(source: InboxProviderId): string {
   return `${NOTIFICATION_PREFIX}${source}:reauth`;
 }
 
+function sourceSummaryId(source: InboxProviderId): string {
+  return `${NOTIFICATION_PREFIX}${source}:summary`;
+}
+
 export interface InboxPollDeps {
   sources: readonly InboxSource[];
   notifier: Notifier;
@@ -63,19 +65,6 @@ async function readState(
   return storage.get<InboxWatchState>(stateKey(source), 'local');
 }
 
-/** The feed, or null when nothing is connected; dropped credentials are announced once. */
-async function readFeed(source: InboxSource, notifier: Notifier): Promise<InboxNotice[] | null> {
-  try {
-    return await source.list();
-  } catch (error) {
-    if (!(error instanceof InboxReauthRequiredError)) {
-      throw error;
-    }
-    await notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
-    return null;
-  }
-}
-
 /** Polls one source and records what it holds; returns the emails that are news. */
 async function pollSource(
   source: InboxSource,
@@ -87,8 +76,12 @@ async function pollSource(
   if (state?.status === 'not-connected' && state.until > now) {
     return [];
   }
-  const emails = await readFeed(source, deps.notifier);
-  if (emails === null) {
+  const feed = await source.list();
+  if (feed.kind === 'reauth') {
+    // Repeats each time the back-off below runs out, until the user connects again.
+    await deps.notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
+  }
+  if (feed.kind !== 'emails') {
     const idle: InboxWatchState = {
       status: 'not-connected',
       until: now + NOT_CONNECTED_BACKOFF_MS,
@@ -96,6 +89,7 @@ async function pollSource(
     await storage.set(stateKey(source.id), idle, 'local');
     return [];
   }
+  const { emails } = feed;
   const watching = state?.status === 'watching' ? state : null;
   const known = new Set(watching?.seen ?? []);
   const fresh =
@@ -130,10 +124,10 @@ function summaryBody(fresh: Fresh[]): string {
 async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   const total = fresh.reduce((sum, { emails }) => sum + emails.length, 0);
   if (total > MAX_SINGLE_NOTIFICATIONS) {
-    const where = fresh.length === 1 ? ` in ${fresh[0].source.label}` : '';
+    const only = fresh.length === 1 ? fresh[0].source : null;
     await notifier.notify({
-      id: SUMMARY_NOTIFICATION_ID,
-      title: `${total} new emails${where}`,
+      id: only === null ? SUMMARY_NOTIFICATION_ID : sourceSummaryId(only.id),
+      title: only === null ? `${total} new emails` : `${total} new emails in ${only.label}`,
       body: summaryBody(fresh),
     });
     return;
@@ -198,8 +192,6 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     dueAt = null;
     try {
       await pollInboxes({ sources: deps.sources, notifier: deps.notifier, now });
-    } catch (error) {
-      logger.debug('Inbox announce failed; the next wake retries', { error });
     } finally {
       const active = await deps.isActive();
       await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
@@ -235,9 +227,6 @@ export async function inboxNotificationUrl(
   storage: KeyValueStore = getStorage()
 ): Promise<string | null> {
   const rest = notificationId.slice(NOTIFICATION_PREFIX.length);
-  if (notificationId === SUMMARY_NOTIFICATION_ID) {
-    return sources.length === 1 ? sources[0].listUrl : null;
-  }
   const source = sources.find((candidate) => rest.startsWith(`${candidate.id}:`));
   if (source === undefined) {
     return null;

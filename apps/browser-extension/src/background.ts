@@ -20,7 +20,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -29,6 +29,7 @@ import {
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
 import { configureChromePlatform } from './platform';
+import { createExtensionApiClient } from './sync/extension-api-client';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
 import { isSyncControlMessage } from './sync/sync-control-messages';
@@ -140,11 +141,7 @@ if (syncApiBaseUrl) {
     }
   });
   if (isResendInboxEnabled()) {
-    const sources = [
-      createResendInboxSource(
-        createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() })
-      ),
-    ];
+    const sources = [createResendInboxSource(createExtensionApiClient(syncApiBaseUrl))];
     const watch = startInboxWatch({
       sources,
       scheduler,

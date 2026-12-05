@@ -1,6 +1,11 @@
-import type { Notifier, SchedulerHost } from '@cuewise/shared';
+import type {
+  InboxNotice,
+  InboxProviderId,
+  InboxSource,
+  Notifier,
+  SchedulerHost,
+} from '@cuewise/shared';
 import { vi } from 'vitest';
-import type { InboxNotice, InboxProviderId, InboxSource } from '../inbox-source';
 import { type InboxPollDeps, type InboxWatchDeps, startInboxWatch } from '../inbox-watcher';
 
 export const NOW = Date.parse('2026-12-05T12:00:00.000Z');
@@ -28,7 +33,9 @@ export function fakeSource(
     listUrl: `https://${id}.example/inbox`,
     reauthUrl: `https://${id}.example/reconnect`,
     reauthMessage: { title: `${label} needs you`, body: 'Connect again.' },
-    list: vi.fn<InboxSource['list']>(async () => feed),
+    list: vi.fn<InboxSource['list']>(async () =>
+      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
+    ),
   };
 }
 

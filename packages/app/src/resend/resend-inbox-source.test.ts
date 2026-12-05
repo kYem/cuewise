@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { InboxReauthRequiredError } from '../inbox/inbox-source';
 import { createResendInboxSource } from './resend-inbox-source';
 
 function rejecting(code: string) {
@@ -12,13 +11,11 @@ function rejecting(code: string) {
 
 describe('createResendInboxSource', () => {
   it('reads as not connected while there is no Cuewise session', async () => {
-    expect(await rejecting('invalid_token').list()).toBeNull();
+    expect(await rejecting('invalid_token').list()).toEqual({ kind: 'not-connected' });
   });
 
   it('asks for a new key once Resend dropped the stored one', async () => {
-    await expect(rejecting('provider_reauth_required').list()).rejects.toBeInstanceOf(
-      InboxReauthRequiredError
-    );
+    expect(await rejecting('provider_reauth_required').list()).toEqual({ kind: 'reauth' });
   });
 
   it('passes other faults through for the next wake to retry', async () => {

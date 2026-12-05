@@ -2,7 +2,6 @@ import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeSource, NOW, notice, poller, watchHarness } from './__fixtures__/inbox.fixtures';
-import { InboxReauthRequiredError } from './inbox-source';
 import {
   INBOX_WAKE_ID,
   inboxNotificationUrl,
@@ -46,7 +45,7 @@ describe('pollInboxes', () => {
     await pollInboxes(deps);
 
     expect(notifier.notify).toHaveBeenCalledExactlyOnceWith({
-      id: 'inbox:summary',
+      id: 'inbox:resend:summary',
       title: '4 new emails in Resend',
       body: 'Ada',
     });
@@ -119,7 +118,7 @@ describe('pollInboxes', () => {
 
   it('tells the user once when an inbox needs connecting again', async () => {
     const source = fakeSource([]);
-    source.list.mockRejectedValue(new InboxReauthRequiredError('dropped'));
+    source.list.mockResolvedValue({ kind: 'reauth' });
     const { deps, notifier } = poller([source]);
 
     await pollInboxes(deps);
@@ -151,8 +150,10 @@ describe('inbox notification clicks', () => {
     );
   });
 
-  it("opens the inbox's list for a one-inbox summary", async () => {
-    expect(await inboxNotificationUrl('inbox:summary', [fakeSource([])])).toBe(
+  it("opens that inbox's list for a one-inbox summary while several are connected", async () => {
+    const sources = [fakeSource([]), fakeSource([], 'gmail', 'Gmail')];
+
+    expect(await inboxNotificationUrl('inbox:resend:summary', sources)).toBe(
       'https://resend.example/inbox'
     );
   });

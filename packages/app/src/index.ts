@@ -21,7 +21,6 @@ export {
 } from './components/settings/SettingControls';
 export type { SettingsSection } from './components/settings/SettingsSections';
 export type { SettingsSectionProps } from './components/settings/settings-types';
-export type { InboxNotice, InboxSource } from './inbox/inbox-source';
 export {
   INBOX_WAKE_ID,
   inboxNotificationUrl,

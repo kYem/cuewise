@@ -1,5 +1,4 @@
-import { RESEND_RECEIVING_URL } from '@cuewise/shared';
-import { InboxReauthRequiredError, type InboxSource } from '../inbox/inbox-source';
+import { type InboxSource, RESEND_RECEIVING_URL } from '@cuewise/shared';
 import { problemCode } from '../utils/problem-code';
 import type { ResendInboxApi } from './resend-inbox-host';
 
@@ -21,14 +20,15 @@ export function createResendInboxSource(
     },
     async list() {
       try {
-        return await api.listResendEmails();
+        const emails = await api.listResendEmails();
+        return emails === null ? { kind: 'not-connected' } : { kind: 'emails', emails };
       } catch (error) {
         const code = problemCode(error) ?? '';
         if (NO_SESSION.has(code)) {
-          return null;
+          return { kind: 'not-connected' };
         }
         if (code === 'provider_reauth_required') {
-          throw new InboxReauthRequiredError('Resend dropped the stored key');
+          return { kind: 'reauth' };
         }
         throw error;
       }
