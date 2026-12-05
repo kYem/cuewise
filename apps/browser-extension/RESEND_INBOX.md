@@ -1,21 +1,20 @@
 # Resend inbox notifications
 
-Cuewise can show a desktop notification when an email arrives in your Resend account, like a Gmail
-notifier. It shows the sender and subject only, and clicking it opens the email in the Resend
-dashboard. Cuewise does not read or store email bodies.
+Cuewise can notify you when an email arrives in your Resend account, like a Gmail notifier. It shows
+the sender and subject only. Cuewise never reads or stores email bodies.
 
-The feature is behind a build flag while it is new.
+It works in the browser extension and the macOS app, behind a build flag while it is new, and it needs
+Cloud Sync, because your Resend key is kept on the Cuewise API.
 
 ## Turn it on in a build
 
-Add this to `apps/browser-extension/.env.local` and rebuild:
+Set the flag next to the sync settings (`.env.local` in `apps/browser-extension` or `apps/macos`):
 
 ```sh
 VITE_RESEND_INBOX=true
 ```
 
-The flag adds the Resend settings section, an optional `https://api.resend.com/*` host permission and
-that origin to `connect-src`. Without it, none of these ship.
+The API needs `PROVIDER_TOKEN_KEY` set. It already is wherever Notion works.
 
 ## Connect
 
@@ -23,17 +22,20 @@ that origin to `connect-src`. Without it, none of these ship.
    Receiving → ⋯ → Receiving address) or an MX record on your own domain from the Domains page.
 2. In Resend, open API Keys and create a key with **Full access**. Resend has no read-only key, and
    a sending-only key cannot list received mail.
-3. In Cuewise, open Settings → Resend inbox, paste the key and click Connect. Chrome asks once for
-   permission to reach `api.resend.com`.
+3. Sign in to Cloud Sync, open Settings → Resend inbox, paste the key and click Connect.
 
-The key is kept in `chrome.storage.local` on this device. It is not synced, and Cuewise's server never
-sees it. Disconnect forgets it.
+The API checks the key with Resend, then stores it encrypted (AES-GCM under `PROVIDER_TOKEN_KEY`)
+in the same table as Notion grants. Every device signed in to that Cuewise account then gets the
+notifications. Disconnect deletes the stored key. Deleting the Cuewise account deletes it too.
 
 ## How it behaves
 
-- The extension asks Resend for the newest 50 received emails once a minute.
-- Connecting records what is already in the inbox, so only mail that arrives afterwards is announced.
-- Up to three new emails each get a notification. A larger burst gets one summary that opens the
-  receiving list.
-- If Resend starts refusing the key (revoked or replaced), polling stops and the settings section asks
-  for a new one.
+- Each signed-in device asks the API once a minute, and the API reads the newest 50 received emails
+  from Resend with the stored key.
+- The first check after connecting only records what is already there, so only mail that arrives
+  afterwards is announced.
+- Up to three new emails each get a notification. A larger burst gets one summary.
+- In the extension, clicking a notification opens the email in Resend. macOS notifications can't be
+  clicked through, so the settings section lists the latest emails as links into Resend.
+- If Resend stops accepting the key, the API deletes it and the section asks for a new one. A device
+  with no key connected checks again every 30 minutes.

@@ -9,6 +9,8 @@ import {
   type NotionConnection,
   type NotionItems,
   type NotionTables,
+  type ResendNotice,
+  type ResendNotices,
 } from '@cuewise/shared';
 import { ApiError } from './api-error';
 import type {
@@ -52,6 +54,14 @@ function isNotFound(err: unknown): boolean {
 /** A missing Notion grant is a state the settings UI branches on, never an error. */
 function isNotionNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
+}
+
+/** A Resend key that is gone, or that Resend stopped accepting, both read as not connected. */
+function isResendNotConnected(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    (err.code === 'provider_not_connected' || err.code === 'provider_reauth_required')
+  );
 }
 
 /** Answers null for the one failure the caller treats as a state; anything else still throws. */
@@ -345,6 +355,43 @@ export class ApiClient {
     await nullOn(isNotionNotConnected, () =>
       this.request('/v1/integrations/notion', { method: 'DELETE' }, { auth: true })
     );
+  }
+
+  async isResendConnected(): Promise<boolean> {
+    const connected = await nullOn(isResendNotConnected, async () => {
+      await this.request('/v1/integrations/resend', { method: 'GET' }, { auth: true });
+      return true;
+    });
+    return connected === true;
+  }
+
+  /** Answers false, storing nothing, when Resend refuses the key. */
+  async connectResend(apiKey: string): Promise<boolean> {
+    try {
+      await this.request('/v1/integrations/resend', json('PUT', { apiKey }), { auth: true });
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'provider_key_invalid') {
+        return false;
+      }
+      throw err;
+    }
+  }
+
+  async disconnectResend(): Promise<void> {
+    await this.request('/v1/integrations/resend', { method: 'DELETE' }, { auth: true });
+  }
+
+  /** Null when no usable key is stored; the newest received emails otherwise. */
+  async listResendEmails(): Promise<ResendNotice[] | null> {
+    return nullOn(isResendNotConnected, async () => {
+      const res = await this.request(
+        '/v1/integrations/resend/emails',
+        { method: 'GET' },
+        { auth: true }
+      );
+      return (await this.parseSuccessBody<ResendNotices>(res)).emails;
+    });
   }
 
   private async request(

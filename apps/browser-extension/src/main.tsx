@@ -16,10 +16,10 @@ import '@fontsource/inter/700.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
 import '@cuewise/app/styles.css';
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
+import { ApiClient, SessionManager } from '@cuewise/sync-client';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { createChromeResendInboxHost } from './inbox/chrome-resend-inbox-host';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
@@ -59,14 +59,14 @@ if (syncApiBaseUrl && hasExtensionApis) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
     extraSections = [createNotionSettingsSection(notionHost)];
   }
-}
-
-// Independent of sync: the key and the polling both stay on this device.
-if (isResendInboxEnabled() && hasExtensionApis) {
-  extraSections = [
-    ...(extraSections ?? []),
-    createResendInboxSettingsSection(createChromeResendInboxHost()),
-  ];
+  if (isResendInboxEnabled()) {
+    const session = new SessionManager(getStorage());
+    const resendApi = new ApiClient({
+      baseUrl: syncApiBaseUrl,
+      getToken: () => session.getToken(),
+    });
+    extraSections = [...(extraSections ?? []), createResendInboxSettingsSection(resendApi)];
+  }
 }
 
 const rootElement = document.getElementById('root');

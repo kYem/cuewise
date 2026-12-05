@@ -3,7 +3,15 @@
  * notifications through the platform Scheduler/Notifier ports.
  */
 
-import { isResendInboxEnabled, mapSyncStatusToUi } from '@cuewise/app';
+import {
+  armResendInboxPoll,
+  isResendInboxEnabled,
+  isResendInboxNotification,
+  mapSyncStatusToUi,
+  pollResendInbox,
+  RESEND_INBOX_WAKE_ID,
+  resendInboxNotificationUrl,
+} from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
 import {
   armMissingReminderAlarms,
@@ -12,7 +20,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { ApiClient, SessionManager, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -20,20 +28,6 @@ import {
   saveCapture,
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
-import {
-  INBOX_POLL_MINUTES,
-  INBOX_POLL_WAKE_ID,
-  inboxNotificationUrl,
-  isInboxNotification,
-  pollInbox,
-} from './inbox/inbox-watcher';
-import { listReceivedEmails, ResendKeyRejectedError } from './inbox/resend-api';
-import {
-  markResendKeyRejected,
-  readInboxWatchState,
-  readResendInbox,
-  writeInboxWatchState,
-} from './inbox/resend-inbox-store';
 import { configureChromePlatform } from './platform';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
@@ -145,6 +139,9 @@ if (syncApiBaseUrl) {
       syncEngine.handlePullWake();
     }
   });
+  if (isResendInboxEnabled()) {
+    watchResendInbox(syncApiBaseUrl);
+  }
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
   // stay synchronous and never wait on it.
@@ -200,45 +197,29 @@ if (syncApiBaseUrl) {
   });
 }
 
-async function pollResendInbox(): Promise<void> {
-  const config = await readResendInbox();
-  if (config === undefined || config.rejected) {
-    return;
-  }
-  try {
-    await pollInbox({
-      listInboxEmails: () => listReceivedEmails(config.apiKey),
-      notifier,
-      readState: readInboxWatchState,
-      writeState: writeInboxWatchState,
-    });
-  } catch (error) {
-    if (error instanceof ResendKeyRejectedError) {
-      // Stops polling until the user pastes a new key; settings says why.
-      await markResendKeyRejected();
+// The key rides the Cuewise session: the server holds it sealed and reads Resend on our behalf.
+function watchResendInbox(baseUrl: string): void {
+  const session = new SessionManager(getStorage());
+  const api = new ApiClient({ baseUrl, getToken: () => session.getToken() });
+  scheduler.onFire(async (id) => {
+    if (id !== RESEND_INBOX_WAKE_ID) {
       return;
     }
-    logger.debug('Resend inbox poll failed; the next alarm retries', { error });
-  }
-}
-
-// Periodic, so no re-arm per fire; only when missing, since re-creating it on every worker
-// wake would keep pushing the next poll back.
-async function armInboxPoll(): Promise<void> {
-  if ((await chrome.alarms.get(INBOX_POLL_WAKE_ID)) === undefined) {
-    await chrome.alarms.create(INBOX_POLL_WAKE_ID, { periodInMinutes: INBOX_POLL_MINUTES });
-  }
-}
-
-if (isResendInboxEnabled()) {
-  scheduler.onFire(async (id) => {
-    if (id === INBOX_POLL_WAKE_ID) {
-      await pollResendInbox();
+    try {
+      if (await session.isSignedIn()) {
+        await pollResendInbox({ api, notifier, now: Date.now });
+      }
+    } catch (error) {
+      logger.debug('Resend inbox poll failed; the next wake retries', { error });
+    } finally {
+      await armResendInboxPoll(scheduler);
     }
   });
-  armInboxPoll().catch((error: unknown) => {
-    logger.warn('Could not arm the Resend inbox poll', { error });
-  });
+  // Only when missing: re-arming on every worker wake would keep pushing the next poll back.
+  chrome.alarms
+    .get(RESEND_INBOX_WAKE_ID)
+    .then((armed) => (armed === undefined ? armResendInboxPoll(scheduler) : undefined))
+    .catch((error: unknown) => logger.warn('Could not arm the Resend inbox poll', { error }));
 }
 
 // Firefox may refuse a url filter on its own moz-extension pages; the caller opens a new tab.
@@ -262,10 +243,8 @@ async function focusOpenCuewise(url: string): Promise<boolean> {
 // Clear only after Cuewise opens, so a failed open leaves the notification up.
 notifier.onClick(async (notificationId) => {
   try {
-    if (isInboxNotification(notificationId)) {
-      await chrome.tabs.create({
-        url: inboxNotificationUrl(notificationId, await readInboxWatchState()),
-      });
+    if (isResendInboxNotification(notificationId)) {
+      await chrome.tabs.create({ url: await resendInboxNotificationUrl(notificationId) });
       await notifier.clear(notificationId);
       return;
     }

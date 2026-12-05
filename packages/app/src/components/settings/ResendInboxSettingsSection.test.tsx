@@ -1,26 +1,42 @@
+import { configurePlatform } from '@cuewise/shared';
+import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  fakeResendInboxHost,
+  fakeResendApi,
   renderResendInboxSection,
+  resendNotice,
 } from './__fixtures__/resend-inbox-settings.fixtures';
 
+beforeEach(() => {
+  localStorage.clear();
+  configurePlatform({ storage: new LocalStorageKeyValueStore() });
+});
+
 describe('Resend inbox settings', () => {
+  it('asks for Cloud Sync, and reads nothing, while signed out', () => {
+    const api = fakeResendApi();
+
+    renderResendInboxSection(api, 'off');
+
+    expect(screen.getByText('Turn on Cloud Sync to connect Resend.')).toBeInTheDocument();
+    expect(api.listResendEmails).not.toHaveBeenCalled();
+  });
+
   it('connects with the pasted key, trimmed', async () => {
-    const host = fakeResendInboxHost();
-    renderResendInboxSection(host);
+    const api = fakeResendApi();
+    renderResendInboxSection(api);
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), '  re_key ');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
 
-    expect(host.connect).toHaveBeenCalledWith('re_key');
+    expect(api.connectResend).toHaveBeenCalledWith('re_key');
     expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
   });
 
   it('says why Resend refused the key', async () => {
-    const host = fakeResendInboxHost('disconnected', 'invalid_key');
-    renderResendInboxSection(host);
+    renderResendInboxSection(fakeResendApi(null, false));
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), 're_bad');
     await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
@@ -28,20 +44,22 @@ describe('Resend inbox settings', () => {
     expect(await screen.findByText(/Resend refused that key/)).toBeInTheDocument();
   });
 
-  it('asks for a new key once Resend stops accepting the stored one', async () => {
-    renderResendInboxSection(fakeResendInboxHost('rejected'));
+  it('links the most recent emails into Resend once connected', async () => {
+    renderResendInboxSection(fakeResendApi([resendNotice('em_1')]));
 
-    expect(await screen.findByText(/Resend stopped accepting this key/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Resend API key')).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: /em_1@example.com/ });
+
+    expect(link).toHaveAttribute('href', 'https://resend.com/emails/receiving/em_1');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('forgets the key on disconnect', async () => {
-    const host = fakeResendInboxHost('connected');
-    renderResendInboxSection(host);
+    const api = fakeResendApi([]);
+    renderResendInboxSection(api);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
 
-    expect(host.disconnect).toHaveBeenCalledOnce();
+    expect(api.disconnectResend).toHaveBeenCalledOnce();
     expect(await screen.findByLabelText('Resend API key')).toBeInTheDocument();
   });
 });

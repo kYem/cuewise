@@ -19,11 +19,14 @@ export {
 export type { SettingsSection } from './components/settings/SettingsSections';
 export type { SettingsSectionProps } from './components/settings/settings-types';
 export type { NotionApi, NotionHost } from './notion/notion-host';
-export type {
-  ResendConnectResult,
-  ResendInboxHost,
-  ResendInboxStatus,
-} from './resend/resend-inbox-host';
+export type { ResendInboxApi } from './resend/resend-inbox-host';
+export {
+  armResendInboxPoll,
+  isResendInboxNotification,
+  pollResendInbox,
+  RESEND_INBOX_WAKE_ID,
+  resendInboxNotificationUrl,
+} from './resend/resend-inbox-watcher';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).
 export { useFocusModeStore } from './stores/focus-mode-store';

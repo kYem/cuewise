@@ -1,33 +1,44 @@
+import type { ResendNotice } from '@cuewise/shared';
 import { defaultSettings } from '@cuewise/test-utils';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import type {
-  ResendConnectResult,
-  ResendInboxHost,
-  ResendInboxStatus,
-} from '../../../resend/resend-inbox-host';
+import type { ResendInboxApi } from '../../../resend/resend-inbox-host';
+import { FakeSyncController } from '../../../sync/__fixtures__/fake-sync-controller';
+import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-controller';
 import { createResendInboxSettingsSection } from '../ResendInboxSettingsSection';
 
-export function fakeResendInboxHost(
-  status: ResendInboxStatus = 'disconnected',
-  connectResult: ResendConnectResult = 'connected'
-) {
+export function resendNotice(id: string): ResendNotice {
   return {
-    status: vi.fn<ResendInboxHost['status']>(async () => status),
-    connect: vi.fn<ResendInboxHost['connect']>(async () => connectResult),
-    disconnect: vi.fn<ResendInboxHost['disconnect']>(async () => {}),
+    id,
+    sender: `${id}@example.com`,
+    subject: `Subject ${id}`,
+    receivedAt: 0,
+    url: `https://resend.com/emails/receiving/${id}`,
   };
 }
 
-export function renderResendInboxSection(host: ResendInboxHost) {
-  const Section = createResendInboxSettingsSection(host).component;
+export function fakeResendApi(feed: ResendNotice[] | null = null, keyAccepted = true) {
+  return {
+    isResendConnected: vi.fn<ResendInboxApi['isResendConnected']>(async () => feed !== null),
+    connectResend: vi.fn<ResendInboxApi['connectResend']>(async () => keyAccepted),
+    disconnectResend: vi.fn<ResendInboxApi['disconnectResend']>(async () => {}),
+    listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => feed),
+  };
+}
+
+export function renderResendInboxSection(api: ResendInboxApi, status: SyncUiStatus = 'active') {
+  const controller = new FakeSyncController();
+  controller.setStatus(status);
+  const Section = createResendInboxSettingsSection(api).component;
   return render(
-    <Section
-      s={defaultSettings}
-      set={vi.fn()}
-      filter=""
-      onReset={vi.fn()}
-      onOpenSoundsPanel={vi.fn()}
-    />
+    <SyncControllerContext.Provider value={controller}>
+      <Section
+        s={defaultSettings}
+        set={vi.fn()}
+        filter=""
+        onReset={vi.fn()}
+        onOpenSoundsPanel={vi.fn()}
+      />
+    </SyncControllerContext.Provider>
   );
 }

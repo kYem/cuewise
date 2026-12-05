@@ -10,13 +10,9 @@ const FULL_ENV = {
   VITE_EXTENSION_KEY: 'pinned-key',
 };
 
-async function buildManifest(
-  browser: TargetBrowser,
-  mode = 'production',
-  extraEnv: Record<string, string> = {}
-) {
+async function buildManifest(browser: TargetBrowser, mode = 'production') {
   vi.stubEnv('CUEWISE_BROWSER', browser);
-  for (const [key, value] of Object.entries({ ...FULL_ENV, ...extraEnv })) {
+  for (const [key, value] of Object.entries(FULL_ENV)) {
     vi.stubEnv(key, value);
   }
   if (typeof manifest !== 'function') {
@@ -64,19 +60,5 @@ describe('the built manifest', () => {
 
     expect(sources).not.toContain('');
     expect(sources).not.toContain('https://sync.example');
-  });
-
-  it('lets a Resend-flagged build ask for and reach the Resend API', async () => {
-    const built = await buildManifest('chrome', 'production', { VITE_RESEND_INBOX: 'true' });
-
-    expect(built.optional_host_permissions).toContain('https://api.resend.com/*');
-    expect(connectSrc(built)).toContain('https://api.resend.com');
-  });
-
-  it('leaves the Resend API out of a build without the flag', async () => {
-    const built = await buildManifest('chrome');
-
-    expect(built.optional_host_permissions ?? []).not.toContain('https://api.resend.com/*');
-    expect(connectSrc(built)).not.toContain('https://api.resend.com');
   });
 });

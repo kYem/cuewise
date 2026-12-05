@@ -236,6 +236,41 @@ describe('ApiClient', () => {
     expect(headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
   });
 
+  it('connectResend sends the key in a PUT body', async () => {
+    const { fetchFn, calls } = stubFetch([{ status: 204 }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    expect(await client.connectResend('re_key')).toBe(true);
+    expect(calls[0].url).toBe(`${BASE_URL}/v1/integrations/resend`);
+    expect(calls[0].init.method).toBe('PUT');
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ apiKey: 're_key' });
+  });
+
+  it('connectResend answers false when Resend refuses the key', async () => {
+    const { fetchFn } = stubFetch([problemResponse('provider_key_invalid', 422)]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    expect(await client.connectResend('re_bad')).toBe(false);
+  });
+
+  it('listResendEmails answers the notices', async () => {
+    const emails = [{ id: 'em_1', sender: 'a', subject: 's', receivedAt: 1, url: 'u' }];
+    const { fetchFn } = stubFetch([{ status: 200, body: { emails } }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    expect(await client.listResendEmails()).toEqual(emails);
+  });
+
+  it.each([
+    ['provider_not_connected', 404],
+    ['provider_reauth_required', 409],
+  ] as const)('listResendEmails answers null on %s', async (code, status) => {
+    const { fetchFn } = stubFetch([problemResponse(code, status)]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    expect(await client.listResendEmails()).toBeNull();
+  });
+
   it('folds a detail-less errors[] body into the message so logs stay diagnostic', async () => {
     const { fetchFn } = stubFetch([
       problemResponse('invalid_request', 400, {
