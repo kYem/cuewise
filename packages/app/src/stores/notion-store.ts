@@ -2,6 +2,7 @@ import { logger, type NotionTable, type NotionTables } from '@cuewise/shared';
 import { create } from 'zustand';
 import type { NotionHost } from '../notion/notion-host';
 import { computeCodeChallenge, generateCodeVerifier } from '../utils/pkce';
+import { problemCode } from '../utils/problem-code';
 import { useToastStore } from './toast-store';
 
 export type NotionView =
@@ -42,15 +43,6 @@ interface NotionStore {
 }
 
 export const NOTION_UNREACHABLE = "Notion isn't responding right now. Try again in a moment.";
-
-/** The problem code an `ApiError` carries, read structurally since this package cannot import it. */
-export function problemCode(error: unknown): string | null {
-  if (typeof error !== 'object' || error === null) {
-    return null;
-  }
-  const code = (error as { code?: unknown }).code;
-  return typeof code === 'string' ? code : null;
-}
 
 /** Faults that change what the section shows; null for anything else. */
 function viewForFault(error: unknown): NotionView | null {

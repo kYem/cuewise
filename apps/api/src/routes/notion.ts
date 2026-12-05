@@ -6,6 +6,7 @@ import {
   encryptSecret,
   isSecretKey,
   randomToken,
+  requireProviderTokenKey,
   type SealedSecret,
   sha256Base64Url,
   sha256Hex,
@@ -116,16 +117,6 @@ function reasonOf(error: unknown): string {
 // guaranteed secret-free, and the log message says which step failed.
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : 'unknown';
-}
-
-// Shape only: a well-formed wrong key still passes and fails at decrypt. Checked up front so a
-// truncated secret reads as our fault, never as a revoked grant.
-function requireProviderTokenKey(env: Env): string | null {
-  if (!isSecretKey(env.PROVIDER_TOKEN_KEY)) {
-    logger.error('PROVIDER_TOKEN_KEY is missing or does not decode to 32 bytes');
-    return null;
-  }
-  return env.PROVIDER_TOKEN_KEY;
 }
 
 function credentialsConfigured(env: Env): boolean {

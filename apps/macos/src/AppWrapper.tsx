@@ -1,7 +1,9 @@
 import {
   App,
   createNotionSettingsSection,
+  createResendInboxSettingsSection,
   type NotionHost,
+  type ResendInboxApi,
   type SettingsSection,
   type SyncController,
 } from '@cuewise/app';
@@ -14,13 +16,19 @@ interface AppWrapperProps {
   syncController?: SyncController | null;
   /** Present only when sync is configured and the build carries a Notion client id. */
   notionHost?: NotionHost;
+  /** Present only when sync is configured and the build has the Resend inbox flag on. */
+  resendApi?: ResendInboxApi;
 }
 
 /**
  * Mounts the shared App with the host's settings sections. Posture and its chip render only under
  * Tauri, since they call the sidecar; Notion renders whenever main.tsx supplied a host.
  */
-export function AppWrapper({ syncController, notionHost }: AppWrapperProps = {}): ReactElement {
+export function AppWrapper({
+  syncController,
+  notionHost,
+  resendApi,
+}: AppWrapperProps = {}): ReactElement {
   const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const extraSections = useMemo(() => {
     const sections: SettingsSection[] = [];
@@ -30,8 +38,11 @@ export function AppWrapper({ syncController, notionHost }: AppWrapperProps = {})
     if (notionHost !== undefined) {
       sections.push(createNotionSettingsSection(notionHost));
     }
+    if (resendApi !== undefined) {
+      sections.push(createResendInboxSettingsSection(resendApi));
+    }
     return sections.length > 0 ? sections : undefined;
-  }, [inTauri, notionHost]);
+  }, [inTauri, notionHost, resendApi]);
   return (
     <>
       <App extraSections={extraSections} syncController={syncController} notionHost={notionHost} />

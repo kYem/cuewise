@@ -10,6 +10,7 @@ import { ipRateLimit } from './ip-rate-limit';
 import { createNotionClient, type NotionClient } from './notion-client';
 import { problem } from './problem-details';
 import { rateLimit } from './rate-limit';
+import type { ResendFetch } from './resend-client';
 import { registerAccountRoutes } from './routes/account';
 import { registerAppleRoutes } from './routes/apple';
 import { registerAuthRoutes } from './routes/auth';
@@ -22,6 +23,7 @@ import {
 import { registerKeysRoutes } from './routes/keys';
 import { NOTION_CALLBACK_PATH, registerNotionRoutes } from './routes/notion';
 import { registerPairingsRoutes } from './routes/pairings';
+import { registerResendRoutes } from './routes/resend';
 import { registerSessionsRoutes } from './routes/sessions';
 import { registerWeatherRoutes, type UpstreamFetch } from './routes/weather';
 import type { SyncStore } from './store';
@@ -34,6 +36,7 @@ export type AppDeps = {
   googleCodeExchanger?: GoogleCodeExchanger;
   weatherUpstream?: UpstreamFetch;
   notionClientFactory?: (env: Env) => NotionClient;
+  resendFetch?: ResendFetch;
 };
 
 export type AppDepsResolved = Required<AppDeps>;
@@ -58,6 +61,7 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
     googleCodeExchanger: deps.googleCodeExchanger ?? exchangeGoogleCode,
     weatherUpstream: deps.weatherUpstream ?? ((url, init) => fetch(url, init)),
     notionClientFactory: deps.notionClientFactory ?? ((env) => createNotionClient(env)),
+    resendFetch: deps.resendFetch ?? ((url, init) => fetch(url, init)),
   };
   const app = new Hono<{ Bindings: Env } & AuthVars>();
 
@@ -93,6 +97,7 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   // Every Notion route but the callback, which Notion itself redirects to. Enumerating them was
   // how a new one silently shipped unauthenticated, since Hono skips middleware added after it.
   app.use('/v1/integrations/notion/*', exceptNotionCallback(auth));
+  app.use('/v1/integrations/resend/*', auth);
 
   const perTokenRateLimit = rateLimit((env) => resolved.storeFactory(env.DB), {
     limit: 60,
@@ -105,6 +110,7 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/export', perTokenRateLimit);
   app.use('/v1/account', perTokenRateLimit);
   app.use('/v1/integrations/notion/*', exceptNotionCallback(perTokenRateLimit));
+  app.use('/v1/integrations/resend/*', perTokenRateLimit);
 
   // Unauthenticated, so only an IP-keyed limiter applies here.
   const authSurfaceRateLimit = ipRateLimit();
@@ -131,6 +137,7 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   registerAccountRoutes(app, resolved);
   registerWeatherRoutes(app, resolved);
   registerNotionRoutes(app, resolved);
+  registerResendRoutes(app, resolved);
 
   app.notFound(() => {
     return problem('not_found');

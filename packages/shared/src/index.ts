@@ -38,6 +38,7 @@ export * from './quick-links';
 export * from './quote-utils';
 // Export reminder recurrence, active hours and daily targets
 export * from './reminders';
+export * from './resend';
 // Export the store-review prompt trigger
 export * from './review-prompt';
 // Export runtime schemas (validation for stored blobs and wire payloads)

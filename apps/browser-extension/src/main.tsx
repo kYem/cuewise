@@ -2,7 +2,9 @@ import type { NotionHost, SettingsSection, SyncController } from '@cuewise/app';
 import {
   App,
   createNotionSettingsSection,
+  createResendInboxSettingsSection,
   isNotionEnabled,
+  isResendInboxEnabled,
   PomodoroPipProvider,
   useToastStore,
 } from '@cuewise/app';
@@ -14,7 +16,8 @@ import '@fontsource/inter/700.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
 import '@cuewise/app/styles.css';
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
+import { createSessionApiClient } from '@cuewise/sync-client';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { initializeLogger } from './lib/logger-config';
@@ -55,6 +58,10 @@ if (syncApiBaseUrl && hasExtensionApis) {
   if (isNotionEnabled()) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
     extraSections = [createNotionSettingsSection(notionHost)];
+  }
+  if (isResendInboxEnabled()) {
+    const resendApi = createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() });
+    extraSections = [...(extraSections ?? []), createResendInboxSettingsSection(resendApi)];
   }
 }
 

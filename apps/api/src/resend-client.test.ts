@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { resendAnswering, resendEmail } from './__fixtures__/resend.fixtures';
+import { listReceivedEmails, ResendKeyRejectedError } from './resend-client';
+
+describe('listReceivedEmails', () => {
+  it('reads the received list with the key as a bearer token', async () => {
+    const fetchFn = resendAnswering(200);
+
+    await listReceivedEmails(fetchFn, 're_key', 5);
+
+    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    expect(url).toBe('https://api.resend.com/emails/receiving?limit=5');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer re_key');
+  });
+
+  it('turns each email into a notice that links into the dashboard', async () => {
+    const fetchFn = resendAnswering(200, { data: [resendEmail('em_1')] });
+
+    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
+      {
+        id: 'em_1',
+        sender: 'em_1@example.com',
+        subject: 'Subject em_1',
+        receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
+        url: 'https://resend.com/emails/receiving/em_1',
+      },
+    ]);
+  });
+
+  it('labels an email that has no subject', async () => {
+    const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { subject: '' })] });
+
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(email?.subject).toBe('(no subject)');
+  });
+
+  it('skips an item that is not an email', async () => {
+    const fetchFn = resendAnswering(200, { data: [null, resendEmail('em_1')] });
+
+    const emails = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(emails.map((email) => email.id)).toEqual(['em_1']);
+  });
+
+  it.each([401, 403])('reports a key Resend refuses with %i', async (status) => {
+    await expect(listReceivedEmails(resendAnswering(status), 're_key')).rejects.toThrow(
+      ResendKeyRejectedError
+    );
+  });
+
+  it('reports an outage as something other than a refused key', async () => {
+    await expect(listReceivedEmails(resendAnswering(503, 'down'), 're_key')).rejects.toThrow(
+      'Resend answered 503'
+    );
+  });
+
+  it('reports a body without an email list as something other than a refused key', async () => {
+    await expect(
+      listReceivedEmails(resendAnswering(200, { object: 'error' }), 're_key')
+    ).rejects.toThrow('no email list');
+  });
+});

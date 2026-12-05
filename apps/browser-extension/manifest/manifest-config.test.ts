@@ -10,9 +10,13 @@ const FULL_ENV = {
   VITE_EXTENSION_KEY: 'pinned-key',
 };
 
-async function buildManifest(browser: TargetBrowser, mode = 'production') {
+async function buildManifest(
+  browser: TargetBrowser,
+  mode = 'production',
+  extraEnv: Record<string, string> = {}
+) {
   vi.stubEnv('CUEWISE_BROWSER', browser);
-  for (const [key, value] of Object.entries(FULL_ENV)) {
+  for (const [key, value] of Object.entries({ ...FULL_ENV, ...extraEnv })) {
     vi.stubEnv(key, value);
   }
   if (typeof manifest !== 'function') {
@@ -60,5 +64,17 @@ describe('the built manifest', () => {
 
     expect(sources).not.toContain('');
     expect(sources).not.toContain('https://sync.example');
+  });
+
+  it('asks for idle detection on a Resend-flagged build', async () => {
+    const built = await buildManifest('chrome', 'production', { VITE_RESEND_INBOX: 'true' });
+
+    expect(built.permissions).toContain('idle');
+  });
+
+  it('leaves idle detection out of a build without the Resend flag', async () => {
+    const built = await buildManifest('chrome');
+
+    expect(built.permissions).not.toContain('idle');
   });
 });

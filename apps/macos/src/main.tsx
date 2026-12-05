@@ -1,12 +1,18 @@
-import type { NotionHost, SyncController } from '@cuewise/app';
-import { isNotionEnabled, PomodoroPipProvider, useToastStore } from '@cuewise/app';
+import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
+import {
+  isNotionEnabled,
+  isResendInboxEnabled,
+  PomodoroPipProvider,
+  startResendInboxWatch,
+  useToastStore,
+} from '@cuewise/app';
 import { handleReminderFire } from '@cuewise/app/reminder-notifications';
 import '@cuewise/app/styles.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
-import { configurePlatform, logger, NoopScheduler } from '@cuewise/shared';
+import { configurePlatform, getNotifier, logger, NoopScheduler } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -69,6 +75,7 @@ if (window.location.hash === '#glow') {
   const syncApiBaseUrl = import.meta.env.VITE_SYNC_API_BASE_URL;
   let syncController: SyncController | null = null;
   let notionHost: NotionHost | undefined;
+  let resendApi: ResendInboxApi | undefined;
   if (syncApiBaseUrl) {
     // E4: construct the controller WITH the engine — DirectSyncController wires its own
     // trampoline callbacks into createSyncEngine, so it (not main.tsx) owns onStatus/etc.
@@ -100,6 +107,22 @@ if (window.location.hash === '#glow') {
         fetchFn: inTauri ? tauriFetch : undefined,
       });
     }
+    if (isResendInboxEnabled()) {
+      resendApi = createSessionApiClient({
+        baseUrl: syncApiBaseUrl,
+        keyStore: storage,
+        fetchFn: inTauri ? tauriFetch : undefined,
+      });
+      // Window focus is the only presence signal the webview has.
+      const watch = startResendInboxWatch({
+        api: resendApi,
+        scheduler,
+        notifier: getNotifier(),
+        isActive: () => document.hasFocus(),
+      });
+      window.addEventListener('focus', () => void watch.userActive());
+      void watch.userActive();
+    }
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).
@@ -111,7 +134,7 @@ if (window.location.hash === '#glow') {
     <React.StrictMode>
       <PomodoroPipProvider>
         {inTauri ? <TrayStatusBridge /> : null}
-        <AppWrapper syncController={syncController} notionHost={notionHost} />
+        <AppWrapper syncController={syncController} notionHost={notionHost} resendApi={resendApi} />
       </PomodoroPipProvider>
     </React.StrictMode>
   );

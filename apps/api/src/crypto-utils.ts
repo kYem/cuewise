@@ -1,4 +1,5 @@
 import { logger } from '@cuewise/shared';
+import type { Env } from './env';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -178,6 +179,16 @@ export function isSecretKey(rawKey: string): boolean {
   } catch {
     return false;
   }
+}
+
+// Shape only: a well-formed wrong key still passes and fails at decrypt. Checked up front so a
+// truncated secret reads as our fault, never as a revoked grant.
+export function requireProviderTokenKey(env: Pick<Env, 'PROVIDER_TOKEN_KEY'>): string | null {
+  if (!isSecretKey(env.PROVIDER_TOKEN_KEY)) {
+    logger.error('PROVIDER_TOKEN_KEY is missing or does not decode to 32 bytes');
+    return null;
+  }
+  return env.PROVIDER_TOKEN_KEY;
 }
 
 const importSecretKey = cachedImport(async (rawKey) => {

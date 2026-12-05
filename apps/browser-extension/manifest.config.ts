@@ -45,6 +45,10 @@ export default defineManifest(async (env) => {
     'activeTab',
     'scripting',
   ];
+  // The Resend inbox poll slows down while the user is away; `idle` carries no install warning.
+  if (viteEnv.VITE_RESEND_INBOX === 'true') {
+    permissions.push('idle');
+  }
 
   // Calendar is opt-in: `identity` + the Google API hosts (Calendar API +
   // oauth2 token revoke) are declared optional and requested at runtime from the

@@ -5,12 +5,16 @@ import type {
   PeerWrappedEnvelope,
 } from '@cuewise/crypto';
 import {
+  type KeyValueStore,
   logger,
   type NotionConnection,
   type NotionItems,
   type NotionTables,
+  type ResendNotice,
+  type ResendNotices,
 } from '@cuewise/shared';
 import { ApiError } from './api-error';
+import { SessionManager } from './session-manager';
 import type {
   ExchangeTokenRequest,
   KeyEnvelopeExport,
@@ -50,8 +54,12 @@ function isNotFound(err: unknown): boolean {
 }
 
 /** A missing Notion grant is a state the settings UI branches on, never an error. */
-function isNotionNotConnected(err: unknown): boolean {
+function isProviderNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
+}
+
+function isResendKeyInvalid(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'provider_key_invalid';
 }
 
 /** Answers null for the one failure the caller treats as a state; anything else still throws. */
@@ -284,7 +292,7 @@ export class ApiClient {
   }
 
   async getNotionConnection(): Promise<NotionConnection | null> {
-    return nullOn(isNotionNotConnected, async () => {
+    return nullOn(isProviderNotConnected, async () => {
       const res = await this.request('/v1/integrations/notion', { method: 'GET' }, { auth: true });
       return await this.parseSuccessBody<NotionConnection>(res);
     });
@@ -342,9 +350,34 @@ export class ApiClient {
   }
 
   async disconnectNotion(): Promise<void> {
-    await nullOn(isNotionNotConnected, () =>
+    await nullOn(isProviderNotConnected, () =>
       this.request('/v1/integrations/notion', { method: 'DELETE' }, { auth: true })
     );
+  }
+
+  /** Answers false, storing nothing, when Resend refuses the key. */
+  async connectResend(apiKey: string): Promise<boolean> {
+    const stored = await nullOn(isResendKeyInvalid, async () => {
+      await this.request('/v1/integrations/resend', json('PUT', { apiKey }), { auth: true });
+      return true;
+    });
+    return stored === true;
+  }
+
+  async disconnectResend(): Promise<void> {
+    await this.request('/v1/integrations/resend', { method: 'DELETE' }, { auth: true });
+  }
+
+  /** Null when no key is stored; throws `provider_reauth_required` once for a key Resend dropped. */
+  async listResendEmails(): Promise<ResendNotice[] | null> {
+    return nullOn(isProviderNotConnected, async () => {
+      const res = await this.request(
+        '/v1/integrations/resend/emails',
+        { method: 'GET' },
+        { auth: true }
+      );
+      return (await this.parseSuccessBody<ResendNotices>(res)).emails;
+    });
   }
 
   private async request(
@@ -393,4 +426,18 @@ export class ApiClient {
       throw new ApiError('invalid_response', res.status);
     }
   }
+}
+
+/** A client riding the session the sync engine keeps in `keyStore`; it never clears that session. */
+export function createSessionApiClient(opts: {
+  baseUrl: string;
+  keyStore: KeyValueStore;
+  fetchFn?: typeof fetch;
+}): ApiClient {
+  const session = new SessionManager(opts.keyStore);
+  return new ApiClient({
+    baseUrl: opts.baseUrl,
+    getToken: () => session.getToken(),
+    fetchFn: opts.fetchFn,
+  });
 }

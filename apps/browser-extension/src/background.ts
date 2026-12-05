@@ -3,7 +3,14 @@
  * notifications through the platform Scheduler/Notifier ports.
  */
 
-import { mapSyncStatusToUi } from '@cuewise/app';
+import {
+  isResendInboxEnabled,
+  isResendInboxNotification,
+  mapSyncStatusToUi,
+  RESEND_INBOX_WAKE_ID,
+  resendInboxNotificationUrl,
+  startResendInboxWatch,
+} from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
 import {
   armMissingReminderAlarms,
@@ -12,7 +19,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -131,6 +138,27 @@ if (syncApiBaseUrl) {
       syncEngine.handlePullWake();
     }
   });
+  if (isResendInboxEnabled()) {
+    const watch = startResendInboxWatch({
+      api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
+      scheduler,
+      notifier,
+      isActive: async () => (await chrome.idle.queryState(60)) === 'active',
+    });
+    chrome.idle.onStateChanged.addListener(
+      (state) => state === 'active' && void watch.userActive()
+    );
+    // Only when missing: the watch forgets its armed wake each time the worker restarts.
+    void chrome.alarms
+      .get(RESEND_INBOX_WAKE_ID)
+      .then((armed) => (armed ? undefined : watch.userActive()));
+    notifier.onClick(async (id) => {
+      if (isResendInboxNotification(id)) {
+        await chrome.tabs.create({ url: await resendInboxNotificationUrl(id) });
+        await notifier.clear(id);
+      }
+    });
+  }
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
   // stay synchronous and never wait on it.
