@@ -5,11 +5,11 @@ import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
+import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications api key received mail';
-const RECENT_SHOWN = 5;
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 const INPUT =
@@ -50,23 +50,6 @@ function viewForFault(error: unknown): ResendView | null {
   }
   return null;
 }
-
-const RecentEmails: React.FC<{ emails: ResendNotice[] }> = ({ emails }) => (
-  <ul className="mt-2 flex flex-col gap-1 text-xs">
-    {emails.slice(0, RECENT_SHOWN).map((email) => (
-      <li key={email.id} className="truncate">
-        <a
-          href={email.url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-primary hover:underline"
-        >
-          <span className="font-semibold">{email.sender}</span> · {email.subject}
-        </a>
-      </li>
-    ))}
-  </ul>
-);
 
 export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> = ({
   api,
@@ -204,7 +187,7 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
         <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
           Disconnect
         </button>
-        {view.recent.length > 0 && <RecentEmails emails={view.recent} />}
+        {view.recent.length > 0 && <InboxRecentEmails emails={view.recent} />}
       </div>
     );
   } else if (view.status === 'failed') {

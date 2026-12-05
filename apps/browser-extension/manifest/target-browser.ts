@@ -17,6 +17,7 @@ const OAUTH_ENV_KEYS = [
   'VITE_GOOGLE_OAUTH_CLIENT_ID',
   'VITE_GOOGLE_SYNC_CLIENT_ID',
   'VITE_NOTION_CLIENT_ID',
+  'VITE_GMAIL_INBOX',
 ] as const;
 
 type OAuthEnvKey = (typeof OAUTH_ENV_KEYS)[number];
@@ -95,5 +96,6 @@ export function oauthFeatures(env: Partial<Record<OAuthEnvKey, string>>) {
     calendar: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),
     googleSync: sync && isSet(env.VITE_GOOGLE_SYNC_CLIENT_ID),
     notion: sync && isSet(env.VITE_NOTION_CLIENT_ID),
+    gmail: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID) && env.VITE_GMAIL_INBOX === 'true',
   };
 }

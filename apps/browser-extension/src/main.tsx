@@ -1,8 +1,10 @@
-import type { NotionHost, SettingsSection, SyncController } from '@cuewise/app';
+import type { InboxSettingsHosts, NotionHost, SettingsSection, SyncController } from '@cuewise/app';
 import {
   App,
+  createGmailInboxHost,
   createInboxSettingsSection,
   createNotionSettingsSection,
+  isGmailInboxEnabled,
   isNotionEnabled,
   PomodoroPipProvider,
   useToastStore,
@@ -18,6 +20,7 @@ import '@cuewise/app/styles.css';
 import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { createChromeGmailAuth, hasGoogleOAuthClient } from './inbox/chrome-gmail-auth';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
@@ -53,14 +56,21 @@ if (syncApiBaseUrl && hasExtensionApis) {
     toast: (message) => useToastStore.getState().warning(message),
     googleClientId: import.meta.env.VITE_GOOGLE_SYNC_CLIENT_ID,
   });
-  extraSections = [
-    createInboxSettingsSection({ resend: createExtensionApiClient(syncApiBaseUrl) }),
-  ];
   // Notion rides the same Cuewise session as sync, so it is offered only where sync is.
   if (isNotionEnabled()) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
-    extraSections.unshift(createNotionSettingsSection(notionHost));
+    extraSections = [createNotionSettingsSection(notionHost)];
   }
+}
+const inboxHosts: InboxSettingsHosts = {};
+if (syncApiBaseUrl && hasExtensionApis) {
+  inboxHosts.resend = createExtensionApiClient(syncApiBaseUrl);
+}
+if (hasExtensionApis && isGmailInboxEnabled() && hasGoogleOAuthClient()) {
+  inboxHosts.gmail = createGmailInboxHost({ auth: createChromeGmailAuth() });
+}
+if (inboxHosts.resend !== undefined || inboxHosts.gmail !== undefined) {
+  extraSections = [...(extraSections ?? []), createInboxSettingsSection(inboxHosts)];
 }
 
 const rootElement = document.getElementById('root');
