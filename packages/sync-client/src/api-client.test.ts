@@ -261,14 +261,20 @@ describe('ApiClient', () => {
     expect(await client.listResendEmails()).toEqual(emails);
   });
 
-  it.each([
-    ['provider_not_connected', 404],
-    ['provider_reauth_required', 409],
-  ] as const)('listResendEmails answers null on %s', async (code, status) => {
-    const { fetchFn } = stubFetch([problemResponse(code, status)]);
+  it('listResendEmails answers null when no key is stored', async () => {
+    const { fetchFn } = stubFetch([problemResponse('provider_not_connected', 404)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
     expect(await client.listResendEmails()).toBeNull();
+  });
+
+  it('listResendEmails rejects with the reauth code when Resend dropped the key', async () => {
+    const { fetchFn } = stubFetch([problemResponse('provider_reauth_required', 409)]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    await expect(client.listResendEmails()).rejects.toMatchObject({
+      code: 'provider_reauth_required',
+    });
   });
 
   it('folds a detail-less errors[] body into the message so logs stay diagnostic', async () => {

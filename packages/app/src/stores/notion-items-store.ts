@@ -1,7 +1,8 @@
 import { logger, type NotionItem } from '@cuewise/shared';
 import { create } from 'zustand';
 import type { NotionHost } from '../notion/notion-host';
-import { NOTION_UNREACHABLE, problemCode } from './notion-store';
+import { problemCode } from '../utils/problem-code';
+import { NOTION_UNREACHABLE } from './notion-store';
 import { useToastStore } from './toast-store';
 
 /** Why the list cannot be shown; each sends the user to Settings except `failed`, which retries. */

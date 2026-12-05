@@ -9,7 +9,7 @@ import {
   mapSyncStatusToUi,
   RESEND_INBOX_WAKE_ID,
   resendInboxNotificationUrl,
-  watchResendInbox,
+  startResendInboxWatch,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
 import {
@@ -139,15 +139,19 @@ if (syncApiBaseUrl) {
     }
   });
   if (isResendInboxEnabled()) {
-    const rearm = watchResendInbox({
+    const watch = startResendInboxWatch({
       api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
       scheduler,
       notifier,
       isActive: async () => (await chrome.idle.queryState(60)) === 'active',
     });
-    chrome.idle.onStateChanged.addListener((state) => state === 'active' && void rearm());
-    // Only when missing: re-arming on every worker wake would keep pushing the next poll back.
-    void chrome.alarms.get(RESEND_INBOX_WAKE_ID).then((armed) => (armed ? undefined : rearm()));
+    chrome.idle.onStateChanged.addListener(
+      (state) => state === 'active' && void watch.userActive()
+    );
+    // Only when missing: the watch forgets its armed wake each time the worker restarts.
+    void chrome.alarms
+      .get(RESEND_INBOX_WAKE_ID)
+      .then((armed) => (armed ? undefined : watch.userActive()));
   }
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below

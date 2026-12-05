@@ -5,6 +5,6 @@ export interface ResendInboxApi {
   /** False when Resend refused the key; nothing is stored then. */
   connectResend(apiKey: string): Promise<boolean>;
   disconnectResend(): Promise<void>;
-  /** Null when no usable key is stored. */
+  /** Null when no key is stored; rejects `provider_reauth_required` once for a key Resend dropped. */
   listResendEmails(): Promise<ResendNotice[] | null>;
 }

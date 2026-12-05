@@ -24,7 +24,7 @@ export {
   isResendInboxNotification,
   RESEND_INBOX_WAKE_ID,
   resendInboxNotificationUrl,
-  watchResendInbox,
+  startResendInboxWatch,
 } from './resend/resend-inbox-watcher';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).

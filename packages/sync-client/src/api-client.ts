@@ -54,18 +54,8 @@ function isNotFound(err: unknown): boolean {
 }
 
 /** A missing Notion grant is a state the settings UI branches on, never an error. */
-function isNotionNotConnected(err: unknown): boolean {
+function isProviderNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
-}
-
-/** No usable key, or no session to ask with: the inbox watcher backs off either way. */
-function isResendNotConnected(err: unknown): boolean {
-  return (
-    err instanceof ApiError &&
-    (err.status === 401 ||
-      err.code === 'provider_not_connected' ||
-      err.code === 'provider_reauth_required')
-  );
 }
 
 /** Answers null for the one failure the caller treats as a state; anything else still throws. */
@@ -298,7 +288,7 @@ export class ApiClient {
   }
 
   async getNotionConnection(): Promise<NotionConnection | null> {
-    return nullOn(isNotionNotConnected, async () => {
+    return nullOn(isProviderNotConnected, async () => {
       const res = await this.request('/v1/integrations/notion', { method: 'GET' }, { auth: true });
       return await this.parseSuccessBody<NotionConnection>(res);
     });
@@ -356,7 +346,7 @@ export class ApiClient {
   }
 
   async disconnectNotion(): Promise<void> {
-    await nullOn(isNotionNotConnected, () =>
+    await nullOn(isProviderNotConnected, () =>
       this.request('/v1/integrations/notion', { method: 'DELETE' }, { auth: true })
     );
   }
@@ -378,9 +368,9 @@ export class ApiClient {
     await this.request('/v1/integrations/resend', { method: 'DELETE' }, { auth: true });
   }
 
-  /** Null when no usable key is stored; the newest received emails otherwise. */
+  /** Null when no key is stored; throws `provider_reauth_required` once for a key Resend dropped. */
   async listResendEmails(): Promise<ResendNotice[] | null> {
-    return nullOn(isResendNotConnected, async () => {
+    return nullOn(isProviderNotConnected, async () => {
       const res = await this.request(
         '/v1/integrations/resend/emails',
         { method: 'GET' },

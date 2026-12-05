@@ -1,34 +1,37 @@
 import {
   getStorage,
   type KeyValueStore,
+  logger,
   type Notifier,
   RESEND_RECEIVING_URL,
   type ResendNotice,
-  type Scheduler,
   type SchedulerHost,
 } from '@cuewise/shared';
+import { problemCode } from '../utils/problem-code';
 import type { ResendInboxApi } from './resend-inbox-host';
 
 export const RESEND_INBOX_WAKE_ID = 'resend-inbox-poll';
 export const RESEND_INBOX_ACTIVE_POLL_MS = 60_000;
-// Mail can wait while nobody is at the machine; a return to the keyboard re-arms the short wake.
 export const RESEND_INBOX_IDLE_POLL_MS = 15 * 60_000;
 const STATE_KEY = 'resendInboxWatch';
 const NOTIFICATION_PREFIX = 'resend-inbox:';
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
-// Past this many at once, one summary beats a stack of toasts.
+const REAUTH_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}reauth`;
+const RESEND_API_KEYS_URL = 'https://resend.com/api-keys';
 const MAX_SINGLE_NOTIFICATIONS = 3;
-// At least the feed size the server answers, so an id dropped here has left the feed too.
-const MAX_REMEMBERED = 100;
 // A device with no key asks this rarely; connecting from settings clears it at once.
 const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
 
-export interface ResendInboxWatchState {
-  /** Null until the first poll after connecting, which only records what is already there. */
-  seen: string[] | null;
-  links: Record<string, string>;
-  idleUntil?: number;
-}
+/** Absent until the first poll after connecting, which only records what is already there. */
+export type ResendInboxWatchState =
+  | {
+      status: 'watching';
+      seen: string[];
+      /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
+      newestAt: number;
+      links: Record<string, string>;
+    }
+  | { status: 'not-connected'; until: number };
 
 export interface ResendInboxPollDeps {
   api: Pick<ResendInboxApi, 'listResendEmails'>;
@@ -59,74 +62,119 @@ async function announce(notifier: Notifier, fresh: ResendNotice[]): Promise<void
   }
 }
 
+const NO_SESSION = new Set(['invalid_token', 'unauthorized']);
+
+/**
+ * The feed, or null when there is no key or no Cuewise session to ask with; a key Resend dropped
+ * is announced once, then null.
+ */
+async function readFeed(deps: ResendInboxPollDeps): Promise<ResendNotice[] | null> {
+  try {
+    return await deps.api.listResendEmails();
+  } catch (error) {
+    const code = problemCode(error) ?? '';
+    if (NO_SESSION.has(code)) {
+      return null;
+    }
+    if (code !== 'provider_reauth_required') {
+      throw error;
+    }
+    await deps.notifier.notify({
+      id: REAUTH_NOTIFICATION_ID,
+      title: 'Resend stopped accepting your key',
+      body: 'Paste a new one under Settings → Resend inbox.',
+    });
+    return null;
+  }
+}
+
 /** One poll of the user's Resend inbox through the Cuewise API; notifies about new mail. */
 export async function pollResendInbox(deps: ResendInboxPollDeps): Promise<void> {
   const storage = deps.storage ?? getStorage();
   const state = await readState(storage);
   const now = deps.now();
-  if (state?.idleUntil !== undefined && state.idleUntil > now) {
+  if (state?.status === 'not-connected' && state.until > now) {
     return;
   }
-  const emails = await deps.api.listResendEmails();
+  const emails = await readFeed(deps);
   if (emails === null) {
     const idle: ResendInboxWatchState = {
-      seen: null,
-      links: {},
-      idleUntil: now + NOT_CONNECTED_BACKOFF_MS,
+      status: 'not-connected',
+      until: now + NOT_CONNECTED_BACKOFF_MS,
     };
     await storage.set(STATE_KEY, idle, 'local');
     return;
   }
-  const seen = state?.seen ?? null;
-  const known = new Set(seen ?? []);
-  const fresh = seen === null ? [] : emails.filter((email) => !known.has(email.id)).reverse();
-  const kept = emails.slice(0, MAX_REMEMBERED);
+  const watching = state?.status === 'watching' ? state : null;
+  const known = new Set(watching?.seen ?? []);
+  const fresh =
+    watching === null
+      ? []
+      : emails
+          .filter((email) => !known.has(email.id) && email.receivedAt >= watching.newestAt)
+          .reverse();
   const links: Record<string, string> = {};
-  for (const email of kept) {
+  for (const email of emails) {
     links[notificationId(email)] = email.url;
   }
-  const next: ResendInboxWatchState = { seen: kept.map((email) => email.id), links };
+  const next: ResendInboxWatchState = {
+    status: 'watching',
+    seen: emails.map((email) => email.id),
+    newestAt: Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt)),
+    links,
+  };
   await storage.set(STATE_KEY, next, 'local');
   if (fresh.length > 0) {
     await announce(deps.notifier, fresh);
   }
 }
 
-/**
- * One-shot, so each fire re-arms it; the host calls this at start, after every poll, and when the
- * user comes back. `active` is the host's own reading of whether someone is at the machine.
- */
-export async function armResendInboxPoll(
-  scheduler: Scheduler,
-  active: boolean,
-  now: () => number = Date.now
-) {
-  const delay = active ? RESEND_INBOX_ACTIVE_POLL_MS : RESEND_INBOX_IDLE_POLL_MS;
-  await scheduler.scheduleAt(RESEND_INBOX_WAKE_ID, new Date(now() + delay));
+export interface ResendInboxWatchDeps {
+  scheduler: SchedulerHost;
+  api: Pick<ResendInboxApi, 'listResendEmails'>;
+  notifier: Notifier;
+  /** The host's reading of whether someone is at the machine. */
+  isActive: () => boolean | Promise<boolean>;
+  now?: () => number;
 }
 
 export interface ResendInboxWatch {
-  api: Pick<ResendInboxApi, 'listResendEmails'>;
-  scheduler: SchedulerHost;
-  notifier: Notifier;
-  /** The host's own reading of whether someone is at the machine; idle polls rarely. */
-  isActive: () => boolean | Promise<boolean>;
+  /** Someone is at the machine: the next poll comes within a minute, never later than planned. */
+  userActive(): Promise<void>;
 }
 
-/** Polls on each wake and re-arms; returns the re-arm, for the host to call at start and on return. */
-export function watchResendInbox(watch: ResendInboxWatch): () => Promise<void> {
-  const rearm = async () => armResendInboxPoll(watch.scheduler, await watch.isActive());
-  watch.scheduler.onFire(async (id) => {
+/** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
+export function startResendInboxWatch(deps: ResendInboxWatchDeps): ResendInboxWatch {
+  const now = deps.now ?? Date.now;
+  let dueAt: number | null = null;
+  const arm = async (delay: number): Promise<void> => {
+    dueAt = now() + delay;
+    await deps.scheduler.scheduleAt(RESEND_INBOX_WAKE_ID, new Date(dueAt));
+  };
+
+  deps.scheduler.onFire(async (id) => {
     if (id !== RESEND_INBOX_WAKE_ID) {
       return;
     }
+    dueAt = null;
     try {
-      await pollResendInbox({ api: watch.api, notifier: watch.notifier, now: Date.now });
+      await pollResendInbox({ api: deps.api, notifier: deps.notifier, now });
+    } catch (error) {
+      logger.debug('Resend inbox poll failed; the next wake retries', { error });
     } finally {
-      await rearm();
+      const active = await deps.isActive();
+      await arm(active ? RESEND_INBOX_ACTIVE_POLL_MS : RESEND_INBOX_IDLE_POLL_MS);
     }
   });
-  return rearm;
+
+  return {
+    userActive: async () => {
+      if (dueAt !== null && dueAt <= now() + RESEND_INBOX_ACTIVE_POLL_MS) {
+        return;
+      }
+      await arm(RESEND_INBOX_ACTIVE_POLL_MS);
+    },
+  };
 }
 
 /** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */
@@ -138,11 +186,16 @@ export function isResendInboxNotification(notificationId: string): boolean {
   return notificationId.startsWith(NOTIFICATION_PREFIX);
 }
 
-/** The Resend page a clicked notification opens; the receiving list for a summary. */
+/** The Resend page a clicked notification opens: the email, the API keys, or the receiving list. */
 export async function resendInboxNotificationUrl(
   notificationId: string,
   storage: KeyValueStore = getStorage()
 ): Promise<string> {
+  if (notificationId === REAUTH_NOTIFICATION_ID) {
+    return RESEND_API_KEYS_URL;
+  }
   const state = await readState(storage);
-  return state?.links[notificationId] ?? RESEND_RECEIVING_URL;
+  return (
+    (state?.status === 'watching' ? state.links[notificationId] : undefined) ?? RESEND_RECEIVING_URL
+  );
 }
