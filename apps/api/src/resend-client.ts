@@ -1,7 +1,6 @@
-import type { ResendNotice } from '@cuewise/shared';
+import { RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
 
 const RESEND_API = 'https://api.resend.com';
-const RESEND_RECEIVING_URL = 'https://resend.com/emails/receiving';
 const REQUEST_TIMEOUT_MS = 15_000;
 export const RESEND_FEED_SIZE = 50;
 

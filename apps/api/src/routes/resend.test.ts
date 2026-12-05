@@ -57,26 +57,6 @@ describe('PUT /v1/integrations/resend', () => {
   });
 });
 
-describe('GET /v1/integrations/resend', () => {
-  it('says not connected before a key is stored', async () => {
-    const { token } = await signedInToken();
-
-    const res = await resendRequest(resendApp(resendAnswering(200)), token, CONNECTION);
-
-    expect((await res.json<{ code: string }>()).code).toBe('provider_not_connected');
-  });
-
-  it('says connected once a key is stored', async () => {
-    const { token } = await signedInToken();
-    const app = resendApp(resendAnswering(200));
-    await putResendKey(app, token);
-
-    const res = await resendRequest(app, token, CONNECTION);
-
-    expect(await res.json()).toEqual({ connected: true });
-  });
-});
-
 describe('DELETE /v1/integrations/resend', () => {
   it('forgets the stored key', async () => {
     const { token, userId } = await signedInToken();

@@ -2,6 +2,7 @@ import {
   getStorage,
   type KeyValueStore,
   type Notifier,
+  RESEND_RECEIVING_URL,
   type ResendNotice,
   type Scheduler,
   type SchedulerHost,
@@ -15,7 +16,6 @@ export const RESEND_INBOX_IDLE_POLL_MS = 15 * 60_000;
 const STATE_KEY = 'resendInboxWatch';
 const NOTIFICATION_PREFIX = 'resend-inbox:';
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
-export const RESEND_RECEIVING_URL = 'https://resend.com/emails/receiving';
 // Past this many at once, one summary beats a stack of toasts.
 const MAX_SINGLE_NOTIFICATIONS = 3;
 // At least the feed size the server answers, so an id dropped here has left the feed too.

@@ -52,16 +52,6 @@ export function registerResendRoutes(
   app: Hono<{ Bindings: Env } & AuthVars>,
   deps: AppDepsResolved
 ): void {
-  app.get('/v1/integrations/resend', async (c) => {
-    const connection = await deps
-      .storeFactory(c.env.DB)
-      .getProviderConnection(c.get('userId'), PROVIDER);
-    if (connection === null) {
-      return problem('provider_not_connected');
-    }
-    return c.json({ connected: true });
-  });
-
   // PUT, so the key rides the body: invocation logs record the URL and headers.
   app.put('/v1/integrations/resend', async (c) => {
     const body = await parseJsonBody(c);

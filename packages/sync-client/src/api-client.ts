@@ -361,14 +361,6 @@ export class ApiClient {
     );
   }
 
-  async isResendConnected(): Promise<boolean> {
-    const connected = await nullOn(isResendNotConnected, async () => {
-      await this.request('/v1/integrations/resend', { method: 'GET' }, { auth: true });
-      return true;
-    });
-    return connected === true;
-  }
-
   /** Answers false, storing nothing, when Resend refuses the key. */
   async connectResend(apiKey: string): Promise<boolean> {
     try {

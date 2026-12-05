@@ -19,7 +19,6 @@ export function resendNotice(id: string): ResendNotice {
 
 export function fakeResendApi(feed: ResendNotice[] | null = null, keyAccepted = true) {
   return {
-    isResendConnected: vi.fn<ResendInboxApi['isResendConnected']>(async () => feed !== null),
     connectResend: vi.fn<ResendInboxApi['connectResend']>(async () => keyAccepted),
     disconnectResend: vi.fn<ResendInboxApi['disconnectResend']>(async () => {}),
     listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => feed),
