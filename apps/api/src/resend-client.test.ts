@@ -22,9 +22,27 @@ describe('listReceivedEmails', () => {
         sender: 'em_1@example.com',
         subject: 'Subject em_1',
         receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
-        url: 'https://resend.com/emails/receiving/em_1',
+        url: 'https://resend.com/inboxes/support@cuewise.app/em_1',
       },
     ]);
+  });
+
+  it('links to the inbox address inside a display name', async () => {
+    const fetchFn = resendAnswering(200, {
+      data: [resendEmail('em_1', { to: ['Support <support@cuewise.app>'] })],
+    });
+
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app/em_1');
+  });
+
+  it('falls back to the received list without a recipient', async () => {
+    const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { to: [] })] });
+
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(email?.url).toBe('https://resend.com/emails/receiving');
   });
 
   it('labels an email that has no subject', async () => {

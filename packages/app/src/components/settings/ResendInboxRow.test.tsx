@@ -51,7 +51,7 @@ describe('Resend row in Settings › Inbox', () => {
 
     const link = await screen.findByRole('link', { name: /em_1@example.com/ });
 
-    expect(link).toHaveAttribute('href', 'https://resend.com/emails/receiving/em_1');
+    expect(link).toHaveAttribute('href', 'https://resend.com/inboxes/support@cuewise.app/em_1');
     expect(link).toHaveAttribute('target', '_blank');
   });
 

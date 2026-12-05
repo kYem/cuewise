@@ -1,6 +1,7 @@
 import { RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
 
 const RESEND_API = 'https://api.resend.com';
+const RESEND_INBOXES_URL = 'https://resend.com/inboxes';
 const REQUEST_TIMEOUT_MS = 15_000;
 export const RESEND_FEED_SIZE = 50;
 
@@ -13,6 +14,7 @@ export class ResendKeyRejectedError extends Error {
 
 interface ReceivedEmail {
   id?: unknown;
+  to?: unknown;
   from?: unknown;
   subject?: unknown;
   created_at?: unknown;
@@ -20,6 +22,16 @@ interface ReceivedEmail {
 
 function nonEmpty(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value.slice(0, 500) : fallback;
+}
+
+/** Resend's dashboard opens a received email under the inbox address it was sent to. */
+function dashboardUrl(to: unknown, id: string): string {
+  const first = Array.isArray(to) ? to.find((entry) => typeof entry === 'string') : undefined;
+  const address = typeof first === 'string' ? (/<([^>]+)>/.exec(first)?.[1] ?? first).trim() : '';
+  if (address === '') {
+    return RESEND_RECEIVING_URL;
+  }
+  return `${RESEND_INBOXES_URL}/${encodeURIComponent(address).replace('%40', '@')}/${encodeURIComponent(id)}`;
 }
 
 function toNotice(item: unknown): ResendNotice | null {
@@ -36,7 +48,7 @@ function toNotice(item: unknown): ResendNotice | null {
     sender: nonEmpty(email.from, 'Unknown sender'),
     subject: nonEmpty(email.subject, '(no subject)'),
     receivedAt: Number.isFinite(receivedAt) ? receivedAt : 0,
-    url: `${RESEND_RECEIVING_URL}/${encodeURIComponent(email.id)}`,
+    url: dashboardUrl(email.to, email.id),
   };
 }
 
