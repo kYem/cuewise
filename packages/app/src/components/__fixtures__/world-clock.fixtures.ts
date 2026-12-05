@@ -1,11 +1,12 @@
 import {
   DEFAULT_SETTINGS,
+  MAX_WORLD_CLOCKS,
   type Settings,
   type WeatherLocation,
   type WorldClockZone,
 } from '@cuewise/shared';
 import { createSelectorMock } from '@cuewise/test-utils';
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 import { useSettingsStore } from '../../stores/settings-store';
 
 /** Monday, 13:00 in London (BST), 21:00 in Tokyo, 08:00 in New York, 00:00 Tuesday in Auckland. */
@@ -23,6 +24,11 @@ export const AUCKLAND_ZONE: WorldClockZone = {
   label: 'Auckland',
   timezone: 'Pacific/Auckland',
 };
+/** More Tokyo copies than the popover shows, as a longer synced list can hold. */
+export function manyTokyoZones(): WorldClockZone[] {
+  return Array.from({ length: MAX_WORLD_CLOCKS + 2 }, (_, i) => ({ ...TOKYO_ZONE, id: `t${i}` }));
+}
+
 /** A zone with no country, so no flag. */
 export const UTC_ZONE: WorldClockZone = { id: 'utc', label: 'UTC', timezone: 'UTC' };
 /** A zone a newer engine could have synced that this one cannot format. */
@@ -32,7 +38,10 @@ export const BROKEN_ZONE: WorldClockZone = {
   timezone: 'Not/AZone',
 };
 
-export function mockWorldClockSettings(overrides: Partial<Settings> = {}): Settings {
+export function mockWorldClockSettings(
+  overrides: Partial<Settings> = {},
+  updateSettings: Mock = vi.fn()
+): Settings {
   const settings: Settings = {
     ...DEFAULT_SETTINGS,
     timeFormat: '24h',
@@ -40,7 +49,7 @@ export function mockWorldClockSettings(overrides: Partial<Settings> = {}): Setti
     worldClocks: [TOKYO_ZONE],
     ...overrides,
   };
-  vi.mocked(useSettingsStore).mockImplementation(createSelectorMock({ settings }));
+  vi.mocked(useSettingsStore).mockImplementation(createSelectorMock({ settings, updateSettings }));
   return settings;
 }
 
