@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { Fragment, useEffect, useState } from 'react';
+import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { previewSound } from '../../utils/sounds';
@@ -864,19 +865,11 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
 
 /* Advanced */
 function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
-  const [confirming, setConfirming] = useState(false);
+  const { confirming, tap: handleResetClick } = useTapToConfirm(onReset);
   const syncController = useSyncController();
   const [syncStatus, setSyncStatus] = useState<SyncUiStatus>(
     () => syncController?.getStatus() ?? 'off'
   );
-
-  useEffect(() => {
-    if (!confirming) {
-      return undefined;
-    }
-    const timeout = setTimeout(() => setConfirming(false), 3500);
-    return () => clearTimeout(timeout);
-  }, [confirming]);
 
   useEffect(() => {
     if (!syncController) {
@@ -885,15 +878,6 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
     setSyncStatus(syncController.getStatus());
     return syncController.subscribe(setSyncStatus);
   }, [syncController]);
-
-  const handleResetClick = () => {
-    if (confirming) {
-      onReset();
-      setConfirming(false);
-    } else {
-      setConfirming(true);
-    }
-  };
 
   // Chrome sync rides on chrome.storage.sync; local-only backends (the macOS app,
   // dev/web) have no sync area, so hide the toggle rather than show an inert one.

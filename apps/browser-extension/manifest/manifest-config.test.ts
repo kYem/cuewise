@@ -77,4 +77,27 @@ describe('the built manifest', () => {
 
     expect(built.permissions).not.toContain('idle');
   });
+
+  it('asks for idle detection on a Gmail build without sync', async () => {
+    const built = await buildManifest('chrome', 'production', {
+      VITE_SYNC_API_BASE_URL: '',
+      VITE_GMAIL_INBOX: 'true',
+    });
+
+    expect(built.permissions).toContain('idle');
+  });
+
+  it('lets a Gmail-flagged Chrome build reach the Gmail API', async () => {
+    const built = await buildManifest('chrome', 'production', { VITE_GMAIL_INBOX: 'true' });
+
+    expect(built.optional_host_permissions).toContain('https://gmail.googleapis.com/*');
+    expect(connectSrc(built)).toContain('https://gmail.googleapis.com');
+  });
+
+  it('keeps the Gmail API out of a Gmail-flagged Firefox build', async () => {
+    const built = await buildManifest('firefox', 'production', { VITE_GMAIL_INBOX: 'true' });
+
+    expect(built.optional_host_permissions ?? []).not.toContain('https://gmail.googleapis.com/*');
+    expect(connectSrc(built)).not.toContain('https://gmail.googleapis.com');
+  });
 });

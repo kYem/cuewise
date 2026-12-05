@@ -31,17 +31,25 @@ describe('Resend row in Settings › Inbox', () => {
     renderResendInboxRow(api);
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), '  re_key ');
-    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connect Resend' }));
 
     expect(api.connectResend).toHaveBeenCalledWith('re_key');
-    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toBeInTheDocument();
+  });
+
+  it('moves focus to Disconnect once connected', async () => {
+    renderResendInboxRow(fakeResendApi());
+
+    await userEvent.type(await screen.findByLabelText('Resend API key'), 're_key{Enter}');
+
+    expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toHaveFocus();
   });
 
   it('says why Resend refused the key', async () => {
     renderResendInboxRow(fakeResendApi(null, false));
 
     await userEvent.type(await screen.findByLabelText('Resend API key'), 're_bad');
-    await userEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connect Resend' }));
 
     expect(await screen.findByText(/Resend refused that key/)).toBeInTheDocument();
   });
@@ -99,7 +107,7 @@ describe('Resend row in Settings › Inbox', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('button', { name: 'Disconnect' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toBeInTheDocument();
   });
 
   it('keeps Disconnect available after it fails', async () => {
@@ -107,17 +115,28 @@ describe('Resend row in Settings › Inbox', () => {
     api.disconnectResend.mockRejectedValueOnce(new Error('offline'));
     renderResendInboxRow(api);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap again to disconnect Resend' }));
 
-    expect(await screen.findByText(/Couldn't disconnect/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeEnabled();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't disconnect/);
+    expect(screen.getByRole('button', { name: 'Disconnect Resend' })).toBeEnabled();
   });
 
-  it('forgets the key on disconnect', async () => {
+  it('asks for a second tap before forgetting the key', async () => {
     const api = fakeResendApi([]);
     renderResendInboxRow(api);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
+
+    expect(api.disconnectResend).not.toHaveBeenCalled();
+  });
+
+  it('forgets the key on the second tap', async () => {
+    const api = fakeResendApi([]);
+    renderResendInboxRow(api);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap again to disconnect Resend' }));
 
     expect(api.disconnectResend).toHaveBeenCalledOnce();
     expect(await screen.findByLabelText('Resend API key')).toBeInTheDocument();

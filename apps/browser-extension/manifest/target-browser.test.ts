@@ -75,6 +75,7 @@ describe('the Firefox target', () => {
       calendar: false,
       googleSync: false,
       notion: false,
+      gmail: false,
     });
     expect(env.VITE_EXTENSION_KEY).toBe('');
     expect(env.VITE_PLAYER_ORIGIN).toBe(FULL_ENV.VITE_PLAYER_ORIGIN);
@@ -95,6 +96,7 @@ describe('oauthFeatures', () => {
       calendar: true,
       googleSync: true,
       notion: true,
+      gmail: false,
     });
   });
 
@@ -104,7 +106,16 @@ describe('oauthFeatures', () => {
       calendar: true,
       googleSync: false,
       notion: false,
+      gmail: false,
     });
+  });
+
+  it('turns on Gmail only when its flag and the Google client id are set', () => {
+    expect(oauthFeatures({ ...FULL_ENV, VITE_GMAIL_INBOX: 'true' }).gmail).toBe(true);
+    expect(
+      oauthFeatures({ ...FULL_ENV, VITE_GMAIL_INBOX: 'true', VITE_GOOGLE_OAUTH_CLIENT_ID: '' })
+        .gmail
+    ).toBe(false);
   });
 
   it.each([

@@ -4,3 +4,8 @@
 export function isNotionEnabled(): boolean {
   return (import.meta.env.VITE_NOTION_CLIENT_ID ?? '').trim() !== '';
 }
+
+/** Whether this build ships Gmail new-email notifications. */
+export function isGmailInboxEnabled(): boolean {
+  return import.meta.env.VITE_GMAIL_INBOX === 'true';
+}

@@ -1,17 +1,20 @@
 import { logger, type ResendNotice } from '@cuewise/shared';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
+import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
+import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications api key received mail';
-const RECENT_SHOWN = 5;
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
+const CONFIRMING_BUTTON =
+  'rounded-lg border border-error bg-error px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50';
 const INPUT =
   'w-56 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-primary placeholder:text-secondary';
 
@@ -32,10 +35,10 @@ const HELP: Record<ResendView['status'], string> = {
   unavailable: 'Your Cuewise sign-in has expired. Sign in again under Cloud Sync.',
   disconnected:
     'Get a notification when an email arrives in Resend. Paste a full-access API key; Cuewise stores it encrypted.',
-  reauth:
-    'Resend stopped accepting your key. Paste a new full-access key to keep getting notified.',
+  reauth: 'Paste a new full-access key to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
+const REAUTH_PROBLEM = 'Resend stopped accepting your key.';
 const INVALID_KEY =
   'Resend refused that key. It needs full access, since sending-only keys cannot read mail.';
 const SAVE_FAILED = "Couldn't save the key. Check your connection and try again.";
@@ -51,23 +54,6 @@ function viewForFault(error: unknown): ResendView | null {
   return null;
 }
 
-const RecentEmails: React.FC<{ emails: ResendNotice[] }> = ({ emails }) => (
-  <ul className="mt-2 flex flex-col gap-1 text-xs">
-    {emails.slice(0, RECENT_SHOWN).map((email) => (
-      <li key={email.id} className="truncate">
-        <a
-          href={email.url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-primary hover:underline"
-        >
-          <span className="font-semibold">{email.sender}</span> · {email.subject}
-        </a>
-      </li>
-    ))}
-  </ul>
-);
-
 export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> = ({
   api,
   filter,
@@ -78,6 +64,16 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
   const [apiKey, setApiKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const disconnectRef = useRef<HTMLButtonElement>(null);
+  const focusDisconnect = useRef(false);
+  const confirmDisconnect = useTapToConfirm(() => void disconnect());
+
+  useEffect(() => {
+    if (view.status === 'connected' && focusDisconnect.current) {
+      focusDisconnect.current = false;
+      disconnectRef.current?.focus();
+    }
+  }, [view]);
 
   useEffect(() => {
     if (!signedIn) {
@@ -146,7 +142,8 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
       setBusy(false);
     }
     setApiKey('');
-    setView({ status: 'connected', recent: [] });
+    focusDisconnect.current = true;
+    setAttempt((n) => n + 1);
     await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after connecting', { error });
     });
@@ -193,19 +190,30 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
           value={apiKey}
           onChange={(event) => setApiKey(event.target.value)}
         />
-        <button type="submit" className={BUTTON} disabled={busy || apiKey.trim() === ''}>
+        <button
+          type="submit"
+          aria-label="Connect Resend"
+          className={BUTTON}
+          disabled={busy || apiKey.trim() === ''}
+        >
           Connect
         </button>
       </form>
     );
   } else if (view.status === 'connected') {
     controls = (
-      <div>
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect()}>
-          Disconnect
-        </button>
-        {view.recent.length > 0 && <RecentEmails emails={view.recent} />}
-      </div>
+      <button
+        ref={disconnectRef}
+        type="button"
+        aria-label={
+          confirmDisconnect.confirming ? 'Tap again to disconnect Resend' : 'Disconnect Resend'
+        }
+        className={confirmDisconnect.confirming ? CONFIRMING_BUTTON : BUTTON}
+        disabled={busy}
+        onClick={confirmDisconnect.tap}
+      >
+        {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
+      </button>
     );
   } else if (view.status === 'failed') {
     controls = (
@@ -218,10 +226,15 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
   return (
     <SettingRow
       label={LABEL}
-      help={problem ?? HELP[view.status]}
+      help={HELP[view.status]}
+      error={problem ?? (view.status === 'reauth' ? REAUTH_PROBLEM : null)}
       keywords={KEYWORDS}
       filter={filter}
-      stack={view.status !== 'loading' && view.status !== 'unavailable'}
+      stack={view.status === 'disconnected' || view.status === 'reauth'}
+      below={
+        view.status === 'connected' &&
+        view.recent.length > 0 && <InboxRecentEmails caption="Recent" emails={view.recent} />
+      }
     >
       {controls}
     </SettingRow>

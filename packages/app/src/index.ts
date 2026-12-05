@@ -4,7 +4,10 @@
 // via @cuewise/shared's configurePlatform before rendering.
 export { default as App } from './App';
 export { PomodoroPipProvider } from './components/PomodoroPipProvider';
-export { createInboxSettingsSection } from './components/settings/InboxSettingsSection';
+export {
+  createInboxSettingsSection,
+  type InboxSettingsHosts,
+} from './components/settings/InboxSettingsSection';
 // Notion (ENG-147): hosts supply the consent window; the build gate decides whether they wire it.
 export { createNotionSettingsSection } from './components/settings/NotionSettingsSection';
 // Settings-section kit for hosts that inject a platform-specific section into the
@@ -18,6 +21,14 @@ export {
 } from './components/settings/SettingControls';
 export type { SettingsSection } from './components/settings/SettingsSections';
 export type { SettingsSectionProps } from './components/settings/settings-types';
+export {
+  GMAIL_METADATA_SCOPE,
+  type GmailAuth,
+  GmailAuthRequiredError,
+  GmailConsentDeclinedError,
+} from './gmail/gmail-auth';
+export { createGmailInboxHost, type GmailInboxHost } from './gmail/gmail-inbox-host';
+export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export {
   INBOX_WAKE_ID,
   inboxNotificationUrl,
@@ -57,7 +68,7 @@ export {
   SyncControllerContext,
   useSyncController,
 } from './sync/sync-controller';
-export { isNotionEnabled } from './utils/feature-flags';
+export { isGmailInboxEnabled, isNotionEnabled } from './utils/feature-flags';
 export { computeCodeChallenge, generateCodeVerifier } from './utils/pkce';
 export type { SessionType } from './utils/pomodoro-styles';
 export { getSessionLabel } from './utils/pomodoro-styles';

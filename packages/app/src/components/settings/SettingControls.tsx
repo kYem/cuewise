@@ -7,12 +7,16 @@ interface SettingRowProps {
   label: string;
   /** Inline helper text shown under the label. */
   help?: string;
+  /** A problem the user should act on, announced and shown under the help text. */
+  error?: string | null;
   /** Extra search terms that should surface this row. */
   keywords?: string;
   /** Active search query; the row hides itself when it doesn't match. */
   filter: string;
   /** Stack the control under the label instead of placing it inline on the right. */
   stack?: boolean;
+  /** Full-width content under the row, such as a list the control column can't hold. */
+  below?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -26,6 +30,8 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   keywords = '',
   filter,
   stack = false,
+  error,
+  below,
   children,
 }) => {
   if (!settingsMatch(filter, label, help, keywords)) {
@@ -36,6 +42,11 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-sm font-medium text-primary">{label}</span>
       {help && <span className="max-w-[420px] text-xs leading-snug text-tertiary">{help}</span>}
+      {error && (
+        <p role="alert" className="max-w-[420px] text-xs leading-snug text-error">
+          {error}
+        </p>
+      )}
     </div>
   );
 
@@ -44,14 +55,24 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       <div className="flex flex-col items-stretch gap-3 py-3">
         {labelEl}
         {children}
+        {below}
       </div>
     );
   }
 
-  return (
+  const inline = (
     <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
       {labelEl}
       <div className="flex flex-none items-center">{children}</div>
+    </div>
+  );
+  if (below === undefined || below === null || below === false) {
+    return inline;
+  }
+  return (
+    <div className="pb-3">
+      {inline}
+      {below}
     </div>
   );
 };

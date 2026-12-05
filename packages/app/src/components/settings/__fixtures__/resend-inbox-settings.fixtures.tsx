@@ -11,11 +11,20 @@ export function resendNotice(id: string): ResendNotice {
   return notice(id, { receivedAt: 0, url: `https://resend.com/inboxes/support@cuewise.app/${id}` });
 }
 
+/** An API whose inbox starts as `feed`; an accepted key connects an empty one. */
 export function fakeResendApi(feed: ResendNotice[] | null = null, keyAccepted = true) {
+  let current = feed;
   return {
-    connectResend: vi.fn<ResendInboxApi['connectResend']>(async () => keyAccepted),
-    disconnectResend: vi.fn<ResendInboxApi['disconnectResend']>(async () => {}),
-    listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => feed),
+    connectResend: vi.fn<ResendInboxApi['connectResend']>(async () => {
+      if (keyAccepted) {
+        current = current ?? [];
+      }
+      return keyAccepted;
+    }),
+    disconnectResend: vi.fn<ResendInboxApi['disconnectResend']>(async () => {
+      current = null;
+    }),
+    listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => current),
   };
 }
 

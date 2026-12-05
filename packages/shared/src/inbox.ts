@@ -22,7 +22,7 @@ export interface InboxSource {
   list(): Promise<InboxFeed>;
   /** Opened by a summary notification, or when an email's own link is gone. */
   readonly listUrl: string;
-  /** Opened by the "connect again" notification. */
-  readonly reauthUrl: string;
+  /** Opened by the "connect again" notification; null leaves it to the host's own settings. */
+  readonly reauthUrl: string | null;
   readonly reauthMessage: { title: string; body: string };
 }

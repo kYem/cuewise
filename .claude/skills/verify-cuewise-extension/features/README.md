@@ -15,4 +15,4 @@ The maintained recipes for proving extension features work. Each file follows th
 | Today's goals on the new tab | [goals.md](goals.md) | `goals` |
 | Reminders and their notifications | [reminders.md](reminders.md) | none yet |
 | Capture from a web page | [capture.md](capture.md) | none yet |
-| Settings and its search | [settings.md](settings.md) | none yet |
+| Settings and its search | [settings.md](settings.md) | `inbox-signed-out` |

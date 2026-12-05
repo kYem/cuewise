@@ -19,6 +19,7 @@ export default defineManifest(async (env) => {
     calendar: calendarEnabled,
     googleSync: googleSyncEnabled,
     notion: notionEnabled,
+    gmail: gmailEnabled,
   } = oauthFeatures(viteEnv);
 
   // Local unpacked builds only: pins the Web Store ID for chrome.identity; release leaves it unset.
@@ -46,9 +47,9 @@ export default defineManifest(async (env) => {
     'activeTab',
     'scripting',
   ];
-  // The Resend inbox poll, which needs sync, slows down while the user is away; `idle` has no
+  // The inbox poll slows down while the user is away; `idle` has no
   // install warning.
-  if (syncEnabled) {
+  if (syncEnabled || gmailEnabled) {
     permissions.push('idle');
   }
 
@@ -60,12 +61,15 @@ export default defineManifest(async (env) => {
   // per user, but it isn't itself a user-facing grant.
   const optionalPermissions: string[] = [];
   const optionalHostPermissions: string[] = [];
-  const identityNeeded = calendarEnabled || googleSyncEnabled || notionEnabled;
+  const identityNeeded = calendarEnabled || googleSyncEnabled || notionEnabled || gmailEnabled;
   if (identityNeeded) {
     optionalPermissions.push('identity');
   }
   if (calendarEnabled) {
     optionalHostPermissions.push('https://www.googleapis.com/*', 'https://oauth2.googleapis.com/*');
+  }
+  if (gmailEnabled) {
+    optionalHostPermissions.push('https://gmail.googleapis.com/*');
   }
 
   // connect-src: scope fetch/XHR to the hosts we call (YouTube oEmbed, Cuewise
@@ -79,6 +83,9 @@ export default defineManifest(async (env) => {
   ];
   if (calendarEnabled) {
     connectSrc.push('https://www.googleapis.com', 'https://oauth2.googleapis.com');
+  }
+  if (gmailEnabled) {
+    connectSrc.push('https://gmail.googleapis.com');
   }
   if (env.mode !== 'production') {
     connectSrc.push('http://localhost:5173', 'ws://localhost:5173');

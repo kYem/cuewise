@@ -214,6 +214,12 @@ describe('inbox notification clicks', () => {
     );
   });
 
+  it('leaves a reconnect with no page of its own to the host', async () => {
+    const sources = [fakeSource([], 'gmail', 'Gmail', null)];
+
+    expect(await inboxNotificationUrl('inbox:gmail:reauth', sources)).toBeNull();
+  });
+
   it('leaves reminder notifications alone', () => {
     expect(isInboxNotification('reminder-r1')).toBe(false);
   });
