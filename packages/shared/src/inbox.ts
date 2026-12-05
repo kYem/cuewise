@@ -9,15 +9,12 @@ export interface InboxNotice {
   url: string;
 }
 
-/** What one look at an inbox found. */
 export type InboxFeed =
   | { kind: 'emails'; emails: InboxNotice[] }
   /** Nothing connected, or no session can ask. */
   | { kind: 'not-connected' }
-  /** The provider no longer accepts the stored credentials; the user has to connect again. */
   | { kind: 'reauth' };
 
-/** One inbox the watcher polls. */
 export interface InboxSource {
   readonly id: InboxProviderId;
   readonly label: string;

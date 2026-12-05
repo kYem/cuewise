@@ -23,7 +23,6 @@ const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
 type InboxWatchState =
   | {
       status: 'watching';
-      /** Each email in the latest feed, by id, to the page that opens it. */
       links: Record<string, string>;
       /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
       newestAt: number;
@@ -70,7 +69,7 @@ async function readState(
   return storage.get<InboxWatchState>(stateKey(source), 'local');
 }
 
-/** Polls one source and records what it holds; returns the emails that are news, or null when not connected. */
+/** Returns the emails that are news, or null while the source is not connected. */
 async function pollSource(
   source: InboxSource,
   { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources'>>
@@ -238,7 +237,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   };
 }
 
-/** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */
+/** After a connect or disconnect, so the next poll starts from a fresh baseline. */
 export async function resetInboxWatch(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()
@@ -260,7 +259,6 @@ export async function markInboxReauth(
   await storage.set(stateKey(source), state, 'local');
 }
 
-/** Whether the provider dropped this source's credentials and nothing has reconnected it since. */
 export async function inboxNeedsReauth(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()

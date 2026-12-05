@@ -7,7 +7,6 @@ import type { SettingsSectionProps } from './settings-types';
 
 const INBOX_SECTION_ID = 'inbox';
 
-/** The inboxes this client can offer; a provider left out is not shown. */
 interface InboxSettingsHosts {
   resend?: ResendInboxApi;
 }
