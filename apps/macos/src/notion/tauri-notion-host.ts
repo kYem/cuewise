@@ -1,6 +1,6 @@
 import type { NotionHost } from '@cuewise/app';
 import { type KeyValueStore, logger } from '@cuewise/shared';
-import { ApiClient, SessionManager } from '@cuewise/sync-client';
+import { createSessionApiClient } from '@cuewise/sync-client';
 import { OAuthCancelledError, type OAuthDriver } from '../platform/oauth-driver';
 
 /** Must exactly match an ALLOWED_RETURN_URIS entry on the server. */
@@ -20,12 +20,7 @@ export interface CreateTauriNotionHostOptions {
 export function createTauriNotionHost(
   opts: CreateTauriNotionHostOptions
 ): NotionHost & { cancel(): void } {
-  const session = new SessionManager(opts.keyStore);
-  const api = new ApiClient({
-    baseUrl: opts.baseUrl,
-    getToken: () => session.getToken(),
-    fetchFn: opts.fetchFn,
-  });
+  const api = createSessionApiClient(opts);
   // Latched, since a cancel during start()'s fetch has no pending driver flow to reject yet.
   let cancelled = false;
   return {

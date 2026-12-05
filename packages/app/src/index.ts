@@ -21,11 +21,10 @@ export type { SettingsSectionProps } from './components/settings/settings-types'
 export type { NotionApi, NotionHost } from './notion/notion-host';
 export type { ResendInboxApi } from './resend/resend-inbox-host';
 export {
-  armResendInboxPoll,
   isResendInboxNotification,
-  pollResendInbox,
   RESEND_INBOX_WAKE_ID,
   resendInboxNotificationUrl,
+  watchResendInbox,
 } from './resend/resend-inbox-watcher';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).
@@ -57,8 +56,7 @@ export {
   SyncControllerContext,
   useSyncController,
 } from './sync/sync-controller';
-export { isNotionEnabled } from './utils/notion-enabled';
+export { isNotionEnabled, isResendInboxEnabled } from './utils/feature-flags';
 export { computeCodeChallenge, generateCodeVerifier } from './utils/pkce';
 export type { SessionType } from './utils/pomodoro-styles';
 export { getSessionLabel } from './utils/pomodoro-styles';
-export { isResendInboxEnabled } from './utils/resend-inbox-enabled';

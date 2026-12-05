@@ -5,6 +5,7 @@ import type {
   PeerWrappedEnvelope,
 } from '@cuewise/crypto';
 import {
+  type KeyValueStore,
   logger,
   type NotionConnection,
   type NotionItems,
@@ -13,6 +14,7 @@ import {
   type ResendNotices,
 } from '@cuewise/shared';
 import { ApiError } from './api-error';
+import { SessionManager } from './session-manager';
 import type {
   ExchangeTokenRequest,
   KeyEnvelopeExport,
@@ -56,11 +58,13 @@ function isNotionNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
 }
 
-/** A Resend key that is gone, or that Resend stopped accepting, both read as not connected. */
+/** No usable key, or no session to ask with: the inbox watcher backs off either way. */
 function isResendNotConnected(err: unknown): boolean {
   return (
     err instanceof ApiError &&
-    (err.code === 'provider_not_connected' || err.code === 'provider_reauth_required')
+    (err.status === 401 ||
+      err.code === 'provider_not_connected' ||
+      err.code === 'provider_reauth_required')
   );
 }
 
@@ -440,4 +444,18 @@ export class ApiClient {
       throw new ApiError('invalid_response', res.status);
     }
   }
+}
+
+/** A client riding the session the sync engine keeps in `keyStore`; it never clears that session. */
+export function createSessionApiClient(opts: {
+  baseUrl: string;
+  keyStore: KeyValueStore;
+  fetchFn?: typeof fetch;
+}): ApiClient {
+  const session = new SessionManager(opts.keyStore);
+  return new ApiClient({
+    baseUrl: opts.baseUrl,
+    getToken: () => session.getToken(),
+    fetchFn: opts.fetchFn,
+  });
 }

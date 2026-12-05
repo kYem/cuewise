@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isNotionEnabled } from './notion-enabled';
+import { isNotionEnabled, isResendInboxEnabled } from './feature-flags';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -22,5 +22,19 @@ describe('isNotionEnabled', () => {
     vi.stubEnv('VITE_NOTION_CLIENT_ID', 'test-client-id');
 
     expect(isNotionEnabled()).toBe(true);
+  });
+});
+
+describe('isResendInboxEnabled', () => {
+  it('is on only when VITE_RESEND_INBOX is true', () => {
+    vi.stubEnv('VITE_RESEND_INBOX', 'true');
+
+    expect(isResendInboxEnabled()).toBe(true);
+  });
+
+  it('is off when VITE_RESEND_INBOX is unset', () => {
+    vi.stubEnv('VITE_RESEND_INBOX', '');
+
+    expect(isResendInboxEnabled()).toBe(false);
   });
 });

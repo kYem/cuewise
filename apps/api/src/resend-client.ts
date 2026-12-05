@@ -12,11 +12,6 @@ export class ResendKeyRejectedError extends Error {
   override readonly name = 'ResendKeyRejectedError';
 }
 
-/** Resend was unreachable or answered something unusable. Retryable. */
-export class ResendUnavailableError extends Error {
-  override readonly name = 'ResendUnavailableError';
-}
-
 interface ReceivedEmail {
   id?: unknown;
   from?: unknown;
@@ -42,35 +37,25 @@ function toNotice(email: ReceivedEmail): ResendNotice | null {
   };
 }
 
-/** The newest received emails in the key's Resend account, newest first. */
+/**
+ * The newest received emails in the key's Resend account, newest first. Throws
+ * ResendKeyRejectedError for a refused key; any other throw is Resend being unavailable.
+ */
 export async function listReceivedEmails(
   fetchFn: ResendFetch,
   apiKey: string,
   limit: number = RESEND_FEED_SIZE
 ): Promise<ResendNotice[]> {
-  let res: Response;
-  try {
-    res = await fetchFn(`${RESEND_API}/emails/receiving?limit=${limit}`, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (cause) {
-    throw new ResendUnavailableError('Resend could not be reached', { cause });
-  }
+  const res = await fetchFn(`${RESEND_API}/emails/receiving?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
   if (res.status === 401 || res.status === 403) {
     throw new ResendKeyRejectedError(`Resend refused the API key (${res.status})`);
   }
-  if (!res.ok) {
-    throw new ResendUnavailableError(`Resend answered ${res.status}`);
-  }
-  let body: { data?: unknown };
-  try {
-    body = await res.json();
-  } catch {
-    throw new ResendUnavailableError('Resend answered a body that is not JSON');
-  }
-  if (!Array.isArray(body.data)) {
-    throw new ResendUnavailableError('Resend answered no email list');
+  const body = res.ok ? await res.json<{ data?: unknown }>() : null;
+  if (!Array.isArray(body?.data)) {
+    throw new Error(`Resend answered ${res.status} with no email list`);
   }
   return body.data
     .map((email: ReceivedEmail) => toNotice(email))

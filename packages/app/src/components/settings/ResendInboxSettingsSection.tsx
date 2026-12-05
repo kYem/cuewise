@@ -91,37 +91,37 @@ const ResendInboxSettings: React.FC<{ api: ResendInboxApi; filter: string }> = (
     );
   }
 
-  const connect = async (): Promise<void> => {
+  // Every action shows its own failure in the help line, so none rejects out of the click.
+  const act = async (action: () => Promise<void>, failure: string): Promise<void> => {
     setBusy(true);
     setProblem(null);
     try {
-      if (await api.connectResend(apiKey.trim())) {
-        await resetResendInboxWatch();
-        setApiKey('');
-        setView('connected');
-      } else {
-        setProblem(INVALID_KEY);
-      }
+      await action();
     } catch {
-      setProblem(UNREACHABLE);
+      setProblem(failure);
     } finally {
       setBusy(false);
     }
   };
 
-  const disconnect = async (): Promise<void> => {
-    setBusy(true);
-    try {
+  const connect = () =>
+    act(async () => {
+      if (!(await api.connectResend(apiKey.trim()))) {
+        setProblem(INVALID_KEY);
+        return;
+      }
+      await resetResendInboxWatch();
+      setApiKey('');
+      setView('connected');
+    }, UNREACHABLE);
+
+  const disconnect = () =>
+    act(async () => {
       await api.disconnectResend();
       await resetResendInboxWatch();
       setRecent([]);
       setView('disconnected');
-    } catch {
-      setView('failed');
-    } finally {
-      setBusy(false);
-    }
-  };
+    }, "Couldn't disconnect. Try again.");
 
   let controls: React.ReactNode = null;
   if (view === 'disconnected') {

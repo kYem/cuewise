@@ -4,13 +4,12 @@
  */
 
 import {
-  armResendInboxPoll,
   isResendInboxEnabled,
   isResendInboxNotification,
   mapSyncStatusToUi,
-  pollResendInbox,
   RESEND_INBOX_WAKE_ID,
   resendInboxNotificationUrl,
+  watchResendInbox,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
 import {
@@ -20,7 +19,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { ApiClient, SessionManager, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -140,7 +139,15 @@ if (syncApiBaseUrl) {
     }
   });
   if (isResendInboxEnabled()) {
-    watchResendInbox(syncApiBaseUrl);
+    const rearm = watchResendInbox({
+      api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
+      scheduler,
+      notifier,
+      isActive: async () => (await chrome.idle.queryState(60)) === 'active',
+    });
+    chrome.idle.onStateChanged.addListener((state) => state === 'active' && void rearm());
+    // Only when missing: re-arming on every worker wake would keep pushing the next poll back.
+    void chrome.alarms.get(RESEND_INBOX_WAKE_ID).then((armed) => (armed ? undefined : rearm()));
   }
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
@@ -195,47 +202,6 @@ if (syncApiBaseUrl) {
       });
     return true;
   });
-}
-
-// Under a minute of no input counts as away; the long wake then spares the API and Resend.
-const IDLE_AFTER_SECONDS = 60;
-
-async function userActive(): Promise<boolean> {
-  return (await chrome.idle.queryState(IDLE_AFTER_SECONDS)) === 'active';
-}
-
-// The key rides the Cuewise session: the server holds it sealed and reads Resend on our behalf.
-function watchResendInbox(baseUrl: string): void {
-  const session = new SessionManager(getStorage());
-  const api = new ApiClient({ baseUrl, getToken: () => session.getToken() });
-  const rearm = async () => armResendInboxPoll(scheduler, await userActive());
-  scheduler.onFire(async (id) => {
-    if (id !== RESEND_INBOX_WAKE_ID) {
-      return;
-    }
-    try {
-      if (await session.isSignedIn()) {
-        await pollResendInbox({ api, notifier, now: Date.now });
-      }
-    } catch (error) {
-      logger.debug('Resend inbox poll failed; the next wake retries', { error });
-    } finally {
-      await rearm();
-    }
-  });
-  chrome.idle.setDetectionInterval(IDLE_AFTER_SECONDS);
-  chrome.idle.onStateChanged.addListener((state) => {
-    if (state === 'active') {
-      rearm().catch((error: unknown) =>
-        logger.warn('Could not re-arm the Resend inbox poll', { error })
-      );
-    }
-  });
-  // Only when missing: re-arming on every worker wake would keep pushing the next poll back.
-  chrome.alarms
-    .get(RESEND_INBOX_WAKE_ID)
-    .then((armed) => (armed === undefined ? rearm() : undefined))
-    .catch((error: unknown) => logger.warn('Could not arm the Resend inbox poll', { error }));
 }
 
 // Firefox may refuse a url filter on its own moz-extension pages; the caller opens a new tab.

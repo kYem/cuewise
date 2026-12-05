@@ -17,7 +17,7 @@ import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
 import '@cuewise/app/styles.css';
 import { configurePlatform, getStorage } from '@cuewise/shared';
-import { ApiClient, SessionManager } from '@cuewise/sync-client';
+import { createSessionApiClient } from '@cuewise/sync-client';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { initializeLogger } from './lib/logger-config';
@@ -60,11 +60,7 @@ if (syncApiBaseUrl && hasExtensionApis) {
     extraSections = [createNotionSettingsSection(notionHost)];
   }
   if (isResendInboxEnabled()) {
-    const session = new SessionManager(getStorage());
-    const resendApi = new ApiClient({
-      baseUrl: syncApiBaseUrl,
-      getToken: () => session.getToken(),
-    });
+    const resendApi = createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() });
     extraSections = [...(extraSections ?? []), createResendInboxSettingsSection(resendApi)];
   }
 }

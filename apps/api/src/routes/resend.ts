@@ -6,11 +6,7 @@ import type { Env } from '../env';
 import { parseJsonBody } from '../http';
 import type { AppDepsResolved } from '../index';
 import { problem } from '../problem-details';
-import {
-  listReceivedEmails,
-  ResendKeyRejectedError,
-  ResendUnavailableError,
-} from '../resend-client';
+import { listReceivedEmails, ResendKeyRejectedError } from '../resend-client';
 
 const PROVIDER = 'resend';
 const MAX_API_KEY_BYTES = 256;
@@ -21,6 +17,24 @@ function providerTokenKey(env: Env): string | null {
     return null;
   }
   return env.PROVIDER_TOKEN_KEY;
+}
+
+type ResendRead<T> = { ok: T } | { failure: Response };
+
+/** Reads Resend, answering a refused key or an outage as the problem the client sees. */
+async function readResend<T>(
+  read: () => Promise<T>,
+  onRejected: () => Promise<Response>
+): Promise<ResendRead<T>> {
+  try {
+    return { ok: await read() };
+  } catch (error) {
+    if (error instanceof ResendKeyRejectedError) {
+      return { failure: await onRejected() };
+    }
+    logger.warn('Resend could not be read', { reason: (error as Error).name });
+    return { failure: problem('upstream_unavailable', { detail: 'Please retry.' }) };
+  }
 }
 
 function apiKeyFrom(body: unknown): string | null {
@@ -69,16 +83,15 @@ export function registerResendRoutes(
     if (key === null) {
       return problem('internal');
     }
-    try {
-      await listReceivedEmails(deps.resendFetch, apiKey, 1);
-    } catch (error) {
-      if (error instanceof ResendKeyRejectedError) {
-        return problem('provider_key_invalid', {
+    const checked = await readResend(
+      () => listReceivedEmails(deps.resendFetch, apiKey, 1),
+      async () =>
+        problem('provider_key_invalid', {
           detail: 'Resend refused that key. It needs full access to read received mail.',
-        });
-      }
-      logger.warn('Resend could not check a pasted key', { reason: (error as Error).name });
-      return problem('upstream_unavailable', { detail: 'Please retry.' });
+        })
+    );
+    if ('failure' in checked) {
+      return checked.failure;
     }
     const sealed = await encryptSecret(apiKey, key);
     await deps.storeFactory(c.env.DB).putProviderGrant(c.get('userId'), PROVIDER, {
@@ -109,25 +122,15 @@ export function registerResendRoutes(
     if (key === null) {
       return problem('internal');
     }
-    let apiKey: string;
-    try {
-      apiKey = await decryptSecret(connection, key);
-    } catch (error) {
-      logger.error('Could not open a stored Resend key', { name: (error as Error).name });
-      return problem('internal');
-    }
-    try {
-      return c.json({ emails: await listReceivedEmails(deps.resendFetch, apiKey) });
-    } catch (error) {
-      if (error instanceof ResendKeyRejectedError) {
+    const apiKey = await decryptSecret(connection, key);
+    const read = await readResend(
+      () => listReceivedEmails(deps.resendFetch, apiKey),
+      async () => {
         // Only while it still holds the key that failed, so a key pasted meanwhile survives.
         await store.deleteProviderConnectionIfUnchanged(userId, PROVIDER, connection);
         return problem('provider_reauth_required');
       }
-      if (!(error instanceof ResendUnavailableError)) {
-        throw error;
-      }
-      return problem('upstream_unavailable', { detail: 'Please retry.' });
-    }
+    );
+    return 'failure' in read ? read.failure : c.json({ emails: read.ok });
   });
 }

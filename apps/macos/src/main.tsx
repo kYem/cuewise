@@ -1,12 +1,10 @@
 import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
 import {
-  armResendInboxPoll,
   isNotionEnabled,
   isResendInboxEnabled,
   PomodoroPipProvider,
-  pollResendInbox,
-  RESEND_INBOX_WAKE_ID,
   useToastStore,
+  watchResendInbox,
 } from '@cuewise/app';
 import { handleReminderFire } from '@cuewise/app/reminder-notifications';
 import '@cuewise/app/styles.css';
@@ -14,7 +12,7 @@ import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
 import { configurePlatform, getNotifier, logger, NoopScheduler } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { ApiClient, SessionManager, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -110,38 +108,20 @@ if (window.location.hash === '#glow') {
       });
     }
     if (isResendInboxEnabled()) {
-      const session = new SessionManager(storage);
-      const api = new ApiClient({
+      resendApi = createSessionApiClient({
         baseUrl: syncApiBaseUrl,
-        getToken: () => session.getToken(),
+        keyStore: storage,
         fetchFn: inTauri ? tauriFetch : undefined,
       });
-      resendApi = api;
-      // A focused window is the only presence signal the webview has; unfocused polls slowly.
-      const rearm = () => armResendInboxPoll(scheduler, document.hasFocus());
-      // The plugin's notifications take no click, so the settings section lists recent mail
-      // with links into Resend.
-      scheduler.onFire(async (id) => {
-        if (id !== RESEND_INBOX_WAKE_ID) {
-          return;
-        }
-        try {
-          if (await session.isSignedIn()) {
-            await pollResendInbox({ api, notifier: getNotifier(), now: Date.now });
-          }
-        } catch (error) {
-          logger.debug('Resend inbox poll failed; the next wake retries', { error });
-        } finally {
-          await rearm();
-        }
+      // Window focus is the only presence signal the webview has.
+      const rearm = watchResendInbox({
+        api: resendApi,
+        scheduler,
+        notifier: getNotifier(),
+        isActive: () => document.hasFocus(),
       });
-      const armNow = () => {
-        rearm().catch((error: unknown) => {
-          logger.warn('Could not arm the Resend inbox poll', { error });
-        });
-      };
-      window.addEventListener('focus', armNow);
-      armNow();
+      window.addEventListener('focus', () => void rearm());
+      void rearm();
     }
   }
 

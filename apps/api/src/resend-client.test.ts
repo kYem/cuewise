@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resendAnswering, resendEmail } from './__fixtures__/resend.fixtures';
-import {
-  listReceivedEmails,
-  ResendKeyRejectedError,
-  ResendUnavailableError,
-} from './resend-client';
+import { listReceivedEmails, ResendKeyRejectedError } from './resend-client';
 
 describe('listReceivedEmails', () => {
   it('reads the received list with the key as a bearer token', async () => {
@@ -45,15 +41,15 @@ describe('listReceivedEmails', () => {
     );
   });
 
-  it('reports an outage as retryable', async () => {
+  it('reports an outage as something other than a refused key', async () => {
     await expect(listReceivedEmails(resendAnswering(503, 'down'), 're_key')).rejects.toThrow(
-      ResendUnavailableError
+      'Resend answered 503'
     );
   });
 
-  it('reports a body without an email list as retryable', async () => {
+  it('reports a body without an email list as something other than a refused key', async () => {
     await expect(
       listReceivedEmails(resendAnswering(200, { object: 'error' }), 're_key')
-    ).rejects.toThrow(ResendUnavailableError);
+    ).rejects.toThrow('no email list');
   });
 });

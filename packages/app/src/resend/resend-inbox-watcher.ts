@@ -4,6 +4,7 @@ import {
   type Notifier,
   type ResendNotice,
   type Scheduler,
+  type SchedulerHost,
 } from '@cuewise/shared';
 import type { ResendInboxApi } from './resend-inbox-host';
 
@@ -102,6 +103,30 @@ export async function armResendInboxPoll(
 ) {
   const delay = active ? RESEND_INBOX_ACTIVE_POLL_MS : RESEND_INBOX_IDLE_POLL_MS;
   await scheduler.scheduleAt(RESEND_INBOX_WAKE_ID, new Date(now() + delay));
+}
+
+export interface ResendInboxWatch {
+  api: Pick<ResendInboxApi, 'listResendEmails'>;
+  scheduler: SchedulerHost;
+  notifier: Notifier;
+  /** The host's own reading of whether someone is at the machine; idle polls rarely. */
+  isActive: () => boolean | Promise<boolean>;
+}
+
+/** Polls on each wake and re-arms; returns the re-arm, for the host to call at start and on return. */
+export function watchResendInbox(watch: ResendInboxWatch): () => Promise<void> {
+  const rearm = async () => armResendInboxPoll(watch.scheduler, await watch.isActive());
+  watch.scheduler.onFire(async (id) => {
+    if (id !== RESEND_INBOX_WAKE_ID) {
+      return;
+    }
+    try {
+      await pollResendInbox({ api: watch.api, notifier: watch.notifier, now: Date.now });
+    } finally {
+      await rearm();
+    }
+  });
+  return rearm;
 }
 
 /** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */
