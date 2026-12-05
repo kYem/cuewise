@@ -1,0 +1,286 @@
+import {
+  getStorage,
+  type InboxNotice,
+  type InboxProviderId,
+  type InboxSource,
+  type KeyValueStore,
+  logger,
+  type Notifier,
+  type SchedulerHost,
+} from '@cuewise/shared';
+
+export const INBOX_WAKE_ID = 'inbox-poll';
+const INBOX_ACTIVE_POLL_MS = 60_000;
+const INBOX_IDLE_POLL_MS = 15 * 60_000;
+const NOTIFICATION_PREFIX = 'inbox:';
+// Only a summary across several inboxes; a one-inbox summary is `inbox:<provider>:summary`.
+const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
+const MAX_SINGLE_NOTIFICATIONS = 3;
+// A source with nothing connected is asked this rarely; connecting from settings clears it.
+const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
+
+/** Absent until the first poll after connecting, which only records what is already there. */
+type InboxWatchState =
+  | {
+      status: 'watching';
+      /** Each email in the latest feed, by id, to the page that opens it. */
+      links: Record<string, string>;
+      /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
+      newestAt: number;
+    }
+  | {
+      status: 'not-connected';
+      until: number;
+      /** The provider dropped the credentials, which it may report only once. */
+      reauth?: true;
+    };
+
+function stateKey(source: InboxProviderId): string {
+  return `inboxWatch:${source}`;
+}
+
+function emailNotificationId(source: InboxProviderId, email: InboxNotice): string {
+  return `${NOTIFICATION_PREFIX}${source}:${email.id}`;
+}
+
+function reauthNotificationId(source: InboxProviderId): string {
+  return `${NOTIFICATION_PREFIX}${source}:reauth`;
+}
+
+function sourceSummaryId(source: InboxProviderId): string {
+  return `${NOTIFICATION_PREFIX}${source}:summary`;
+}
+
+export interface InboxPollDeps {
+  sources: readonly InboxSource[];
+  notifier: Notifier;
+  now: () => number;
+  storage?: KeyValueStore;
+}
+
+interface Fresh {
+  source: InboxSource;
+  emails: InboxNotice[];
+}
+
+async function readState(
+  storage: KeyValueStore,
+  source: InboxProviderId
+): Promise<InboxWatchState | null> {
+  return storage.get<InboxWatchState>(stateKey(source), 'local');
+}
+
+/** Polls one source and records what it holds; returns the emails that are news. */
+async function pollSource(
+  source: InboxSource,
+  { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources'>>
+): Promise<InboxNotice[]> {
+  const state = await readState(storage, source.id);
+  const now = clock();
+  if (state?.status === 'not-connected' && state.until > now) {
+    return [];
+  }
+  const feed = await source.list();
+  if (feed.kind !== 'emails') {
+    const wasReauth = state?.status === 'not-connected' && state.reauth === true;
+    const reauth = feed.kind === 'reauth' || wasReauth;
+    if (feed.kind === 'reauth' && !wasReauth) {
+      await notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
+    }
+    const idle: InboxWatchState = {
+      status: 'not-connected',
+      until: now + NOT_CONNECTED_BACKOFF_MS,
+      ...(reauth && { reauth: true }),
+    };
+    await storage.set(stateKey(source.id), idle, 'local');
+    return [];
+  }
+  const { emails } = feed;
+  const watching = state?.status === 'watching' ? state : null;
+  const fresh =
+    watching === null
+      ? []
+      : emails
+          .filter(
+            (email) =>
+              !Object.hasOwn(watching.links, email.id) && email.receivedAt >= watching.newestAt
+          )
+          .reverse();
+  const links = Object.fromEntries(emails.map((email) => [email.id, email.url]));
+  const newestAt = Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt));
+  const unchanged =
+    watching !== null &&
+    newestAt === watching.newestAt &&
+    emails.length === Object.keys(watching.links).length &&
+    emails.every((email) => watching.links[email.id] === email.url);
+  if (!unchanged) {
+    const next: InboxWatchState = { status: 'watching', links, newestAt };
+    await storage.set(stateKey(source.id), next, 'local');
+  }
+  return fresh;
+}
+
+function senders(emails: InboxNotice[]): string {
+  return [...new Set(emails.map((email) => email.sender))].join(', ');
+}
+
+async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
+  const total = fresh.reduce((sum, { emails }) => sum + emails.length, 0);
+  if (total > MAX_SINGLE_NOTIFICATIONS) {
+    if (fresh.length === 1) {
+      const [{ source, emails }] = fresh;
+      await notifier.notify({
+        id: sourceSummaryId(source.id),
+        title: `${total} new emails in ${source.label}`,
+        body: senders(emails),
+      });
+    } else {
+      await notifier.notify({
+        id: SUMMARY_NOTIFICATION_ID,
+        title: `${total} new emails`,
+        body: fresh.map(({ source, emails }) => `${source.label}: ${senders(emails)}`).join('. '),
+      });
+    }
+    return;
+  }
+  for (const { source, emails } of fresh) {
+    for (const email of emails) {
+      await notifier.notify({
+        id: emailNotificationId(source.id, email),
+        title: email.sender,
+        body: email.subject,
+      });
+    }
+  }
+}
+
+/** One poll of every connected inbox, side by side; a failing source never holds up the others. */
+export async function pollInboxes(deps: InboxPollDeps): Promise<void> {
+  const resolved = {
+    notifier: deps.notifier,
+    now: deps.now,
+    storage: deps.storage ?? getStorage(),
+  };
+  const results = await Promise.allSettled(
+    deps.sources.map((source) => pollSource(source, resolved))
+  );
+  const fresh: Fresh[] = [];
+  results.forEach((result, index) => {
+    const source = deps.sources[index];
+    if (result.status === 'rejected') {
+      logger.debug('Inbox poll failed; the next wake retries', {
+        source: source.id,
+        error: result.reason,
+      });
+    } else if (result.value.length > 0) {
+      fresh.push({ source, emails: result.value });
+    }
+  });
+  if (fresh.length > 0) {
+    await announce(deps.notifier, fresh);
+  }
+}
+
+export interface InboxWatchDeps {
+  scheduler: SchedulerHost;
+  sources: readonly InboxSource[];
+  notifier: Notifier;
+  /** The host's reading of whether someone is at the machine. */
+  isActive: () => boolean | Promise<boolean>;
+  now?: () => number;
+}
+
+export interface InboxWatch {
+  /** Someone is at the machine: the next poll comes within a minute, never later than planned. */
+  userActive(): Promise<void>;
+}
+
+/** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
+export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
+  const now = deps.now ?? Date.now;
+  let dueAt: number | null = null;
+  const arm = async (delay: number): Promise<void> => {
+    dueAt = now() + delay;
+    await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(dueAt));
+  };
+
+  deps.scheduler.onFire(async (id) => {
+    if (id !== INBOX_WAKE_ID) {
+      return;
+    }
+    dueAt = null;
+    try {
+      await pollInboxes({ sources: deps.sources, notifier: deps.notifier, now });
+    } finally {
+      const active = await deps.isActive();
+      await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
+    }
+  });
+
+  return {
+    userActive: async () => {
+      if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
+        return;
+      }
+      await arm(INBOX_ACTIVE_POLL_MS);
+    },
+  };
+}
+
+/** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */
+export async function resetInboxWatch(
+  source: InboxProviderId,
+  storage: KeyValueStore = getStorage()
+): Promise<void> {
+  await storage.remove(stateKey(source), 'local');
+}
+
+/** Marks a source whose credentials the provider dropped, so the watcher does not announce it. */
+export async function markInboxReauth(
+  source: InboxProviderId,
+  now = Date.now(),
+  storage: KeyValueStore = getStorage()
+): Promise<void> {
+  const state: InboxWatchState = {
+    status: 'not-connected',
+    until: now + NOT_CONNECTED_BACKOFF_MS,
+    reauth: true,
+  };
+  await storage.set(stateKey(source), state, 'local');
+}
+
+/** Whether the provider dropped this source's credentials and nothing has reconnected it since. */
+export async function inboxNeedsReauth(
+  source: InboxProviderId,
+  storage: KeyValueStore = getStorage()
+): Promise<boolean> {
+  const state = await readState(storage, source);
+  return state?.status === 'not-connected' && state.reauth === true;
+}
+
+export function isInboxNotification(notificationId: string): boolean {
+  return notificationId.startsWith(NOTIFICATION_PREFIX);
+}
+
+/** The page a clicked notification opens: the email, the reconnect page, or the inbox list. */
+export async function inboxNotificationUrl(
+  notificationId: string,
+  sources: readonly InboxSource[],
+  storage: KeyValueStore = getStorage()
+): Promise<string | null> {
+  const rest = notificationId.slice(NOTIFICATION_PREFIX.length);
+  const source = sources.find((candidate) => rest.startsWith(`${candidate.id}:`));
+  if (source === undefined) {
+    return null;
+  }
+  if (notificationId === reauthNotificationId(source.id)) {
+    return source.reauthUrl;
+  }
+  const state = await readState(storage, source.id);
+  const emailId = rest.slice(source.id.length + 1);
+  const link =
+    state?.status === 'watching' && Object.hasOwn(state.links, emailId)
+      ? state.links[emailId]
+      : undefined;
+  return link ?? source.listUrl;
+}

@@ -1,21 +1,41 @@
-import type { Notifier, ResendNotice, SchedulerHost } from '@cuewise/shared';
+import type {
+  InboxNotice,
+  InboxProviderId,
+  InboxSource,
+  Notifier,
+  SchedulerHost,
+} from '@cuewise/shared';
 import { vi } from 'vitest';
-import {
-  type ResendInboxPollDeps,
-  type ResendInboxWatchDeps,
-  startResendInboxWatch,
-} from '../resend-inbox-watcher';
+import { type InboxPollDeps, type InboxWatchDeps, startInboxWatch } from '../inbox-watcher';
 
 export const NOW = Date.parse('2026-12-05T12:00:00.000Z');
 
-export function notice(id: string, overrides: Partial<ResendNotice> = {}): ResendNotice {
+export function notice(id: string, overrides: Partial<InboxNotice> = {}): InboxNotice {
   return {
     id,
     sender: `${id}@example.com`,
     subject: `Subject ${id}`,
     receivedAt: NOW,
-    url: `https://resend.com/emails/receiving/${id}`,
+    url: `https://mail.example/${id}`,
     ...overrides,
+  };
+}
+
+/** A source over a fixed feed (newest first); `null` means nothing is connected. */
+export function fakeSource(
+  feed: InboxNotice[] | null,
+  id: InboxProviderId = 'resend',
+  label = 'Resend'
+) {
+  return {
+    id,
+    label,
+    listUrl: `https://${id}.example/inbox`,
+    reauthUrl: `https://${id}.example/reconnect`,
+    reauthMessage: { title: `${label} needs you`, body: 'Connect again.' },
+    list: vi.fn<InboxSource['list']>(async () =>
+      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
+    ),
   };
 }
 
@@ -27,20 +47,10 @@ function fakeNotifier() {
   };
 }
 
-/** A poller over a fixed feed (newest first, as the server answers); `null` means no key. */
-export function poller(feed: ResendNotice[] | null, now = NOW) {
+/** A poll over the given sources at a fixed time. */
+export function poller(sources: InboxSource[], now = NOW) {
   const notifier = fakeNotifier();
-  const api = { listResendEmails: vi.fn(async () => feed) };
-  const deps: ResendInboxPollDeps = { api, notifier, now: () => now };
-  return { deps, notifier, api };
-}
-
-/** Rejects listResendEmails with a problem code, the way the API client does. */
-export function rejectingPoller(code: string, now = NOW) {
-  const { deps, notifier } = poller(null, now);
-  deps.api.listResendEmails = vi.fn(async () => {
-    throw Object.assign(new Error(code), { code });
-  });
+  const deps: InboxPollDeps = { sources, notifier, now: () => now };
   return { deps, notifier };
 }
 
@@ -65,19 +75,19 @@ export function fakeScheduler() {
   return { scheduler, fire };
 }
 
-/** A watch over a fixed feed, with a clock the test moves and a presence it sets. */
-export function watchHarness(overrides: Partial<Pick<ResendInboxWatchDeps, 'isActive'>> = {}) {
+/** A watch over one empty source, with a clock the test moves and a presence it sets. */
+export function watchHarness(overrides: Partial<Pick<InboxWatchDeps, 'isActive'>> = {}) {
   const clock = { now: NOW };
   const { scheduler, fire } = fakeScheduler();
-  const api = { listResendEmails: vi.fn(async (): Promise<ResendNotice[] | null> => []) };
-  const watch = startResendInboxWatch({
+  const source = fakeSource([]);
+  const watch = startInboxWatch({
     scheduler,
-    api,
+    sources: [source],
     notifier: fakeNotifier(),
     isActive: () => true,
     now: () => clock.now,
     ...overrides,
   });
   const lastWake = () => scheduler.scheduleAt.mock.calls.at(-1)?.[1].getTime();
-  return { watch, scheduler, fire, api, clock, lastWake };
+  return { watch, scheduler, fire, source, clock, lastWake };
 }

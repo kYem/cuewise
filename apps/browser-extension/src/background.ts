@@ -4,12 +4,13 @@
  */
 
 import {
+  createResendInboxSource,
+  INBOX_WAKE_ID,
+  inboxNotificationUrl,
+  isInboxNotification,
   isResendInboxEnabled,
-  isResendInboxNotification,
   mapSyncStatusToUi,
-  RESEND_INBOX_WAKE_ID,
-  resendInboxNotificationUrl,
-  startResendInboxWatch,
+  startInboxWatch,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -28,6 +29,7 @@ import {
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
 import { configureChromePlatform } from './platform';
+import { createExtensionApiClient } from './sync/extension-api-client';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
 import { isSyncControlMessage } from './sync/sync-control-messages';
@@ -139,8 +141,9 @@ if (syncApiBaseUrl) {
     }
   });
   if (isResendInboxEnabled()) {
-    const watch = startResendInboxWatch({
-      api: createSessionApiClient({ baseUrl: syncApiBaseUrl, keyStore: getStorage() }),
+    const sources = [createResendInboxSource(createExtensionApiClient(syncApiBaseUrl))];
+    const watch = startInboxWatch({
+      sources,
       scheduler,
       notifier,
       isActive: async () => (await chrome.idle.queryState(60)) === 'active',
@@ -149,12 +152,15 @@ if (syncApiBaseUrl) {
       (state) => state === 'active' && void watch.userActive()
     );
     // Only when missing: the watch forgets its armed wake each time the worker restarts.
-    void chrome.alarms
-      .get(RESEND_INBOX_WAKE_ID)
-      .then((armed) => (armed ? undefined : watch.userActive()));
+    void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => (armed ? undefined : watch.userActive()));
     notifier.onClick(async (id) => {
-      if (isResendInboxNotification(id)) {
-        await chrome.tabs.create({ url: await resendInboxNotificationUrl(id) });
+      if (isInboxNotification(id)) {
+        const url = await inboxNotificationUrl(id, sources);
+        if (url !== null) {
+          await chrome.tabs.create({ url });
+        } else if (!(await focusOpenCuewise(chrome.runtime.getURL('index.html')))) {
+          await chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
+        }
         await notifier.clear(id);
       }
     });

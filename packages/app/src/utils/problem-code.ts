@@ -6,3 +6,9 @@ export function problemCode(error: unknown): string | null {
   const code = (error as { code?: unknown }).code;
   return typeof code === 'string' ? code : null;
 }
+
+/** Whether the API refused the call because there is no Cuewise session to make it with. */
+export function isNoSessionProblem(error: unknown): boolean {
+  const code = problemCode(error);
+  return code === 'invalid_token' || code === 'unauthorized';
+}
