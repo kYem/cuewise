@@ -22,7 +22,11 @@ function nonEmpty(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value.slice(0, 500) : fallback;
 }
 
-function toNotice(email: ReceivedEmail): ResendNotice | null {
+function toNotice(item: unknown): ResendNotice | null {
+  if (typeof item !== 'object' || item === null) {
+    return null;
+  }
+  const email = item as ReceivedEmail;
   if (typeof email.id !== 'string' || email.id === '') {
     return null;
   }
@@ -56,7 +60,5 @@ export async function listReceivedEmails(
   if (!Array.isArray(body?.data)) {
     throw new Error(`Resend answered ${res.status} with no email list`);
   }
-  return body.data
-    .map((email: ReceivedEmail) => toNotice(email))
-    .filter((notice): notice is ResendNotice => notice !== null);
+  return body.data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
 }

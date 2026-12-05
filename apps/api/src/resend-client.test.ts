@@ -35,6 +35,14 @@ describe('listReceivedEmails', () => {
     expect(email?.subject).toBe('(no subject)');
   });
 
+  it('skips an item that is not an email', async () => {
+    const fetchFn = resendAnswering(200, { data: [null, resendEmail('em_1')] });
+
+    const emails = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(emails.map((email) => email.id)).toEqual(['em_1']);
+  });
+
   it.each([401, 403])('reports a key Resend refuses with %i', async (status) => {
     await expect(listReceivedEmails(resendAnswering(status), 're_key')).rejects.toThrow(
       ResendKeyRejectedError
