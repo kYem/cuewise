@@ -247,6 +247,15 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 15 * 60_000);
   });
 
+  it('wakes in fifteen minutes while no inbox is connected, even with the user present', async () => {
+    const { fire, source, lastWake } = watchHarness();
+    source.list.mockResolvedValue({ kind: 'not-connected' });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
   it('brings a fifteen-minute wake forward when the user returns', async () => {
     const { watch, fire, lastWake } = watchHarness({ isActive: () => false });
     await fire(INBOX_WAKE_ID);

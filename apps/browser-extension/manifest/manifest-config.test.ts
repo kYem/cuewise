@@ -66,14 +66,14 @@ describe('the built manifest', () => {
     expect(sources).not.toContain('https://sync.example');
   });
 
-  it('asks for idle detection on a Resend-flagged build', async () => {
-    const built = await buildManifest('chrome', 'production', { VITE_RESEND_INBOX: 'true' });
+  it('asks for idle detection on a sync build', async () => {
+    const built = await buildManifest('chrome');
 
     expect(built.permissions).toContain('idle');
   });
 
-  it('leaves idle detection out of a build without the Resend flag', async () => {
-    const built = await buildManifest('chrome');
+  it('leaves idle detection out of a build without sync', async () => {
+    const built = await buildManifest('chrome', 'production', { VITE_SYNC_API_BASE_URL: '' });
 
     expect(built.permissions).not.toContain('idle');
   });

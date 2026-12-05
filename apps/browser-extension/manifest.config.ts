@@ -15,6 +15,7 @@ export default defineManifest(async (env) => {
   const viteEnv = buildEnvFor(browser, loadEnv(env.mode, process.cwd(), ''));
   const oauthClientId = viteEnv.VITE_GOOGLE_OAUTH_CLIENT_ID ?? '';
   const {
+    sync: syncEnabled,
     calendar: calendarEnabled,
     googleSync: googleSyncEnabled,
     notion: notionEnabled,
@@ -45,8 +46,9 @@ export default defineManifest(async (env) => {
     'activeTab',
     'scripting',
   ];
-  // The Resend inbox poll slows down while the user is away; `idle` carries no install warning.
-  if (viteEnv.VITE_RESEND_INBOX === 'true') {
+  // The Resend inbox poll, which needs sync, slows down while the user is away; `idle` has no
+  // install warning.
+  if (syncEnabled) {
     permissions.push('idle');
   }
 

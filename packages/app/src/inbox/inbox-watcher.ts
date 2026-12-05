@@ -23,7 +23,6 @@ const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
 type InboxWatchState =
   | {
       status: 'watching';
-      /** Each email in the latest feed, by id, to the page that opens it. */
       links: Record<string, string>;
       /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
       newestAt: number;
@@ -70,15 +69,15 @@ async function readState(
   return storage.get<InboxWatchState>(stateKey(source), 'local');
 }
 
-/** Polls one source and records what it holds; returns the emails that are news. */
+/** Returns the emails that are news, or null while the source is not connected. */
 async function pollSource(
   source: InboxSource,
   { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources'>>
-): Promise<InboxNotice[]> {
+): Promise<InboxNotice[] | null> {
   const state = await readState(storage, source.id);
   const now = clock();
   if (state?.status === 'not-connected' && state.until > now) {
-    return [];
+    return null;
   }
   const feed = await source.list();
   if (feed.kind !== 'emails') {
@@ -93,7 +92,7 @@ async function pollSource(
       ...(reauth && { reauth: true }),
     };
     await storage.set(stateKey(source.id), idle, 'local');
-    return [];
+    return null;
   }
   const { emails } = feed;
   const watching = state?.status === 'watching' ? state : null;
@@ -154,8 +153,11 @@ async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   }
 }
 
-/** One poll of every connected inbox, side by side; a failing source never holds up the others. */
-export async function pollInboxes(deps: InboxPollDeps): Promise<void> {
+/**
+ * One poll of every connected inbox, side by side; a failing source never holds up the others.
+ * Resolves whether any inbox is connected, counting a failed poll as connected so it retries soon.
+ */
+export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
   const resolved = {
     notifier: deps.notifier,
     now: deps.now,
@@ -165,20 +167,26 @@ export async function pollInboxes(deps: InboxPollDeps): Promise<void> {
     deps.sources.map((source) => pollSource(source, resolved))
   );
   const fresh: Fresh[] = [];
+  let connected = false;
   results.forEach((result, index) => {
     const source = deps.sources[index];
     if (result.status === 'rejected') {
+      connected = true;
       logger.debug('Inbox poll failed; the next wake retries', {
         source: source.id,
         error: result.reason,
       });
-    } else if (result.value.length > 0) {
-      fresh.push({ source, emails: result.value });
+    } else if (result.value !== null) {
+      connected = true;
+      if (result.value.length > 0) {
+        fresh.push({ source, emails: result.value });
+      }
     }
   });
   if (fresh.length > 0) {
     await announce(deps.notifier, fresh);
   }
+  return connected;
 }
 
 export interface InboxWatchDeps {
@@ -209,10 +217,12 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       return;
     }
     dueAt = null;
+    let connected = true;
     try {
-      await pollInboxes({ sources: deps.sources, notifier: deps.notifier, now });
+      connected = await pollInboxes({ sources: deps.sources, notifier: deps.notifier, now });
     } finally {
-      const active = await deps.isActive();
+      // With nothing connected, a minute's cadence would only wake the host to skip every source.
+      const active = connected && (await deps.isActive());
       await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
     }
   });
@@ -227,7 +237,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   };
 }
 
-/** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */
+/** After a connect or disconnect, so the next poll starts from a fresh baseline. */
 export async function resetInboxWatch(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()
@@ -249,7 +259,6 @@ export async function markInboxReauth(
   await storage.set(stateKey(source), state, 'local');
 }
 
-/** Whether the provider dropped this source's credentials and nothing has reconnected it since. */
 export async function inboxNeedsReauth(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()

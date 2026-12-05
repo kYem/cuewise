@@ -70,7 +70,12 @@ describe('the Firefox target', () => {
   it('turns off every sign-in and drops the Chrome extension key', () => {
     const env = buildEnvFor('firefox', FULL_ENV);
 
-    expect(oauthFeatures(env)).toEqual({ calendar: false, googleSync: false, notion: false });
+    expect(oauthFeatures(env)).toEqual({
+      sync: false,
+      calendar: false,
+      googleSync: false,
+      notion: false,
+    });
     expect(env.VITE_EXTENSION_KEY).toBe('');
     expect(env.VITE_PLAYER_ORIGIN).toBe(FULL_ENV.VITE_PLAYER_ORIGIN);
   });
@@ -85,11 +90,17 @@ describe('the Firefox target', () => {
 
 describe('oauthFeatures', () => {
   it('turns on every provisioned sign-in', () => {
-    expect(oauthFeatures(FULL_ENV)).toEqual({ calendar: true, googleSync: true, notion: true });
+    expect(oauthFeatures(FULL_ENV)).toEqual({
+      sync: true,
+      calendar: true,
+      googleSync: true,
+      notion: true,
+    });
   });
 
   it('needs the sync base URL for Google sync and Notion', () => {
     expect(oauthFeatures({ ...FULL_ENV, VITE_SYNC_API_BASE_URL: '' })).toEqual({
+      sync: false,
       calendar: true,
       googleSync: false,
       notion: false,

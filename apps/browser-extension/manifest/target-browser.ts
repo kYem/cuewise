@@ -91,6 +91,7 @@ function isSet(value: string | undefined): boolean {
 export function oauthFeatures(env: Partial<Record<OAuthEnvKey, string>>) {
   const sync = isSet(env.VITE_SYNC_API_BASE_URL);
   return {
+    sync,
     calendar: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID),
     googleSync: sync && isSet(env.VITE_GOOGLE_SYNC_CLIENT_ID),
     notion: sync && isSet(env.VITE_NOTION_CLIENT_ID),

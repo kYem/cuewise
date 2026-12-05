@@ -4,7 +4,6 @@ import type { ResendInboxApi } from './resend-inbox-host';
 
 const RESEND_API_KEYS_URL = 'https://resend.com/api-keys';
 
-/** Resend read through the Cuewise API, which holds the sealed key. */
 export function createResendInboxSource(
   api: Pick<ResendInboxApi, 'listResendEmails'>
 ): InboxSource {

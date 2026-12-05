@@ -41,7 +41,6 @@ const INVALID_KEY =
 const SAVE_FAILED = "Couldn't save the key. Check your connection and try again.";
 const DISCONNECT_FAILED = "Couldn't disconnect. Check your connection and try again.";
 
-/** Faults that change what the section shows; null for anything else. */
 function viewForFault(error: unknown): ResendView | null {
   if (isNoSessionProblem(error)) {
     return { status: 'unavailable' };
@@ -69,7 +68,6 @@ const RecentEmails: React.FC<{ emails: ResendNotice[] }> = ({ emails }) => (
   </ul>
 );
 
-/** Connects the user's Resend account through the Cuewise API, which keeps the key sealed. */
 export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> = ({
   api,
   filter,

@@ -47,7 +47,6 @@ function fakeNotifier() {
   };
 }
 
-/** A poll over the given sources at a fixed time. */
 export function poller(sources: InboxSource[], now = NOW) {
   const notifier = fakeNotifier();
   const deps: InboxPollDeps = { sources, notifier, now: () => now };
