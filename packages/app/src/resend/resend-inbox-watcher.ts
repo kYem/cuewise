@@ -8,7 +8,9 @@ import {
 import type { ResendInboxApi } from './resend-inbox-host';
 
 export const RESEND_INBOX_WAKE_ID = 'resend-inbox-poll';
-export const RESEND_INBOX_POLL_MS = 60_000;
+export const RESEND_INBOX_ACTIVE_POLL_MS = 60_000;
+// Mail can wait while nobody is at the machine; a return to the keyboard re-arms the short wake.
+export const RESEND_INBOX_IDLE_POLL_MS = 15 * 60_000;
 const STATE_KEY = 'resendInboxWatch';
 const NOTIFICATION_PREFIX = 'resend-inbox:';
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
@@ -89,9 +91,17 @@ export async function pollResendInbox(deps: ResendInboxPollDeps): Promise<void> 
   }
 }
 
-/** One-shot, so each fire re-arms it; the host calls this at start and after every poll. */
-export async function armResendInboxPoll(scheduler: Scheduler, now: () => number = Date.now) {
-  await scheduler.scheduleAt(RESEND_INBOX_WAKE_ID, new Date(now() + RESEND_INBOX_POLL_MS));
+/**
+ * One-shot, so each fire re-arms it; the host calls this at start, after every poll, and when the
+ * user comes back. `active` is the host's own reading of whether someone is at the machine.
+ */
+export async function armResendInboxPoll(
+  scheduler: Scheduler,
+  active: boolean,
+  now: () => number = Date.now
+) {
+  const delay = active ? RESEND_INBOX_ACTIVE_POLL_MS : RESEND_INBOX_IDLE_POLL_MS;
+  await scheduler.scheduleAt(RESEND_INBOX_WAKE_ID, new Date(now() + delay));
 }
 
 /** After a connect or disconnect: the next poll runs now-ish and starts from a fresh baseline. */

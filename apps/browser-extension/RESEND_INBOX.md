@@ -30,7 +30,7 @@ notifications. Disconnect deletes the stored key. Deleting the Cuewise account d
 
 ## How it behaves
 
-- Each signed-in device asks the API once a minute, and the API reads the newest 50 received emails
+- Each signed-in device asks the API once a minute while you are using it (every 15 minutes when idle: `chrome.idle` in the extension, window focus in the Mac app), and the API reads the newest 50 received emails
   from Resend with the stored key.
 - The first check after connecting only records what is already there, so only mail that arrives
   afterwards is announced.

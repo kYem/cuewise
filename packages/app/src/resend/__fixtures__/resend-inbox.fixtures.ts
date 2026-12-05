@@ -1,4 +1,4 @@
-import type { Notifier, ResendNotice } from '@cuewise/shared';
+import type { Notifier, ResendNotice, Scheduler } from '@cuewise/shared';
 import { vi } from 'vitest';
 import type { ResendInboxPollDeps } from '../resend-inbox-watcher';
 
@@ -25,4 +25,13 @@ export function poller(feed: ResendNotice[] | null, now = NOW) {
   const api = { listResendEmails: vi.fn(async () => feed) };
   const deps: ResendInboxPollDeps = { api, notifier, now: () => now };
   return { deps, notifier, api };
+}
+
+export function fakeScheduler() {
+  return {
+    deliversInBackground: true,
+    persistsAcrossRestarts: true,
+    scheduleAt: vi.fn<Scheduler['scheduleAt']>(async () => {}),
+    cancel: vi.fn<Scheduler['cancel']>(async () => {}),
+  };
 }

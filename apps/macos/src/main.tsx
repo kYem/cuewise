@@ -117,6 +117,8 @@ if (window.location.hash === '#glow') {
         fetchFn: inTauri ? tauriFetch : undefined,
       });
       resendApi = api;
+      // A focused window is the only presence signal the webview has; unfocused polls slowly.
+      const rearm = () => armResendInboxPoll(scheduler, document.hasFocus());
       // The plugin's notifications take no click, so the settings section lists recent mail
       // with links into Resend.
       scheduler.onFire(async (id) => {
@@ -130,12 +132,16 @@ if (window.location.hash === '#glow') {
         } catch (error) {
           logger.debug('Resend inbox poll failed; the next wake retries', { error });
         } finally {
-          await armResendInboxPoll(scheduler);
+          await rearm();
         }
       });
-      armResendInboxPoll(scheduler).catch((error: unknown) => {
-        logger.warn('Could not arm the Resend inbox poll', { error });
-      });
+      const armNow = () => {
+        rearm().catch((error: unknown) => {
+          logger.warn('Could not arm the Resend inbox poll', { error });
+        });
+      };
+      window.addEventListener('focus', armNow);
+      armNow();
     }
   }
 

@@ -1,8 +1,9 @@
 import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NOW, notice, poller } from './__fixtures__/resend-inbox.fixtures';
+import { fakeScheduler, NOW, notice, poller } from './__fixtures__/resend-inbox.fixtures';
 import {
+  armResendInboxPoll,
   isResendInboxNotification,
   pollResendInbox,
   resendInboxNotificationUrl,
@@ -96,5 +97,26 @@ describe('Resend inbox notification clicks', () => {
 
   it('leaves reminder notifications alone', () => {
     expect(isResendInboxNotification('reminder-r1')).toBe(false);
+  });
+});
+
+describe('armResendInboxPoll', () => {
+  it('wakes in a minute while the user is active', async () => {
+    const scheduler = fakeScheduler();
+
+    await armResendInboxPoll(scheduler, true, () => NOW);
+
+    expect(scheduler.scheduleAt).toHaveBeenCalledWith('resend-inbox-poll', new Date(NOW + 60_000));
+  });
+
+  it('wakes in fifteen minutes while the user is idle', async () => {
+    const scheduler = fakeScheduler();
+
+    await armResendInboxPoll(scheduler, false, () => NOW);
+
+    expect(scheduler.scheduleAt).toHaveBeenCalledWith(
+      'resend-inbox-poll',
+      new Date(NOW + 15 * 60_000)
+    );
   });
 });

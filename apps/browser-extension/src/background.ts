@@ -197,10 +197,18 @@ if (syncApiBaseUrl) {
   });
 }
 
+// Under a minute of no input counts as away; the long wake then spares the API and Resend.
+const IDLE_AFTER_SECONDS = 60;
+
+async function userActive(): Promise<boolean> {
+  return (await chrome.idle.queryState(IDLE_AFTER_SECONDS)) === 'active';
+}
+
 // The key rides the Cuewise session: the server holds it sealed and reads Resend on our behalf.
 function watchResendInbox(baseUrl: string): void {
   const session = new SessionManager(getStorage());
   const api = new ApiClient({ baseUrl, getToken: () => session.getToken() });
+  const rearm = async () => armResendInboxPoll(scheduler, await userActive());
   scheduler.onFire(async (id) => {
     if (id !== RESEND_INBOX_WAKE_ID) {
       return;
@@ -212,13 +220,21 @@ function watchResendInbox(baseUrl: string): void {
     } catch (error) {
       logger.debug('Resend inbox poll failed; the next wake retries', { error });
     } finally {
-      await armResendInboxPoll(scheduler);
+      await rearm();
+    }
+  });
+  chrome.idle.setDetectionInterval(IDLE_AFTER_SECONDS);
+  chrome.idle.onStateChanged.addListener((state) => {
+    if (state === 'active') {
+      rearm().catch((error: unknown) =>
+        logger.warn('Could not re-arm the Resend inbox poll', { error })
+      );
     }
   });
   // Only when missing: re-arming on every worker wake would keep pushing the next poll back.
   chrome.alarms
     .get(RESEND_INBOX_WAKE_ID)
-    .then((armed) => (armed === undefined ? armResendInboxPoll(scheduler) : undefined))
+    .then((armed) => (armed === undefined ? rearm() : undefined))
     .catch((error: unknown) => logger.warn('Could not arm the Resend inbox poll', { error }));
 }
 
