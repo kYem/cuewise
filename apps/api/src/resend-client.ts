@@ -31,7 +31,7 @@ function dashboardUrl(to: unknown, id: string): string {
   if (address === '') {
     return RESEND_RECEIVING_URL;
   }
-  return `${RESEND_INBOXES_URL}/${encodeURIComponent(address).replace('%40', '@')}/${encodeURIComponent(id)}`;
+  return `${RESEND_INBOXES_URL}/${encodeURIComponent(address).replaceAll('%40', '@')}/${encodeURIComponent(id)}`;
 }
 
 function toNotice(item: unknown): ResendNotice | null {
