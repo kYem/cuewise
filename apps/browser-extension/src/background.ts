@@ -12,7 +12,7 @@ import {
 } from '@cuewise/app/reminder-notifications';
 import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
-import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
+import { ApiClient, SessionManager, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
 import {
   handleCaptureMenuClick,
@@ -20,6 +20,15 @@ import {
   saveCapture,
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
+import {
+  INBOX_POLL_MINUTES,
+  INBOX_POLL_WAKE_ID,
+  INBOX_STATE_KEY,
+  type InboxWatchState,
+  inboxNotificationUrl,
+  isInboxNotification,
+  pollInbox,
+} from './inbox/inbox-watcher';
 import { configureChromePlatform } from './platform';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
@@ -131,6 +140,35 @@ if (syncApiBaseUrl) {
       syncEngine.handlePullWake();
     }
   });
+
+  const inboxApi = new ApiClient({
+    baseUrl: syncApiBaseUrl,
+    getToken: () => new SessionManager(getStorage()).getToken(),
+  });
+  scheduler.onFire(async (id) => {
+    if (id !== INBOX_POLL_WAKE_ID) {
+      return;
+    }
+    try {
+      if (!(await new SessionManager(getStorage()).isSignedIn())) {
+        return;
+      }
+      await pollInbox({
+        listInboxEmails: () => inboxApi.listInboxEmails(),
+        notifier,
+        readState: readInboxState,
+        writeState: (state) => chrome.storage.local.set({ [INBOX_STATE_KEY]: state }),
+        now: Date.now,
+      });
+    } catch (error) {
+      logger.debug('Resend inbox poll failed; the next alarm retries', { error });
+    }
+  });
+  // Periodic, so no re-arm per fire; only when missing, since re-creating it on every worker
+  // wake would keep pushing the next poll back.
+  armInboxPoll().catch((error: unknown) => {
+    logger.warn('Could not arm the Resend inbox poll', { error });
+  });
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
   // stay synchronous and never wait on it.
@@ -186,6 +224,17 @@ if (syncApiBaseUrl) {
   });
 }
 
+async function readInboxState(): Promise<InboxWatchState | undefined> {
+  const stored = await chrome.storage.local.get(INBOX_STATE_KEY);
+  return stored[INBOX_STATE_KEY] as InboxWatchState | undefined;
+}
+
+async function armInboxPoll(): Promise<void> {
+  if ((await chrome.alarms.get(INBOX_POLL_WAKE_ID)) === undefined) {
+    await chrome.alarms.create(INBOX_POLL_WAKE_ID, { periodInMinutes: INBOX_POLL_MINUTES });
+  }
+}
+
 // Firefox may refuse a url filter on its own moz-extension pages; the caller opens a new tab.
 async function focusOpenCuewise(url: string): Promise<boolean> {
   try {
@@ -207,6 +256,13 @@ async function focusOpenCuewise(url: string): Promise<boolean> {
 // Clear only after Cuewise opens, so a failed open leaves the notification up.
 notifier.onClick(async (notificationId) => {
   try {
+    if (isInboxNotification(notificationId)) {
+      await chrome.tabs.create({
+        url: inboxNotificationUrl(notificationId, await readInboxState()),
+      });
+      await notifier.clear(notificationId);
+      return;
+    }
     if (reminderIdFromAlarm(notificationId) === null) {
       return;
     }

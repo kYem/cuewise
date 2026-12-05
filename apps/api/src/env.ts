@@ -16,6 +16,10 @@ export interface Env {
   // Secret (wrangler secret put); a Notion integration is a confidential client, so the code
   // exchange is server-side.
   NOTION_CLIENT_SECRET: string;
+  // Secret (wrangler secret put): the `whsec_` signing secret of the Resend receiving webhook.
+  RESEND_WEBHOOK_SECRET?: string;
+  // Comma-separated account emails allowed to read the Resend inbox feed; empty serves nobody.
+  RESEND_INBOX_VIEWERS?: string;
   DEV_FAKE_AUTH?: string;
   // Comma-separated browser origins allowed CORS access (e.g. the future web app).
   // Empty in production by default; localhost is auto-allowed only under DEV_FAKE_AUTH.

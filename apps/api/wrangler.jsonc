@@ -33,8 +33,12 @@
     // Comma-separated browser origins allowed CORS access; the extension and Tauri clients need
     // none. cuewise.app is the homepage demo's weather, and *.cuewise.pages.dev its Pages previews.
     // localhost is allowed only with DEV_FAKE_AUTH.
-    "ALLOWED_ORIGINS": "https://cuewise.app,https://*.cuewise.pages.dev"
-    // STATE_SIGNING_KEY, GOOGLE_CLIENT_SECRET, NOTION_CLIENT_SECRET and PROVIDER_TOKEN_KEY are
+    "ALLOWED_ORIGINS": "https://cuewise.app,https://*.cuewise.pages.dev",
+    // Account emails that may read GET /v1/inbox/emails (the Resend inbox notices). Empty fails
+    // closed: the feed answers 404 for everyone.
+    "RESEND_INBOX_VIEWERS": ""
+    // STATE_SIGNING_KEY, GOOGLE_CLIENT_SECRET, NOTION_CLIENT_SECRET, PROVIDER_TOKEN_KEY and
+    // RESEND_WEBHOOK_SECRET are
     // SECRETS, not vars (`wrangler secret put`); local dev sets them in .dev.vars. Unset ⇒ the
     // routes that need them fail closed (see apps/api/CLAUDE.md gotcha 3).
   },

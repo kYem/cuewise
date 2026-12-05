@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import app from './index';
+import { RESEND_WEBHOOK_PATH } from './routes/inbox';
 import { NOTION_CALLBACK_PATH } from './routes/notion';
 
 const PUBLIC_ROUTES = new Set([
@@ -13,6 +14,7 @@ const PUBLIC_ROUTES = new Set([
   `GET ${NOTION_CALLBACK_PATH}`,
   'POST /v1/weather',
   'POST /v1/weather/search',
+  `POST ${RESEND_WEBHOOK_PATH}`,
 ]);
 
 const handlers = app.routes
