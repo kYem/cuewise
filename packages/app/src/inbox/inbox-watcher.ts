@@ -28,7 +28,12 @@ type InboxWatchState =
       /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
       newestAt: number;
     }
-  | { status: 'not-connected'; until: number };
+  | {
+      status: 'not-connected';
+      until: number;
+      /** The provider dropped the credentials, which it may report only once. */
+      reauth?: true;
+    };
 
 function stateKey(source: InboxProviderId): string {
   return `inboxWatch:${source}`;
@@ -76,14 +81,16 @@ async function pollSource(
     return [];
   }
   const feed = await source.list();
-  if (feed.kind === 'reauth') {
-    // Repeats each time the back-off below runs out, until the user connects again.
-    await notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
-  }
   if (feed.kind !== 'emails') {
+    const wasReauth = state?.status === 'not-connected' && state.reauth === true;
+    const reauth = feed.kind === 'reauth' || wasReauth;
+    if (feed.kind === 'reauth' && !wasReauth) {
+      await notifier.notify({ id: reauthNotificationId(source.id), ...source.reauthMessage });
+    }
     const idle: InboxWatchState = {
       status: 'not-connected',
       until: now + NOT_CONNECTED_BACKOFF_MS,
+      ...(reauth && { reauth: true }),
     };
     await storage.set(stateKey(source.id), idle, 'local');
     return [];
@@ -226,6 +233,29 @@ export async function resetInboxWatch(
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
   await storage.remove(stateKey(source), 'local');
+}
+
+/** Marks a source whose credentials the provider dropped, so the watcher does not announce it. */
+export async function markInboxReauth(
+  source: InboxProviderId,
+  now = Date.now(),
+  storage: KeyValueStore = getStorage()
+): Promise<void> {
+  const state: InboxWatchState = {
+    status: 'not-connected',
+    until: now + NOT_CONNECTED_BACKOFF_MS,
+    reauth: true,
+  };
+  await storage.set(stateKey(source), state, 'local');
+}
+
+/** Whether the provider dropped this source's credentials and nothing has reconnected it since. */
+export async function inboxNeedsReauth(
+  source: InboxProviderId,
+  storage: KeyValueStore = getStorage()
+): Promise<boolean> {
+  const state = await readState(storage, source);
+  return state?.status === 'not-connected' && state.reauth === true;
 }
 
 export function isInboxNotification(notificationId: string): boolean {

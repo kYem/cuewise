@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeSource, NOW, notice, poller, watchHarness } from './__fixtures__/inbox.fixtures';
 import {
   INBOX_WAKE_ID,
+  inboxNeedsReauth,
   inboxNotificationUrl,
   isInboxNotification,
   pollInboxes,
@@ -128,6 +129,49 @@ describe('pollInboxes', () => {
       title: 'Resend needs you',
       body: 'Connect again.',
     });
+  });
+
+  it('remembers that an inbox needs connecting again after the provider stops saying so', async () => {
+    const source = fakeSource(null);
+    source.list.mockResolvedValueOnce({ kind: 'reauth' });
+    await pollInboxes(poller([source]).deps);
+    const { deps, notifier } = poller([source], NOW + 60 * 60_000);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).not.toHaveBeenCalled();
+    expect(await inboxNeedsReauth('resend')).toBe(true);
+  });
+
+  it('does not repeat the reconnect notice while the provider keeps asking', async () => {
+    const source = fakeSource([]);
+    source.list.mockResolvedValue({ kind: 'reauth' });
+    await pollInboxes(poller([source]).deps);
+    const { deps, notifier } = poller([source], NOW + 60 * 60_000);
+
+    await pollInboxes(deps);
+
+    expect(notifier.notify).not.toHaveBeenCalled();
+  });
+
+  it('forgets the reconnect state once the inbox reads again', async () => {
+    const source = fakeSource([notice('em_1')]);
+    source.list.mockResolvedValueOnce({ kind: 'reauth' });
+    await pollInboxes(poller([source]).deps);
+
+    await pollInboxes(poller([source], NOW + 60 * 60_000).deps);
+
+    expect(await inboxNeedsReauth('resend')).toBe(false);
+  });
+
+  it('forgets the reconnect state after a connect from settings', async () => {
+    const source = fakeSource([]);
+    source.list.mockResolvedValue({ kind: 'reauth' });
+    await pollInboxes(poller([source]).deps);
+
+    await resetInboxWatch('resend');
+
+    expect(await inboxNeedsReauth('resend')).toBe(false);
   });
 
   it('does not replay the inbox as new after the back-off ends', async () => {

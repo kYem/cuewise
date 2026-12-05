@@ -3,6 +3,7 @@ import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { inboxNeedsReauth, markInboxReauth } from '../../inbox/inbox-watcher';
 import {
   apiProblem,
   fakeResendApi,
@@ -62,6 +63,24 @@ describe('Resend row in Settings › Inbox', () => {
 
     expect(await screen.findByText(/Resend stopped accepting your key/)).toBeInTheDocument();
     expect(screen.getByLabelText('Resend API key')).toBeInTheDocument();
+  });
+
+  it('still asks for a new key once the API has dropped the refused one', async () => {
+    await markInboxReauth('resend');
+
+    renderResendInboxRow(fakeResendApi(null));
+
+    expect(await screen.findByText(/Resend stopped accepting your key/)).toBeInTheDocument();
+  });
+
+  it('remembers a refused key it was told about, so the notification is not repeated', async () => {
+    const api = fakeResendApi();
+    api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+
+    renderResendInboxRow(api);
+    await screen.findByText(/Resend stopped accepting your key/);
+
+    expect(await inboxNeedsReauth('resend')).toBe(true);
   });
 
   it('sends the user to Cloud Sync when the Cuewise sign-in expired', async () => {

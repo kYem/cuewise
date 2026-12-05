@@ -2,7 +2,7 @@ import { logger, type ResendNotice } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
-import { resetInboxWatch } from '../../inbox/inbox-watcher';
+import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { SettingRow } from './SettingControls';
@@ -89,16 +89,25 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
     setView({ status: 'loading' });
     api
       .listResendEmails()
-      .then((emails) => {
-        if (live) {
-          setView(
-            emails === null ? { status: 'disconnected' } : { status: 'connected', recent: emails }
-          );
+      .then(async (emails): Promise<ResendView> => {
+        if (emails !== null) {
+          return { status: 'connected', recent: emails };
         }
+        // The API answers "reauth" once, then "not connected"; the watcher may have taken that answer.
+        return (await inboxNeedsReauth('resend'))
+          ? { status: 'reauth' }
+          : { status: 'disconnected' };
       })
-      .catch((error: unknown) => {
+      .catch(async (error: unknown): Promise<ResendView> => {
+        const fault = viewForFault(error);
+        if (fault?.status === 'reauth') {
+          await markInboxReauth('resend');
+        }
+        return fault ?? { status: 'failed' };
+      })
+      .then((next) => {
         if (live) {
-          setView(viewForFault(error) ?? { status: 'failed' });
+          setView(next);
         }
       });
     return () => {
