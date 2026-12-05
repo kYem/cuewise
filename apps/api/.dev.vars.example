@@ -8,5 +8,3 @@ PROVIDER_TOKEN_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 # Pair for the Notion integration; create one at https://app.notion.com/developers/connections
 NOTION_CLIENT_ID=
 NOTION_CLIENT_SECRET=
-# Signing secret of the Resend receiving webhook (whsec_...); see docs/resend-inbox.md
-RESEND_WEBHOOK_SECRET=

@@ -1,5 +1,4 @@
 import { logger } from '@cuewise/shared';
-import { D1InboxStore, INBOX_RETENTION_MS } from './d1-inbox-store';
 import { D1SyncStore, TOMBSTONE_RETENTION_MS } from './d1-store';
 import type { Env } from './env';
 import app from './index';
@@ -36,10 +35,6 @@ export default {
     await run('sign-in code purge', async () => {
       const purged = await store.purgeExpiredSignInCodes(Date.now());
       return `scheduled purge removed ${purged} expired sign-in codes`;
-    });
-    await run('inbox purge', async () => {
-      const purged = await new D1InboxStore(env.DB).purgeOlderThan(Date.now() - INBOX_RETENTION_MS);
-      return `scheduled purge removed ${purged} inbox notices past the retention window`;
     });
     await run('parked-grant purge', async () => {
       const sweep = await revokeExpiredParkedGrants(

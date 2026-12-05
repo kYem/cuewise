@@ -61,6 +61,11 @@ export default defineManifest(async (env) => {
   if (calendarEnabled) {
     optionalHostPermissions.push('https://www.googleapis.com/*', 'https://oauth2.googleapis.com/*');
   }
+  // Resend inbox notifications: asked for on Connect, and only on builds with the flag on.
+  const resendInboxEnabled = viteEnv.VITE_RESEND_INBOX === 'true';
+  if (resendInboxEnabled) {
+    optionalHostPermissions.push('https://api.resend.com/*');
+  }
 
   // connect-src: scope fetch/XHR to the hosts we call (YouTube oEmbed, Cuewise
   // API/proxy, Unsplash) instead of a wildcard. Calendar (googleapis/oauth2) and
@@ -73,6 +78,9 @@ export default defineManifest(async (env) => {
   ];
   if (calendarEnabled) {
     connectSrc.push('https://www.googleapis.com', 'https://oauth2.googleapis.com');
+  }
+  if (resendInboxEnabled) {
+    connectSrc.push('https://api.resend.com');
   }
   if (env.mode !== 'production') {
     connectSrc.push('http://localhost:5173', 'ws://localhost:5173');
@@ -104,13 +112,9 @@ export default defineManifest(async (env) => {
     },
     permissions,
     host_permissions: hostPermissions,
-    ...(identityNeeded
-      ? {
-          optional_permissions: optionalPermissions,
-          ...(optionalHostPermissions.length > 0
-            ? { optional_host_permissions: optionalHostPermissions }
-            : {}),
-        }
+    ...(optionalPermissions.length > 0 ? { optional_permissions: optionalPermissions } : {}),
+    ...(optionalHostPermissions.length > 0
+      ? { optional_host_permissions: optionalHostPermissions }
       : {}),
     ...(calendarEnabled
       ? {

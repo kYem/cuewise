@@ -1,7 +1,6 @@
 ---
-'@cuewise/api': minor
-'@cuewise/sync-client': minor
+'@cuewise/app': minor
 '@cuewise/browser-extension': minor
 ---
 
-Notify about new emails in the Cuewise Resend inbox and open them in Resend on click.
+Behind the VITE_RESEND_INBOX flag, paste a Resend API key to get a notification for each new email, opening it in Resend on click.

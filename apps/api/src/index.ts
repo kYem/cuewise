@@ -19,7 +19,6 @@ import {
   type GoogleCodeExchanger,
   registerGoogleRoutes,
 } from './routes/google';
-import { RESEND_WEBHOOK_PATH, registerInboxRoutes } from './routes/inbox';
 import { registerKeysRoutes } from './routes/keys';
 import { NOTION_CALLBACK_PATH, registerNotionRoutes } from './routes/notion';
 import { registerPairingsRoutes } from './routes/pairings';
@@ -90,7 +89,6 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/pairings/*', auth);
   app.use('/v1/export', auth);
   app.use('/v1/account', auth);
-  app.use('/v1/inbox/*', auth);
   app.use('/v1/auth/logout', auth);
   // Every Notion route but the callback, which Notion itself redirects to. Enumerating them was
   // how a new one silently shipped unauthenticated, since Hono skips middleware added after it.
@@ -106,7 +104,6 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/pairings/*', perTokenRateLimit);
   app.use('/v1/export', perTokenRateLimit);
   app.use('/v1/account', perTokenRateLimit);
-  app.use('/v1/inbox/*', perTokenRateLimit);
   app.use('/v1/integrations/notion/*', exceptNotionCallback(perTokenRateLimit));
 
   // Unauthenticated, so only an IP-keyed limiter applies here.
@@ -117,7 +114,6 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/auth/google/start', authSurfaceRateLimit);
   app.use('/v1/auth/google/callback', authSurfaceRateLimit);
   app.use('/v1/integrations/notion/callback', authSurfaceRateLimit);
-  app.use(RESEND_WEBHOOK_PATH, ipRateLimit({ limit: 120, windowMs: 60_000 }));
   // Separate instances, because counters are per-middleware and these three surfaces fail
   // differently: sign-in must never be locked out by weather traffic, and a forecast is
   // fetched at most twice an hour per device while a search fires as the user types. One
@@ -135,7 +131,6 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   registerAccountRoutes(app, resolved);
   registerWeatherRoutes(app, resolved);
   registerNotionRoutes(app, resolved);
-  registerInboxRoutes(app, resolved);
 
   app.notFound(() => {
     return problem('not_found');

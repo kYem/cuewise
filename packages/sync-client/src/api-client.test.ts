@@ -236,24 +236,6 @@ describe('ApiClient', () => {
     expect(headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
   });
 
-  it('listInboxEmails answers the feed from an authed GET /v1/inbox/emails', async () => {
-    const emails = [
-      { id: 'em_1', sender: 'a@b.c', subject: 'Hi', receivedAt: 1, url: 'https://r/em_1' },
-    ];
-    const { fetchFn, calls } = stubFetch([{ status: 200, body: { emails } }]);
-    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
-
-    expect(await client.listInboxEmails()).toEqual(emails);
-    expect(calls[0].url).toBe(`${BASE_URL}/v1/inbox/emails`);
-  });
-
-  it('listInboxEmails answers null for an account the feed is not served to', async () => {
-    const { fetchFn } = stubFetch([problemResponse('not_found', 404)]);
-    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
-
-    expect(await client.listInboxEmails()).toBeNull();
-  });
-
   it('folds a detail-less errors[] body into the message so logs stay diagnostic', async () => {
     const { fetchFn } = stubFetch([
       problemResponse('invalid_request', 400, {

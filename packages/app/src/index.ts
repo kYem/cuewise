@@ -6,6 +6,7 @@ export { default as App } from './App';
 export { PomodoroPipProvider } from './components/PomodoroPipProvider';
 // Notion (ENG-147): hosts supply the consent window; the build gate decides whether they wire it.
 export { createNotionSettingsSection } from './components/settings/NotionSettingsSection';
+export { createResendInboxSettingsSection } from './components/settings/ResendInboxSettingsSection';
 // Settings-section kit for hosts that inject a platform-specific section into the
 // shared Settings modal (e.g. the macOS "Posture" section).
 export {
@@ -18,6 +19,11 @@ export {
 export type { SettingsSection } from './components/settings/SettingsSections';
 export type { SettingsSectionProps } from './components/settings/settings-types';
 export type { NotionApi, NotionHost } from './notion/notion-host';
+export type {
+  ResendConnectResult,
+  ResendInboxHost,
+  ResendInboxStatus,
+} from './resend/resend-inbox-host';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).
 export { useFocusModeStore } from './stores/focus-mode-store';
@@ -52,3 +58,4 @@ export { isNotionEnabled } from './utils/notion-enabled';
 export { computeCodeChallenge, generateCodeVerifier } from './utils/pkce';
 export type { SessionType } from './utils/pomodoro-styles';
 export { getSessionLabel } from './utils/pomodoro-styles';
+export { isResendInboxEnabled } from './utils/resend-inbox-enabled';

@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   // Dev-only opt-in to preview the calendar companion in the Vite dev server
   // (Connect is unavailable there). Ignored in production builds.
   readonly VITE_CALENDAR_PREVIEW?: string;
+  // Feature flag for Resend new-email notifications; 'true' turns the settings section on.
+  readonly VITE_RESEND_INBOX?: string;
   // Cloud-sync API origin. A non-empty value IS the ENG-45 enable signal — off by
   // default; when set it enables the Cloud Sync settings section and self-heals/resumes
   // a session enabled some other way (e.g. devtools). Never set in production.

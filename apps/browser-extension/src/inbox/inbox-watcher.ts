@@ -1,5 +1,5 @@
 import type { Notifier } from '@cuewise/shared';
-import type { InboxEmailNotice } from '@cuewise/sync-client';
+import type { InboxEmailNotice } from './resend-api';
 
 export const INBOX_POLL_WAKE_ID = 'inbox-poll';
 export const INBOX_POLL_MINUTES = 1;
@@ -10,23 +10,19 @@ const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
 const RESEND_RECEIVING_URL = 'https://resend.com/emails/receiving';
 // Past this many at once, one summary beats a stack of toasts.
 const MAX_SINGLE_NOTIFICATIONS = 3;
-// Bounded by the server's feed size, so an id dropped here has also left the feed.
+// At least the page size read, so an id dropped here has also left what Resend answers.
 const MAX_REMEMBERED = 100;
-// Every signed-in device asks once; only the operator's account is served the feed.
-const NOT_SERVED_BACKOFF_MS = 24 * 60 * 60 * 1000;
 
 export interface InboxWatchState {
   seen: string[];
   links: Record<string, string>;
-  idleUntil?: number;
 }
 
 export interface InboxWatcherDeps {
-  listInboxEmails: () => Promise<InboxEmailNotice[] | null>;
+  listInboxEmails: () => Promise<InboxEmailNotice[]>;
   notifier: Notifier;
   readState: () => Promise<InboxWatchState | undefined>;
   writeState: (state: InboxWatchState) => Promise<void>;
-  now: () => number;
 }
 
 function notificationId(email: InboxEmailNotice): string {
@@ -48,28 +44,20 @@ async function announce(notifier: Notifier, fresh: InboxEmailNotice[]): Promise<
 }
 
 /**
- * One poll of the Resend inbox feed. The first successful poll only records what is already
- * there, so turning the watcher on never replays two weeks of mail.
+ * One poll of the user's Resend inbox. The first poll after connecting only records what is
+ * already there, so connecting never replays old mail as new.
  */
 export async function pollInbox(deps: InboxWatcherDeps): Promise<void> {
   const state = await deps.readState();
-  const now = deps.now();
-  if (state?.idleUntil !== undefined && state.idleUntil > now) {
-    return;
-  }
   const emails = await deps.listInboxEmails();
-  if (emails === null) {
-    await deps.writeState({ seen: [], links: {}, idleUntil: now + NOT_SERVED_BACKOFF_MS });
-    return;
-  }
-  const baseline = state === undefined || state.idleUntil !== undefined;
   const seen = new Set(state?.seen ?? []);
-  const fresh = baseline ? [] : emails.filter((email) => !seen.has(email.id)).reverse();
+  const fresh = state === undefined ? [] : emails.filter((email) => !seen.has(email.id)).reverse();
+  const kept = emails.slice(0, MAX_REMEMBERED);
   const links: Record<string, string> = {};
-  for (const email of emails.slice(0, MAX_REMEMBERED)) {
+  for (const email of kept) {
     links[notificationId(email)] = email.url;
   }
-  await deps.writeState({ seen: emails.slice(0, MAX_REMEMBERED).map((e) => e.id), links });
+  await deps.writeState({ seen: kept.map((email) => email.id), links });
   if (fresh.length > 0) {
     await announce(deps.notifier, fresh);
   }

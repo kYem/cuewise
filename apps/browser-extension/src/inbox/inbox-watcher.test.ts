@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOW, notice, watcher } from './__fixtures__/inbox-watcher.fixtures';
+import { notice, watcher } from './__fixtures__/inbox-watcher.fixtures';
 import { inboxNotificationUrl, isInboxNotification, pollInbox } from './inbox-watcher';
 
 describe('pollInbox', () => {
@@ -46,27 +46,6 @@ describe('pollInbox', () => {
       title: '4 new emails in Resend',
       body: 'Ada',
     });
-  });
-
-  it('backs off for a day when the account is not served the feed', async () => {
-    const { deps, listInboxEmails } = watcher(null);
-
-    await pollInbox(deps);
-    await pollInbox(deps);
-
-    expect(listInboxEmails).toHaveBeenCalledTimes(1);
-  });
-
-  it('treats the first poll after a back-off as a fresh baseline', async () => {
-    const { deps, notifier } = watcher([notice('em_1')], {
-      seen: [],
-      links: {},
-      idleUntil: NOW - 1,
-    });
-
-    await pollInbox(deps);
-
-    expect(notifier.notify).not.toHaveBeenCalled();
   });
 });
 

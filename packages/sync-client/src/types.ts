@@ -57,12 +57,3 @@ export interface PendingPairing {
   requesterNonce: PairingNonceB64 | null;
   createdAt: number;
 }
-
-/** A new-mail notice from the operator's Resend inbox; `url` opens it in the Resend dashboard. */
-export interface InboxEmailNotice {
-  id: string;
-  sender: string;
-  subject: string;
-  receivedAt: number;
-  url: string;
-}

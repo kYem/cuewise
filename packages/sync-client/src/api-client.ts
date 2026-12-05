@@ -13,7 +13,6 @@ import {
 import { ApiError } from './api-error';
 import type {
   ExchangeTokenRequest,
-  InboxEmailNotice,
   KeyEnvelopeExport,
   KeyEnvelopeRecord,
   PairingCreated,
@@ -165,14 +164,6 @@ export class ApiClient {
   async getAccount(): Promise<{ userId: string; email: string | null }> {
     const res = await this.request('/v1/account', { method: 'GET' }, { auth: true });
     return this.parseSuccessBody<{ userId: string; email: string | null }>(res);
-  }
-
-  /** Null for every account the server does not let read the feed. */
-  async listInboxEmails(): Promise<InboxEmailNotice[] | null> {
-    return nullOn(isNotFound, async () => {
-      const res = await this.request('/v1/inbox/emails', { method: 'GET' }, { auth: true });
-      return (await this.parseSuccessBody<{ emails: InboxEmailNotice[] }>(res)).emails;
-    });
   }
 
   async exportData(): Promise<{ records: SyncRecord[]; keyEnvelopes: KeyEnvelopeExport[] }> {

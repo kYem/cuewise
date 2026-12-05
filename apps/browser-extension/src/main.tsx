@@ -2,7 +2,9 @@ import type { NotionHost, SettingsSection, SyncController } from '@cuewise/app';
 import {
   App,
   createNotionSettingsSection,
+  createResendInboxSettingsSection,
   isNotionEnabled,
+  isResendInboxEnabled,
   PomodoroPipProvider,
   useToastStore,
 } from '@cuewise/app';
@@ -17,6 +19,7 @@ import '@cuewise/app/styles.css';
 import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { createChromeResendInboxHost } from './inbox/chrome-resend-inbox-host';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
@@ -56,6 +59,14 @@ if (syncApiBaseUrl && hasExtensionApis) {
     notionHost = createChromeNotionHost(syncApiBaseUrl);
     extraSections = [createNotionSettingsSection(notionHost)];
   }
+}
+
+// Independent of sync: the key and the polling both stay on this device.
+if (isResendInboxEnabled() && hasExtensionApis) {
+  extraSections = [
+    ...(extraSections ?? []),
+    createResendInboxSettingsSection(createChromeResendInboxHost()),
+  ];
 }
 
 const rootElement = document.getElementById('root');
