@@ -58,6 +58,10 @@ function isProviderNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
 }
 
+function isResendKeyInvalid(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'provider_key_invalid';
+}
+
 /** Answers null for the one failure the caller treats as a state; anything else still throws. */
 async function nullOn<T>(
   isExpected: (err: unknown) => boolean,
@@ -353,15 +357,11 @@ export class ApiClient {
 
   /** Answers false, storing nothing, when Resend refuses the key. */
   async connectResend(apiKey: string): Promise<boolean> {
-    try {
+    const stored = await nullOn(isResendKeyInvalid, async () => {
       await this.request('/v1/integrations/resend', json('PUT', { apiKey }), { auth: true });
       return true;
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'provider_key_invalid') {
-        return false;
-      }
-      throw err;
-    }
+    });
+    return stored === true;
   }
 
   async disconnectResend(): Promise<void> {

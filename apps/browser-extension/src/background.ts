@@ -152,6 +152,12 @@ if (syncApiBaseUrl) {
     void chrome.alarms
       .get(RESEND_INBOX_WAKE_ID)
       .then((armed) => (armed ? undefined : watch.userActive()));
+    notifier.onClick(async (id) => {
+      if (isResendInboxNotification(id)) {
+        await chrome.tabs.create({ url: await resendInboxNotificationUrl(id) });
+        await notifier.clear(id);
+      }
+    });
   }
   // start() checks the data key and runs the first pull, so it's the one call that must not
   // touch storage before migration — scheduler.onFire above and the onMessage listeners below
@@ -229,11 +235,6 @@ async function focusOpenCuewise(url: string): Promise<boolean> {
 // Clear only after Cuewise opens, so a failed open leaves the notification up.
 notifier.onClick(async (notificationId) => {
   try {
-    if (isResendInboxNotification(notificationId)) {
-      await chrome.tabs.create({ url: await resendInboxNotificationUrl(notificationId) });
-      await notifier.clear(notificationId);
-      return;
-    }
     if (reminderIdFromAlarm(notificationId) === null) {
       return;
     }
