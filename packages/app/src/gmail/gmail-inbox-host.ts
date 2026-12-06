@@ -4,6 +4,7 @@ import {
   type InboxNotice,
   type KeyValueStore,
   logger,
+  NO_SUBJECT,
 } from '@cuewise/shared';
 import { getCalendarState } from '@cuewise/storage';
 import { z } from 'zod/mini';
@@ -104,9 +105,10 @@ function toNotice(email: string, message: GmailMessage): InboxNotice {
   return {
     id: message.id,
     sender: senderName(header(message, 'from') ?? ''),
-    subject: header(message, 'subject')?.trim() || '(no subject)',
+    subject: header(message, 'subject')?.trim() || NO_SUBJECT,
     receivedAt: Number.isFinite(receivedAt) ? receivedAt : 0,
     url: threadUrl(email, message.threadId),
+    to: email,
   };
 }
 
@@ -166,7 +168,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     for (const id of ids) {
       const known = cache[id];
       if (known !== undefined) {
-        notices.push(known);
+        notices.push({ ...known, to: email });
         continue;
       }
       const body = await get(

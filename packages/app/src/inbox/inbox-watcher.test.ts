@@ -271,6 +271,31 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 60_000);
   });
 
+  it('brings a far wake forward after a restart while the user is present', async () => {
+    const { watch, lastWake } = watchHarness();
+
+    await watch.resume(NOW + 15 * 60_000);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('keeps a far wake after a restart while the user is away', async () => {
+    const { watch, lastWake } = watchHarness({ isActive: () => false });
+
+    await watch.resume(NOW + 15 * 60_000);
+
+    expect(lastWake()).toBeUndefined();
+  });
+
+  it('polls on request and plans the next wake', async () => {
+    const { watch, source, lastWake } = watchHarness();
+
+    await watch.checkNow();
+
+    expect(source.list).toHaveBeenCalledOnce();
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
   it('keeps waking after a failed poll', async () => {
     const { fire, source, lastWake } = watchHarness();
     source.list.mockRejectedValueOnce(new Error('offline'));

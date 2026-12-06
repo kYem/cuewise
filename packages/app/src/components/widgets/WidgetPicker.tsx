@@ -1,9 +1,16 @@
+import type { CornerPosition } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
+import { PanelLeft, PanelRight } from 'lucide-react';
 import type React from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { Switch } from '../settings/SettingControls';
 import { offeredHomeWidgets, widgetPatch } from './widget-catalog';
 import { matchesPreset, widgetPresets } from './widget-presets';
+
+const CORNERS: { value: CornerPosition; label: string; Icon: typeof PanelLeft }[] = [
+  { value: 'left', label: 'Left', Icon: PanelLeft },
+  { value: 'right', label: 'Right', Icon: PanelRight },
+];
 
 interface WidgetPickerProps {
   showPresets?: boolean;
@@ -45,6 +52,8 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
       {widgets.map((widget) => {
         const enabled = settings[widget.key];
         const Setup = widget.setup;
+        const where = widget.where(settings);
+        const position = widget.position;
 
         return (
           <div key={widget.key} className="rounded-lg px-2 py-2 hover:bg-surface-variant">
@@ -54,7 +63,39 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
                 <p className="text-sm font-medium text-primary">{widget.label}</p>
                 <p className="text-xs text-secondary">{widget.help}</p>
               </div>
-              <span className="flex-shrink-0 text-xs text-tertiary">{widget.where(settings)}</span>
+              {where === 'Center' && (
+                <span className="flex-shrink-0 text-xs text-tertiary">Center</span>
+              )}
+              {enabled && position !== undefined && where !== 'Center' && (
+                <fieldset
+                  aria-label={`${widget.label} position`}
+                  className="m-0 flex min-w-0 flex-shrink-0 rounded-full border-0 bg-surface-variant p-0.5"
+                >
+                  {CORNERS.map(({ value, label, Icon }) => {
+                    const active = settings[position] === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-label={label}
+                        title={`Top ${value}`}
+                        aria-pressed={active}
+                        onClick={() => {
+                          void updateSettings({ [position]: value });
+                        }}
+                        className={cn(
+                          'rounded-full p-1 transition-colors',
+                          active
+                            ? 'bg-surface text-primary shadow-sm'
+                            : 'text-tertiary hover:text-primary'
+                        )}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                      </button>
+                    );
+                  })}
+                </fieldset>
+              )}
               <Switch
                 label={widget.label}
                 checked={enabled}

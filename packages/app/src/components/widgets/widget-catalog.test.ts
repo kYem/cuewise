@@ -1,5 +1,7 @@
 import { DEFAULT_SETTINGS } from '@cuewise/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
+import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { ALL_WIDGETS_ON, EVERY_WIDGET_WORLD } from '../__fixtures__/widget-picker.fixtures';
 import {
   HOME_WIDGETS,
@@ -16,6 +18,11 @@ function catalogued(key: HomeWidgetKey): HomeWidget {
   }
   return widget;
 }
+
+// Every widget is on offer unless a test withholds one.
+beforeEach(() => {
+  offerInboxWidget([fakeSource([])]);
+});
 
 describe('HOME_WIDGETS', () => {
   it('catalogues each widget key once', () => {
@@ -71,6 +78,14 @@ describe('offeredHomeWidgets', () => {
     expect(keys).toEqual(
       HOME_WIDGETS.map((w) => w.key).filter((key) => key !== 'newTabShowCalendar')
     );
+  });
+});
+
+describe('the inbox widget', () => {
+  it('is withheld when no host offers an inbox', () => {
+    offerInboxWidget([]);
+
+    expect(offeredHomeWidgets(true).map((w) => w.key)).not.toContain('showInbox');
   });
 });
 

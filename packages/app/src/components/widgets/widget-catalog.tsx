@@ -1,6 +1,7 @@
 import type { Settings } from '@cuewise/shared';
-import { Calendar, Clock, CloudSun, Globe, LayoutGrid, NotebookPen } from 'lucide-react';
+import { Calendar, Clock, CloudSun, Globe, LayoutGrid, Mail, NotebookPen } from 'lucide-react';
 import type React from 'react';
+import { inboxWidgetSources } from '../../inbox/inbox-widget';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { WeatherSetupRow } from './WeatherSetupRow';
 import { WorldClockSetupRow } from './WorldClockSetupRow';
@@ -10,6 +11,7 @@ export type HomeWidgetKey = Extract<
   | 'showClock'
   | 'showQuickLinks'
   | 'showNotes'
+  | 'showInbox'
   | 'showWeather'
   | 'showWorldClock'
   | 'newTabShowCalendar'
@@ -20,6 +22,15 @@ export interface WidgetWorld {
   readonly hasWeatherLocation: boolean;
 }
 
+type PositionKey = Extract<
+  keyof Settings,
+  | 'quickLinksPosition'
+  | 'notesPosition'
+  | 'inboxPosition'
+  | 'weatherPosition'
+  | 'worldClockPosition'
+>;
+
 export interface HomeWidget {
   key: HomeWidgetKey;
   label: string;
@@ -28,6 +39,8 @@ export interface HomeWidget {
   icon: React.ReactNode;
   where: (s: Settings) => 'Top left' | 'Top right' | 'Center';
   setup?: React.FC;
+  /** The setting that moves it between the top corners; absent for a widget with a fixed place. */
+  position?: PositionKey;
   /** What it needs besides its switch to draw anything; absent means the switch alone decides. */
   drawsContent?: (s: Settings, world: WidgetWorld) => boolean;
 }
@@ -38,7 +51,7 @@ export const HOME_WIDGETS = [
   {
     key: 'showClock',
     label: 'Clock',
-    help: 'Time, date, and greeting on the home page',
+    help: 'Time, date and greeting',
     keywords: 'time date greeting show format 12 24',
     icon: <Clock className={iconClass} />,
     where: () => 'Center',
@@ -46,33 +59,45 @@ export const HOME_WIDGETS = [
   {
     key: 'showQuickLinks',
     label: 'Quick links',
-    help: 'Pinned shortcut tiles in the top-left of the home page',
+    help: 'Shortcuts to sites you visit often',
     keywords: 'shortcut bookmark favicon links tiles pinned sites',
     icon: <LayoutGrid className={iconClass} />,
-    where: () => 'Top left',
+    where: (s) => (s.quickLinksPosition === 'left' ? 'Top left' : 'Top right'),
+    position: 'quickLinksPosition',
   },
   {
     key: 'showNotes',
     label: 'Notes',
-    help: 'A scratchpad in the top-left of the home page, kept on this device unless Cloud Sync is on',
+    help: 'A quick scratchpad',
     keywords: 'notes scratchpad jot memo text note pad reminder scribble',
     icon: <NotebookPen className={iconClass} />,
-    where: () => 'Top left',
+    where: (s) => (s.notesPosition === 'left' ? 'Top left' : 'Top right'),
+    position: 'notesPosition',
+  },
+  {
+    key: 'showInbox',
+    label: 'Inbox',
+    help: 'New mail from your connected inboxes',
+    keywords: 'inbox email mail resend gmail unread new messages',
+    icon: <Mail className={iconClass} />,
+    where: (s) => (s.inboxPosition === 'left' ? 'Top left' : 'Top right'),
+    position: 'inboxPosition',
   },
   {
     key: 'showWeather',
     label: 'Weather',
-    help: "Current conditions and today's forecast, fetched through Cuewise's own proxy",
+    help: "Today's conditions and forecast",
     keywords: 'weather temperature forecast rain sun location city climate',
     icon: <CloudSun className={iconClass} />,
     where: (s) => (s.weatherPosition === 'left' ? 'Top left' : 'Top right'),
+    position: 'weatherPosition',
     setup: WeatherSetupRow,
     drawsContent: (_s, world) => world.hasWeatherLocation,
   },
   {
     key: 'showWorldClock',
     label: 'World clock',
-    help: 'Times in up to four other cities, worked out on your device',
+    help: 'Times in up to four cities',
     keywords: 'world clock time zone timezone city international offset abroad',
     icon: <Globe className={iconClass} />,
     where: (s) => {
@@ -81,13 +106,14 @@ export const HOME_WIDGETS = [
       }
       return s.worldClockPosition === 'left' ? 'Top left' : 'Top right';
     },
+    position: 'worldClockPosition',
     setup: WorldClockSetupRow,
     drawsContent: (s) => s.worldClocks.length > 0,
   },
   {
     key: 'newTabShowCalendar',
     label: 'Calendar',
-    help: 'A strip of your upcoming events on the home page',
+    help: 'Your upcoming events',
     keywords: 'calendar events agenda schedule upcoming strip',
     icon: <Calendar className={iconClass} />,
     where: () => 'Center',
@@ -97,12 +123,14 @@ export const HOME_WIDGETS = [
 // So no surface offers a switch this build cannot render; folds the gate the same way
 // calendar-visibility.ts does (featureEnabled defaults live, passed explicitly in tests).
 export function offeredHomeWidgets(
-  featureEnabled: boolean = isCalendarFeatureEnabled()
+  featureEnabled: boolean = isCalendarFeatureEnabled(),
+  inboxOffered: boolean = inboxWidgetSources().length > 0
 ): readonly HomeWidget[] {
-  if (featureEnabled) {
-    return HOME_WIDGETS;
-  }
-  return HOME_WIDGETS.filter((widget) => widget.key !== 'newTabShowCalendar');
+  return HOME_WIDGETS.filter(
+    (widget) =>
+      (featureEnabled || widget.key !== 'newTabShowCalendar') &&
+      (inboxOffered || widget.key !== 'showInbox')
+  );
 }
 
 export function isWidgetShowing(widget: HomeWidget, s: Settings, world: WidgetWorld): boolean {

@@ -1,5 +1,7 @@
 import { DEFAULT_SETTINGS } from '@cuewise/shared';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
+import { offerInboxWidget } from '../../inbox/inbox-widget';
 import {
   everyWidget,
   everyWidgetButCalendar,
@@ -10,6 +12,11 @@ import { widgetPresets } from './widget-presets';
 function preset(id: string, featureEnabled = true) {
   return widgetPresets(featureEnabled).find((p) => p.id === id);
 }
+
+// Every widget is on offer unless a test withholds one.
+beforeEach(() => {
+  offerInboxWidget([fakeSource([])]);
+});
 
 describe('widgetPresets', () => {
   it('turns every widget off for minimal', () => {

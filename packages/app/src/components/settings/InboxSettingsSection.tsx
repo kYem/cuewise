@@ -8,7 +8,7 @@ import { SettingDivider } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 
-const INBOX_SECTION_ID = 'inbox';
+export const INBOX_SECTION_ID = 'inbox';
 
 /** The inboxes this client can offer; a provider left out is not shown. */
 export interface InboxSettingsHosts {

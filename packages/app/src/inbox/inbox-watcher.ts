@@ -18,14 +18,18 @@ const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
 const MAX_SINGLE_NOTIFICATIONS = 3;
 // A source with nothing connected is asked this rarely; connecting from settings clears it.
 const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
+/** The newest emails kept for the new-tab widget. */
+export const INBOX_RECENT_KEPT = 5;
 
 /** Absent until the first poll after connecting, which only records what is already there. */
-type InboxWatchState =
+export type InboxWatchState =
   | {
       status: 'watching';
       links: Record<string, string>;
       /** Newest receivedAt ever seen, so an old email re-entering the feed is not news. */
       newestAt: number;
+      /** The newest emails, newest first; absent in state saved before the widget existed. */
+      recent?: InboxNotice[];
     }
   | {
       status: 'not-connected';
@@ -34,7 +38,7 @@ type InboxWatchState =
       reauth?: true;
     };
 
-function stateKey(source: InboxProviderId): string {
+export function inboxStateKey(source: InboxProviderId): string {
   return `inboxWatch:${source}`;
 }
 
@@ -66,7 +70,7 @@ async function readState(
   storage: KeyValueStore,
   source: InboxProviderId
 ): Promise<InboxWatchState | null> {
-  return storage.get<InboxWatchState>(stateKey(source), 'local');
+  return storage.get<InboxWatchState>(inboxStateKey(source), 'local');
 }
 
 /** Returns the emails that are news, or null while the source is not connected. */
@@ -91,7 +95,7 @@ async function pollSource(
       until: now + NOT_CONNECTED_BACKOFF_MS,
       ...(reauth && { reauth: true }),
     };
-    await storage.set(stateKey(source.id), idle, 'local');
+    await storage.set(inboxStateKey(source.id), idle, 'local');
     return null;
   }
   const { emails } = feed;
@@ -109,12 +113,18 @@ async function pollSource(
   const newestAt = Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt));
   const unchanged =
     watching !== null &&
+    watching.recent !== undefined &&
     newestAt === watching.newestAt &&
     emails.length === Object.keys(watching.links).length &&
     emails.every((email) => watching.links[email.id] === email.url);
   if (!unchanged) {
-    const next: InboxWatchState = { status: 'watching', links, newestAt };
-    await storage.set(stateKey(source.id), next, 'local');
+    const next: InboxWatchState = {
+      status: 'watching',
+      links,
+      newestAt,
+      recent: emails.slice(0, INBOX_RECENT_KEPT),
+    };
+    await storage.set(inboxStateKey(source.id), next, 'local');
   }
   return fresh;
 }
@@ -201,6 +211,10 @@ export interface InboxWatchDeps {
 export interface InboxWatch {
   /** Someone is at the machine: the next poll comes within a minute, never later than planned. */
   userActive(): Promise<void>;
+  /** Polls now, then plans the next wake as a fired wake would. */
+  checkNow(): Promise<void>;
+  /** After a restart, with the wake the scheduler still holds: the watch forgets it otherwise. */
+  resume(scheduledAt: number | null): Promise<void>;
 }
 
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
@@ -212,10 +226,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(dueAt));
   };
 
-  deps.scheduler.onFire(async (id) => {
-    if (id !== INBOX_WAKE_ID) {
-      return;
-    }
+  const checkNow = async (): Promise<void> => {
     dueAt = null;
     let connected = true;
     try {
@@ -225,14 +236,29 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       const active = connected && (await deps.isActive());
       await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
     }
+  };
+
+  deps.scheduler.onFire(async (id) => {
+    if (id === INBOX_WAKE_ID) {
+      await checkNow();
+    }
   });
 
+  const userActive = async (): Promise<void> => {
+    if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
+      return;
+    }
+    await arm(INBOX_ACTIVE_POLL_MS);
+  };
+
   return {
-    userActive: async () => {
-      if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
-        return;
+    userActive,
+    checkNow,
+    resume: async (scheduledAt) => {
+      dueAt = scheduledAt;
+      if (scheduledAt === null || (await deps.isActive())) {
+        await userActive();
       }
-      await arm(INBOX_ACTIVE_POLL_MS);
     },
   };
 }
@@ -242,7 +268,7 @@ export async function resetInboxWatch(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
-  await storage.remove(stateKey(source), 'local');
+  await storage.remove(inboxStateKey(source), 'local');
 }
 
 /** Marks a source whose credentials the provider dropped, so the watcher does not announce it. */
@@ -256,7 +282,7 @@ export async function markInboxReauth(
     until: now + NOT_CONNECTED_BACKOFF_MS,
     reauth: true,
   };
-  await storage.set(stateKey(source), state, 'local');
+  await storage.set(inboxStateKey(source), state, 'local');
 }
 
 export async function inboxNeedsReauth(

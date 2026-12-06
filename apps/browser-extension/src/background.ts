@@ -37,6 +37,7 @@ import {
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
 import { createChromeGmailAuth, hasGoogleOAuthClient } from './inbox/chrome-gmail-auth';
+import { isInboxCheckMessage } from './inbox/inbox-check-message';
 import { configureChromePlatform } from './platform';
 import { createExtensionApiClient } from './sync/extension-api-client';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
@@ -222,8 +223,17 @@ if (inboxSources.length > 0) {
     isActive: async () => (await chrome.idle.queryState(60)) === 'active',
   });
   chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
-  // Only when missing: the watch forgets its armed wake each time the worker restarts.
-  void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => (armed ? undefined : watch.userActive()));
+  void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (!isInboxCheckMessage(msg)) {
+      return false;
+    }
+    watch
+      .checkNow()
+      .catch((error: unknown) => logger.debug('Inbox check on request failed', { error }))
+      .finally(() => sendResponse(null));
+    return true;
+  });
   notifier.onClick(async (id) => {
     if (isInboxNotification(id)) {
       const url = await inboxNotificationUrl(id, inboxSources);

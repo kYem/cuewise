@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { resendAnswering, resendEmail } from './__fixtures__/resend.fixtures';
+import {
+  resendAnswering,
+  resendEmail,
+  resendInbox,
+  resendRoutes,
+  resendThread,
+} from './__fixtures__/resend.fixtures';
 import { listReceivedEmails, ResendKeyRejectedError } from './resend-client';
 
 describe('listReceivedEmails', () => {
@@ -8,7 +14,7 @@ describe('listReceivedEmails', () => {
 
     await listReceivedEmails(fetchFn, 're_key', 5);
 
-    const [url, init] = fetchFn.mock.calls[0] ?? [];
+    const [url, init] = fetchFn.mock.calls.at(-1) ?? [];
     expect(url).toBe('https://api.resend.com/emails/receiving?limit=5');
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer re_key');
   });
@@ -22,7 +28,8 @@ describe('listReceivedEmails', () => {
         sender: 'em_1@example.com',
         subject: 'Subject em_1',
         receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
-        url: 'https://resend.com/inboxes/support@cuewise.app/em_1',
+        url: 'https://resend.com/inboxes/support@cuewise.app',
+        to: 'support@cuewise.app',
       },
     ]);
   });
@@ -34,7 +41,7 @@ describe('listReceivedEmails', () => {
 
     const [email] = await listReceivedEmails(fetchFn, 're_key');
 
-    expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app/em_1');
+    expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app');
   });
 
   it('falls back to the received list without a recipient', async () => {
@@ -77,5 +84,88 @@ describe('listReceivedEmails', () => {
     await expect(
       listReceivedEmails(resendAnswering(200, { object: 'error' }), 're_key')
     ).rejects.toThrow('no email list');
+  });
+});
+
+describe('listReceivedEmails with Resend inboxes', () => {
+  const INBOX = '/inboxes/support%40cuewise.app/threads';
+  const inboxes = { '/inboxes': { body: { data: [resendInbox('support@cuewise.app')] } } };
+
+  it('links each thread to its conversation in the dashboard', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: { body: { data: [resendThread('th_1')] } },
+    });
+
+    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
+      {
+        id: `th_1:${Date.parse('2026-12-05T12:00:00.000Z')}`,
+        sender: 'th_1@example.com',
+        subject: 'Subject th_1',
+        receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
+        url: 'https://resend.com/inboxes/support@cuewise.app/th_1',
+        to: 'support@cuewise.app',
+      },
+    ]);
+  });
+
+  it('counts a reply in a known thread as a new email', async () => {
+    const first = resendRoutes({ ...inboxes, [INBOX]: { body: { data: [resendThread('th_1')] } } });
+    const replied = resendRoutes({
+      ...inboxes,
+      [INBOX]: {
+        body: { data: [resendThread('th_1', { received_at: '2026-12-05T13:00:00.000Z' })] },
+      },
+    });
+
+    const [before] = await listReceivedEmails(first, 're_key');
+    const [after] = await listReceivedEmails(replied, 're_key');
+
+    expect(after?.id).not.toBe(before?.id);
+  });
+
+  it('puts the newest thread first across inboxes', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { body: { data: [resendInbox('a@cuewise.app'), resendInbox('b@cuewise.app')] } },
+      '/inboxes/a%40cuewise.app/threads': { body: { data: [resendThread('old')] } },
+      '/inboxes/b%40cuewise.app/threads': {
+        body: { data: [resendThread('new', { received_at: '2026-12-05T14:00:00.000Z' })] },
+      },
+    });
+
+    const emails = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(emails.map((email) => email.subject)).toEqual(['Subject new', 'Subject old']);
+  });
+
+  it('reads the received list when the account has no inboxes', async () => {
+    const fetchFn = resendRoutes({
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(email?.id).toBe('em_1');
+  });
+
+  it('falls back to the received list when a thread list fails', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: { status: 500, body: 'down' },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
+
+    expect(email?.id).toBe('em_1');
+  });
+
+  it('leaves judging the key to the received list when an inbox endpoint refuses', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { status: 403, body: { name: 'restricted' } },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    await expect(listReceivedEmails(fetchFn, 're_key')).resolves.toHaveLength(1);
   });
 });

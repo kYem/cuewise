@@ -1,6 +1,6 @@
 import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
@@ -124,7 +124,11 @@ describe('Gmail row in Settings › Inbox', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Reconnect' }));
 
-    expect(await screen.findByRole('button', { name: 'Disconnect Gmail' })).toBeInTheDocument();
+    // The paused view also has a Disconnect button, so wait for Reconnect to go before asserting.
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Reconnect' })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Disconnect Gmail' })).toHaveFocus();
   });
 
   it('keeps Disconnect available after it fails', async () => {

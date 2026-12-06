@@ -2,10 +2,13 @@ import type { InboxSettingsHosts, NotionHost, SettingsSection, SyncController } 
 import {
   App,
   createGmailInboxHost,
+  createGmailInboxSource,
   createInboxSettingsSection,
   createNotionSettingsSection,
+  createResendInboxSource,
   isGmailInboxEnabled,
   isNotionEnabled,
+  offerInboxWidget,
   PomodoroPipProvider,
   useToastStore,
 } from '@cuewise/app';
@@ -21,6 +24,7 @@ import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { createChromeGmailAuth, hasGoogleOAuthClient } from './inbox/chrome-gmail-auth';
+import { requestBackgroundInboxCheck } from './inbox/inbox-check-message';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
@@ -72,6 +76,13 @@ if (hasExtensionApis && isGmailInboxEnabled() && hasGoogleOAuthClient()) {
 if (inboxHosts.resend !== undefined || inboxHosts.gmail !== undefined) {
   extraSections = [...(extraSections ?? []), createInboxSettingsSection(inboxHosts)];
 }
+offerInboxWidget(
+  [
+    ...(inboxHosts.gmail === undefined ? [] : [createGmailInboxSource(inboxHosts.gmail)]),
+    ...(inboxHosts.resend === undefined ? [] : [createResendInboxSource(inboxHosts.resend)]),
+  ],
+  requestBackgroundInboxCheck
+);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
