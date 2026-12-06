@@ -29,6 +29,7 @@ import { isCaptureSaveMessage } from './capture/capture-messages';
 import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
 import { watchInboxBadge } from './inbox/inbox-badge';
 import { isInboxCheckMessage } from './inbox/inbox-check-message';
+import { playInboxChime } from './inbox/inbox-chime';
 import { configureChromePlatform } from './platform';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
@@ -203,6 +204,7 @@ if (inboxSources.length > 0) {
     scheduler,
     notifier,
     isActive: async () => (await chrome.idle.queryState(60)) === 'active',
+    chime: playInboxChime,
   });
   chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
   void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));

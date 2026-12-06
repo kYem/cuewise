@@ -78,6 +78,13 @@ describe('App sync wiring', () => {
     expect(within(nav).getByRole('button', { name: 'Posture' })).toBeInTheDocument();
   });
 
+  it('opens the section a deep link names', async () => {
+    window.location.hash = '#settings/posture';
+    render(<App extraSections={[EXTRA_SECTION]} />);
+
+    expect(await screen.findByText('Posture settings')).toBeInTheDocument();
+  });
+
   it('leaves the legacy Chrome sync toggle enabled when there is no syncController', async () => {
     const user = userEvent.setup();
     openViaHash();

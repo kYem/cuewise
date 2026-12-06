@@ -41,6 +41,7 @@ export default defineConfig({
       input: {
         newtab: 'index.html',
         popup: 'popup.html',
+        offscreen: 'offscreen.html',
       },
     },
     // Use esbuild for fast minification (default, ~100x faster than terser)

@@ -3,6 +3,7 @@ import {
   countNewMail,
   EmailRow,
   formatReminderClock,
+  INBOX_SECTION_ID,
   type InboxWidgetEntry,
   inboxAddressLabel,
   inboxStateKey,
@@ -20,11 +21,18 @@ import {
 } from '@cuewise/app/toolbar-overview';
 import { logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
-import { AlarmClock, CircleCheck, Plus, RefreshCw } from 'lucide-react';
+import { AlarmClock, CircleCheck, Plus, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 const SHOWN_EACH = 3;
+
+function openSettings(): void {
+  const section = inboxWidgetSources().length > 0 ? `/${INBOX_SECTION_ID}` : '';
+  chrome.tabs
+    .create({ url: chrome.runtime.getURL(`index.html#settings${section}`) })
+    .catch((cause: unknown) => logger.warn('Could not open settings', { cause }));
+}
 
 interface Snoozed {
   id: string;
@@ -35,7 +43,11 @@ interface Snoozed {
 type Load = 'loading' | 'ready' | 'failed';
 
 /** What needs attention now: reminders waiting on an answer and each inbox's recent mail. */
-export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture }) => {
+export const ToolbarOverview: React.FC<{
+  onCapture: () => void;
+  /** Given only to an unpacked build, so a developer can reload it without the extensions page. */
+  onReload?: () => void;
+}> = ({ onCapture, onReload }) => {
   const prompts = useReminderPromptStore((state) => state.prompts);
   const initializePrompts = useReminderPromptStore((state) => state.initialize);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
@@ -202,6 +214,15 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
           )}
           <button
             type="button"
+            onClick={openSettings}
+            aria-label="Open Cuewise settings"
+            title="Settings"
+            className="rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
             onClick={onCapture}
             aria-label="Save a concept or quote"
             title="Save a concept or quote"
@@ -298,6 +319,18 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
           <p className="text-sm font-medium">All clear</p>
           <p className="text-xs text-secondary">No new mail or reminders due</p>
         </div>
+      )}
+
+      {onReload !== undefined && (
+        <footer className="border-t border-border px-4 py-2 text-right">
+          <button
+            type="button"
+            onClick={onReload}
+            className="text-xs text-secondary underline-offset-2 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            Reload extension
+          </button>
+        </footer>
       )}
     </main>
   );

@@ -1,6 +1,6 @@
 import { configurePlatform } from '@cuewise/shared';
-import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSource, NOW, notice, poller, watchHarness } from './__fixtures__/inbox.fixtures';
 import {
   INBOX_WAKE_ID,
@@ -172,6 +172,49 @@ describe('pollInboxes', () => {
     await resetInboxWatch('resend');
 
     expect(await inboxNeedsReauth('resend')).toBe(false);
+  });
+
+  it('plays the chosen sound once for a poll that announces several emails', async () => {
+    await setSettingsPatch({ inboxSound: 'bell' });
+    await pollInboxes(poller([fakeSource([])]).deps);
+    const chime = vi.fn(async () => {});
+    const { deps } = poller([fakeSource([notice('em_2'), notice('em_1')])]);
+
+    await pollInboxes({ ...deps, chime });
+
+    expect(chime).toHaveBeenCalledExactlyOnceWith('bell');
+  });
+
+  it('stays quiet when nothing new arrived', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+    const chime = vi.fn(async () => {});
+
+    await pollInboxes({ ...poller([fakeSource([notice('em_1')])]).deps, chime });
+
+    expect(chime).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet when the sound is turned off', async () => {
+    await setSettingsPatch({ inboxSound: 'none' });
+    await pollInboxes(poller([fakeSource([])]).deps);
+    const chime = vi.fn(async () => {});
+    const { deps, notifier } = poller([fakeSource([notice('em_1')])]);
+
+    await pollInboxes({ ...deps, chime });
+
+    expect(notifier.notify).toHaveBeenCalledOnce();
+    expect(chime).not.toHaveBeenCalled();
+  });
+
+  it('still notifies when the sound fails', async () => {
+    await pollInboxes(poller([fakeSource([])]).deps);
+    const { deps, notifier } = poller([fakeSource([notice('em_1')])]);
+
+    await expect(
+      pollInboxes({ ...deps, chime: async () => Promise.reject(new Error('no audio')) })
+    ).resolves.toBe(true);
+
+    expect(notifier.notify).toHaveBeenCalledOnce();
   });
 
   it('does not replay the inbox as new after the back-off ends', async () => {

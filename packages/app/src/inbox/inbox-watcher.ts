@@ -5,9 +5,13 @@ import {
   type InboxSource,
   type KeyValueStore,
   logger,
+  type NotificationSoundType,
   type Notifier,
   type SchedulerHost,
 } from '@cuewise/shared';
+import { getSettings } from '@cuewise/storage';
+
+export type InboxSound = Exclude<NotificationSoundType, 'none'>;
 
 export const INBOX_WAKE_ID = 'inbox-poll';
 const INBOX_ACTIVE_POLL_MS = 60_000;
@@ -59,6 +63,8 @@ export interface InboxPollDeps {
   notifier: Notifier;
   now: () => number;
   storage?: KeyValueStore;
+  /** Plays the chosen new-mail sound, once per poll that announced mail. */
+  chime?: (sound: InboxSound) => Promise<void>;
 }
 
 interface Fresh {
@@ -76,7 +82,7 @@ async function readState(
 /** Returns the emails that are news, or null while the source is not connected. */
 async function pollSource(
   source: InboxSource,
-  { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources'>>
+  { notifier, now: clock, storage }: Required<Omit<InboxPollDeps, 'sources' | 'chime'>>
 ): Promise<InboxNotice[] | null> {
   const state = await readState(storage, source.id);
   const now = clock();
@@ -163,6 +169,22 @@ async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   }
 }
 
+async function chimeIfWanted(
+  chime: ((sound: InboxSound) => Promise<void>) | undefined
+): Promise<void> {
+  if (chime === undefined) {
+    return;
+  }
+  try {
+    const sound = (await getSettings()).inboxSound;
+    if (sound !== 'none') {
+      await chime(sound);
+    }
+  } catch (error) {
+    logger.warn('Could not play the new-mail sound', { error });
+  }
+}
+
 /**
  * One poll of every connected inbox, side by side; a failing source never holds up the others.
  * Resolves whether any inbox is connected, counting a failed poll as connected so it retries soon.
@@ -195,6 +217,7 @@ export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
   });
   if (fresh.length > 0) {
     await announce(deps.notifier, fresh);
+    await chimeIfWanted(deps.chime);
   }
   return connected;
 }
@@ -206,6 +229,7 @@ export interface InboxWatchDeps {
   /** The host's reading of whether someone is at the machine. */
   isActive: () => boolean | Promise<boolean>;
   now?: () => number;
+  chime?: (sound: InboxSound) => Promise<void>;
 }
 
 export interface InboxWatch {
@@ -230,7 +254,12 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     dueAt = null;
     let connected = true;
     try {
-      connected = await pollInboxes({ sources: deps.sources, notifier: deps.notifier, now });
+      connected = await pollInboxes({
+        sources: deps.sources,
+        notifier: deps.notifier,
+        now,
+        chime: deps.chime,
+      });
     } finally {
       // With nothing connected, a minute's cadence would only wake the host to skip every source.
       const active = connected && (await deps.isActive());

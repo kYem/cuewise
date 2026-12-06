@@ -1,6 +1,6 @@
 import { type InboxNotice, logger, NO_SUBJECT } from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
-import { Mail, Settings } from 'lucide-react';
+import { Mail, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
@@ -152,6 +152,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
   const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const position = useSettingsStore((state) => state.settings.inboxPosition);
 
@@ -194,18 +195,28 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     };
   }, [refresh]);
 
+  const refreshAndMarkSeen = () =>
+    refresh().then(({ next: latest, seen }) => {
+      if (seen === null) {
+        return;
+      }
+      setSeenAt(seen);
+      return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
+    });
+
+  const checkNow = () => {
+    setChecking(true);
+    requestInboxCheck()
+      .catch((error: unknown) => logger.warn('Inbox check from the widget failed', { error }))
+      .then(refreshAndMarkSeen)
+      .catch(logRefreshFailure)
+      .finally(() => setChecking(false));
+  };
+
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) {
-      refresh()
-        .then(({ next: latest, seen }) => {
-          if (seen === null) {
-            return;
-          }
-          setSeenAt(seen);
-          return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
-        })
-        .catch(logRefreshFailure);
+      refreshAndMarkSeen().catch(logRefreshFailure);
     } else {
       readInboxSeenAt().then(setSeenAt).catch(logRefreshFailure);
     }
@@ -273,6 +284,18 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           </span>
           <div className="flex items-center gap-2">
             {unseen > 0 && <span className="text-xs text-secondary">{unseenText}</span>}
+            <button
+              type="button"
+              onClick={checkNow}
+              disabled={checking}
+              aria-label="Check for new mail"
+              title="Check for new mail"
+              className="text-secondary transition-colors hover:text-primary disabled:opacity-60"
+            >
+              <RefreshCw
+                className={cn('h-3.5 w-3.5', checking && 'animate-spin motion-reduce:animate-none')}
+              />
+            </button>
             <button
               type="button"
               onClick={openSettings}

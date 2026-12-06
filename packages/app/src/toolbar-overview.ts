@@ -5,10 +5,13 @@ export {
   type ReminderAnswer,
   ReminderPromptBody,
 } from './components/reminders/ReminderPromptCard';
-export type { InboxSettingsHosts } from './components/settings/InboxSettingsSection';
+export {
+  INBOX_SECTION_ID,
+  type InboxSettingsHosts,
+} from './components/settings/InboxSettingsSection';
 export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
-export { inboxStateKey } from './inbox/inbox-watcher';
+export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
   countNewMail,
   INBOX_SEEN_KEY,
@@ -28,3 +31,4 @@ export { createResendInboxSource } from './resend/resend-inbox-source';
 export { useReminderPromptStore } from './stores/reminder-prompt-store';
 export { isGmailInboxEnabled } from './utils/feature-flags';
 export { formatReminderClock } from './utils/reminder-date-utils';
+export { playStartSound, resumeAudio } from './utils/sounds';

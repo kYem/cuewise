@@ -1,14 +1,22 @@
+import type { Settings } from '@cuewise/shared';
 import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
 import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
-import { SettingDivider } from './SettingControls';
+import { SelectControl, SettingDivider, SettingRow } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
+import { PlayButton, SOUND_OPTIONS } from './sound-controls';
 
 export const INBOX_SECTION_ID = 'inbox';
+
+const soundRow = {
+  label: 'Sound for new mail',
+  help: 'Plays when a new-email notification appears.',
+  keywords: 'sound chime audio alert',
+};
 
 /** The inboxes this client can offer; a provider left out is not shown. */
 export interface InboxSettingsHosts {
@@ -18,11 +26,24 @@ export interface InboxSettingsHosts {
 
 /** Built once per client, at startup: a section made per render would remount and reload each time. */
 export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsSection {
-  const Section: React.FC<SettingsSectionProps> = ({ filter }) => (
+  const Section: React.FC<SettingsSectionProps> = ({ s, set, filter }) => (
     <>
       {hosts.gmail !== undefined && <GmailInboxRow host={hosts.gmail} filter={filter} />}
       {hosts.gmail !== undefined && hosts.resend !== undefined && <SettingDivider />}
       {hosts.resend !== undefined && <ResendInboxRow api={hosts.resend} filter={filter} />}
+      <SettingDivider />
+      <SettingRow {...soundRow} filter={filter}>
+        <div className="flex items-center gap-2">
+          <SelectControl
+            label="Sound for new mail"
+            value={s.inboxSound}
+            options={SOUND_OPTIONS}
+            className="w-[130px]"
+            onChange={(v) => set({ inboxSound: v as Settings['inboxSound'] })}
+          />
+          <PlayButton sound={s.inboxSound} context="start" />
+        </div>
+      </SettingRow>
     </>
   );
   return {
@@ -30,7 +51,12 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     label: 'Inbox',
     icon: Mail,
     component: Section,
-    rows: [...(hosts.gmail ? [gmailSearchRow] : []), ...(hosts.resend ? [resendSearchRow] : [])],
-    terms: 'inbox email mail notifications new emails gmail google resend api key received',
+    rows: [
+      ...(hosts.gmail ? [gmailSearchRow] : []),
+      ...(hosts.resend ? [resendSearchRow] : []),
+      soundRow,
+    ],
+    terms:
+      'inbox email mail notifications new emails gmail google resend api key received sound chime',
   };
 }

@@ -47,10 +47,10 @@ export default defineManifest(async (env) => {
     'activeTab',
     'scripting',
   ];
-  // The inbox poll slows down while the user is away; `idle` has no
-  // install warning.
+  // The inbox poll slows down while the user is away and chimes from an offscreen page; neither
+  // permission has an install warning.
   if (syncEnabled || gmailEnabled) {
-    permissions.push('idle');
+    permissions.push('idle', 'offscreen');
   }
 
   // Calendar is opt-in: `identity` + the Google API hosts (Calendar API +
