@@ -1,4 +1,4 @@
-import { RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
+import { NO_SUBJECT, RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
 
 const RESEND_API = 'https://api.resend.com';
 const RESEND_INBOXES_URL = 'https://resend.com/inboxes';
@@ -56,7 +56,7 @@ function toNotice(item: unknown): ResendNotice | null {
   return {
     id: email.id,
     sender: nonEmpty(email.from, 'Unknown sender'),
-    subject: nonEmpty(email.subject, '(no subject)'),
+    subject: nonEmpty(email.subject, NO_SUBJECT),
     receivedAt: receivedAt(email.created_at),
     // Outside an inbox, Resend has no thread to open, so the link reaches the inbox page.
     url: inboxUrl(address),
@@ -84,7 +84,7 @@ function threadNotice(address: string, item: unknown): ResendNotice | null {
     // A reply keeps the thread id, so its activity time makes each new message its own notice.
     id: `${thread.id}:${at}`,
     sender: nonEmpty(thread.from, 'Unknown sender'),
-    subject: nonEmpty(thread.subject, '(no subject)'),
+    subject: nonEmpty(thread.subject, NO_SUBJECT),
     receivedAt: at,
     url: `${inboxUrl(address)}/${encodeURIComponent(thread.id)}`,
     to: address.slice(0, 320),

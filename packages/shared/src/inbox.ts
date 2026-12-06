@@ -1,5 +1,8 @@
 export type InboxProviderId = 'resend' | 'gmail';
 
+/** What a provider's empty subject becomes, so the widget can tell it from a real one. */
+export const NO_SUBJECT = '(no subject)';
+
 /** One received email, metadata only; `url` opens it in the provider's own web UI. */
 export interface InboxNotice {
   id: string;
