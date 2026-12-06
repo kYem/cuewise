@@ -113,11 +113,12 @@ const WeatherPopover: React.FC<{ snapshot: WeatherSnapshot; alignRight: boolean 
             type="button"
             onClick={() => refresh({ unitsPreference })}
             disabled={isLoading}
-            title="Refresh weather"
-            aria-label="Refresh weather"
-            className="text-secondary hover:text-primary transition-colors disabled:opacity-50"
+            title={age === null ? 'Refresh weather' : `Updated ${age}. Refresh weather`}
+            aria-label={age === null ? 'Refresh weather' : `Refresh weather, updated ${age}`}
+            className="flex flex-shrink-0 items-center gap-1 rounded-md text-[10px] leading-snug text-secondary tabular-nums hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
+            {age !== null && <span aria-hidden="true">{age}</span>}
+            <RefreshCw className={cn('w-3 h-3', isLoading && 'animate-spin')} />
           </button>
         )}
       </div>
@@ -210,11 +211,10 @@ const WeatherPopover: React.FC<{ snapshot: WeatherSnapshot; alignRight: boolean 
             </div>
           )}
 
-          {(age !== null || error !== null) && (
-            <div className="mt-3 pt-2 border-t border-divider text-[10px] text-secondary">
-              {error !== null && <div>{error}</div>}
-              {age !== null && <div>{age}</div>}
-            </div>
+          {error !== null && (
+            <p role="alert" className="mt-3 pt-2 border-t border-divider text-[10px] text-error">
+              {error}
+            </p>
           )}
         </>
       )}

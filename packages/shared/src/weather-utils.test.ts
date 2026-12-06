@@ -230,32 +230,32 @@ describe('formatWeatherAge', () => {
   });
 
   it('says the time is unknown for an unparseable timestamp rather than showing NaN', () => {
-    expect(formatWeatherAge('not a date', now)).toBe('Updated at an unknown time');
+    expect(formatWeatherAge('not a date', now)).toBe('age unknown');
   });
 
   it('reports a fresh reading as just now', () => {
-    expect(at('2026-07-25T11:59:30Z')).toBe('Updated just now');
+    expect(at('2026-07-25T11:59:30Z')).toBe('just now');
   });
 
   it('reports minutes', () => {
-    expect(at('2026-07-25T11:52:00Z')).toBe('Updated 8 min ago');
+    expect(at('2026-07-25T11:52:00Z')).toBe('8 min ago');
   });
 
   it('reports hours past the hour mark', () => {
-    expect(at('2026-07-25T09:00:00Z')).toBe('Updated 3 h ago');
+    expect(at('2026-07-25T09:00:00Z')).toBe('3 h ago');
   });
 
   it('reports days past a day', () => {
-    expect(at('2026-07-23T12:00:00Z')).toBe('Updated 2 days ago');
-    expect(at('2026-07-24T12:00:00Z')).toBe('Updated yesterday');
+    expect(at('2026-07-23T12:00:00Z')).toBe('2 days ago');
+    expect(at('2026-07-24T12:00:00Z')).toBe('yesterday');
   });
 
   it('treats a stamp a few seconds ahead as just now', () => {
-    expect(at('2026-07-25T12:00:30Z')).toBe('Updated just now');
+    expect(at('2026-07-25T12:00:30Z')).toBe('just now');
   });
 
   it('admits the age is unknown for a stamp far enough ahead to mean the clock stepped back', () => {
-    expect(at('2026-07-25T12:30:00Z')).toBe('Updated at an unknown time');
+    expect(at('2026-07-25T12:30:00Z')).toBe('age unknown');
   });
 });
 
@@ -319,10 +319,10 @@ describe('formatWeatherAge boundaries', () => {
   const now = new Date('2026-07-25T12:00:00.000Z');
 
   it.each([
-    ['exactly an hour', 60, 'Updated 1 h ago'],
-    ['a minute under an hour', 59, 'Updated 59 min ago'],
-    ['exactly a day', 24 * 60, 'Updated yesterday'],
-    ['an hour under a day', 23 * 60, 'Updated 23 h ago'],
+    ['exactly an hour', 60, '1 h ago'],
+    ['a minute under an hour', 59, '59 min ago'],
+    ['exactly a day', 24 * 60, 'yesterday'],
+    ['an hour under a day', 23 * 60, '23 h ago'],
   ])('rolls over at %s', (_label, minutesAgo, expected) => {
     const then = new Date(now.getTime() - minutesAgo * 60_000).toISOString();
 

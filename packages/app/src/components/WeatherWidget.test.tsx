@@ -193,7 +193,9 @@ describe('the popover', () => {
     render(<WeatherWidget />);
     open();
 
-    expect(screen.getByText('Updated 8 min ago')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Refresh weather, updated 8 min ago' })
+    ).toBeInTheDocument();
   });
 
   it('shows how old the reading is even when the last refresh failed', () => {
@@ -206,7 +208,9 @@ describe('the popover', () => {
     open();
 
     expect(screen.getByText('The weather service is unavailable right now')).toBeInTheDocument();
-    expect(screen.getByText('Updated 8 min ago')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Refresh weather, updated 8 min ago' })
+    ).toBeInTheDocument();
   });
 
   it('leaves out the age when the reading carries no timestamp', () => {
@@ -219,7 +223,7 @@ describe('the popover', () => {
     open();
 
     expect(screen.getByText('The weather service is unavailable right now')).toBeInTheDocument();
-    expect(screen.queryByText(/^Updated/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh weather' })).toBeInTheDocument();
   });
 
   it('admits the age is unknown when the clock stepped back past the reading', () => {
@@ -228,7 +232,9 @@ describe('the popover', () => {
     render(<WeatherWidget />);
     open();
 
-    expect(screen.getByText('Updated at an unknown time')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Refresh weather, updated age unknown' })
+    ).toBeInTheDocument();
   });
 
   it('keeps the unknown age beside a failed refresh rather than showing the error alone', () => {
@@ -241,7 +247,9 @@ describe('the popover', () => {
     open();
 
     expect(screen.getByText('The weather service is unavailable right now')).toBeInTheDocument();
-    expect(screen.getByText('Updated at an unknown time')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Refresh weather, updated age unknown' })
+    ).toBeInTheDocument();
   });
 
   it('refreshes on demand', () => {
@@ -252,7 +260,7 @@ describe('the popover', () => {
 
     render(<WeatherWidget />);
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh weather' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Refresh weather/ }));
 
     expect(store.refresh).toHaveBeenCalledTimes(1);
   });
@@ -265,7 +273,7 @@ describe('the popover', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
 
     expect(screen.getByRole('combobox', { name: 'Search for a city' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Refresh weather' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Refresh weather/ })).not.toBeInTheDocument();
   });
 
   it('disables the refresh control while a fetch is running', () => {
@@ -274,7 +282,7 @@ describe('the popover', () => {
     render(<WeatherWidget />);
     open();
 
-    expect(screen.getByRole('button', { name: 'Refresh weather' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Refresh weather/ })).toBeDisabled();
   });
 
   it('closes on Escape', () => {
