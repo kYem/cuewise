@@ -253,6 +253,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
                 }
                 onBack(draft === null ? null : { ...draft, kind, ...fields });
               }}
+              disabled={busy}
               aria-label="Back"
               title="Back"
               className="-ml-1 rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"

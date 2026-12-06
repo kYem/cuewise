@@ -5,11 +5,10 @@ import {
   markInboxSeen,
   newestReceivedAt,
   offerInboxWidget,
-  readInboxSeenAt,
   readInboxWidget,
   type WidgetSource,
 } from '@cuewise/app/toolbar-overview';
-import { logger } from '@cuewise/shared';
+import { getStorage, logger } from '@cuewise/shared';
 
 const BADGE_COLOR = '#7c3aed';
 const BADGE_MAX = 99;
@@ -26,14 +25,18 @@ export function badgeText({ count, more }: { count: number; more: boolean }): st
 
 /** New mail only: reminders already reach the user as notifications. */
 export async function updateInboxBadge(): Promise<void> {
-  const [entries, stored] = await Promise.all([readInboxWidget(), readInboxSeenAt()]);
-  let seenAt = stored;
+  const [entries, stored] = await Promise.all([
+    readInboxWidget(),
+    getStorage().getMany([INBOX_SEEN_KEY], 'local'),
+  ]);
+  const saved = stored?.[INBOX_SEEN_KEY];
+  if (stored === null || saved?.readable === false) {
+    throw new Error('Could not read when the mail was last seen');
+  }
   // Nothing marked seen yet: what the watcher already holds was there before Cuewise looked.
-  if (seenAt === 0) {
-    seenAt = newestReceivedAt(entries);
-    if (seenAt > 0) {
-      await markInboxSeen(seenAt);
-    }
+  const seenAt = saved === undefined ? newestReceivedAt(entries) : Number(saved.value);
+  if (saved === undefined && seenAt > 0) {
+    await markInboxSeen(seenAt);
   }
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
   await chrome.action.setBadgeText({ text: badgeText(countNewMail(entries, seenAt)) });

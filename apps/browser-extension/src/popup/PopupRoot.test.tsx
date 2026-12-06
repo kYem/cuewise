@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { draftHasContent } from '../capture/capture-draft';
 import { email, GMAIL, offerInboxes, seedInbox } from '../inbox/__fixtures__/inbox-state.fixtures';
 import {
   createFakeApi,
@@ -8,7 +9,7 @@ import {
   UNSCRIPTABLE_DRAFT,
 } from './__fixtures__/capture-popup.fixtures';
 import { noPrompts } from './__fixtures__/overview.fixtures';
-import { draftHasContent, PopupRoot } from './PopupRoot';
+import { PopupRoot } from './PopupRoot';
 
 beforeEach(() => {
   noPrompts();
@@ -71,6 +72,7 @@ describe('PopupRoot', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
 
     expect(await screen.findByLabelText('Term')).toHaveValue('Saga');
+    expect(api.persistDraft).not.toHaveBeenCalled();
   });
 
   it('discards the stored draft on Back', async () => {

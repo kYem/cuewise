@@ -97,14 +97,13 @@ describe('watchInboxBadge', () => {
     ['synced storage', { 'inboxWatch:gmail': { newValue: {} } }, 'sync'],
     ['an unrelated key', { settings: { newValue: {} } }, 'local'],
   ])('ignores a change to %s', async (_name, changes, area) => {
-    await markInboxSeen(NOW - 10 * 60_000);
     await watchInboxBadge([GMAIL, RESEND]);
-    await seedInbox('gmail', [email('g1', 1)]);
+    action.setBadgeText.mockClear();
 
     (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(changes, area);
-    await watchInboxBadge([]);
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    expect(action.setBadgeText).not.toHaveBeenCalled();
   });
 
   it('keeps updating after a failed update', async () => {

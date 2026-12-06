@@ -38,6 +38,14 @@ describe('chromeCapturePopupApi.loadDraft', () => {
     expect(storedDraft(chromeMock)).toEqual(draft);
   });
 
+  it('reads the selection again when the pending draft for this tab is empty', async () => {
+    seedDraft(chromeMock, buildDraft({ text: '' }));
+
+    const draft = await chromeCapturePopupApi.loadDraft();
+
+    expect(draft).toMatchObject({ tabId: PAGE.tabId, text: DOM_SELECTION });
+  });
+
   // The fallback window's own tab is the active one there, so the draft that opened it is all
   // there is — comparing tabs would throw away the capture the user just started. `tab.url` cannot
   // tell us: without the `tabs` permission it is undefined.

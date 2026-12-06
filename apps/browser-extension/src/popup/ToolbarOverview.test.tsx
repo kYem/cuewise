@@ -5,6 +5,7 @@ import {
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
 import { getStorage } from '@cuewise/shared';
+import { getReminders } from '@cuewise/storage';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +20,10 @@ import {
 import { fired, noPrompts, WATER } from './__fixtures__/overview.fixtures';
 import { ToolbarOverview } from './ToolbarOverview';
 
+vi.mock('@cuewise/storage', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cuewise/storage')>();
+  return { ...original, getReminders: vi.fn(original.getReminders) };
+});
 vi.mock('@cuewise/app/reminder-notifications', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@cuewise/app/reminder-notifications')>()),
   respondToReminder: vi.fn(async () => {
@@ -27,8 +32,10 @@ vi.mock('@cuewise/app/reminder-notifications', async (importOriginal) => ({
   }),
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
+  const actual = await vi.importActual<typeof import('@cuewise/storage')>('@cuewise/storage');
+  vi.mocked(getReminders).mockImplementation(actual.getReminders);
   noPrompts();
   offerInboxes(GMAIL, RESEND);
 });
@@ -151,14 +158,32 @@ describe('ToolbarOverview', () => {
     expect(screen.queryByText('All clear')).not.toBeInTheDocument();
   });
 
-  it('waits for the reminders before saying all clear', async () => {
-    useReminderPromptStore.setState({ initialize: () => new Promise(() => {}) });
+  it.each([
+    [
+      'the reminder prompts',
+      () => useReminderPromptStore.setState({ initialize: () => new Promise(() => {}) }),
+    ],
+    ['the reminders', () => vi.mocked(getReminders).mockReturnValue(new Promise(() => {}))],
+  ])('waits for %s before saying all clear', async (_name, stall) => {
+    stall();
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
     await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it('drops a failed answer once its reminder is gone', async () => {
+    vi.mocked(respondToReminder).mockResolvedValueOnce(false);
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    await screen.findByText(/Could not update the reminder/);
+
+    act(() => useReminderPromptStore.setState({ prompts: [] }));
+
+    expect(screen.queryByText(/Could not update the reminder/)).not.toBeInTheDocument();
   });
 
   it('shows one snoozed line, and none while the reminder is due again', async () => {

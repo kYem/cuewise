@@ -1,6 +1,7 @@
 import {
   type CaptureDraft,
   clearCaptureDraft,
+  draftHasContent,
   readCaptureDraft,
   writeCaptureDraft,
 } from '../capture/capture-draft';
@@ -39,9 +40,14 @@ export const chromeCapturePopupApi: CapturePopupApi = {
     }
     // Opened from the icon or the shortcut: that gesture grants activeTab on the page behind.
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    // A draft from another tab is one the user walked away from; resuming it would show them a
-    // capture from a page they have left.
-    if (pending !== null && pending.tabId !== undefined && pending.tabId === tab?.id) {
+    // A draft from another tab is one the user walked away from; an empty one would hide a new
+    // selection on this page.
+    if (
+      pending !== null &&
+      pending.tabId !== undefined &&
+      pending.tabId === tab?.id &&
+      draftHasContent(pending)
+    ) {
       return pending;
     }
     const draft: CaptureDraft = {

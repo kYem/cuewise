@@ -59,3 +59,10 @@ export async function writeCaptureDraft(draft: CaptureDraft): Promise<void> {
 export async function clearCaptureDraft(): Promise<void> {
   await chrome.storage.session.remove(CAPTURE_DRAFT_KEY);
 }
+
+/** A selection or an edit in progress means the user came to save something. */
+export function draftHasContent(draft: CaptureDraft): boolean {
+  return [draft.text, draft.term, draft.definition, draft.quoteText].some(
+    (value) => (value ?? '').trim() !== ''
+  );
+}
