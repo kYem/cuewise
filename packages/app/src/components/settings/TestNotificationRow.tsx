@@ -12,6 +12,7 @@ import { settingsMatch } from './settings-match';
 const LABEL = 'Test notification';
 const HELP = 'Send one now to check it reaches you';
 const KEYWORDS = 'test notifications send test preview check reminder alert';
+export const TEST_NOTIFICATION_ROW = { label: LABEL, help: HELP, keywords: KEYWORDS };
 const TEST_BODY = 'This is a test reminder. If you can see it, reminders will reach you.';
 
 type Result = 'sent' | 'blocked' | 'failed';

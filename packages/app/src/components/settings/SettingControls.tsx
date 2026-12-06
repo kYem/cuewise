@@ -52,7 +52,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
 
   if (stack) {
     return (
-      <div className="flex flex-col items-stretch gap-3 py-3">
+      <div data-setting-row className="flex flex-col items-stretch gap-3 py-3">
         {labelEl}
         {children}
         {below}
@@ -61,7 +61,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   }
 
   const inline = (
-    <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
+    <div data-setting-row className="flex min-h-[40px] items-center justify-between gap-6 py-3">
       {labelEl}
       <div className="flex flex-none items-center">{children}</div>
     </div>
