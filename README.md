@@ -15,7 +15,7 @@ Cuewise is open source and local-first. Your goals, quotes, sessions, and settin
 - **No analytics, no telemetry, no third-party trackers.** There is no tracking code in this repository.
 - **Six permissions at install:** `storage`, `notifications`, `alarms`, plus `contextMenus`, `activeTab` and `scripting` for saving a selection from any page: menu items, and reading the URL, title and selected text of the one tab you're on — only at the moment you click Save, never otherwise, and nothing is kept except the item you save. Nothing else. Google access (`identity`) is an *optional* permission requested at runtime only if you connect Calendar or sign in to Sync — install it and never touch those, and you grant nothing Google-related.
 
-Full details in the [privacy policy](https://cuewise.app/privacy).
+Full details in the [privacy policy](https://cuewise.app/privacy/).
 
 ## What it does
 
