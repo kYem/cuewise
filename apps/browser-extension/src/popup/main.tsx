@@ -4,14 +4,24 @@ import '@fontsource/inter/600.css';
 import '@fontsource/newsreader/500.css';
 import '@cuewise/app/styles.css';
 import { useSettingsStore } from '@cuewise/app/settings-store';
+import { offerInboxWidget } from '@cuewise/app/toolbar-overview';
+import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import { extensionInboxSources } from '../inbox/extension-inbox-sources';
+import { requestBackgroundInboxCheck } from '../inbox/inbox-check-message';
 import { initializeLogger } from '../lib/logger-config';
 import { configureChromePlatform } from '../platform';
-import { CapturePopup } from './CapturePopup';
+import { ChromeRuntimeSyncSink } from '../sync/chrome-runtime-sync-sink';
+import { PopupRoot } from './PopupRoot';
 
 initializeLogger();
 configureChromePlatform();
+// Reminder answers here relay to the worker, the sync owner, as the new tab's do.
+if (import.meta.env.VITE_SYNC_API_BASE_URL) {
+  configurePlatform({ syncSink: new ChromeRuntimeSyncSink() });
+}
+offerInboxWidget(extensionInboxSources(), requestBackgroundInboxCheck);
 
 // Read-only: initialize applies the user's theme, colour theme and density to this document.
 void useSettingsStore.getState().initialize();
@@ -23,6 +33,6 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <CapturePopup />
+    <PopupRoot />
   </React.StrictMode>
 );

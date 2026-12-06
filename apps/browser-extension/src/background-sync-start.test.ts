@@ -36,6 +36,11 @@ const chromeMock = {
       set: vi.fn(() => Promise.resolve()),
       remove: vi.fn(() => Promise.resolve()),
     },
+    onChanged: { addListener: vi.fn() },
+  },
+  action: {
+    setBadgeText: vi.fn(() => Promise.resolve()),
+    setBadgeBackgroundColor: vi.fn(() => Promise.resolve()),
   },
   runtime: {
     getURL: (path: string) => path,

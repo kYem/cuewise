@@ -1,0 +1,293 @@
+import { respondToReminder } from '@cuewise/app/reminder-notifications';
+import {
+  markInboxSeen,
+  offerInboxWidget,
+  readInboxSeen,
+  readInboxSeenAt,
+  useReminderPromptStore,
+} from '@cuewise/app/toolbar-overview';
+import { getStorage } from '@cuewise/shared';
+import { getReminders } from '@cuewise/storage';
+import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  email,
+  GMAIL,
+  NOW,
+  offerInboxes,
+  RESEND,
+  seedInbox,
+} from '../inbox/__fixtures__/inbox-state.fixtures';
+import { fired, noPrompts, STRETCH, WATER } from './__fixtures__/overview.fixtures';
+import { ToolbarOverview } from './ToolbarOverview';
+
+vi.mock('@cuewise/storage', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@cuewise/storage')>();
+  return { ...original, getReminders: vi.fn(original.getReminders) };
+});
+vi.mock('@cuewise/app/reminder-notifications', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cuewise/app/reminder-notifications')>()),
+  respondToReminder: vi.fn(async () => {
+    useReminderPromptStore.setState({ prompts: [] });
+    return true;
+  }),
+}));
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+  const actual = await vi.importActual<typeof import('@cuewise/storage')>('@cuewise/storage');
+  vi.mocked(getReminders).mockImplementation(actual.getReminders);
+  noPrompts();
+  offerInboxes(GMAIL, RESEND);
+});
+
+describe('ToolbarOverview', () => {
+  it('lists up to three new emails per inbox, with a link to the rest', async () => {
+    await seedInbox(
+      'gmail',
+      [1, 2, 3, 4, 5].map((m) => email(`g${m}`, m))
+    );
+    await markInboxSeen(NOW - 60 * 60_000);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getAllByRole('link', { name: /Subject g/ })).toHaveLength(3);
+    expect(within(gmail).getByText('5+ new')).toBeInTheDocument();
+    expect(within(gmail).getByRole('link', { name: 'More in Gmail' })).toHaveAttribute(
+      'href',
+      GMAIL.listUrl
+    );
+  });
+
+  it('keeps seen mail listed, marking only the new as new', async () => {
+    await seedInbox('gmail', [email('fresh', 1), email('old', 30)]);
+    await markInboxSeen(NOW - 10 * 60_000);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('link', { name: /^New:.*Subject fresh/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Subject old/ })).not.toHaveAccessibleName(/^New:/);
+    expect(screen.getByText('1 new')).toBeInTheDocument();
+  });
+
+  it('marks the mail seen once it is shown', async () => {
+    await seedInbox('resend', [email('r1', 1)]);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await screen.findByRole('link', { name: /Subject r1/ });
+    await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(NOW - 60_000));
+  });
+
+  it('never moves the seen point back', async () => {
+    await seedInbox('gmail', [email('g1', 30)]);
+    await markInboxSeen(NOW);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByRole('link', { name: /Subject g1/ });
+
+    await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(NOW));
+  });
+
+  it('still lists the mail when the seen time cannot be read', async () => {
+    await seedInbox('gmail', [email('g1', 1)]);
+    const getMany = vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const row = await screen.findByRole('link', { name: /Subject g1/ });
+    expect(row).not.toHaveAccessibleName(/^New:/);
+    getMany.mockRestore();
+    expect(await readInboxSeen()).toBeNull();
+  });
+
+  it('says all clear with nothing due and no new mail', async () => {
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.getByText('No new mail or reminders due')).toBeInTheDocument();
+  });
+
+  it('collapses a snoozed reminder to a line saying until when', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 15 minutes' }));
+
+    expect(respondToReminder).toHaveBeenCalledWith('r-water', expect.any(Number), 15);
+    expect(await screen.findByText(/snoozed until/)).toHaveTextContent('Time to drink water');
+    expect(screen.queryByRole('button', { name: 'Snooze 15 minutes' })).not.toBeInTheDocument();
+  });
+
+  it('opens capture from the plus button', async () => {
+    const onCapture = vi.fn();
+    render(<ToolbarOverview onCapture={onCapture} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
+
+    expect(onCapture).toHaveBeenCalledOnce();
+  });
+
+  it('shows a failed answer instead of dropping it', async () => {
+    vi.mocked(respondToReminder).mockResolvedValueOnce(false);
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText(/Could not update the reminder/)).toHaveAttribute(
+      'role',
+      'alert'
+    );
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  it('clears a reminder marked done without a snoozed line', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.queryByText(/snoozed until/)).not.toBeInTheDocument();
+  });
+
+  it('asks to reconnect an inbox instead of saying all clear', async () => {
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'not-connected', until: NOW, reauth: true },
+      'local'
+    );
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(
+      await screen.findByText('Gmail needs reconnecting in Cuewise settings')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it('says what failed to load instead of all clear', async () => {
+    useReminderPromptStore.setState({
+      initialize: async () => {
+        throw new Error('storage unavailable');
+      },
+    });
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'the reminder prompts',
+      (gate: Promise<void>) => useReminderPromptStore.setState({ initialize: () => gate }),
+    ],
+    [
+      'the reminders',
+      (gate: Promise<void>) =>
+        vi.mocked(getReminders).mockImplementation(() => gate.then(() => [])),
+    ],
+  ])('waits for %s before saying all clear', async (_name, stall) => {
+    let release = () => {};
+    stall(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      })
+    );
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+
+    release();
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+  });
+
+  it('drops a failed answer once that reminder is answered elsewhere', async () => {
+    vi.mocked(respondToReminder).mockResolvedValueOnce(false);
+    await fired(WATER, STRETCH);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    const water = await screen.findByRole('region', { name: WATER.text });
+    await userEvent.click(within(water).getByRole('button', { name: 'Done' }));
+    await screen.findByText(/Could not update the reminder/);
+
+    act(() =>
+      useReminderPromptStore.setState({
+        prompts: useReminderPromptStore.getState().prompts.filter((p) => p.reminderId !== WATER.id),
+      })
+    );
+
+    expect(await screen.findByRole('region', { name: STRETCH.text })).toBeInTheDocument();
+    expect(screen.queryByText(/Could not update the reminder/)).not.toBeInTheDocument();
+  });
+
+  it('hides the snoozed line while that reminder is due again', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 5 minutes' }));
+    await screen.findByText(/snoozed until/);
+
+    await act(() => fired(WATER));
+
+    expect(await screen.findByRole('button', { name: 'Snooze 15 minutes' })).toBeInTheDocument();
+    expect(screen.queryByText(/snoozed until/)).not.toBeInTheDocument();
+  });
+
+  it('keeps one snoozed line for a reminder snoozed twice', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 5 minutes' }));
+    await screen.findByText(/snoozed until/);
+    await act(() => fired(WATER));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 15 minutes' }));
+
+    expect(await screen.findAllByText(/snoozed until/)).toHaveLength(1);
+  });
+
+  it('checks now from the refresh button and lists what the check saved', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => seedInbox('gmail', [email('fresh', 1)]));
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByText('All clear');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for new mail' }));
+
+    expect(await screen.findByRole('link', { name: /Subject fresh/ })).toBeInTheDocument();
+  });
+
+  it('checks right away when an inbox has not been checked yet', async () => {
+    const check = vi.fn(() => seedInbox('gmail', [email('first', 1)]));
+    offerInboxWidget([GMAIL, RESEND], check);
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'watching', links: {}, newestAt: 0 },
+      'local'
+    );
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('link', { name: /Subject first/ })).toBeInTheDocument();
+    expect(check).toHaveBeenCalledOnce();
+  });
+
+  it('shows mail a background check saves while the popup is open', async () => {
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByText('All clear');
+
+    await seedInbox('resend', [email('late', 1)]);
+    act(() =>
+      (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
+        { 'inboxWatch:resend': { newValue: {} } },
+        'local'
+      )
+    );
+
+    expect(await screen.findByRole('link', { name: /Subject late/ })).toBeInTheDocument();
+  });
+});

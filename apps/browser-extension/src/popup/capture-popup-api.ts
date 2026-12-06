@@ -1,4 +1,10 @@
-import { type CaptureDraft, readCaptureDraft, writeCaptureDraft } from '../capture/capture-draft';
+import {
+  type CaptureDraft,
+  clearCaptureDraft,
+  draftHasContent,
+  readCaptureDraft,
+  writeCaptureDraft,
+} from '../capture/capture-draft';
 import {
   CAPTURE_SAVE,
   type CaptureSaveMessage,
@@ -7,9 +13,10 @@ import {
 import { readPageSelection } from '../capture/page-selection';
 
 export interface CapturePopupApi {
-  /** The pending draft, else a fresh one from the active tab's selection. */
+  /** The draft from this tab if it holds anything, else a fresh one from the active tab's selection. */
   loadDraft: () => Promise<CaptureDraft>;
   persistDraft: (draft: CaptureDraft) => Promise<void>;
+  discardDraft: () => Promise<void>;
   save: (draft: CaptureDraft) => Promise<CaptureSaveResponse>;
   close: () => void;
 }
@@ -33,9 +40,14 @@ export const chromeCapturePopupApi: CapturePopupApi = {
     }
     // Opened from the icon or the shortcut: that gesture grants activeTab on the page behind.
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    // A draft from another tab is one the user walked away from; resuming it would show them a
-    // capture from a page they have left.
-    if (pending !== null && pending.tabId !== undefined && pending.tabId === tab?.id) {
+    // A draft from another tab is one the user walked away from; an empty one would hide a new
+    // selection on this page.
+    if (
+      pending !== null &&
+      pending.tabId !== undefined &&
+      pending.tabId === tab?.id &&
+      draftHasContent(pending)
+    ) {
       return pending;
     }
     const draft: CaptureDraft = {
@@ -49,6 +61,7 @@ export const chromeCapturePopupApi: CapturePopupApi = {
     return draft;
   },
   persistDraft: writeCaptureDraft,
+  discardDraft: clearCaptureDraft,
   save: async (draft) => {
     const response = await chrome.runtime.sendMessage<
       CaptureSaveMessage,

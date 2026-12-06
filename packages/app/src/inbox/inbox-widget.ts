@@ -4,9 +4,9 @@ import {
   type InboxSource,
   type KeyValueStore,
 } from '@cuewise/shared';
-import { type InboxWatchState, inboxStateKey } from './inbox-watcher';
+import { INBOX_RECENT_KEPT, type InboxWatchState, inboxStateKey } from './inbox-watcher';
 
-type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
+export type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
 
 let offered: readonly WidgetSource[] = [];
 let checkNow: () => Promise<void> = async () => {};
@@ -41,7 +41,9 @@ export type InboxWidgetEntry =
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
-const SEEN_KEY = 'inboxWidgetSeenAt';
+export type WatchingInboxEntry = Extract<InboxWidgetEntry, { status: 'watching' }>;
+
+export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
 
 /** What the watcher last saw in each offered inbox; the widget itself never asks a provider. */
 export async function readInboxWidget(
@@ -64,12 +66,59 @@ export async function readInboxWidget(
 }
 
 export async function readInboxSeenAt(storage: KeyValueStore = getStorage()): Promise<number> {
-  return (await storage.get<number>(SEEN_KEY, 'local')) ?? 0;
+  return (await readInboxSeen(storage)) ?? 0;
+}
+
+/** `null` when no look was recorded; throws when storage can't be read. */
+export async function readInboxSeen(storage: KeyValueStore = getStorage()): Promise<number | null> {
+  const stored = await storage.getMany([INBOX_SEEN_KEY], 'local');
+  if (stored === null) {
+    throw new Error('Could not read when the mail was last seen');
+  }
+  const saved = stored[INBOX_SEEN_KEY];
+  // A corrupt value reads as unset, so the next look overwrites it.
+  return saved?.readable && typeof saved.value === 'number' ? saved.value : null;
 }
 
 export async function markInboxSeen(
   at: number,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
-  await storage.set(SEEN_KEY, at, 'local');
+  // Storing 0 would count as a look and skip the badge's first-look seeding.
+  if (at <= 0) {
+    return;
+  }
+  const result = await storage.set(INBOX_SEEN_KEY, at, 'local');
+  if (!result.success) {
+    throw new Error('Could not save when the mail was last seen');
+  }
+}
+
+export function newMailLabel({ count, more }: { count: number; more: boolean }): string {
+  return `${count}${more ? '+' : ''} new`;
+}
+
+/** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
+export function countNewMail(
+  entries: InboxWidgetEntry[],
+  seenAt: number
+): { count: number; more: boolean } {
+  const perInbox = entries.flatMap((entry) =>
+    entry.status === 'watching'
+      ? [entry.emails.filter((email) => email.receivedAt > seenAt).length]
+      : []
+  );
+  return {
+    count: perInbox.reduce((sum, count) => sum + count, 0),
+    more: perInbox.some((count) => count >= INBOX_RECENT_KEPT),
+  };
+}
+
+export function newestReceivedAt(entries: InboxWidgetEntry[]): number {
+  return Math.max(
+    0,
+    ...entries.flatMap((entry) =>
+      entry.status === 'watching' ? entry.emails.map((email) => email.receivedAt) : []
+    )
+  );
 }

@@ -13,6 +13,7 @@
     "./reminder-prompts": "./src/services/reminder-prompts.ts",
     "./setting-controls": "./src/components/settings/SettingControls.tsx",
     "./settings-store": "./src/stores/settings-store.ts",
+    "./toolbar-overview": "./src/toolbar-overview.ts",
     "./styles.css": "./src/index.css"
   },
   "scripts": {

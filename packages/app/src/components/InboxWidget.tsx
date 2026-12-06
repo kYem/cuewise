@@ -4,10 +4,12 @@ import { Mail, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
-import { INBOX_RECENT_KEPT } from '../inbox/inbox-watcher';
 import {
+  countNewMail,
   type InboxWidgetEntry,
   markInboxSeen,
+  newestReceivedAt,
+  newMailLabel,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
@@ -58,6 +60,16 @@ function addressLabel(all: string[]): string {
   return all.length <= 1 ? first : `${first} +${all.length - 1}`;
 }
 
+/** The short label and, for its title, every address the inbox's mail went to. */
+export function inboxAddressLabel(emails: InboxNotice[]): { label: string; all: string } {
+  const all = addresses(emails);
+  return { label: addressLabel(all), all: all.join(', ') };
+}
+
+function logRefreshFailure(cause: unknown): void {
+  logger.warn('Could not refresh the inbox widget', { cause });
+}
+
 /** Whether a scrolled list hides rows below, so it can fade its bottom edge. */
 function useMoreBelow() {
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -80,15 +92,6 @@ function useMoreBelow() {
   return { listRef, contentRef, moreBelow, measure };
 }
 
-function newest(entries: InboxWidgetEntry[]): number {
-  return Math.max(
-    0,
-    ...entries.flatMap((entry) =>
-      entry.status === 'watching' ? entry.emails.map((email) => email.receivedAt) : []
-    )
-  );
-}
-
 const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
   const name = senderName(sender);
   const at = name.indexOf('@');
@@ -103,7 +106,7 @@ const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
   );
 };
 
-const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
+export const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
   email,
   unseen,
   now,
@@ -160,17 +163,27 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
       });
       next = await readInboxWidget();
     }
-    const seen = await readInboxSeenAt();
     setEntries(next);
     setNow(Date.now());
+    // The mail still shows when the seen time can't be read; only the new-mail marks wait.
+    const seen = await readInboxSeenAt().catch((cause: unknown) => {
+      logRefreshFailure(cause);
+      return null;
+    });
     return { next, seen };
   }, []);
 
   useEffect(() => {
-    void refresh().then(({ seen }) => setSeenAt(seen));
+    refresh()
+      .then(({ seen }) => {
+        if (seen !== null) {
+          setSeenAt(seen);
+        }
+      })
+      .catch(logRefreshFailure);
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        void refresh();
+        refresh().catch(logRefreshFailure);
       }
     };
     const timer = setInterval(onVisible, REFRESH_MS);
@@ -184,12 +197,17 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) {
-      void refresh().then(({ next: latest, seen }) => {
-        setSeenAt(seen);
-        void markInboxSeen(Math.max(seen, newest(latest)));
-      });
+      refresh()
+        .then(({ next: latest, seen }) => {
+          if (seen === null) {
+            return;
+          }
+          setSeenAt(seen);
+          return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
+        })
+        .catch(logRefreshFailure);
     } else {
-      void readInboxSeenAt().then(setSeenAt);
+      readInboxSeenAt().then(setSeenAt).catch(logRefreshFailure);
     }
   };
 
@@ -200,12 +218,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
 
   const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const unseenPerInbox = watching.map(
-    (entry) => entry.emails.filter((email) => email.receivedAt > seenAt).length
-  );
-  const unseen = unseenPerInbox.reduce((sum, count) => sum + count, 0);
-  // The watcher keeps only the newest few, so a full set of unseen may hide more.
-  const unseenText = `${unseen}${unseenPerInbox.some((count) => count >= INBOX_RECENT_KEPT) ? '+' : ''} new`;
+  const { count: unseen, more } = countNewMail(entries, seenAt);
+  const unseenText = newMailLabel({ count: unseen, more });
   const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();
@@ -317,7 +331,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                   >
                     {solo === null && (
                       <h3
-                        title={all.join(', ') || undefined}
+                        title={all.length > 1 ? all.join(', ') : undefined}
                         className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
                       >
                         <span className="flex-none font-medium text-primary">

@@ -20,71 +20,54 @@ import { useSettingsStore } from '../../stores/settings-store';
 import { useToastStore } from '../../stores/toast-store';
 import { ReminderSnoozeRow } from './atoms';
 
-/** The oldest prompt whose reminder still waits on an answer, so each one gets its turn. */
-function promptToShow(
-  prompts: ReminderPrompt[],
-  reminders: Reminder[]
-): { prompt: ReminderPrompt; reminder: Reminder } | null {
-  for (const prompt of prompts) {
+export interface LivePrompt {
+  prompt: ReminderPrompt;
+  reminder: Reminder;
+}
+
+/** Prompts whose reminder still waits on an answer, in the order they fired. */
+export function livePrompts(prompts: ReminderPrompt[], reminders: Reminder[]): LivePrompt[] {
+  return prompts.flatMap((prompt) => {
     const reminder = reminders.find((r) => r.id === prompt.reminderId);
-    if (reminder !== undefined && promptIsLive(prompt, reminder)) {
-      return { prompt, reminder };
-    }
-  }
-  return null;
+    return reminder !== undefined && promptIsLive(prompt, reminder) ? [{ prompt, reminder }] : [];
+  });
 }
 
-interface ReminderPromptCardProps {
-  /** Tailwind `right-*` class matching the bell's, which moves when the theme switcher shows. */
-  rightPosition?: string;
-  /**
-   * An open bell panel lists a fired one-off under Needs response, so its card steps aside. A
-   * recurring one has already moved to its next occurrence there, so its card stays.
-   */
-  panelOpen?: boolean;
+export type ReminderAnswer = { kind: 'done' | 'dismissed' } | { kind: 'snoozed'; minutes: number };
+
+const REMINDER_NOT_SAVED = 'Could not update the reminder. Please try again.';
+
+interface ReminderPromptBodyProps extends LivePrompt {
+  className?: string;
+  onAnswered?: (answer: ReminderAnswer) => void;
+  onFailed?: (message: string) => void;
 }
 
-/**
- * The fired reminder, answered in place. Only a visible tab shows it, so background tabs never
- * stack a card each; answering anywhere clears the prompt every tab is watching.
- */
-export function ReminderPromptCard({
-  rightPosition = 'right-4',
-  panelOpen = false,
-}: ReminderPromptCardProps) {
-  const prompts = useReminderPromptStore((state) => state.prompts);
-  const initialize = useReminderPromptStore((state) => state.initialize);
-  const reminders = useReminderStore((state) => state.reminders);
+export function ReminderPromptBody({
+  prompt,
+  reminder,
+  className,
+  onAnswered,
+  onFailed = (message) => useToastStore.getState().error(message),
+}: ReminderPromptBodyProps) {
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
-  const visible = useTabVisible();
   const [answering, setAnswering] = useState(false);
   const textId = useId();
 
-  useEffect(() => {
-    initialize().catch((error) => logger.error('Could not load reminder prompts', error));
-  }, [initialize]);
-
-  const shown = promptToShow(prompts, reminders);
-  if (!visible || shown === null) {
-    return null;
-  }
-  const { prompt, reminder } = shown;
-  if (panelOpen && !reminder.recurring) {
-    return null;
-  }
-
   // A failed save keeps the prompt, so the card stays to be answered again.
-  const answer = async (reply: () => Promise<boolean>) => {
+  const answer = async (result: ReminderAnswer, reply: () => Promise<boolean>) => {
     setAnswering(true);
     try {
-      if (!(await reply())) {
-        useToastStore.getState().error('Could not update the reminder. Please try again.');
+      if (await reply()) {
+        onAnswered?.(result);
+      } else {
+        onFailed(REMINDER_NOT_SAVED);
       }
     } finally {
       setAnswering(false);
     }
   };
-  const dismiss = () => answer(() => removeReminderPrompt(reminder.id));
+  const dismiss = () => answer({ kind: 'dismissed' }, () => removeReminderPrompt(reminder.id));
   const firedAt = format(parseISO(prompt.firedAt), timeFormat === '24h' ? 'HH:mm' : 'h:mm a');
   const cadence = reminder.recurring ? formatReminderCadence(reminder.recurring) : null;
 
@@ -98,11 +81,7 @@ export function ReminderPromptCard({
           dismiss();
         }
       }}
-      className={cn(
-        'fixed bottom-20 z-[60] w-96 max-w-[calc(100vw-2rem)] rounded-2xl border-2 p-4 shadow-2xl',
-        'bg-surface-elevated backdrop-blur-xl border-red-400/40 animate-slide-up reminder-glow-pulse',
-        rightPosition
-      )}
+      className={className}
     >
       <div className="flex items-start gap-3">
         <span className="w-8 h-8 flex-none inline-flex items-center justify-center rounded-lg border bg-red-400/10 border-red-400/40 text-red-400">
@@ -133,12 +112,16 @@ export function ReminderPromptCard({
           state="notified"
           disabled={answering}
           onSnooze={(minutes) =>
-            answer(() => respondToReminder(reminder.id, REMINDER_SNOOZE_BUTTON, minutes))
+            answer({ kind: 'snoozed', minutes }, () =>
+              respondToReminder(reminder.id, REMINDER_SNOOZE_BUTTON, minutes)
+            )
           }
         />
         <button
           type="button"
-          onClick={() => answer(() => respondToReminder(reminder.id, REMINDER_DONE_BUTTON))}
+          onClick={() =>
+            answer({ kind: 'done' }, () => respondToReminder(reminder.id, REMINDER_DONE_BUTTON))
+          }
           disabled={answering}
           className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
@@ -147,5 +130,51 @@ export function ReminderPromptCard({
         </button>
       </div>
     </section>
+  );
+}
+
+interface ReminderPromptCardProps {
+  /** Tailwind `right-*` class matching the bell's, which moves when the theme switcher shows. */
+  rightPosition?: string;
+  /**
+   * An open bell panel lists a fired one-off under Needs response, so its card steps aside. A
+   * recurring one has already moved to its next occurrence there, so its card stays.
+   */
+  panelOpen?: boolean;
+}
+
+/**
+ * The fired reminder, answered in place. Only a visible tab shows it, so background tabs never
+ * stack a card each; answering anywhere clears the prompt every tab is watching.
+ */
+export function ReminderPromptCard({
+  rightPosition = 'right-4',
+  panelOpen = false,
+}: ReminderPromptCardProps) {
+  const prompts = useReminderPromptStore((state) => state.prompts);
+  const initialize = useReminderPromptStore((state) => state.initialize);
+  const reminders = useReminderStore((state) => state.reminders);
+  const visible = useTabVisible();
+
+  useEffect(() => {
+    initialize().catch((error) => logger.error('Could not load reminder prompts', error));
+  }, [initialize]);
+
+  const shown = livePrompts(prompts, reminders)[0];
+  if (!visible || shown === undefined) {
+    return null;
+  }
+  if (panelOpen && !shown.reminder.recurring) {
+    return null;
+  }
+  return (
+    <ReminderPromptBody
+      {...shown}
+      className={cn(
+        'fixed bottom-20 z-[60] w-96 max-w-[calc(100vw-2rem)] rounded-2xl border-2 p-4 shadow-2xl',
+        'bg-surface-elevated backdrop-blur-xl border-red-400/40 animate-slide-up reminder-glow-pulse',
+        rightPosition
+      )}
+    />
   );
 }

@@ -84,10 +84,13 @@ export async function isGmailConnected(storage: KeyValueStore = getStorage()): P
 
 /** `"Maya Chen" <maya@example.com>` → `Maya Chen`; a bare address stays as it is. */
 export function senderName(from: string): string {
-  const named = /^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/.exec(from);
-  const name = named?.[1]?.trim();
-  if (name) {
-    return name;
+  const trimmed = from.trim();
+  const open = trimmed.lastIndexOf('<');
+  if (open > 0 && trimmed.endsWith('>')) {
+    const name = trimmed.slice(0, open).trim().replace(/^"/, '').replace(/"$/, '').trim();
+    if (name) {
+      return name;
+    }
   }
   return from.replace(/[<>]/g, '').trim() || 'Unknown sender';
 }

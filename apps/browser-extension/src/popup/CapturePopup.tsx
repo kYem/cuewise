@@ -3,7 +3,7 @@ import { Segmented } from '@cuewise/app/setting-controls';
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
 import { Button, cn } from '@cuewise/ui';
-import { Check, Command, CornerDownLeft } from 'lucide-react';
+import { ArrowLeft, Check, Command, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -64,9 +64,20 @@ function isModEnter(event: React.KeyboardEvent): boolean {
 
 interface CapturePopupProps {
   api?: CapturePopupApi;
+  onBack?: (draft: CaptureDraft | null) => void;
 }
 
-export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCapturePopupApi }) => {
+function cancelWrite(timer: { current: ReturnType<typeof setTimeout> | null }): void {
+  if (timer.current !== null) {
+    clearTimeout(timer.current);
+    timer.current = null;
+  }
+}
+
+export const CapturePopup: React.FC<CapturePopupProps> = ({
+  api = chromeCapturePopupApi,
+  onBack,
+}) => {
   const [draft, setDraft] = useState<CaptureDraft | null>(null);
   const [kind, setKind] = useState<CaptureKind>('concept');
   const [fields, setFields] = useState<CaptureFields>({
@@ -130,18 +141,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
 
   useEffect(
     () => () => {
-      if (writeTimer.current !== null) {
-        clearTimeout(writeTimer.current);
-      }
+      cancelWrite(writeTimer);
     },
     []
   );
 
   const scheduleDraftWrite = useCallback(
     (next: CaptureDraft) => {
-      if (writeTimer.current !== null) {
-        clearTimeout(writeTimer.current);
-      }
+      cancelWrite(writeTimer);
       writeTimer.current = setTimeout(() => {
         writeTimer.current = null;
         pendingWrite.current = api.persistDraft(next).catch((writeError: unknown) => {
@@ -179,10 +186,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
       return;
     }
     // A draft write landing after the save would bring back the draft the save just cleared.
-    if (writeTimer.current !== null) {
-      clearTimeout(writeTimer.current);
-      writeTimer.current = null;
-    }
+    cancelWrite(writeTimer);
     await pendingWrite.current;
 
     setStatus('saving');
@@ -238,7 +242,24 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   return (
     <main className="group w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-sm font-semibold">Save to Cuewise</h1>
+        <div className="flex items-center gap-1">
+          {onBack && (
+            <button
+              type="button"
+              onClick={() => {
+                cancelWrite(writeTimer);
+                onBack(draft === null ? null : { ...draft, kind, ...fields });
+              }}
+              disabled={busy}
+              aria-label="Back"
+              title="Back"
+              className="-ml-1 rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <h1 className="text-sm font-semibold">Save to Cuewise</h1>
+        </div>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
       </div>
 
