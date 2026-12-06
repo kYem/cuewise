@@ -78,6 +78,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showQuickLinks: true, // Quick-link tiles shown by default
   showNotes: true, // Scratchpad tile shown by default
   showInbox: false,
+  quickLinksPosition: 'left',
+  notesPosition: 'left',
+  inboxPosition: 'left',
   note: '',
   notesExpanded: false,
   notesPinned: false,

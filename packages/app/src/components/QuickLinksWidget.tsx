@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useQuickLinksStore } from '../stores/quick-links-store';
+import { useSettingsStore } from '../stores/settings-store';
 
 function faviconUrl(url: string): string | null {
   try {
@@ -124,6 +125,7 @@ export const QuickLinksWidget: React.FC = () => {
   const addQuickLink = useQuickLinksStore((state) => state.addQuickLink);
   const updateQuickLink = useQuickLinksStore((state) => state.updateQuickLink);
   const removeQuickLink = useQuickLinksStore((state) => state.removeQuickLink);
+  const position = useSettingsStore((state) => state.settings.quickLinksPosition);
 
   const [isOpen, setIsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -210,7 +212,9 @@ export const QuickLinksWidget: React.FC = () => {
               className="fixed z-[100] w-64 bg-surface rounded-xl shadow-xl border border-border overflow-hidden animate-fade-in"
               style={{
                 top: (triggerRect?.bottom ?? 0) + 8,
-                left: triggerRect?.left ?? 0,
+                ...(position === 'right'
+                  ? { right: window.innerWidth - (triggerRect?.right ?? 0) }
+                  : { left: triggerRect?.left ?? 0 }),
               }}
             >
               <div className="px-3 py-2.5 border-b border-border">

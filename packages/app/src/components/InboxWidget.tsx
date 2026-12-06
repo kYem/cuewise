@@ -1,5 +1,5 @@
 import type { InboxNotice } from '@cuewise/shared';
-import { cn, Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
+import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Mail, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ import {
   readInboxSeenAt,
   readInboxWidget,
 } from '../inbox/inbox-widget';
+import { useSettingsStore } from '../stores/settings-store';
 
 const REFRESH_MS = 60_000;
 const SHOWN_PER_INBOX = 4;
@@ -89,6 +90,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const [seenAt, setSeenAt] = useState(0);
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const position = useSettingsStore((state) => state.settings.inboxPosition);
 
   const refresh = useCallback(async () => {
     const [next, seen] = await Promise.all([readInboxWidget(), readInboxSeenAt()]);
@@ -143,21 +145,34 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <button type="button" aria-label={tileLabel} title="Inbox" className="home-tile relative">
-          <Mail className={cn('h-5 w-5', unseen > 0 ? 'text-primary-600' : 'text-secondary')} />
-          {(unseen > 0 || needsKey.length > 0) && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-surface',
-                needsKey.length > 0 ? 'bg-error' : 'bg-primary-500'
+      <PopoverAnchor asChild>
+        <span className="inline-flex">
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={tileLabel}
+              title="Inbox"
+              className="home-tile relative"
+            >
+              <Mail className={cn('h-5 w-5', unseen > 0 ? 'text-primary-600' : 'text-secondary')} />
+              {(unseen > 0 || needsKey.length > 0) && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-surface',
+                    needsKey.length > 0 ? 'bg-error' : 'bg-primary-500'
+                  )}
+                />
               )}
-            />
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent aria-label="Inbox" className="w-72 p-0" align="start">
+            </button>
+          </PopoverTrigger>
+        </span>
+      </PopoverAnchor>
+      <PopoverContent
+        aria-label="Inbox"
+        className="w-72 p-0"
+        align={position === 'right' ? 'end' : 'start'}
+      >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="text-sm font-medium text-primary">Inbox</span>
           <div className="flex items-center gap-2">
@@ -217,7 +232,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                     <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
                   </h3>
                   {entry.emails.length === 0 ? (
-                    <p className="px-3 py-2 text-sm text-secondary">Nothing recent</p>
+                    <p className="px-3 py-2 text-sm text-secondary">
+                      {entry.checking ? 'Checking for mail…' : 'Nothing recent'}
+                    </p>
                   ) : (
                     <ul>
                       {entry.emails.slice(0, SHOWN_PER_INBOX).map((email) => (

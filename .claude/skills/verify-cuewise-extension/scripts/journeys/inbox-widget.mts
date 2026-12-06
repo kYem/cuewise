@@ -57,5 +57,14 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await reauthTile.click();
   await expect(page.getByRole('button', { name: 'Reconnect', exact: true })).toBeVisible();
   await shot(page, '3-reauth');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /add a widget|widgets/i }).first().click();
+  const group = page.getByRole('group', { name: 'Inbox position' });
+  await expect(group).toBeVisible();
+  await group.getByRole('button', { name: 'Right' }).click();
+  await shot(page, '4-picker-inbox-right');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Inbox/ }).click();
+  await shot(page, '5-inbox-on-right');
   return { tile: label, reauth: await reauthTile.getAttribute('aria-label') };
 }

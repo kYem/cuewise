@@ -20,7 +20,13 @@ export function inboxWidgetSources(): readonly WidgetSource[] {
 }
 
 export type InboxWidgetEntry =
-  | { source: WidgetSource; status: 'watching'; emails: InboxNotice[] }
+  | {
+      source: WidgetSource;
+      status: 'watching';
+      emails: InboxNotice[];
+      /** Saved before the watcher kept emails, so its next poll fills them in. */
+      checking: boolean;
+    }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
 const SEEN_KEY = 'inboxWidgetSeenAt';
@@ -33,7 +39,12 @@ export async function readInboxWidget(
     offered.map(async (source): Promise<InboxWidgetEntry> => {
       const state = await storage.get<InboxWatchState>(inboxStateKey(source.id), 'local');
       if (state?.status === 'watching') {
-        return { source, status: 'watching', emails: state.recent ?? [] };
+        return {
+          source,
+          status: 'watching',
+          emails: state.recent ?? [],
+          checking: state.recent === undefined,
+        };
       }
       return { source, status: 'not-connected', reauth: state?.reauth === true };
     })

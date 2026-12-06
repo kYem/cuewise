@@ -1,5 +1,5 @@
 import { MAX_NOTE_LENGTH, truncateNote } from '@cuewise/shared';
-import { cn, Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
+import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Maximize2, Minimize2, NotebookPen, Pin, X } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -14,6 +14,7 @@ const COUNT_VISIBLE_FROM = MAX_NOTE_LENGTH - 500;
 const HEADER_BTN_CLASS = 'text-secondary hover:text-primary transition-colors';
 
 export const NotesWidget: React.FC = () => {
+  const notesPosition = useSettingsStore((state) => state.settings.notesPosition);
   const note = useSettingsStore((state) => state.settings.note);
   const expanded = useSettingsStore((state) => state.settings.notesExpanded);
   const pinned = useSettingsStore((state) => state.settings.notesPinned);
@@ -198,17 +199,23 @@ export const NotesWidget: React.FC = () => {
 
   return (
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <button type="button" aria-label="Notes" title="Notes" className="home-tile">
-          <NotebookPen className={cn('h-5 w-5', hasNote ? 'text-primary-600' : 'text-secondary')} />
-        </button>
-      </PopoverTrigger>
+      <PopoverAnchor asChild>
+        <span className="inline-flex">
+          <PopoverTrigger asChild>
+            <button type="button" aria-label="Notes" title="Notes" className="home-tile">
+              <NotebookPen
+                className={cn('h-5 w-5', hasNote ? 'text-primary-600' : 'text-secondary')}
+              />
+            </button>
+          </PopoverTrigger>
+        </span>
+      </PopoverAnchor>
       <PopoverContent
         className={cn(
           'p-0 bg-surface/95 backdrop-blur-xl transition-[width] duration-150',
           expanded ? 'w-[32rem]' : 'w-72'
         )}
-        align="start"
+        align={notesPosition === 'right' ? 'end' : 'start'}
         onInteractOutside={keepOpen}
         onEscapeKeyDown={keepOpen}
         onOpenAutoFocus={suppressAutoOpenFocus}

@@ -68,6 +68,9 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const showQuickLinks = useSettingsStore((state) => state.settings.showQuickLinks);
   const showNotes = useSettingsStore((state) => state.settings.showNotes);
   const showInbox = useSettingsStore((state) => state.settings.showInbox);
+  const quickLinksPosition = useSettingsStore((state) => state.settings.quickLinksPosition);
+  const notesPosition = useSettingsStore((state) => state.settings.notesPosition);
+  const inboxPosition = useSettingsStore((state) => state.settings.inboxPosition);
   const inboxOffered = useMemo(
     () => offeredHomeWidgets().some((widget) => widget.key === 'showInbox'),
     []
@@ -465,9 +468,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
         >
           <div className="flex items-center gap-density-sm">
             <GoalButton />
-            {showQuickLinks && <QuickLinksWidget />}
-            {showNotes && <NotesWidget />}
-            {showInbox && inboxOffered && <InboxWidget onOpenSettings={handleOpenInboxSettings} />}
+            {showQuickLinks && quickLinksPosition === 'left' && <QuickLinksWidget />}
+            {showNotes && notesPosition === 'left' && <NotesWidget />}
+            {showInbox && inboxOffered && inboxPosition === 'left' && (
+              <InboxWidget onOpenSettings={handleOpenInboxSettings} />
+            )}
             {weatherPosition === 'left' && <WeatherWidget />}
             {worldClockPosition === 'left' && <WorldClockWidget />}
             <AddWidgetChip />
@@ -480,6 +485,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
             showStickyHeader ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         >
+          {showQuickLinks && quickLinksPosition === 'right' && <QuickLinksWidget />}
+          {showNotes && notesPosition === 'right' && <NotesWidget />}
+          {showInbox && inboxOffered && inboxPosition === 'right' && (
+            <InboxWidget onOpenSettings={handleOpenInboxSettings} />
+          )}
           {weatherPosition === 'right' && <WeatherWidget />}
           {worldClockPosition === 'right' && <WorldClockWidget />}
           {renderNavControls(floatingMenuRef)}

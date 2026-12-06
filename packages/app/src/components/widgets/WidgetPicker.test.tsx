@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS } from '@cuewise/shared';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
@@ -97,6 +97,17 @@ describe('WidgetPicker', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Clock' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Notes' })).not.toBeChecked();
+  });
+
+  it('moves a widget to the other top corner', async () => {
+    const user = userEvent.setup();
+    const { updateSettings } = mockWidgetPickerStores({ settings: { showInbox: true } });
+    render(<WidgetPicker />);
+
+    const inbox = screen.getByRole('group', { name: 'Inbox position' });
+    await user.click(within(inbox).getByRole('button', { name: 'Right' }));
+
+    expect(updateSettings).toHaveBeenCalledWith({ inboxPosition: 'right' });
   });
 
   it('turns a widget back off', async () => {

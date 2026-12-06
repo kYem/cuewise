@@ -1,4 +1,4 @@
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeSource, notice, poller } from './__fixtures__/inbox.fixtures';
@@ -33,6 +33,21 @@ describe('readInboxWidget', () => {
     const [entry] = await readInboxWidget();
 
     expect(entry?.status === 'watching' && entry.emails).toHaveLength(5);
+  });
+
+  it('says it is still checking when the saved state predates the email list', async () => {
+    const source = fakeSource([]);
+    offerInboxWidget([source]);
+    localStorage.clear();
+    await getStorage().set(
+      'inboxWatch:resend',
+      { status: 'watching', links: {}, newestAt: 0 },
+      'local'
+    );
+
+    expect(await readInboxWidget()).toEqual([
+      expect.objectContaining({ status: 'watching', checking: true }),
+    ]);
   });
 
   it('reads an inbox the watcher has not polled as not connected', async () => {
