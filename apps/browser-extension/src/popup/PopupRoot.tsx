@@ -48,13 +48,18 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
   if (view === 'loading') {
     return <main className="w-[360px] p-4" aria-busy="true" />;
   }
-  if (view === 'overview') {
-    return <ToolbarOverview onCapture={() => setView('capture-from-overview')} />;
+  if (view === 'capture') {
+    return <CapturePopup api={captureApi} />;
   }
+  // Stays mounted under the form: it marked the mail seen, so a remount would show it as gone.
   return (
-    <CapturePopup
-      api={captureApi}
-      onBack={view === 'capture-from-overview' ? () => setView('overview') : undefined}
-    />
+    <>
+      <div hidden={view !== 'overview'}>
+        <ToolbarOverview onCapture={() => setView('capture-from-overview')} />
+      </div>
+      {view === 'capture-from-overview' && (
+        <CapturePopup api={captureApi} onBack={() => setView('overview')} />
+      )}
+    </>
   );
 };

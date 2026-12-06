@@ -1,6 +1,7 @@
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
   EmailRow,
+  formatReminderClock,
   INBOX_RECENT_KEPT,
   type InboxWidgetEntry,
   livePrompts,
@@ -132,11 +133,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               <AlarmClock aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
               <span>
                 <span className="font-medium text-primary">{item.text}</span> snoozed until{' '}
-                {item.until.toLocaleTimeString([], {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                  hour12: timeFormat !== '24h',
-                })}
+                {formatReminderClock(item.until.toISOString(), timeFormat)}
               </span>
             </p>
           ))}

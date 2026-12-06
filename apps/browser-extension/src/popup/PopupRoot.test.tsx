@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GMAIL, offerInboxes } from '../inbox/__fixtures__/inbox-state.fixtures';
+import { email, GMAIL, offerInboxes, seedInbox } from '../inbox/__fixtures__/inbox-state.fixtures';
 import {
   createFakeApi,
   GLOSSARY_DRAFT,
@@ -40,13 +40,16 @@ describe('PopupRoot', () => {
     expect(await screen.findByText('All clear')).toBeInTheDocument();
   });
 
-  it('goes to capture and back again', async () => {
+  it('goes to capture and back to the same overview', async () => {
+    await seedInbox('gmail', [email('g1', 1)]);
     render(<PopupRoot api={createFakeApi(UNSCRIPTABLE_DRAFT)} />);
+    await screen.findByRole('link', { name: /Subject g1/ });
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Save a concept or quote' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
     expect(await screen.findByLabelText('Term')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Subject g1/ })).toBeVisible();
+    expect(screen.queryByLabelText('Term')).not.toBeInTheDocument();
   });
 });
