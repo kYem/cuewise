@@ -81,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickLinksPosition: 'left',
   notesPosition: 'left',
   inboxPosition: 'left',
+  inboxSound: true,
   note: '',
   notesExpanded: false,
   notesPinned: false,

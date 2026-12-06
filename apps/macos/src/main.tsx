@@ -8,6 +8,7 @@ import {
   useToastStore,
 } from '@cuewise/app';
 import { handleReminderFire } from '@cuewise/app/reminder-notifications';
+import { playStartSound } from '@cuewise/app/toolbar-overview';
 import '@cuewise/app/styles.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
@@ -120,6 +121,7 @@ if (window.location.hash === '#glow') {
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
+      chime: async () => playStartSound('gentle'),
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
     window.addEventListener('focus', () => void watch.userActive());

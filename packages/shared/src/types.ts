@@ -506,6 +506,7 @@ export interface Settings {
   quickLinksPosition: CornerPosition; // Which floating cluster the tiles join (default 'left')
   notesPosition: CornerPosition;
   inboxPosition: CornerPosition;
+  inboxSound: boolean; // Chime when new mail is announced (default true)
   // Written per-key, so a burst of typing never rewrites a list. The cap is clampNoteLength on
   // the write path, not the schema — a schema .max() would refuse to *read* an oversized note.
   note: string; // The scratchpad's contents (default '')

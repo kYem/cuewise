@@ -67,10 +67,10 @@ describe('the built manifest', () => {
     expect(sources).not.toContain('https://sync.example');
   });
 
-  it('asks for idle detection on a sync build', async () => {
+  it('asks for idle detection and offscreen audio on a sync build', async () => {
     const built = await buildManifest('chrome');
 
-    expect(built.permissions).toContain('idle');
+    expect(built.permissions).toEqual(expect.arrayContaining(['idle', 'offscreen']));
   });
 
   it('leaves idle detection out of a build without sync', async () => {
