@@ -15,6 +15,15 @@ const getAudioContext = (): AudioContext => {
   return audioContext;
 };
 
+/** A context made without a user gesture can start suspended; sounds scheduled on it stay silent. */
+export const resumeAudio = async (): Promise<AudioContextState> => {
+  const ctx = getAudioContext();
+  if (ctx.state === 'suspended') {
+    await Promise.race([ctx.resume(), new Promise((resolve) => setTimeout(resolve, 500))]);
+  }
+  return ctx.state;
+};
+
 interface NoteConfig {
   freq: number;
   start: number;

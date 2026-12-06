@@ -1,3 +1,5 @@
+import { logger } from '@cuewise/shared';
+
 const INBOX_CHIME_MESSAGE = 'inbox-chime';
 const OFFSCREEN_URL = 'offscreen.html';
 
@@ -37,5 +39,10 @@ export async function playInboxChime(): Promise<void> {
     return;
   }
   await ensureOffscreen();
-  await chrome.runtime.sendMessage({ type: INBOX_CHIME_MESSAGE });
+  const reply: { state?: string } | undefined = await chrome.runtime.sendMessage({
+    type: INBOX_CHIME_MESSAGE,
+  });
+  if (reply?.state !== 'running') {
+    logger.warn('The new-mail chime may not have been heard', { audio: reply?.state });
+  }
 }

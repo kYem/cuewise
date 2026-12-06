@@ -28,4 +28,4 @@ export { createResendInboxSource } from './resend/resend-inbox-source';
 export { useReminderPromptStore } from './stores/reminder-prompt-store';
 export { isGmailInboxEnabled } from './utils/feature-flags';
 export { formatReminderClock } from './utils/reminder-date-utils';
-export { playStartSound } from './utils/sounds';
+export { playStartSound, resumeAudio } from './utils/sounds';

@@ -6,7 +6,7 @@ const offscreen = {
   Reason: { AUDIO_PLAYBACK: 'AUDIO_PLAYBACK' },
 };
 const getContexts = vi.fn(async (): Promise<unknown[]> => []);
-const sendMessage = vi.fn(async () => {});
+const sendMessage = vi.fn(async (): Promise<unknown> => ({ state: 'running' }));
 
 beforeEach(() => {
   vi.clearAllMocks();
