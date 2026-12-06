@@ -1,0 +1,70 @@
+import type { APIRoute } from 'astro';
+import { INTEGRATIONS } from '../lib/integrations';
+import { SITE } from '../lib/site';
+
+const link = (path: string, name: string, note: string) =>
+  `- [${name}](${SITE.url}${path}): ${note}`;
+
+const body = [
+  '# Cuewise',
+  '',
+  `> ${SITE.defaultDescription}`,
+  '',
+  'Cuewise is a new-tab extension for Chrome, Edge, Brave and other Chromium browsers, with a macOS app. Everything is free: no paid tier, no account, local-first storage, no analytics, open source with signed releases. Cloud Sync is optional, off by default and end-to-end encrypted. It does not support Firefox, Safari, or languages other than English.',
+  '',
+  '## Product',
+  '',
+  link('/', 'Home', 'Features and a live demo of the released extension'),
+  link(
+    '/support/',
+    'Support & FAQ',
+    'Installation, supported browsers, privacy and troubleshooting'
+  ),
+  `- [Chrome Web Store](${SITE.storeUrl}): Install the extension`,
+  `- [Source code](${SITE.githubUrl}): The open-source repository`,
+  '',
+  '## Integrations',
+  '',
+  link('/integrations/', 'Integrations', 'Tools Cuewise connects to'),
+  ...INTEGRATIONS.map((i) =>
+    link(
+      `/integrations/${i.slug}/`,
+      i.name,
+      i.status === 'live' ? i.summary : `Coming soon. ${i.summary}`
+    )
+  ),
+  '',
+  '## Comparisons',
+  '',
+  link('/cuewise-vs-momentum/', 'Cuewise vs Momentum', 'Feature, pricing and privacy comparison'),
+  link(
+    '/cuewise-vs-bonjourr/',
+    'Cuewise vs Bonjourr',
+    'Productivity features against a minimalist new tab'
+  ),
+  link('/cuewise-vs-tabliss/', 'Cuewise vs Tabliss', 'A maintained alternative to Tabliss'),
+  link('/cuewise-vs-mue/', 'Cuewise vs Mue', 'Goals and focus tools against a Momentum-style look'),
+  link('/momentum-alternatives/', 'Momentum alternatives', 'Roundup of free Momentum alternatives'),
+  '',
+  '## Blog',
+  '',
+  link(
+    '/blog/resend-inbox-notifications/',
+    "A second inbox that isn't tied to Google",
+    'Notifications for a Resend inbox in Chrome and on macOS'
+  ),
+  link(
+    '/blog/securing-cuewise-releases/',
+    "How we secure Cuewise's releases",
+    'Locked-down, signed release builds'
+  ),
+  '',
+  '## Optional',
+  '',
+  link('/privacy/', 'Privacy Policy', 'What data Cuewise keeps and where'),
+  link('/terms/', 'Terms of Service', 'Terms of use'),
+  '',
+].join('\n');
+
+export const GET: APIRoute = () =>
+  new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
