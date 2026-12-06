@@ -25,6 +25,12 @@ beforeEach(() => {
 });
 
 describe('HOME_WIDGETS', () => {
+  it('keeps every help line to one short phrase', () => {
+    for (const widget of HOME_WIDGETS) {
+      expect(widget.help.length).toBeLessThanOrEqual(40);
+    }
+  });
+
   it('catalogues each widget key once', () => {
     const keys = HOME_WIDGETS.map((w) => w.key);
 
