@@ -67,7 +67,7 @@ function SettingsSearch({
   );
 }
 
-const CONTROLS = 'button, a[href], input, select, textarea';
+const RENDERED_ROW = '[data-setting-row], button, a[href], input, select, textarea';
 
 /** A section's search hit; it hides itself when every matching row is gated off and nothing rendered. */
 function SearchResult({
@@ -89,7 +89,7 @@ function SearchResult({
     if (!body) {
       return undefined;
     }
-    const check = () => setEmpty(!body.querySelector(CONTROLS));
+    const check = () => setEmpty(!body.querySelector(RENDERED_ROW));
     check();
     const observer = new MutationObserver(check);
     observer.observe(body, { childList: true, subtree: true });

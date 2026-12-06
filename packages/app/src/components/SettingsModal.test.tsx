@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
 import { useSettingsStore } from '../stores/settings-store';
+import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
+import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
+import { fakeResendApi } from './settings/__fixtures__/resend-inbox-settings.fixtures';
+import { createInboxSettingsSection } from './settings/InboxSettingsSection';
 import {
   createNotionSettingsSection,
   INTEGRATIONS_SECTION_ID,
@@ -85,6 +89,22 @@ describe('SettingsModal', () => {
     await user.type(searchBox(), 'show current goal');
 
     expect(screen.getByText('No settings match “show current goal”')).toBeInTheDocument();
+  });
+
+  it('says nothing matches when only help text from another connection state matches', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.setStatus('active');
+    const inbox = createInboxSettingsSection({ resend: fakeResendApi([]) });
+    render(
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal isOpen onClose={vi.fn()} extraSections={[inbox]} />
+      </SyncControllerContext.Provider>
+    );
+
+    await user.type(searchBox(), 'full-access key');
+
+    expect(await screen.findByText('No settings match “full-access key”')).toBeInTheDocument();
   });
 
   it('focuses search when it opens', () => {

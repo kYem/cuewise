@@ -210,21 +210,23 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
         <PresetGrid s={s} onApply={set} />
       </SettingRow>
       {!searching && (
-        <button
-          type="button"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-          className="flex items-center gap-2 py-3 text-sm font-medium text-primary"
-        >
-          <ChevronRight aria-hidden="true" className={cn('h-4 w-4', expanded && 'rotate-90')} />
-          Customize timings
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className="flex items-center gap-2 py-3 text-sm font-medium text-primary"
+          >
+            <ChevronRight aria-hidden="true" className={cn('h-4 w-4', expanded && 'rotate-90')} />
+            Customize timings
+          </button>
           {isCustom && !expanded && (
-            <span className="text-xs font-normal text-tertiary">
+            <span className="text-xs text-tertiary">
               {s.pomodoroWorkDuration} min work · {s.pomodoroBreakDuration} min short break ·{' '}
               {s.pomodoroLongBreakDuration} min long break
             </span>
           )}
-        </button>
+        </div>
       )}
       {(expanded || searching) && (
         <div>
