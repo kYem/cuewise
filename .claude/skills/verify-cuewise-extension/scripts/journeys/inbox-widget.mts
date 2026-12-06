@@ -2,14 +2,14 @@ import type { JourneyContext } from '../drive.mts';
 
 const MIN = 60_000;
 
-function emails(provider: string, to: string, now: number, rows: [string, string, number][]) {
+function emails(provider: string, to: string | string[], now: number, rows: [string, string, number][]) {
   return rows.map(([sender, subject, minutesAgo], index) => ({
     id: `${provider}-${index}`,
     sender,
     subject,
     receivedAt: now - minutesAgo * MIN,
     url: `https://example.com/${provider}/${index}`,
-    to,
+    to: Array.isArray(to) ? to[index % to.length] : to,
   }));
 }
 
@@ -19,8 +19,11 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   const gmail = emails('gmail', 'sam.taylor@gmail.com', now, [
     ['Maya Chen', 'Notes from Thursday’s design review', 4],
     ['Linear', 'ENG-219 was assigned to you', 38],
+    ['Priya Nair', 'Lunch Thursday?', 41],
+    ['GitHub', '[cuewise] CI passed on main', 47],
+    ['Figma', 'Maya commented on Inbox widget', 52],
   ]);
-  const resend = emails('resend', 'hello@example.app', now, [
+  const resend = emails('resend', ['hello@example.app', 'support@example.app'], now, [
     ['Stripe', 'Your payout of $1,240.00 is on the way', 12],
     ['Jordan Lee', 'Re: Partnership enquiry', 95],
     ['Cloudflare', 'Weekly analytics for cuewise.app', 60 * 26],
@@ -35,7 +38,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     }
   );
   const page = await openNewTab(session);
-  const tile = page.getByRole('button', { name: /^Inbox, \d+ new$/ });
+  const tile = page.getByRole('button', { name: /^Inbox, \d+\+? new$/ });
   await expect(tile).toBeVisible();
   await page.waitForTimeout(1500);
   await shot(page, '1-tile-with-dot');

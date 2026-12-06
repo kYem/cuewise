@@ -1,8 +1,9 @@
 import type { InboxNotice } from '@cuewise/shared';
 import { cn, Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
-import { Mail } from 'lucide-react';
+import { Mail, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { INBOX_RECENT_KEPT } from '../inbox/inbox-watcher';
 import {
   type InboxWidgetEntry,
   markInboxSeen,
@@ -28,8 +29,15 @@ function age(receivedAt: number, now: number): string {
   return new Date(receivedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function addresses(emails: InboxNotice[]): string {
-  return [...new Set(emails.flatMap((email) => (email.to ? [email.to] : [])))].join(', ');
+function addresses(emails: InboxNotice[]): string[] {
+  return [...new Set(emails.flatMap((email) => (email.to ? [email.to] : [])))];
+}
+
+function addressLabel(all: string[]): string {
+  if (all.length <= 1) {
+    return all[0] ?? '';
+  }
+  return `${all[0]} +${all.length - 1}`;
 }
 
 function newest(entries: InboxWidgetEntry[]): number {
@@ -121,21 +129,15 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     onOpenSettings();
   };
 
-  const watching = entries.flatMap((entry) =>
-    entry.status === 'watching'
-      ? [{ ...entry, emails: entry.emails.slice(0, SHOWN_PER_INBOX) }]
-      : []
-  );
+  const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const unseen = watching.reduce(
-    (sum, entry) => sum + entry.emails.filter((email) => email.receivedAt > seenAt).length,
-    0
+  const unseenPerInbox = watching.map(
+    (entry) => entry.emails.filter((email) => email.receivedAt > seenAt).length
   );
-  const tileLabel = [
-    'Inbox',
-    unseen > 0 && `${unseen} new`,
-    needsKey.length > 0 && 'needs reconnecting',
-  ]
+  const unseen = unseenPerInbox.reduce((sum, count) => sum + count, 0);
+  // The watcher keeps only the newest few, so a full set of unseen may hide more.
+  const unseenText = `${unseen}${unseenPerInbox.some((count) => count >= INBOX_RECENT_KEPT) ? '+' : ''} new`;
+  const tileLabel = ['Inbox', unseen > 0 && unseenText, needsKey.length > 0 && 'needs reconnecting']
     .filter(Boolean)
     .join(', ');
 
@@ -158,7 +160,18 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
       <PopoverContent aria-label="Inbox" className="w-72 p-0" align="start">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="text-sm font-medium text-primary">Inbox</span>
-          {unseen > 0 && <span className="text-xs text-secondary">{unseen} new</span>}
+          <div className="flex items-center gap-2">
+            {unseen > 0 && <span className="text-xs text-secondary">{unseenText}</span>}
+            <button
+              type="button"
+              onClick={openSettings}
+              aria-label="Inbox settings"
+              title="Inbox settings"
+              className="text-secondary transition-colors hover:text-primary"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
         {needsKey.map((entry) => (
           <div
@@ -187,46 +200,51 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           </div>
         )}
         {watching.length > 0 && (
-          <div className="max-h-[360px] overflow-y-auto py-1">
-            {watching.map((entry) => (
-              <section key={entry.source.id} aria-label={entry.source.label}>
-                <a
-                  href={entry.source.listUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={addresses(entry.emails) || entry.source.label}
-                  className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs text-secondary hover:text-primary"
+          <div className="max-h-[60vh] overflow-y-auto py-1">
+            {watching.map((entry) => {
+              const all = addresses(entry.emails);
+              return (
+                <section
+                  key={entry.source.id}
+                  aria-label={entry.source.label}
+                  className="[&+&]:mt-1 [&+&]:border-t [&+&]:border-border [&+&]:pt-1"
                 >
-                  <span className="flex-none font-medium">{entry.source.label}</span>
-                  <span className="min-w-0 truncate">{addresses(entry.emails)}</span>
-                </a>
-                {entry.emails.length === 0 ? (
-                  <p className="px-3 py-2 text-sm text-secondary">Nothing recent</p>
-                ) : (
-                  <ul>
-                    {entry.emails.map((email) => (
-                      <EmailRow
-                        key={email.id}
-                        email={email}
-                        unseen={email.receivedAt > seenAt}
-                        now={now}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
+                  <h3
+                    title={all.join(', ') || undefined}
+                    className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
+                  >
+                    <span className="flex-none font-medium text-primary">{entry.source.label}</span>
+                    <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
+                  </h3>
+                  {entry.emails.length === 0 ? (
+                    <p className="px-3 py-2 text-sm text-secondary">Nothing recent</p>
+                  ) : (
+                    <ul>
+                      {entry.emails.slice(0, SHOWN_PER_INBOX).map((email) => (
+                        <EmailRow
+                          key={email.id}
+                          email={email}
+                          unseen={email.receivedAt > seenAt}
+                          now={now}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  {entry.emails.length > SHOWN_PER_INBOX && (
+                    <a
+                      href={entry.source.listUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block px-3 pt-1 pb-2 text-xs font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      More in {entry.source.label}
+                    </a>
+                  )}
+                </section>
+              );
+            })}
           </div>
         )}
-        <div className="border-t border-border px-3 py-2">
-          <button
-            type="button"
-            onClick={openSettings}
-            className="text-xs text-secondary underline-offset-2 hover:text-primary hover:underline"
-          >
-            Inbox settings
-          </button>
-        </div>
       </PopoverContent>
     </Popover>
   );
