@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RETIRED_PHOTO_IDS } from './__fixtures__/unsplash-catalog.fixtures';
 import { HOSTED_ART, hostedArtUrl } from './hosted-art';
 import {
+  backgroundWidth,
   getPhotoCredit,
   getRandomImageUrl,
   ImageLoadTimeoutError,
@@ -256,5 +257,23 @@ describe('curated catalog invariants', () => {
     for (const photos of [...Object.values(CURATED_PHOTOS), ...Object.values(HOSTED_ART)]) {
       expect(photos.length).toBeGreaterThanOrEqual(15);
     }
+  });
+});
+
+describe('backgroundWidth', () => {
+  it('stays at 1920 for a standard 1080p screen', () => {
+    expect(backgroundWidth(1920, 1)).toBe(1920);
+  });
+
+  it('covers a Retina laptop screen', () => {
+    expect(backgroundWidth(1512, 2)).toBe(3200);
+  });
+
+  it('caps at 3840 for larger screens', () => {
+    expect(backgroundWidth(2560, 2)).toBe(3840);
+  });
+
+  it('stays at 1920 when Data Saver is on', () => {
+    expect(backgroundWidth(1512, 2, true)).toBe(1920);
   });
 });

@@ -41,15 +41,33 @@ describe('BackgroundCredit', () => {
     expect(link).toHaveAttribute('href', expect.stringContaining('unsplash.com/@urban_vintage'));
   });
 
-  it('falls back to the byline when the photo has no location tag', () => {
-    const { container } = render(
+  it('shows just the photographer when the photo has no location tag', () => {
+    render(
       <BackgroundCredit
         imageUrl="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1920"
         onRefresh={vi.fn()}
       />
     );
 
-    expect(container.textContent).toContain('Photo by v2osk');
+    expect(screen.getByText('v2osk', { selector: 'p' })).toBeInTheDocument();
+  });
+
+  it('keeps the full byline in the popover when only the photographer is shown', () => {
+    render(
+      <BackgroundCredit
+        imageUrl="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1920"
+        onRefresh={vi.fn()}
+      />
+    );
+
+    const panel = screen.getByRole('link', { name: 'v2osk' }).closest('.absolute');
+    expect(panel?.textContent).toContain('Photo by v2osk on Unsplash');
+  });
+
+  it('shows just Unsplash when neither the place nor the photographer is known', () => {
+    render(<BackgroundCredit imageUrl={UNKNOWN_URL} onRefresh={vi.fn()} />);
+
+    expect(screen.getByText('Unsplash', { selector: 'p' })).toBeInTheDocument();
   });
 
   it('floats the byline above the credit line so revealing it cannot move the refresh control', () => {
