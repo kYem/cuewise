@@ -79,6 +79,25 @@ describe('ToolbarOverview', () => {
     await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(NOW - 60_000));
   });
 
+  it('never moves the seen point back', async () => {
+    await seedInbox('gmail', [email('g1', 30)]);
+    await markInboxSeen(NOW);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByRole('link', { name: /Subject g1/ });
+
+    await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(NOW));
+  });
+
+  it('says the mail could not be loaded instead of all clear', async () => {
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
   it('says all clear with nothing due and no new mail', async () => {
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
@@ -202,17 +221,27 @@ describe('ToolbarOverview', () => {
     expect(screen.queryByText(/Could not update the reminder/)).not.toBeInTheDocument();
   });
 
-  it('shows one snoozed line, and none while the reminder is due again', async () => {
+  it('hides the snoozed line while that reminder is due again', async () => {
     await fired(WATER);
     render(<ToolbarOverview onCapture={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Snooze 5 minutes' }));
     await screen.findByText(/snoozed until/);
 
     await act(() => fired(WATER));
+
     expect(await screen.findByRole('button', { name: 'Snooze 15 minutes' })).toBeInTheDocument();
     expect(screen.queryByText(/snoozed until/)).not.toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Snooze 15 minutes' }));
+  it('keeps one snoozed line for a reminder snoozed twice', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 5 minutes' }));
+    await screen.findByText(/snoozed until/);
+    await act(() => fired(WATER));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Snooze 15 minutes' }));
+
     expect(await screen.findAllByText(/snoozed until/)).toHaveLength(1);
   });
 });

@@ -9,6 +9,7 @@ import {
   type InboxWidgetEntry,
   markInboxSeen,
   newestReceivedAt,
+  newMailLabel,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
@@ -57,6 +58,16 @@ function addresses(emails: InboxNotice[]): string[] {
 function addressLabel(all: string[]): string {
   const first = shortAddress(all[0] ?? '');
   return all.length <= 1 ? first : `${first} +${all.length - 1}`;
+}
+
+/** The short label and, for its title, every address the inbox's mail went to. */
+export function inboxAddressLabel(emails: InboxNotice[]): { label: string; all: string } {
+  const all = addresses(emails);
+  return { label: addressLabel(all), all: all.join(', ') };
+}
+
+function logRefreshFailure(cause: unknown): void {
+  logger.warn('Could not refresh the inbox widget', { cause });
 }
 
 /** Whether a scrolled list hides rows below, so it can fade its bottom edge. */
@@ -159,10 +170,12 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   }, []);
 
   useEffect(() => {
-    void refresh().then(({ seen }) => setSeenAt(seen));
+    refresh()
+      .then(({ seen }) => setSeenAt(seen))
+      .catch(logRefreshFailure);
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        void refresh();
+        refresh().catch(logRefreshFailure);
       }
     };
     const timer = setInterval(onVisible, REFRESH_MS);
@@ -181,11 +194,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           setSeenAt(seen);
           return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
         })
-        .catch((cause: unknown) => {
-          logger.warn('Could not refresh the inbox or mark it seen', { cause });
-        });
+        .catch(logRefreshFailure);
     } else {
-      void readInboxSeenAt().then(setSeenAt);
+      readInboxSeenAt().then(setSeenAt).catch(logRefreshFailure);
     }
   };
 
@@ -197,7 +208,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const { count: unseen, more } = countNewMail(entries, seenAt);
-  const unseenText = `${unseen}${more ? '+' : ''} new`;
+  const unseenText = newMailLabel({ count: unseen, more });
   const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();

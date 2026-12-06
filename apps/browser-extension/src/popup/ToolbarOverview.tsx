@@ -4,16 +4,16 @@ import {
   EmailRow,
   formatReminderClock,
   type InboxWidgetEntry,
+  inboxAddressLabel,
   livePrompts,
   markInboxSeen,
   newestReceivedAt,
+  newMailLabel,
   type ReminderAnswer,
   ReminderPromptBody,
   readInboxSeenAt,
   readInboxWidget,
-  shortAddress,
   useReminderPromptStore,
-  type WatchingInboxEntry,
 } from '@cuewise/app/toolbar-overview';
 import { logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
@@ -26,16 +26,10 @@ const SHOWN_EACH = 3;
 interface Snoozed {
   id: string;
   text: string;
-  until: Date;
+  until: string;
 }
 
 type Load = 'loading' | 'ready' | 'failed';
-
-function inboxAddress(entry: WatchingInboxEntry): string {
-  const all = [...new Set(entry.emails.flatMap((email) => (email.to ? [email.to] : [])))];
-  const first = shortAddress(all[0] ?? '');
-  return all.length <= 1 ? first : `${first} +${all.length - 1}`;
-}
 
 /** What needs attention now: reminders waiting on an answer and each inbox's recent mail. */
 export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture }) => {
@@ -103,7 +97,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
         {
           id: reminder.id,
           text: reminder.text,
-          until: new Date(Date.now() + answer.minutes * 60_000),
+          until: new Date(Date.now() + answer.minutes * 60_000).toISOString(),
         },
       ]);
     }
@@ -165,7 +159,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               <AlarmClock aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
               <span>
                 <span className="font-medium text-primary">{item.text}</span> snoozed until{' '}
-                {formatReminderClock(item.until.toISOString(), timeFormat)}
+                {formatReminderClock(item.until, timeFormat)}
               </span>
             </p>
           ))}
@@ -200,12 +194,14 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
             className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
           >
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
-            <span className="min-w-0 flex-1 truncate text-secondary">{inboxAddress(entry)}</span>
+            <span
+              className="min-w-0 flex-1 truncate text-secondary"
+              title={inboxAddressLabel(entry.emails).all}
+            >
+              {inboxAddressLabel(entry.emails).label}
+            </span>
             {unseen.count > 0 && (
-              <span className="flex-none text-secondary">
-                {unseen.count}
-                {unseen.more ? '+' : ''} new
-              </span>
+              <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
           </h2>
           <ul>

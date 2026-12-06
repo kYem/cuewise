@@ -66,14 +66,27 @@ export async function readInboxWidget(
 }
 
 export async function readInboxSeenAt(storage: KeyValueStore = getStorage()): Promise<number> {
-  return (await storage.get<number>(INBOX_SEEN_KEY, 'local')) ?? 0;
+  return (await readInboxSeen(storage)) ?? 0;
+}
+
+/** `null` when no look was ever recorded; throws when the stored value can't be read. */
+export async function readInboxSeen(storage: KeyValueStore = getStorage()): Promise<number | null> {
+  const stored = await storage.getMany([INBOX_SEEN_KEY], 'local');
+  const saved = stored?.[INBOX_SEEN_KEY];
+  if (stored !== null && saved === undefined) {
+    return null;
+  }
+  if (!saved?.readable || typeof saved.value !== 'number') {
+    throw new Error('Could not read when the mail was last seen');
+  }
+  return saved.value;
 }
 
 export async function markInboxSeen(
   at: number,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
-  // Before any mail there is nothing to have seen, and writing 0 would hide the first look.
+  // Storing 0 would count as a look and skip the badge's first-look seeding.
   if (at <= 0) {
     return;
   }
@@ -81,6 +94,10 @@ export async function markInboxSeen(
   if (!result.success) {
     throw new Error('Could not save when the mail was last seen');
   }
+}
+
+export function newMailLabel({ count, more }: { count: number; more: boolean }): string {
+  return `${count}${more ? '+' : ''} new`;
 }
 
 /** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */

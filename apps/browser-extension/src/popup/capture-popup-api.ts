@@ -13,7 +13,7 @@ import {
 import { readPageSelection } from '../capture/page-selection';
 
 export interface CapturePopupApi {
-  /** The pending draft, else a fresh one from the active tab's selection. */
+  /** The draft from this tab if it holds anything, else a fresh one from the active tab's selection. */
   loadDraft: () => Promise<CaptureDraft>;
   persistDraft: (draft: CaptureDraft) => Promise<void>;
   discardDraft: () => Promise<void>;

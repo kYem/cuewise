@@ -43,6 +43,15 @@ describe('PopupRoot', () => {
     expect(await screen.findByText('All clear')).toBeInTheDocument();
   });
 
+  it('falls back to the overview when the draft cannot be loaded', async () => {
+    const api = createFakeApi(UNSCRIPTABLE_DRAFT);
+    api.loadDraft.mockRejectedValueOnce(new Error('cannot script this page'));
+
+    render(<PopupRoot api={api} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+  });
+
   it('opens the overview when nothing is selected', async () => {
     render(<PopupRoot api={createFakeApi(UNSCRIPTABLE_DRAFT)} />);
 

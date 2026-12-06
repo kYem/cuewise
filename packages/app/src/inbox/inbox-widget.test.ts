@@ -6,8 +6,10 @@ import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher
 import {
   countNewMail,
   type InboxWidgetEntry,
+  markInboxSeen,
   newestReceivedAt,
   offerInboxWidget,
+  readInboxSeen,
   readInboxWidget,
   requestInboxCheck,
 } from './inbox-widget';
@@ -134,5 +136,26 @@ describe('newestReceivedAt', () => {
     const entries = [watching('gmail', [10]), watching('resend', [2])];
 
     expect(newestReceivedAt(entries)).toBe(NOW - 2 * 60_000);
+  });
+});
+describe('markInboxSeen', () => {
+  it('records nothing for a look at no mail', async () => {
+    await markInboxSeen(0);
+
+    expect(await readInboxSeen()).toBeNull();
+  });
+
+  it('rejects when the write fails', async () => {
+    vi.spyOn(getStorage(), 'set').mockResolvedValueOnce({ success: false } as never);
+
+    await expect(markInboxSeen(NOW)).rejects.toThrow('last seen');
+  });
+});
+
+describe('readInboxSeen', () => {
+  it('rejects when the stored value cannot be read', async () => {
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
+
+    await expect(readInboxSeen()).rejects.toThrow('last seen');
   });
 });

@@ -67,6 +67,13 @@ interface CapturePopupProps {
   onBack?: (draft: CaptureDraft | null) => void;
 }
 
+function cancelWrite(timer: { current: ReturnType<typeof setTimeout> | null }): void {
+  if (timer.current !== null) {
+    clearTimeout(timer.current);
+    timer.current = null;
+  }
+}
+
 export const CapturePopup: React.FC<CapturePopupProps> = ({
   api = chromeCapturePopupApi,
   onBack,
@@ -134,18 +141,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
 
   useEffect(
     () => () => {
-      if (writeTimer.current !== null) {
-        clearTimeout(writeTimer.current);
-      }
+      cancelWrite(writeTimer);
     },
     []
   );
 
   const scheduleDraftWrite = useCallback(
     (next: CaptureDraft) => {
-      if (writeTimer.current !== null) {
-        clearTimeout(writeTimer.current);
-      }
+      cancelWrite(writeTimer);
       writeTimer.current = setTimeout(() => {
         writeTimer.current = null;
         pendingWrite.current = api.persistDraft(next).catch((writeError: unknown) => {
@@ -183,10 +186,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
       return;
     }
     // A draft write landing after the save would bring back the draft the save just cleared.
-    if (writeTimer.current !== null) {
-      clearTimeout(writeTimer.current);
-      writeTimer.current = null;
-    }
+    cancelWrite(writeTimer);
     await pendingWrite.current;
 
     setStatus('saving');
@@ -247,10 +247,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (writeTimer.current !== null) {
-                  clearTimeout(writeTimer.current);
-                  writeTimer.current = null;
-                }
+                cancelWrite(writeTimer);
                 onBack(draft === null ? null : { ...draft, kind, ...fields });
               }}
               disabled={busy}

@@ -25,7 +25,7 @@ export interface LivePrompt {
   reminder: Reminder;
 }
 
-/** Prompts whose reminder still waits on an answer, oldest first, so each one gets its turn. */
+/** Prompts whose reminder still waits on an answer, in the order they fired. */
 export function livePrompts(prompts: ReminderPrompt[], reminders: Reminder[]): LivePrompt[] {
   return prompts.flatMap((prompt) => {
     const reminder = reminders.find((r) => r.id === prompt.reminderId);
