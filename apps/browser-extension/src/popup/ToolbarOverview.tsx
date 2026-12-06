@@ -96,7 +96,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   }, [prompts]);
 
   const answered = (reminder: Reminder) => (answer: ReminderAnswer) => {
-    setFailed(null);
+    setFailed((current) => (current?.id === reminder.id ? null : current));
     if (answer.kind === 'snoozed') {
       setSnoozed((list) => [
         ...list.filter((item) => item.id !== reminder.id),

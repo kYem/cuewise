@@ -176,12 +176,14 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (next) {
-      void refresh().then(({ next: latest, seen }) => {
-        setSeenAt(seen);
-        markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
-          logger.warn('Could not mark the mail seen', { cause });
+      refresh()
+        .then(({ next: latest, seen }) => {
+          setSeenAt(seen);
+          return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
+        })
+        .catch((cause: unknown) => {
+          logger.warn('Could not refresh the inbox or mark it seen', { cause });
         });
-      });
     } else {
       void readInboxSeenAt().then(setSeenAt);
     }

@@ -1,4 +1,4 @@
-import { INBOX_SEEN_KEY, markInboxSeen, readInboxSeenAt } from '@cuewise/app/toolbar-overview';
+import { INBOX_SEEN_KEY, markInboxSeen } from '@cuewise/app/toolbar-overview';
 import { getStorage } from '@cuewise/shared';
 import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +51,15 @@ describe('updateInboxBadge', () => {
     await updateInboxBadge();
 
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
-    expect(await readInboxSeenAt()).toBe(NOW - 2 * 60_000);
+  });
+
+  it('counts mail arriving after a first look at an empty inbox', async () => {
+    await updateInboxBadge();
+
+    await seedInbox('gmail', [{ ...email('g1', 0), receivedAt: Date.now() + 60_000 }]);
+    await updateInboxBadge();
+
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
   });
 
   it.each([

@@ -161,23 +161,27 @@ describe('ToolbarOverview', () => {
   it.each([
     [
       'the reminder prompts',
-      () => useReminderPromptStore.setState({ initialize: () => new Promise(() => {}) }),
+      (gate: Promise<void>) => useReminderPromptStore.setState({ initialize: () => gate }),
     ],
-    ['the reminders', () => vi.mocked(getReminders).mockReturnValue(new Promise(() => {}))],
+    [
+      'the reminders',
+      (gate: Promise<void>) =>
+        vi.mocked(getReminders).mockImplementation(() => gate.then(() => [])),
+    ],
   ])('waits for %s before saying all clear', async (_name, stall) => {
-    stall();
-    await seedInbox('gmail', [email('g1', 1)]);
-    await getStorage().set(
-      'inboxWatch:gmail',
-      { status: 'not-connected', until: NOW, reauth: false },
-      'local'
+    let release = () => {};
+    stall(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      })
     );
-
     render(<ToolbarOverview onCapture={vi.fn()} />);
-
-    await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(0));
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+
+    release();
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
   });
 
   it('drops a failed answer once that reminder is answered elsewhere', async () => {

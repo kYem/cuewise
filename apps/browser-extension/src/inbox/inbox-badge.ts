@@ -34,8 +34,9 @@ export async function updateInboxBadge(): Promise<void> {
     throw new Error('Could not read when the mail was last seen');
   }
   // Nothing marked seen yet: what the watcher already holds was there before Cuewise looked.
-  const seenAt = saved === undefined ? newestReceivedAt(entries) : Number(saved.value);
-  if (saved === undefined && seenAt > 0) {
+  const seenAt =
+    saved === undefined ? Math.max(Date.now(), newestReceivedAt(entries)) : Number(saved.value);
+  if (saved === undefined) {
     await markInboxSeen(seenAt);
   }
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
