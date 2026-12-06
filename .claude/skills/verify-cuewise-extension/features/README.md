@@ -16,3 +16,4 @@ The maintained recipes for proving extension features work. Each file follows th
 | Reminders and their notifications | [reminders.md](reminders.md) | none yet |
 | Capture from a web page | [capture.md](capture.md) | none yet |
 | Settings and its search | [settings.md](settings.md) | `inbox-signed-out` |
+| Inbox: Settings rows and the new-tab widget | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst` |
