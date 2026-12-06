@@ -153,6 +153,7 @@ build/
 
 # Playwright MCP screenshots and artifacts
 .playwright-mcp/
+/.github/screenshots/settings-modal/
 
 # Claude Code local worktrees (skills in .claude/skills/ stay tracked)
 .claude/worktrees/
