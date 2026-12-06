@@ -8,7 +8,10 @@ import { ToolbarOverview } from './ToolbarOverview';
 
 type View = 'loading' | 'overview' | 'capture';
 
-export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCapturePopupApi }) => {
+export const PopupRoot: React.FC<{ api?: CapturePopupApi; onReload?: () => void }> = ({
+  api = chromeCapturePopupApi,
+  onReload,
+}) => {
   const [view, setView] = useState<View>('loading');
   const [overviewMounted, setOverviewMounted] = useState(false);
   const latest = useRef<CaptureDraft>({ kind: 'concept', text: '', pageUrl: '' });
@@ -67,7 +70,7 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
     <>
       {overviewMounted && (
         <div hidden={view !== 'overview'}>
-          <ToolbarOverview onCapture={() => setView('capture')} />
+          <ToolbarOverview onCapture={() => setView('capture')} onReload={onReload} />
         </div>
       )}
       {view === 'capture' && <CapturePopup api={captureApi} onBack={back} />}

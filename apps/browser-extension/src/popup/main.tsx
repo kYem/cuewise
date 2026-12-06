@@ -22,6 +22,8 @@ if (import.meta.env.VITE_SYNC_API_BASE_URL) {
   configurePlatform({ syncSink: new ChromeRuntimeSyncSink() });
 }
 offerInboxWidget(extensionInboxSources(), requestBackgroundInboxCheck);
+// Store installs carry an update_url; a build loaded unpacked has none.
+const isUnpacked = chrome.runtime.getManifest().update_url === undefined;
 
 // Read-only: initialize applies the user's theme, colour theme and density to this document.
 void useSettingsStore.getState().initialize();
@@ -33,6 +35,6 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <PopupRoot />
+    <PopupRoot onReload={isUnpacked ? () => chrome.runtime.reload() : undefined} />
   </React.StrictMode>
 );

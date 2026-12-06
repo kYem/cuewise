@@ -310,4 +310,19 @@ describe('ToolbarOverview', () => {
 
     expect(create).toHaveBeenCalledWith({ url: `chrome-extension://cuewise/${path}` });
   });
+
+  it('offers to reload when the build allows it', async () => {
+    const reload = vi.fn();
+    render(<ToolbarOverview onCapture={vi.fn()} onReload={reload} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reload extension' }));
+
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('has no reload link otherwise', () => {
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Reload extension' })).not.toBeInTheDocument();
+  });
 });
