@@ -3,7 +3,7 @@ import { Segmented } from '@cuewise/app/setting-controls';
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import { describeCapturedPage, logger } from '@cuewise/shared';
 import { Button, cn } from '@cuewise/ui';
-import { Check, Command, CornerDownLeft } from 'lucide-react';
+import { ArrowLeft, Check, Command, CornerDownLeft } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -64,9 +64,14 @@ function isModEnter(event: React.KeyboardEvent): boolean {
 
 interface CapturePopupProps {
   api?: CapturePopupApi;
+  /** Set when the form was opened from the overview, to return there. */
+  onBack?: () => void;
 }
 
-export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCapturePopupApi }) => {
+export const CapturePopup: React.FC<CapturePopupProps> = ({
+  api = chromeCapturePopupApi,
+  onBack,
+}) => {
   const [draft, setDraft] = useState<CaptureDraft | null>(null);
   const [kind, setKind] = useState<CaptureKind>('concept');
   const [fields, setFields] = useState<CaptureFields>({
@@ -238,7 +243,20 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({ api = chromeCaptureP
   return (
     <main className="group w-[360px] space-y-3 p-4 text-primary selection:bg-primary-500/40">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-sm font-semibold">Save to Cuewise</h1>
+        <div className="flex items-center gap-1">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back"
+              title="Back"
+              className="-ml-1 rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          <h1 className="text-sm font-semibold">Save to Cuewise</h1>
+        </div>
         <Segmented value={kind} options={KIND_OPTIONS} onChange={(next) => edit(next, fields)} />
       </div>
 

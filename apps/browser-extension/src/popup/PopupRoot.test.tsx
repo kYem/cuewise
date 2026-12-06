@@ -1,0 +1,52 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { GMAIL, offerInboxes } from '../inbox/__fixtures__/inbox-state.fixtures';
+import {
+  createFakeApi,
+  GLOSSARY_DRAFT,
+  UNSCRIPTABLE_DRAFT,
+} from './__fixtures__/capture-popup.fixtures';
+import { noPrompts } from './__fixtures__/overview.fixtures';
+import { draftHasContent, PopupRoot } from './PopupRoot';
+
+beforeEach(() => {
+  noPrompts();
+  offerInboxes(GMAIL);
+});
+
+describe('draftHasContent', () => {
+  it.each([
+    [GLOSSARY_DRAFT, true],
+    [UNSCRIPTABLE_DRAFT, false],
+    [{ ...UNSCRIPTABLE_DRAFT, text: '  \n ' }, false],
+    [{ ...UNSCRIPTABLE_DRAFT, term: 'Saga' }, true],
+  ])('reads %o as %s', (draft, expected) => {
+    expect(draftHasContent(draft)).toBe(expected);
+  });
+});
+
+describe('PopupRoot', () => {
+  it('opens the capture form for selected text', async () => {
+    render(<PopupRoot api={createFakeApi(GLOSSARY_DRAFT)} />);
+
+    expect(await screen.findByLabelText('Term')).toHaveValue('Idempotence');
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+  });
+
+  it('opens the overview when nothing is selected', async () => {
+    render(<PopupRoot api={createFakeApi(UNSCRIPTABLE_DRAFT)} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+  });
+
+  it('goes to capture and back again', async () => {
+    render(<PopupRoot api={createFakeApi(UNSCRIPTABLE_DRAFT)} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save a concept or quote' }));
+    expect(await screen.findByLabelText('Term')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+  });
+});
