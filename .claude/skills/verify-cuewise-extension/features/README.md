@@ -17,3 +17,4 @@ The maintained recipes for proving extension features work. Each file follows th
 | Capture from a web page | [capture.md](capture.md) | none yet |
 | Settings and its search | [settings.md](settings.md) | `inbox-signed-out` |
 | Inbox: Settings rows and the new-tab widget | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst` |
+| Recall card on the new tab (reveal, grade, details) | none | `recall-card` |
