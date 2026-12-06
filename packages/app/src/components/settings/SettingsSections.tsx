@@ -201,9 +201,8 @@ const timerRows = {
 };
 
 function TimerSection({ s, set, filter }: SettingsSectionProps) {
-  const [expanded, setExpanded] = useState(
-    () => !TIMER_PRESETS.some((preset) => matchesPreset(s, preset))
-  );
+  const isCustom = !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+  const [expanded, setExpanded] = useState(isCustom);
   const searching = filter.trim().length > 0;
   return (
     <div>
@@ -219,6 +218,12 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
         >
           <ChevronRight aria-hidden="true" className={cn('h-4 w-4', expanded && 'rotate-90')} />
           Customize timings
+          {isCustom && !expanded && (
+            <span className="text-xs font-normal text-tertiary">
+              {s.pomodoroWorkDuration} min work · {s.pomodoroBreakDuration} min short break ·{' '}
+              {s.pomodoroLongBreakDuration} min long break
+            </span>
+          )}
         </button>
       )}
       {(expanded || searching) && (
@@ -924,8 +929,10 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
   );
 }
 
-const RESET_SEARCH =
-  'Reset all settings Reset to defaults Restores every setting to its default value. Notes and quick links are kept.';
+const RESET_ROW = {
+  label: 'Reset all settings',
+  keywords: 'reset defaults reset to defaults restore',
+};
 
 /* Advanced */
 const advancedRows = {
@@ -988,7 +995,7 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
         />
       </SettingRow>
       <SettingDivider />
-      {settingsMatch(filter, RESET_SEARCH) && (
+      {settingsMatch(filter, RESET_ROW.label, RESET_ROW.keywords) && (
         <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-sm font-medium text-primary">Reset all settings</span>
@@ -1104,7 +1111,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'advanced',
-    rows: [...Object.values(advancedRows), { label: RESET_SEARCH }],
+    rows: [...Object.values(advancedRows), RESET_ROW],
     label: 'Advanced',
     icon: SlidersHorizontal,
     component: AdvancedSection,

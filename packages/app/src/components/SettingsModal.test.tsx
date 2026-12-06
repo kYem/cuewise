@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
+import { useSettingsStore } from '../stores/settings-store';
 import { SettingsModal } from './SettingsModal';
 import {
   createNotionSettingsSection,
@@ -10,11 +11,22 @@ import {
 
 const integrations = createNotionSettingsSection(fakeNotionHost());
 
+const SHORT_BREAK_STEPPER = { name: 'Increase short break' };
+const initialSettings = useSettingsStore.getState().settings;
+
+function searchBox() {
+  return screen.getByRole('textbox', { name: 'Search settings' });
+}
+
 function activeHeading(name: string) {
   return screen.getByRole('heading', { level: 3, name });
 }
 
 describe('SettingsModal', () => {
+  afterEach(() => {
+    useSettingsStore.setState({ settings: initialSettings });
+  });
+
   it('opens on the section it was asked for', () => {
     render(
       <SettingsModal
@@ -34,24 +46,82 @@ describe('SettingsModal', () => {
     expect(activeHeading('Timer')).toBeInTheDocument();
   });
 
-  it('finds an editable row by its full label and its help text', async () => {
+  it('finds an editable row by its full label', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);
-    const search = screen.getByRole('textbox', { name: 'Search settings' });
-    for (const query of ['Auto-roll due tasks', 'move incomplete tasks']) {
-      await user.clear(search);
-      await user.type(search, query);
-      expect(screen.getByRole('checkbox', { name: 'Auto-roll due tasks' })).toBeEnabled();
-    }
+
+    await user.type(searchBox(), 'Auto-roll due tasks');
+
+    expect(screen.getByRole('checkbox', { name: 'Auto-roll due tasks' })).toBeEnabled();
   });
 
-  it('opens on search, wraps Tab in both directions, and returns focus on close', async () => {
+  it('finds an editable row by its help text', async () => {
     const user = userEvent.setup();
-    const props = { onClose: vi.fn() };
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    await user.type(searchBox(), 'move incomplete tasks');
+
+    expect(screen.getByRole('checkbox', { name: 'Auto-roll due tasks' })).toBeEnabled();
+  });
+
+  it('finds the reset button by "reset defaults"', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    await user.type(searchBox(), 'reset defaults');
+
+    expect(screen.getByRole('button', { name: 'Reset to defaults' })).toBeEnabled();
+  });
+
+  it('says nothing matches when the only matching row is switched off', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      useSettingsStore.setState((state) => ({
+        settings: { ...state.settings, focusModeEnabled: false },
+      }));
+    });
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    await user.type(searchBox(), 'show current goal');
+
+    expect(screen.getByText('No settings match “show current goal”')).toBeInTheDocument();
+  });
+
+  it('focuses search when it opens', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('wraps Shift+Tab from the first control to the last', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    screen.getAllByRole('button', { name: 'Close settings' }).at(-1)?.focus();
+
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole('button', { name: 'Customize timings' })).toHaveFocus();
+  });
+
+  it('wraps Tab from the last control to the first', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    screen.getByRole('button', { name: 'Customize timings' }).focus();
+
+    await user.tab();
+
+    expect(
+      within(screen.getByRole('dialog', { name: 'Settings' })).getByRole('button', {
+        name: 'Close settings',
+      })
+    ).toHaveFocus();
+  });
+
+  it('returns focus to the opener when it closes', () => {
     const modal = (open: boolean) => (
       <>
         <button type="button">Open settings</button>
-        <SettingsModal isOpen={open} {...props} />
+        <SettingsModal isOpen={open} onClose={vi.fn()} />
       </>
     );
     const { rerender } = render(modal(false));
@@ -59,29 +129,40 @@ describe('SettingsModal', () => {
     opener.focus();
     rerender(modal(true));
 
-    const dialog = within(screen.getByRole('dialog', { name: 'Settings' }));
-    expect(dialog.getByRole('textbox', { name: 'Search settings' })).toHaveFocus();
-    const close = dialog.getByRole('button', { name: 'Close settings' });
-    close.focus();
-    await user.tab({ shift: true });
-    expect(dialog.getByRole('button', { name: 'Customize timings' })).toHaveFocus();
-    await user.tab();
-    expect(close).toHaveFocus();
     rerender(modal(false));
+
     expect(opener).toHaveFocus();
   });
 
-  it('shows timing steppers on demand or directly in search results', async () => {
+  it('keeps focus in the modal when the host swaps its return-focus ref', async () => {
+    const user = userEvent.setup();
+    const first = { current: null };
+    const second = { current: null };
+    const { rerender } = render(<SettingsModal isOpen onClose={vi.fn()} returnFocusRef={first} />);
+    await user.click(screen.getByRole('button', { name: 'Customize timings' }));
+
+    rerender(<SettingsModal isOpen onClose={vi.fn()} returnFocusRef={second} />);
+
+    expect(screen.getByRole('button', { name: 'Customize timings' })).toHaveFocus();
+  });
+
+  it('shows timing steppers when Customize timings is opened', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);
-    const customize = screen.getByRole('button', { name: 'Customize timings' });
-    const stepper = { name: 'Increase short break' };
-    expect(screen.queryByRole('button', stepper)).not.toBeInTheDocument();
-    await user.click(customize);
-    expect(screen.getByRole('button', stepper)).toBeEnabled();
-    await user.click(customize);
-    await user.type(screen.getByRole('textbox', { name: 'Search settings' }), 'short break');
-    expect(screen.getByRole('button', stepper)).toBeEnabled();
+    expect(screen.queryByRole('button', SHORT_BREAK_STEPPER)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Customize timings' }));
+
+    expect(screen.getByRole('button', SHORT_BREAK_STEPPER)).toBeEnabled();
+  });
+
+  it('shows timing steppers directly in search results', async () => {
+    const user = userEvent.setup();
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    await user.type(searchBox(), 'short break');
+
+    expect(screen.getByRole('button', SHORT_BREAK_STEPPER)).toBeEnabled();
   });
 
   it('lands on the asked-for section again after a visit elsewhere', async () => {

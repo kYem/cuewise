@@ -2,7 +2,7 @@ import type { Settings } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { ArrowRight, Check, Search, X } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogChrome } from '../hooks/useDialogChrome';
 import { usePomodoroStore } from '../stores/pomodoro-store';
@@ -63,6 +63,55 @@ function SettingsSearch({
           <X className="h-3 w-3" />
         </button>
       )}
+    </div>
+  );
+}
+
+const CONTROLS = 'button, a[href], input, select, textarea';
+
+/** A section's search hit; it hides itself when every matching row is gated off and nothing rendered. */
+function SearchResult({
+  section,
+  onJump,
+  onEmptyChange,
+  children,
+}: {
+  section: SettingsSection;
+  onJump: () => void;
+  onEmptyChange: (id: string, empty: boolean) => void;
+  children: React.ReactNode;
+}) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [empty, setEmpty] = useState(false);
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body) {
+      return undefined;
+    }
+    const check = () => setEmpty(!body.querySelector(CONTROLS));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    onEmptyChange(section.id, empty);
+  }, [section.id, empty, onEmptyChange]);
+
+  return (
+    <div hidden={empty} className="mb-5">
+      <button
+        type="button"
+        onClick={onJump}
+        className="mb-1 flex items-center gap-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary transition-colors hover:text-primary"
+      >
+        <section.icon className="h-3 w-3" />
+        {section.label}
+        <ArrowRight className="h-2.5 w-2.5 text-tertiary" />
+      </button>
+      <div ref={bodyRef}>{children}</div>
     </div>
   );
 }
@@ -161,6 +210,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The host swaps this ref as its sticky header toggles; read it at close, not as an effect dep.
+  const returnFocus = useRef(returnFocusRef);
+  returnFocus.current = returnFocusRef;
+  const [emptyResults, setEmptyResults] = useState<ReadonlySet<string>>(new Set());
+  const handleEmptyChange = useCallback((id: string, empty: boolean) => {
+    setEmptyResults((prev) => {
+      if (prev.has(id) === empty) {
+        return prev;
+      }
+      const next = new Set(prev);
+      if (empty) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }, []);
 
   useDialogChrome({ open: isOpen, onClose, ignoreEscape: () => topDialog() !== dialogRef.current });
 
@@ -169,9 +236,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       return;
     }
     const opener = document.activeElement;
-    const fallback = returnFocusRef?.current?.querySelector<HTMLButtonElement>(
-      'button[aria-haspopup="menu"]'
-    );
     searchRef.current?.focus();
 
     const containTab = (event: KeyboardEvent) => {
@@ -207,10 +271,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
         opener.focus();
       } else {
-        fallback?.focus();
+        returnFocus.current?.current
+          ?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+          ?.focus();
       }
     };
-  }, [isOpen, returnFocusRef]);
+  }, [isOpen]);
 
   // Reset scroll to top when switching section or entering/leaving search.
   useEffect(() => {
@@ -331,30 +397,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5">
             {searching ? (
-              matched.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-tertiary">
-                  <Search className="h-6 w-6 opacity-60" />
-                  <p>No settings match “{query.trim()}”</p>
-                </div>
-              ) : (
-                matched.map((sec) => (
-                  <div key={sec.id} className="mb-5">
-                    <button
-                      type="button"
-                      onClick={() => jumpToSection(sec.id)}
-                      className="mb-1 flex items-center gap-2 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary transition-colors hover:text-primary"
-                    >
-                      <sec.icon className="h-3 w-3" />
-                      {sec.label}
-                      <ArrowRight className="h-2.5 w-2.5 text-tertiary" />
-                    </button>
+              <>
+                {matched.every((sec) => emptyResults.has(sec.id)) && (
+                  <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-tertiary">
+                    <Search className="h-6 w-6 opacity-60" />
+                    <p>No settings match “{query.trim()}”</p>
+                  </div>
+                )}
+                {matched.map((sec) => (
+                  <SearchResult
+                    key={sec.id}
+                    section={sec}
+                    onJump={() => jumpToSection(sec.id)}
+                    onEmptyChange={handleEmptyChange}
+                  >
                     {renderSection(
                       sec,
                       query.trim().toLowerCase() === sec.label.toLowerCase() ? '' : query
                     )}
-                  </div>
-                ))
-              )
+                  </SearchResult>
+                ))}
+              </>
             ) : (
               <>
                 <h3 className="mb-2 text-base font-semibold text-primary">{activeSection.label}</h3>
