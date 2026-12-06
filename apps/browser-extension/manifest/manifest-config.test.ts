@@ -8,6 +8,7 @@ const FULL_ENV = {
   VITE_GOOGLE_SYNC_CLIENT_ID: 'sync-client',
   VITE_NOTION_CLIENT_ID: 'notion-client',
   VITE_EXTENSION_KEY: 'pinned-key',
+  VITE_GMAIL_INBOX: '',
 };
 
 async function buildManifest(

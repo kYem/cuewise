@@ -5,6 +5,8 @@ import {
   formatReminderClock,
   type InboxWidgetEntry,
   inboxAddressLabel,
+  inboxStateKey,
+  inboxWidgetSources,
   livePrompts,
   markInboxSeen,
   newestReceivedAt,
@@ -13,13 +15,14 @@ import {
   ReminderPromptBody,
   readInboxSeenAt,
   readInboxWidget,
+  requestInboxCheck,
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
 import { logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
-import { AlarmClock, CircleCheck, Plus } from 'lucide-react';
+import { AlarmClock, CircleCheck, Plus, RefreshCw } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const SHOWN_EACH = 3;
 
@@ -45,6 +48,36 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   const [snoozed, setSnoozed] = useState<Snoozed[]>([]);
   const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
   const [now] = useState(() => Date.now());
+  const [checking, setChecking] = useState(false);
+  const firstSeen = useRef<number | null>(null);
+
+  const markSeen = (seen: number | null, latest: InboxWidgetEntry[]) => {
+    if (seen === null) {
+      return;
+    }
+    markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
+      logger.warn('Could not mark the mail seen', { cause });
+    });
+  };
+
+  const reloadInbox = () => {
+    readInboxWidget()
+      .then((latest) => {
+        setEntries(latest);
+        markSeen(firstSeen.current, latest);
+      })
+      .catch((cause: unknown) => logger.warn('Could not reload the inboxes', { cause }));
+  };
+
+  const checkNow = () => {
+    setChecking(true);
+    requestInboxCheck()
+      .catch((cause: unknown) => logger.warn('Inbox check from the popup failed', { cause }))
+      .finally(() => {
+        setChecking(false);
+        reloadInbox();
+      });
+  };
 
   useEffect(() => {
     initializePrompts()
@@ -63,21 +96,31 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
       .then(([latest, seen]) => {
         setEntries(latest);
         setInboxLoad('ready');
+        firstSeen.current = seen;
         // Unknown seen time: list the mail without new marks, and record no look.
-        if (seen === null) {
-          setSeenAt(Number.POSITIVE_INFINITY);
-          return;
+        setSeenAt(seen ?? Number.POSITIVE_INFINITY);
+        markSeen(seen, latest);
+        if (latest.some((entry) => entry.status === 'watching' && entry.checking)) {
+          checkNow();
         }
-        setSeenAt(seen);
-        markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
-          logger.warn('Could not mark the mail seen', { cause });
-        });
       })
       .catch((cause: unknown) => {
         logger.error('Could not read the inboxes', cause);
         setInboxLoad('failed');
       });
   }, [initializePrompts]);
+
+  // A poll that lands while the popup is open shows without reopening it.
+  useEffect(() => {
+    const keys = new Set(inboxWidgetSources().map((source) => inboxStateKey(source.id)));
+    const onChanged = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && Object.keys(changes).some((key) => keys.has(key))) {
+        reloadInbox();
+      }
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    return () => chrome.storage.onChanged.removeListener(onChanged);
+  });
 
   // A fire moves a recurring reminder's due date, so the prompt only matches a fresh read.
   useEffect(() => {
@@ -142,15 +185,31 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
           <img src="/icons/icon-48.png" alt="" className="h-5 w-5" />
           Cuewise
         </h1>
-        <button
-          type="button"
-          onClick={onCapture}
-          aria-label="Save a concept or quote"
-          title="Save a concept or quote"
-          className="rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {inboxWidgetSources().length > 0 && (
+            <button
+              type="button"
+              onClick={checkNow}
+              disabled={checking}
+              aria-label="Check for new mail"
+              title="Check for new mail"
+              className="rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${checking ? 'animate-spin motion-reduce:animate-none' : ''}`}
+              />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCapture}
+            aria-label="Save a concept or quote"
+            title="Save a concept or quote"
+            className="rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
       </header>
 
       {(due.length > 0 || snoozedNow.length > 0) && (

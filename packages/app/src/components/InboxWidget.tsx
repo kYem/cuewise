@@ -331,7 +331,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                   >
                     {solo === null && (
                       <h3
-                        title={all.join(', ') || undefined}
+                        title={all.length > 1 ? all.join(', ') : undefined}
                         className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
                       >
                         <span className="flex-none font-medium text-primary">

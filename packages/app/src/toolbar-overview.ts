@@ -13,6 +13,7 @@ export {
   countNewMail,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
+  inboxWidgetSources,
   markInboxSeen,
   newestReceivedAt,
   newMailLabel,
@@ -20,6 +21,7 @@ export {
   readInboxSeen,
   readInboxSeenAt,
   readInboxWidget,
+  requestInboxCheck,
   type WidgetSource,
 } from './inbox/inbox-widget';
 export { createResendInboxSource } from './resend/resend-inbox-source';

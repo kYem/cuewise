@@ -9,6 +9,7 @@ import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { extensionInboxSources } from '../inbox/extension-inbox-sources';
+import { requestBackgroundInboxCheck } from '../inbox/inbox-check-message';
 import { initializeLogger } from '../lib/logger-config';
 import { configureChromePlatform } from '../platform';
 import { ChromeRuntimeSyncSink } from '../sync/chrome-runtime-sync-sink';
@@ -20,7 +21,7 @@ configureChromePlatform();
 if (import.meta.env.VITE_SYNC_API_BASE_URL) {
   configurePlatform({ syncSink: new ChromeRuntimeSyncSink() });
 }
-offerInboxWidget(extensionInboxSources());
+offerInboxWidget(extensionInboxSources(), requestBackgroundInboxCheck);
 
 // Read-only: initialize applies the user's theme, colour theme and density to this document.
 void useSettingsStore.getState().initialize();

@@ -1,12 +1,14 @@
 import { respondToReminder } from '@cuewise/app/reminder-notifications';
 import {
   markInboxSeen,
+  offerInboxWidget,
   readInboxSeen,
   readInboxSeenAt,
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
 import { getStorage } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
+import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -247,5 +249,45 @@ describe('ToolbarOverview', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Snooze 15 minutes' }));
 
     expect(await screen.findAllByText(/snoozed until/)).toHaveLength(1);
+  });
+
+  it('checks now from the refresh button and lists what the check saved', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => seedInbox('gmail', [email('fresh', 1)]));
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByText('All clear');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Check for new mail' }));
+
+    expect(await screen.findByRole('link', { name: /Subject fresh/ })).toBeInTheDocument();
+  });
+
+  it('checks right away when an inbox has not been checked yet', async () => {
+    const check = vi.fn(() => seedInbox('gmail', [email('first', 1)]));
+    offerInboxWidget([GMAIL, RESEND], check);
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'watching', links: {}, newestAt: 0 },
+      'local'
+    );
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('link', { name: /Subject first/ })).toBeInTheDocument();
+    expect(check).toHaveBeenCalledOnce();
+  });
+
+  it('shows mail a background check saves while the popup is open', async () => {
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    await screen.findByText('All clear');
+
+    await seedInbox('resend', [email('late', 1)]);
+    act(() =>
+      (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
+        { 'inboxWatch:resend': { newValue: {} } },
+        'local'
+      )
+    );
+
+    expect(await screen.findByRole('link', { name: /Subject late/ })).toBeInTheDocument();
   });
 });
