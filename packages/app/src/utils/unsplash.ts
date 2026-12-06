@@ -86,6 +86,36 @@ export function getPhotoCredit(
   };
 }
 
+// A few fixed widths keep the CDN cache warm across screens of slightly different sizes.
+const BACKGROUND_WIDTHS = [1920, 2560, 3200, 3840] as const;
+
+// navigator.connection is Chromium-only, so TypeScript's DOM types leave it out.
+function prefersSavingData(): boolean {
+  const connection: unknown =
+    globalThis.navigator === undefined
+      ? undefined
+      : Reflect.get(globalThis.navigator, 'connection');
+  return (
+    typeof connection === 'object' &&
+    connection !== null &&
+    'saveData' in connection &&
+    connection.saveData === true
+  );
+}
+
+/** The smallest stocked width that covers this screen in device pixels; 1920 under Data Saver. */
+export function backgroundWidth(
+  screenWidth = globalThis.screen?.width ?? 0,
+  pixelRatio = globalThis.devicePixelRatio ?? 1,
+  saveData = prefersSavingData()
+): number {
+  if (saveData) {
+    return BACKGROUND_WIDTHS[0];
+  }
+  const needed = screenWidth * pixelRatio;
+  return BACKGROUND_WIDTHS.find((width) => width >= needed) ?? BACKGROUND_WIDTHS.at(-1) ?? 1920;
+}
+
 /**
  * Get a random image URL from our curated collection.
  * Uses random selection but avoids immediate repeats.
@@ -98,7 +128,7 @@ export function getRandomImageUrl(category: FocusImageCategory, index?: number):
   const images = isHostedCategory(category)
     ? HOSTED_ART[category].map((slug) => hostedArtUrl(category, slug))
     : CURATED_PHOTOS[category].map((photo) =>
-        unsplashImageUrl(photo.id, 'w=1920&h=1080&fit=crop&auto=format')
+        unsplashImageUrl(photo.id, `w=${backgroundWidth()}&auto=format&q=80`)
       );
   let selectedIndex: number;
 

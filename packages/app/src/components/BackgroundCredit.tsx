@@ -61,8 +61,8 @@ export const BackgroundCredit: React.FC<BackgroundCreditProps> = ({
 };
 
 /**
- * Leads with the place the photo was taken when known, keeping the photographer credit in a
- * hover/focus popover; without a location the byline stays visible. Never guesses either.
+ * One short line, the place the photo was taken or else the photographer, with the full
+ * Unsplash byline in a hover/focus popover. Never guesses either.
  */
 const PhotoCaption: React.FC<{ url: string }> = ({ url }) => {
   const credit = getPhotoCredit(url);
@@ -92,16 +92,14 @@ const PhotoCaption: React.FC<{ url: string }> = ({ url }) => {
       </>
     );
 
-  return credit.location !== null ? (
-    // The byline floats above the row rather than expanding it — revealing it inline
+  return (
+    // The byline floats above the row rather than expanding it: revealing it inline
     // shoved the refresh button sideways on every hover.
     <div className="relative">
-      <p>{credit.location}</p>
+      <p>{credit.location ?? credit.photographer ?? 'Unsplash'}</p>
       <div className={PANEL_CLASS}>
         <div className={CHIP_CLASS}>{byline}</div>
       </div>
     </div>
-  ) : (
-    <p>{byline}</p>
   );
 };
