@@ -6,7 +6,7 @@ import {
 } from '@cuewise/shared';
 import { INBOX_RECENT_KEPT, type InboxWatchState, inboxStateKey } from './inbox-watcher';
 
-type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
+export type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
 
 let offered: readonly WidgetSource[] = [];
 let checkNow: () => Promise<void> = async () => {};
@@ -41,6 +41,8 @@ export type InboxWidgetEntry =
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
+export type WatchingInboxEntry = Extract<InboxWidgetEntry, { status: 'watching' }>;
+
 export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
 
 /** What the watcher last saw in each offered inbox; the widget itself never asks a provider. */
@@ -74,7 +76,7 @@ export async function markInboxSeen(
   await storage.set(INBOX_SEEN_KEY, at, 'local');
 }
 
-/** `more` when an inbox's saved emails are all new: the watcher keeps only the newest few. */
+/** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
 export function countNewMail(
   entries: InboxWidgetEntry[],
   seenAt: number

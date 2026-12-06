@@ -57,7 +57,7 @@ describe('updateInboxBadge', () => {
 describe('watchInboxBadge', () => {
   it('updates when mail is marked seen elsewhere', async () => {
     await seedInbox('gmail', [email('g1', 2)]);
-    await watchInboxBadge(['gmail', 'resend']);
+    await watchInboxBadge([GMAIL, RESEND]);
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
 
     await markInboxSeen(NOW);
@@ -67,5 +67,31 @@ describe('watchInboxBadge', () => {
     );
 
     await vi.waitFor(() => expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' }));
+  });
+
+  it('updates when a poll saves new mail', async () => {
+    await markInboxSeen(NOW - 10 * 60_000);
+    await watchInboxBadge([GMAIL, RESEND]);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+
+    await seedInbox('resend', [email('r1', 1), email('r2', 2)]);
+    (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
+      { 'inboxWatch:resend': { newValue: {} } },
+      'local'
+    );
+
+    await vi.waitFor(() => expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '2' }));
+  });
+
+  it('ignores changes to synced storage', async () => {
+    await watchInboxBadge([GMAIL, RESEND]);
+    action.setBadgeText.mockClear();
+
+    (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
+      { inboxWidgetSeenAt: { newValue: NOW } },
+      'sync'
+    );
+
+    expect(action.setBadgeText).not.toHaveBeenCalled();
   });
 });

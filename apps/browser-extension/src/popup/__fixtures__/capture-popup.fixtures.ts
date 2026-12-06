@@ -27,6 +27,7 @@ export function createFakeApi(
   return {
     loadDraft: vi.fn(async () => draft),
     persistDraft: vi.fn(async (_draft: CaptureDraft) => undefined),
+    discardDraft: vi.fn(async () => undefined),
     save: vi.fn(async (_draft: CaptureDraft) => saveResponse),
     close: vi.fn(),
   } satisfies CapturePopupApi;

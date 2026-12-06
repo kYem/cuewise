@@ -8,7 +8,6 @@ import {
   inboxNotificationUrl,
   isInboxNotification,
   mapSyncStatusToUi,
-  offerInboxWidget,
   startInboxWatch,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
@@ -198,8 +197,7 @@ if (syncApiBaseUrl) {
 
 const inboxSources = extensionInboxSources(extensionInboxHosts(syncApiBaseUrl));
 if (inboxSources.length > 0) {
-  offerInboxWidget(inboxSources);
-  watchInboxBadge(inboxSources.map((source) => source.id));
+  watchInboxBadge(inboxSources);
   const watch = startInboxWatch({
     sources: inboxSources,
     scheduler,

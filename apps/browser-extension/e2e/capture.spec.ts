@@ -102,7 +102,7 @@ test('the toolbar popup sizes to its content', async () => {
   const session = await launchExtension();
   const { context, worker } = session;
   const newTab = await openNewTab(session);
-  // The toolbar resumes only a draft from the active tab; any other opens the overview.
+  // The toolbar resumes only a draft from the active tab, so seed its id.
   const tabId = await newTab.evaluate(async () => (await chrome.tabs.getCurrent())?.id);
   await seedDraft(worker, {
     kind: 'concept',

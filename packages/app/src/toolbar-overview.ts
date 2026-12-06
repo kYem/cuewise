@@ -20,6 +20,8 @@ export {
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
+  type WatchingInboxEntry,
+  type WidgetSource,
 } from './inbox/inbox-widget';
 export { createResendInboxSource } from './resend/resend-inbox-source';
 export { useReminderPromptStore } from './stores/reminder-prompt-store';

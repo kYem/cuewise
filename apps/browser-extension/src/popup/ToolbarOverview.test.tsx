@@ -4,6 +4,7 @@ import {
   readInboxSeenAt,
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
+import { getStorage } from '@cuewise/shared';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -96,5 +97,57 @@ describe('ToolbarOverview', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
 
     expect(onCapture).toHaveBeenCalledOnce();
+  });
+
+  it('shows a failed answer instead of dropping it', async () => {
+    vi.mocked(respondToReminder).mockResolvedValueOnce(false);
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText(/Could not update the reminder/)).toHaveAttribute(
+      'role',
+      'alert'
+    );
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  it('clears a reminder marked done without a snoozed line', async () => {
+    await fired(WATER);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.queryByText(/snoozed until/)).not.toBeInTheDocument();
+  });
+
+  it('asks to reconnect an inbox instead of saying all clear', async () => {
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'not-connected', until: NOW, reauth: true },
+      'local'
+    );
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(
+      await screen.findByText('Gmail needs reconnecting in Cuewise settings')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it('says what failed to load instead of all clear', async () => {
+    useReminderPromptStore.setState({
+      initialize: async () => {
+        throw new Error('storage unavailable');
+      },
+    });
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
   });
 });

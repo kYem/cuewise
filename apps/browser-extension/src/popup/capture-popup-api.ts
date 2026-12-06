@@ -1,4 +1,9 @@
-import { type CaptureDraft, readCaptureDraft, writeCaptureDraft } from '../capture/capture-draft';
+import {
+  type CaptureDraft,
+  clearCaptureDraft,
+  readCaptureDraft,
+  writeCaptureDraft,
+} from '../capture/capture-draft';
 import {
   CAPTURE_SAVE,
   type CaptureSaveMessage,
@@ -10,6 +15,7 @@ export interface CapturePopupApi {
   /** The pending draft, else a fresh one from the active tab's selection. */
   loadDraft: () => Promise<CaptureDraft>;
   persistDraft: (draft: CaptureDraft) => Promise<void>;
+  discardDraft: () => Promise<void>;
   save: (draft: CaptureDraft) => Promise<CaptureSaveResponse>;
   close: () => void;
 }
@@ -49,6 +55,7 @@ export const chromeCapturePopupApi: CapturePopupApi = {
     return draft;
   },
   persistDraft: writeCaptureDraft,
+  discardDraft: clearCaptureDraft,
   save: async (draft) => {
     const response = await chrome.runtime.sendMessage<
       CaptureSaveMessage,

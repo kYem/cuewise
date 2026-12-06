@@ -1,8 +1,8 @@
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
+  countNewMail,
   EmailRow,
   formatReminderClock,
-  INBOX_RECENT_KEPT,
   type InboxWidgetEntry,
   livePrompts,
   markInboxSeen,
@@ -13,6 +13,7 @@ import {
   readInboxWidget,
   shortAddress,
   useReminderPromptStore,
+  type WatchingInboxEntry,
 } from '@cuewise/app/toolbar-overview';
 import { logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
@@ -28,51 +29,77 @@ interface Snoozed {
   until: Date;
 }
 
-function inboxAddress(entry: InboxWidgetEntry & { status: 'watching' }): string {
+type Load = 'loading' | 'ready' | 'failed';
+
+function inboxAddress(entry: WatchingInboxEntry): string {
   const all = [...new Set(entry.emails.flatMap((email) => (email.to ? [email.to] : [])))];
   const first = shortAddress(all[0] ?? '');
   return all.length <= 1 ? first : `${first} +${all.length - 1}`;
 }
 
-/** What needs attention now: reminders waiting on an answer and mail that arrived since last look. */
+/** What needs attention now: reminders waiting on an answer and each inbox's recent mail. */
 export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture }) => {
   const prompts = useReminderPromptStore((state) => state.prompts);
   const initializePrompts = useReminderPromptStore((state) => state.initialize);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
-  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [reminders, setReminderList] = useState<Reminder[]>([]);
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  const [inboxLoad, setInboxLoad] = useState<Load>('loading');
+  const [promptsLoad, setPromptsLoad] = useState<Load>('loading');
+  const [remindersLoad, setRemindersLoad] = useState<Load>('loading');
   const [snoozed, setSnoozed] = useState<Snoozed[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
-    initializePrompts().catch((cause: unknown) => {
-      logger.error('Could not load reminder prompts', cause);
-    });
+    initializePrompts()
+      .then(() => setPromptsLoad('ready'))
+      .catch((cause: unknown) => {
+        logger.error('Could not load reminder prompts', cause);
+        setPromptsLoad('failed');
+      });
     Promise.all([readInboxWidget(), readInboxSeenAt()])
       .then(([latest, seen]) => {
         setEntries(latest);
         setSeenAt(seen);
-        return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
+        setInboxLoad('ready');
+        markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
+          logger.warn('Could not mark the mail seen', { cause });
+        });
       })
-      .catch((cause: unknown) => logger.error('Could not read the inboxes', cause))
-      .finally(() => setLoaded(true));
+      .catch((cause: unknown) => {
+        logger.error('Could not read the inboxes', cause);
+        setInboxLoad('failed');
+      });
   }, [initializePrompts]);
 
   // A fire moves a recurring reminder's due date, so the prompt only matches a fresh read.
   useEffect(() => {
+    let current = true;
     getReminders()
-      .then(setReminders)
-      .catch((cause: unknown) => logger.error('Could not read reminders', cause));
+      .then((latest) => {
+        if (current) {
+          setReminderList(latest);
+          setRemindersLoad('ready');
+        }
+      })
+      .catch((cause: unknown) => {
+        logger.error('Could not read reminders', cause);
+        if (current) {
+          setRemindersLoad('failed');
+        }
+      });
+    return () => {
+      current = false;
+    };
   }, [prompts]);
 
   const answered = (reminder: Reminder) => (answer: ReminderAnswer) => {
     setError(null);
     if (answer.kind === 'snoozed') {
       setSnoozed((list) => [
-        ...list,
+        ...list.filter((item) => item.id !== reminder.id),
         {
           id: reminder.id,
           text: reminder.text,
@@ -83,18 +110,23 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   };
 
   const due = livePrompts(prompts, reminders);
+  const dueIds = new Set(due.map(({ reminder }) => reminder.id));
+  const snoozedNow = snoozed.filter((item) => !dueIds.has(item.id));
+  const loads = [inboxLoad, promptsLoad, remindersLoad];
+  const loadFailed = loads.includes('failed');
   // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
   // must still be there on the next click.
   const inboxes = entries.flatMap((entry) =>
     entry.status === 'watching' && entry.emails.length > 0
-      ? [{ entry, unseen: entry.emails.filter((email) => email.receivedAt > seenAt).length }]
+      ? [{ entry, unseen: countNewMail([entry], seenAt) }]
       : []
   );
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
-    loaded &&
+    !loads.includes('loading') &&
+    !loadFailed &&
     due.length === 0 &&
-    snoozed.length === 0 &&
+    snoozedNow.length === 0 &&
     inboxes.length === 0 &&
     needsKey.length === 0;
 
@@ -116,7 +148,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
         </button>
       </header>
 
-      {(due.length > 0 || snoozed.length > 0 || error !== null) && (
+      {(due.length > 0 || snoozedNow.length > 0 || error !== null) && (
         <section aria-label="Reminders" className="space-y-2 border-b border-border p-3">
           {due.map(({ prompt, reminder }) => (
             <ReminderPromptBody
@@ -128,7 +160,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               className="rounded-xl border border-red-400/40 bg-surface-elevated p-3"
             />
           ))}
-          {snoozed.map((item) => (
+          {snoozedNow.map((item) => (
             <p key={item.id} className="flex items-center gap-2 px-1 text-xs text-secondary">
               <AlarmClock aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
               <span>
@@ -143,6 +175,12 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
             </p>
           )}
         </section>
+      )}
+
+      {loadFailed && (
+        <p role="alert" className="border-b border-border px-4 py-2 text-xs text-error">
+          Some reminders or mail could not be loaded. Reopen to try again.
+        </p>
       )}
 
       {needsKey.map((entry) => (
@@ -163,10 +201,10 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
           >
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
             <span className="min-w-0 flex-1 truncate text-secondary">{inboxAddress(entry)}</span>
-            {unseen > 0 && (
+            {unseen.count > 0 && (
               <span className="flex-none text-secondary">
-                {unseen}
-                {unseen >= INBOX_RECENT_KEPT ? '+' : ''} new
+                {unseen.count}
+                {unseen.more ? '+' : ''} new
               </span>
             )}
           </h2>

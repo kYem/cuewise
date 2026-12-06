@@ -14,8 +14,8 @@ function emails(provider: string, to: string, now: number, rows: [string, string
 }
 
 /**
- * Seeds what the watcher and a reminder fire leave behind, then opens popup.html as a page:
- * a toolbar click can't be automated, and with no selection it lands on the same overview.
+ * Seeds what the watcher and a reminder fire leave behind, then opens popup.html as a page so the
+ * viewport and reloads can be controlled; capture.spec.ts covers the real popup via openPopup().
  */
 export async function run({ session, expect, shot }: JourneyContext) {
   const now = Date.now();

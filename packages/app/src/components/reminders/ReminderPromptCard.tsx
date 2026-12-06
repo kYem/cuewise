@@ -43,7 +43,6 @@ interface ReminderPromptBodyProps extends LivePrompt {
   onFailed?: (message: string) => void;
 }
 
-/** A fired reminder with Done, Snooze and Dismiss, wherever it is shown. */
 export function ReminderPromptBody({
   prompt,
   reminder,

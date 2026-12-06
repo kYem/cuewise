@@ -25,6 +25,14 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
     setView('overview');
   };
 
+  // Forgets the stored draft, or every later click on this tab would reopen the form.
+  const back = () => {
+    api.discardDraft().catch((error: unknown) => {
+      logger.warn('Could not discard the capture draft', { error });
+    });
+    showOverview();
+  };
+
   useEffect(() => {
     api
       .loadDraft()
@@ -66,7 +74,7 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
           <ToolbarOverview onCapture={() => setView('capture')} />
         </div>
       )}
-      {view === 'capture' && <CapturePopup api={captureApi} onBack={showOverview} />}
+      {view === 'capture' && <CapturePopup api={captureApi} onBack={back} />}
     </>
   );
 };

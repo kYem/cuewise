@@ -177,7 +177,23 @@ describe('ReminderPromptCard', () => {
 });
 
 describe('livePrompts', () => {
-  it('returns every live prompt, oldest first', () => {
+  it('skips a prompt whose reminder was answered and keeps the ones after it', () => {
+    firedReminders(water, stretch, { ...stretch, id: 'r3', text: 'Call Mum' });
+    useReminderStore.setState({
+      reminders: useReminderStore
+        .getState()
+        .reminders.map((r) => (r.id === 'r1' ? { ...r, completed: true } : r)),
+    });
+
+    const live = livePrompts(
+      useReminderPromptStore.getState().prompts,
+      useReminderStore.getState().reminders
+    );
+
+    expect(live.map(({ reminder }) => reminder.text)).toEqual(['Drink water', 'Call Mum']);
+  });
+
+  it('returns every live prompt in stored order', () => {
     firedReminders(water, stretch);
 
     const live = livePrompts(

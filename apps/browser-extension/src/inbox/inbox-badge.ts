@@ -2,10 +2,12 @@ import {
   countNewMail,
   INBOX_SEEN_KEY,
   inboxStateKey,
+  offerInboxWidget,
   readInboxSeenAt,
   readInboxWidget,
+  type WidgetSource,
 } from '@cuewise/app/toolbar-overview';
-import { type InboxProviderId, logger } from '@cuewise/shared';
+import { logger } from '@cuewise/shared';
 
 const BADGE_COLOR = '#7c3aed';
 const BADGE_MAX = 99;
@@ -27,15 +29,20 @@ export async function updateInboxBadge(): Promise<void> {
   await chrome.action.setBadgeText({ text: badgeText(countNewMail(entries, seenAt)) });
 }
 
+// One at a time, so an older count can't land after a newer one.
+let refreshing: Promise<void> = Promise.resolve();
+
 function refreshBadge(): Promise<void> {
-  return updateInboxBadge().catch((error: unknown) => {
+  refreshing = refreshing.then(updateInboxBadge).catch((error: unknown) => {
     logger.warn('Could not update the new-mail badge', { error });
   });
+  return refreshing;
 }
 
 /** Keeps the badge in step with each poll and with mail seen in the popup or the widget. */
-export function watchInboxBadge(sources: readonly InboxProviderId[]): Promise<void> {
-  const keys = new Set([INBOX_SEEN_KEY, ...sources.map(inboxStateKey)]);
+export function watchInboxBadge(sources: readonly WidgetSource[]): Promise<void> {
+  offerInboxWidget(sources);
+  const keys = new Set([INBOX_SEEN_KEY, ...sources.map((source) => inboxStateKey(source.id))]);
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && Object.keys(changes).some((key) => keys.has(key))) {
       refreshBadge();

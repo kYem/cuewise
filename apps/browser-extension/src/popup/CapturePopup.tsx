@@ -64,7 +64,6 @@ function isModEnter(event: React.KeyboardEvent): boolean {
 
 interface CapturePopupProps {
   api?: CapturePopupApi;
-  /** Set when the form was opened from the overview, to return there. */
   onBack?: () => void;
 }
 
