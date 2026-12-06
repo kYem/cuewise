@@ -4,10 +4,11 @@ import { Mail, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
-import { INBOX_RECENT_KEPT } from '../inbox/inbox-watcher';
 import {
+  countNewMail,
   type InboxWidgetEntry,
   markInboxSeen,
+  newestReceivedAt,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
@@ -80,15 +81,6 @@ function useMoreBelow() {
   return { listRef, contentRef, moreBelow, measure };
 }
 
-function newest(entries: InboxWidgetEntry[]): number {
-  return Math.max(
-    0,
-    ...entries.flatMap((entry) =>
-      entry.status === 'watching' ? entry.emails.map((email) => email.receivedAt) : []
-    )
-  );
-}
-
 const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
   const name = senderName(sender);
   const at = name.indexOf('@');
@@ -103,7 +95,7 @@ const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
   );
 };
 
-const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
+export const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
   email,
   unseen,
   now,
@@ -186,7 +178,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     if (next) {
       void refresh().then(({ next: latest, seen }) => {
         setSeenAt(seen);
-        void markInboxSeen(Math.max(seen, newest(latest)));
+        void markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
       });
     } else {
       void readInboxSeenAt().then(setSeenAt);
@@ -200,12 +192,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
 
   const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const unseenPerInbox = watching.map(
-    (entry) => entry.emails.filter((email) => email.receivedAt > seenAt).length
-  );
-  const unseen = unseenPerInbox.reduce((sum, count) => sum + count, 0);
-  // The watcher keeps only the newest few, so a full set of unseen may hide more.
-  const unseenText = `${unseen}${unseenPerInbox.some((count) => count >= INBOX_RECENT_KEPT) ? '+' : ''} new`;
+  const { count: unseen, more } = countNewMail(entries, seenAt);
+  const unseenText = `${unseen}${more ? '+' : ''} new`;
   const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();

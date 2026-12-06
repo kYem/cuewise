@@ -1,9 +1,16 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSource, notice, poller } from './__fixtures__/inbox.fixtures';
+import { fakeSource, NOW, notice, poller } from './__fixtures__/inbox.fixtures';
 import { markInboxReauth, pollInboxes } from './inbox-watcher';
-import { offerInboxWidget, readInboxWidget, requestInboxCheck } from './inbox-widget';
+import {
+  countNewMail,
+  type InboxWidgetEntry,
+  newestReceivedAt,
+  offerInboxWidget,
+  readInboxWidget,
+  requestInboxCheck,
+} from './inbox-widget';
 
 beforeEach(() => {
   localStorage.clear();
@@ -74,5 +81,48 @@ describe('readInboxWidget', () => {
     expect(await readInboxWidget()).toEqual([
       expect.objectContaining({ status: 'not-connected', reauth: true }),
     ]);
+  });
+});
+
+function watching(id: 'gmail' | 'resend', ages: number[]): InboxWidgetEntry {
+  return {
+    source: fakeSource([], id),
+    status: 'watching',
+    checking: false,
+    emails: ages.map((minutes, index) =>
+      notice(`${id}-${index}`, { receivedAt: NOW - minutes * 60_000 })
+    ),
+  };
+}
+
+describe('countNewMail', () => {
+  const seenAt = NOW - 30 * 60_000;
+
+  it('counts emails newer than seenAt across inboxes', () => {
+    const entries = [watching('gmail', [5, 10, 60]), watching('resend', [1])];
+
+    expect(countNewMail(entries, seenAt)).toEqual({ count: 3, more: false });
+  });
+
+  it('flags more when an inbox has all its saved emails new', () => {
+    const entries = [watching('resend', [1, 2, 3, 4, 5])];
+
+    expect(countNewMail(entries, seenAt)).toEqual({ count: 5, more: true });
+  });
+
+  it('ignores inboxes that are not connected', () => {
+    const entries: InboxWidgetEntry[] = [
+      { source: fakeSource(null), status: 'not-connected', reauth: true },
+    ];
+
+    expect(countNewMail(entries, seenAt)).toEqual({ count: 0, more: false });
+  });
+});
+
+describe('newestReceivedAt', () => {
+  it('is the latest email across inboxes', () => {
+    const entries = [watching('gmail', [10]), watching('resend', [2])];
+
+    expect(newestReceivedAt(entries)).toBe(NOW - 2 * 60_000);
   });
 });

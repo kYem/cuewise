@@ -4,7 +4,7 @@ import {
   type InboxSource,
   type KeyValueStore,
 } from '@cuewise/shared';
-import { type InboxWatchState, inboxStateKey } from './inbox-watcher';
+import { INBOX_RECENT_KEPT, type InboxWatchState, inboxStateKey } from './inbox-watcher';
 
 type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
 
@@ -72,4 +72,29 @@ export async function markInboxSeen(
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
   await storage.set(SEEN_KEY, at, 'local');
+}
+
+/** `more` when an inbox's saved emails are all new: the watcher keeps only the newest few. */
+export function countNewMail(
+  entries: InboxWidgetEntry[],
+  seenAt: number
+): { count: number; more: boolean } {
+  const perInbox = entries.flatMap((entry) =>
+    entry.status === 'watching'
+      ? [entry.emails.filter((email) => email.receivedAt > seenAt).length]
+      : []
+  );
+  return {
+    count: perInbox.reduce((sum, count) => sum + count, 0),
+    more: perInbox.some((count) => count >= INBOX_RECENT_KEPT),
+  };
+}
+
+export function newestReceivedAt(entries: InboxWidgetEntry[]): number {
+  return Math.max(
+    0,
+    ...entries.flatMap((entry) =>
+      entry.status === 'watching' ? entry.emails.map((email) => email.receivedAt) : []
+    )
+  );
 }
