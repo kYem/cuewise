@@ -13,22 +13,32 @@ export function draftHasContent(draft: CaptureDraft): boolean {
   );
 }
 
-type View = 'loading' | 'overview' | 'capture' | 'capture-from-overview';
+type View = 'loading' | 'overview' | 'capture';
 
 export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCapturePopupApi }) => {
   const [view, setView] = useState<View>('loading');
+  const [overviewMounted, setOverviewMounted] = useState(false);
   const latest = useRef<CaptureDraft>({ kind: 'concept', text: '', pageUrl: '' });
+
+  const showOverview = () => {
+    setOverviewMounted(true);
+    setView('overview');
+  };
 
   useEffect(() => {
     api
       .loadDraft()
       .then((draft) => {
         latest.current = draft;
-        setView(draftHasContent(draft) ? 'capture' : 'overview');
+        if (draftHasContent(draft)) {
+          setView('capture');
+        } else {
+          showOverview();
+        }
       })
       .catch((error: unknown) => {
         logger.error('Could not load the capture draft', error);
-        setView('overview');
+        showOverview();
       });
   }, [api]);
 
@@ -48,18 +58,15 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
   if (view === 'loading') {
     return <main className="w-[360px] p-4" aria-busy="true" />;
   }
-  if (view === 'capture') {
-    return <CapturePopup api={captureApi} />;
-  }
-  // Stays mounted under the form: it marked the mail seen, so a remount would show it as gone.
+  // Stays mounted under the form once shown, so Back returns to the same overview.
   return (
     <>
-      <div hidden={view !== 'overview'}>
-        <ToolbarOverview onCapture={() => setView('capture-from-overview')} />
-      </div>
-      {view === 'capture-from-overview' && (
-        <CapturePopup api={captureApi} onBack={() => setView('overview')} />
+      {overviewMounted && (
+        <div hidden={view !== 'overview'}>
+          <ToolbarOverview onCapture={() => setView('capture')} />
+        </div>
       )}
+      {view === 'capture' && <CapturePopup api={captureApi} onBack={showOverview} />}
     </>
   );
 };

@@ -44,10 +44,13 @@ export async function run({ session, expect, shot }: JourneyContext) {
     },
     reminders: [
       { id: 'water', text: 'Time to drink water', dueDate, completed: false, notified: true },
+      { id: 'invoice', text: 'Send the invoice', dueDate, completed: false, notified: true },
     ],
-    reminderPrompts: [
-      { reminderId: 'water', firedAt: new Date(now - 5 * MIN).toISOString(), dueDate },
-    ],
+    reminderPrompts: ['water', 'invoice'].map((reminderId) => ({
+      reminderId,
+      firedAt: new Date(now - 5 * MIN).toISOString(),
+      dueDate,
+    })),
   });
 
   const badge = () => session.worker.evaluate(() => chrome.action.getBadgeText({}));
@@ -56,14 +59,29 @@ export async function run({ session, expect, shot }: JourneyContext) {
   const page = await session.context.newPage();
   await page.setViewportSize({ width: 360, height: 620 });
   await page.goto(`chrome-extension://${session.extensionId}/popup.html`);
-  await expect(page.getByRole('button', { name: 'Snooze 15 minutes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Snooze 15 minutes' }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: 'More in Gmail' })).toBeVisible();
   await shot(page, '1-overview');
   await expect.poll(badge).toBe('');
 
-  await page.getByRole('button', { name: 'Snooze 15 minutes' }).click();
+  const water = page.getByRole('region', { name: 'Time to drink water' });
+  await water.getByRole('button', { name: 'Snooze 15 minutes' }).click();
   await expect(page.getByText(/snoozed until/)).toBeVisible();
-  await shot(page, '2-snoozed');
+  await page
+    .getByRole('region', { name: 'Send the invoice' })
+    .getByRole('button', { name: 'Done' })
+    .click();
+  await expect(page.getByRole('region', { name: 'Send the invoice' })).toHaveCount(0);
+  await shot(page, '2-snoozed-and-done');
+  const stored = await session.worker.evaluate(() =>
+    chrome.storage.local.get(['reminders', 'reminderPrompts'])
+  );
+  const byId = Object.fromEntries(
+    (stored.reminders as { id: string; dueDate: string; completed: boolean }[]).map((r) => [r.id, r])
+  );
+  expect(stored.reminderPrompts).toEqual([]);
+  expect(Date.parse(byId.water.dueDate)).toBeGreaterThan(now + 14 * MIN);
+  expect(byId.invoice.completed).toBe(true);
 
   await page.getByRole('button', { name: 'Save a concept or quote' }).click();
   await expect(page.getByLabel('Term')).toBeFocused();
@@ -72,6 +90,15 @@ export async function run({ session, expect, shot }: JourneyContext) {
   await expect(page.getByText(/snoozed until/)).toBeVisible();
 
   await page.reload();
+  await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible();
+  await expect(page.getByText(/\d+\+? new/)).toHaveCount(0);
+  await shot(page, '4-reopened-mail-seen');
+
+  await session.worker.evaluate((keys) => chrome.storage.local.remove(keys), [
+    'inboxWatch:gmail',
+    'inboxWatch:resend',
+  ]);
+  await page.reload();
   await expect(page.getByText('All clear')).toBeVisible();
-  await shot(page, '4-all-clear');
+  await shot(page, '5-all-clear');
 }

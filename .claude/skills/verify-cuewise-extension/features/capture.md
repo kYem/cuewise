@@ -16,7 +16,7 @@ Selecting text on a page and choosing Save to Cuewise opens the popup with the c
 Preconditions: fresh profile.
 
 - Seed the draft the context-menu click would leave: `session.worker.evaluate(v => chrome.storage.session.set({ captureDraft: v }), draft)` with `{ kind: 'concept', text, pageUrl, pageTitle }`. Retry until the worker has storage.
-- Open `chrome-extension://<id>/popup.html` in a new page. Edit `getByLabel('Term')`, click `getByRole('button', { name: 'Save' })`; it turns to `Saved`.
+- Seed the draft first: without one that has text, `popup.html` opens the overview, not the form (see `inbox.md`). Then open `chrome-extension://<id>/popup.html` in a new page. Edit `getByLabel('Term')`, click `getByRole('button', { name: 'Save' })`; it turns to `Saved`.
 - Prove: `stored('conceptCards')` (or `quotes`) has the entry, `chrome.storage.session.captureDraft` is cleared, and an open `index.html#concepts` tab shows the term.
 - Reference spec: `apps/browser-extension/e2e/capture.spec.ts`.
 

@@ -83,19 +83,19 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   };
 
   const due = livePrompts(prompts, reminders);
-  const newMail = entries.flatMap((entry) => {
-    if (entry.status !== 'watching') {
-      return [];
-    }
-    const unseen = entry.emails.filter((email) => email.receivedAt > seenAt);
-    return unseen.length === 0 ? [] : [{ entry, unseen }];
-  });
+  // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
+  // must still be there on the next click.
+  const inboxes = entries.flatMap((entry) =>
+    entry.status === 'watching' && entry.emails.length > 0
+      ? [{ entry, unseen: entry.emails.filter((email) => email.receivedAt > seenAt).length }]
+      : []
+  );
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     loaded &&
     due.length === 0 &&
     snoozed.length === 0 &&
-    newMail.length === 0 &&
+    inboxes.length === 0 &&
     needsKey.length === 0;
 
   return (
@@ -151,7 +151,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
         </p>
       ))}
 
-      {newMail.map(({ entry, unseen }) => (
+      {inboxes.map(({ entry, unseen }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -163,17 +163,19 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
           >
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
             <span className="min-w-0 flex-1 truncate text-secondary">{inboxAddress(entry)}</span>
-            <span className="flex-none text-secondary">
-              {unseen.length}
-              {unseen.length >= INBOX_RECENT_KEPT ? '+' : ''} new
-            </span>
+            {unseen > 0 && (
+              <span className="flex-none text-secondary">
+                {unseen}
+                {unseen >= INBOX_RECENT_KEPT ? '+' : ''} new
+              </span>
+            )}
           </h2>
           <ul>
-            {unseen.slice(0, SHOWN_EACH).map((email) => (
-              <EmailRow key={email.id} email={email} unseen={true} now={now} />
+            {entry.emails.slice(0, SHOWN_EACH).map((email) => (
+              <EmailRow key={email.id} email={email} unseen={email.receivedAt > seenAt} now={now} />
             ))}
           </ul>
-          {unseen.length > SHOWN_EACH && (
+          {entry.emails.length > SHOWN_EACH && (
             <a
               href={entry.source.listUrl}
               target="_blank"

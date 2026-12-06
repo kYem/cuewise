@@ -31,7 +31,15 @@ describe('PopupRoot', () => {
     render(<PopupRoot api={createFakeApi(GLOSSARY_DRAFT)} />);
 
     expect(await screen.findByLabelText('Term')).toHaveValue('Idempotence');
-    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+  });
+
+  it('leaves a resumed capture for the overview with Back', async () => {
+    render(<PopupRoot api={createFakeApi({ ...UNSCRIPTABLE_DRAFT, term: 'Saga' })} />);
+
+    expect(await screen.findByLabelText('Term')).toHaveValue('Saga');
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
   });
 
   it('opens the overview when nothing is selected', async () => {

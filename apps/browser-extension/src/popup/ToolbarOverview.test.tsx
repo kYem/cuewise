@@ -51,14 +51,15 @@ describe('ToolbarOverview', () => {
     );
   });
 
-  it('leaves out mail that was already seen', async () => {
+  it('keeps seen mail listed, marking only the new as new', async () => {
     await seedInbox('gmail', [email('fresh', 1), email('old', 30)]);
     await markInboxSeen(NOW - 10 * 60_000);
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
-    expect(await screen.findByRole('link', { name: /Subject fresh/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Subject old/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^New:.*Subject fresh/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Subject old/ })).not.toHaveAccessibleName(/^New:/);
+    expect(screen.getByText('1 new')).toBeInTheDocument();
   });
 
   it('marks the mail seen once it is shown', async () => {

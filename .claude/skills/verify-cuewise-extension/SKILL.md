@@ -5,7 +5,7 @@ description: Drive the real Cuewise Chrome extension (new-tab page, popup, servi
 
 # Verify the Cuewise extension
 
-The primary surface is the Chrome extension in `apps/browser-extension`: the new-tab page (`index.html`), the capture popup (`popup.html`) and the background service worker. Other surfaces have their own harnesses and are not covered here: the macOS app (`apps/macos/e2e`, WebKit against the Vite build), the website (`apps/website/e2e`) and the API (`apps/api` vitest in the Workers runtime).
+The primary surface is the Chrome extension in `apps/browser-extension`: the new-tab page (`index.html`), the toolbar popup (`popup.html`: due reminders and new mail, or the capture form when a draft has text) and the background service worker. Other surfaces have their own harnesses and are not covered here: the macOS app (`apps/macos/e2e`, WebKit against the Vite build), the website (`apps/website/e2e`) and the API (`apps/api` vitest in the Workers runtime).
 
 Each run uses its own scratch build and a fresh temp Chrome profile, so runs never touch the user's `dist/` or their Chrome. Two runs can go side by side, but they share the scratch build, so don't rebuild while another run drives.
 
