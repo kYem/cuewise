@@ -7,6 +7,7 @@ import {
   respondToReminder,
 } from '../../services/reminder-notifications';
 import { removeReminderPrompt } from '../../services/reminder-prompts';
+import { useReminderPromptStore } from '../../stores/reminder-prompt-store';
 import { useReminderStore } from '../../stores/reminder-store';
 import { useToastStore } from '../../stores/toast-store';
 import {
@@ -15,7 +16,7 @@ import {
   stretch,
   water,
 } from '../__fixtures__/reminder-prompt-card.fixtures';
-import { ReminderPromptCard } from './ReminderPromptCard';
+import { livePrompts, ReminderPromptBody, ReminderPromptCard } from './ReminderPromptCard';
 
 vi.mock('../../services/reminder-notifications', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/reminder-notifications')>()),
@@ -172,5 +173,57 @@ describe('ReminderPromptCard', () => {
     expect(removePrompt).toHaveBeenCalledWith('r1');
     expect(modalEscape).not.toHaveBeenCalled();
     document.removeEventListener('keydown', modalEscape);
+  });
+});
+
+describe('livePrompts', () => {
+  it('returns every live prompt, oldest first', () => {
+    firedReminders(water, stretch);
+
+    const live = livePrompts(
+      useReminderPromptStore.getState().prompts,
+      useReminderStore.getState().reminders
+    );
+
+    expect(live.map(({ reminder }) => reminder.text)).toEqual(['Drink water', 'Stretch']);
+  });
+});
+
+function firstLivePrompt() {
+  const [shown] = livePrompts(
+    useReminderPromptStore.getState().prompts,
+    useReminderStore.getState().reminders
+  );
+  if (shown === undefined) {
+    throw new Error('Expected a live prompt');
+  }
+  return shown;
+}
+
+describe('ReminderPromptBody', () => {
+  it('reports a snooze with its minutes once it is saved', async () => {
+    firedReminders(stretch);
+    const shown = firstLivePrompt();
+    const onAnswered = vi.fn();
+    render(<ReminderPromptBody {...shown} onAnswered={onAnswered} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Snooze 15 minutes' }));
+
+    expect(respond).toHaveBeenCalledWith('r1', REMINDER_SNOOZE_BUTTON, 15);
+    expect(onAnswered).toHaveBeenCalledWith({ kind: 'snoozed', minutes: 15 });
+  });
+
+  it('reports a failed save instead of an answer', async () => {
+    firedReminders(stretch);
+    respond.mockResolvedValueOnce(false);
+    const shown = firstLivePrompt();
+    const onAnswered = vi.fn();
+    const onFailed = vi.fn();
+    render(<ReminderPromptBody {...shown} onAnswered={onAnswered} onFailed={onFailed} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+    expect(onAnswered).not.toHaveBeenCalled();
+    expect(onFailed).toHaveBeenCalledWith('Could not update the reminder. Please try again.');
   });
 });
