@@ -1,6 +1,7 @@
 import { respondToReminder } from '@cuewise/app/reminder-notifications';
 import {
   markInboxSeen,
+  readInboxSeen,
   readInboxSeenAt,
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
@@ -89,13 +90,16 @@ describe('ToolbarOverview', () => {
     await vi.waitFor(async () => expect(await readInboxSeenAt()).toBe(NOW));
   });
 
-  it('says the mail could not be loaded instead of all clear', async () => {
-    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
+  it('still lists the mail when the seen time cannot be read', async () => {
+    await seedInbox('gmail', [email('g1', 1)]);
+    const getMany = vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
-    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+    const row = await screen.findByRole('link', { name: /Subject g1/ });
+    expect(row).not.toHaveAccessibleName(/^New:/);
+    getMany.mockRestore();
+    expect(await readInboxSeen()).toBeNull();
   });
 
   it('says all clear with nothing due and no new mail', async () => {

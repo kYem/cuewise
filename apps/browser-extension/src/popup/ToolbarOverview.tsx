@@ -53,11 +53,22 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
         logger.error('Could not load reminder prompts', cause);
         setPromptsLoad('failed');
       });
-    Promise.all([readInboxWidget(), readInboxSeenAt()])
+    Promise.all([
+      readInboxWidget(),
+      readInboxSeenAt().catch((cause: unknown) => {
+        logger.warn('Could not read when the mail was last seen', { cause });
+        return null;
+      }),
+    ])
       .then(([latest, seen]) => {
         setEntries(latest);
-        setSeenAt(seen);
         setInboxLoad('ready');
+        // Unknown seen time: list the mail without new marks, and record no look.
+        if (seen === null) {
+          setSeenAt(Number.POSITIVE_INFINITY);
+          return;
+        }
+        setSeenAt(seen);
         markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
           logger.warn('Could not mark the mail seen', { cause });
         });

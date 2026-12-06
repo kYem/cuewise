@@ -163,15 +163,23 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
       });
       next = await readInboxWidget();
     }
-    const seen = await readInboxSeenAt();
     setEntries(next);
     setNow(Date.now());
+    // The mail still shows when the seen time can't be read; only the new-mail marks wait.
+    const seen = await readInboxSeenAt().catch((cause: unknown) => {
+      logRefreshFailure(cause);
+      return null;
+    });
     return { next, seen };
   }, []);
 
   useEffect(() => {
     refresh()
-      .then(({ seen }) => setSeenAt(seen))
+      .then(({ seen }) => {
+        if (seen !== null) {
+          setSeenAt(seen);
+        }
+      })
       .catch(logRefreshFailure);
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -191,6 +199,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     if (next) {
       refresh()
         .then(({ next: latest, seen }) => {
+          if (seen === null) {
+            return;
+          }
           setSeenAt(seen);
           return markInboxSeen(Math.max(seen, newestReceivedAt(latest)));
         })

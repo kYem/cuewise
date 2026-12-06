@@ -69,17 +69,15 @@ export async function readInboxSeenAt(storage: KeyValueStore = getStorage()): Pr
   return (await readInboxSeen(storage)) ?? 0;
 }
 
-/** `null` when no look was ever recorded; throws when the stored value can't be read. */
+/** `null` when no look was recorded; throws when storage can't be read. */
 export async function readInboxSeen(storage: KeyValueStore = getStorage()): Promise<number | null> {
   const stored = await storage.getMany([INBOX_SEEN_KEY], 'local');
-  const saved = stored?.[INBOX_SEEN_KEY];
-  if (stored !== null && saved === undefined) {
-    return null;
-  }
-  if (!saved?.readable || typeof saved.value !== 'number') {
+  if (stored === null) {
     throw new Error('Could not read when the mail was last seen');
   }
-  return saved.value;
+  const saved = stored[INBOX_SEEN_KEY];
+  // A corrupt value reads as unset, so the next look overwrites it.
+  return saved?.readable && typeof saved.value === 'number' ? saved.value : null;
 }
 
 export async function markInboxSeen(

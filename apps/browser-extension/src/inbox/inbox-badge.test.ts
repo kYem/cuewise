@@ -62,17 +62,26 @@ describe('updateInboxBadge', () => {
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
   });
 
-  it.each([
-    ['fails', null],
-    ['is unreadable', { inboxWidgetSeenAt: { readable: false } }],
-  ])('leaves the badge and seen time alone when the seen read %s', async (_name, result) => {
+  it('leaves the badge and seen time alone when the seen read fails', async () => {
     await seedInbox('gmail', [email('g1', 2)]);
-    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(result as never);
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
 
     await expect(updateInboxBadge()).rejects.toThrow('last seen');
 
     expect(action.setBadgeText).not.toHaveBeenCalled();
     expect(await getStorage().get(INBOX_SEEN_KEY, 'local')).toBeNull();
+  });
+
+  it('replaces an unreadable seen time on the next look', async () => {
+    await seedInbox('gmail', [email('g1', 2)]);
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce({
+      inboxWidgetSeenAt: { readable: false },
+    });
+
+    await updateInboxBadge();
+
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    expect(await getStorage().get(INBOX_SEEN_KEY, 'local')).toBeGreaterThan(0);
   });
 
   it('clears once the mail is seen', async () => {
