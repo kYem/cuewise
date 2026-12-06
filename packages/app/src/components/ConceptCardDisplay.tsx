@@ -8,7 +8,7 @@ import {
   projectConceptInterval,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { BookOpen, Brain } from 'lucide-react';
+import { BookOpen, Brain, ChevronDown } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { isShortcutKeyEvent, isSpaceShortcutEvent } from '../utils/keyboard-shortcut';
@@ -172,9 +172,10 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
           </div>
 
           {card.details && (
-            <details className="group mx-auto mt-4 max-w-[52ch] border-t border-border pt-3 text-left">
-              <summary className="cursor-pointer list-none text-center text-xs font-semibold text-secondary hover:text-primary">
+            <details className="group mx-auto mt-4 max-w-[52ch] border-t border-border pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-center gap-1 text-xs font-semibold text-secondary hover:text-primary [&::-webkit-details-marker]:hidden">
                 How it works
+                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <p className="mt-2 mb-0 text-sm leading-relaxed text-secondary">{card.details}</p>
             </details>

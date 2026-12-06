@@ -178,6 +178,19 @@ describe('ConceptCardDisplay', () => {
     expect(screen.getByText('· 9 due')).toBeInTheDocument();
   });
 
+  it('opens the card details from "How it works"', () => {
+    renderCard({
+      activeRecall: false,
+      card: { ...card, details: 'Each step publishes an event.' },
+    });
+    const disclosure = screen.getByText('How it works').closest('details');
+    expect(disclosure).not.toHaveAttribute('open');
+
+    fireEvent.click(screen.getByText('How it works'));
+
+    expect(disclosure).toHaveAttribute('open');
+  });
+
   it('shows the definition upfront when active recall is off', () => {
     renderCard({ activeRecall: false });
 
