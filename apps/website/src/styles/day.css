@@ -132,7 +132,7 @@
   font-size: 14px;
   color: rgba(255, 255, 255, 0.88);
 }
-.hero-facts a {
+[data-world="day"] .hero-facts a {
   color: #fff;
   text-underline-offset: 3px;
 }
@@ -279,9 +279,7 @@
   gap: 64px;
   align-items: center;
 }
-.feature h2,
-.also h2,
-.trust h2 {
+[data-world="day"] :is(.feature, .also, .trust) h2 {
   font-size: clamp(30px, 3.2vw, 44px);
   line-height: 1.1;
 }
@@ -306,14 +304,14 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-:is(.feature-rows, .also-rows, .trust-points) svg {
+[data-world="day"] :is(.feature-rows, .also-rows, .trust-points) svg {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
   margin-top: 2px;
   color: var(--violet);
 }
-:is(.feature-rows, .also-rows, .trust-points) strong {
+[data-world="day"] :is(.feature-rows, .also-rows, .trust-points) strong {
   display: block;
   font-family: var(--font-display);
   font-weight: 600;
