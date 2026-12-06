@@ -1,18 +1,20 @@
+import type { Settings } from '@cuewise/shared';
 import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
 import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
-import { SettingDivider, SettingRow, Switch } from './SettingControls';
+import { SelectControl, SettingDivider, SettingRow } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
+import { PlayButton, SOUND_OPTIONS } from './sound-controls';
 
 export const INBOX_SECTION_ID = 'inbox';
 
 const soundRow = {
   label: 'Sound for new mail',
-  help: 'A soft chime when a new-email notification appears.',
+  help: 'Plays when a new-email notification appears.',
   keywords: 'sound chime audio alert',
 };
 
@@ -31,11 +33,16 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
       {hosts.resend !== undefined && <ResendInboxRow api={hosts.resend} filter={filter} />}
       <SettingDivider />
       <SettingRow {...soundRow} filter={filter}>
-        <Switch
-          label="Play a sound for new mail"
-          checked={s.inboxSound}
-          onChange={(v) => set({ inboxSound: v })}
-        />
+        <div className="flex items-center gap-2">
+          <SelectControl
+            label="Sound for new mail"
+            value={s.inboxSound}
+            options={SOUND_OPTIONS}
+            className="w-[130px]"
+            onChange={(v) => set({ inboxSound: v as Settings['inboxSound'] })}
+          />
+          <PlayButton sound={s.inboxSound} context="start" />
+        </div>
       </SettingRow>
     </>
   );

@@ -121,7 +121,7 @@ if (window.location.hash === '#glow') {
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
-      chime: async () => playStartSound('gentle'),
+      chime: async (sound) => playStartSound(sound),
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
     window.addEventListener('focus', () => void watch.userActive());

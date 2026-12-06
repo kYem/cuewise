@@ -174,14 +174,15 @@ describe('pollInboxes', () => {
     expect(await inboxNeedsReauth('resend')).toBe(false);
   });
 
-  it('chimes once for a poll that announces several emails', async () => {
+  it('plays the chosen sound once for a poll that announces several emails', async () => {
+    await setSettingsPatch({ inboxSound: 'bell' });
     await pollInboxes(poller([fakeSource([])]).deps);
     const chime = vi.fn(async () => {});
     const { deps } = poller([fakeSource([notice('em_2'), notice('em_1')])]);
 
     await pollInboxes({ ...deps, chime });
 
-    expect(chime).toHaveBeenCalledOnce();
+    expect(chime).toHaveBeenCalledExactlyOnceWith('bell');
   });
 
   it('stays quiet when nothing new arrived', async () => {
@@ -194,7 +195,7 @@ describe('pollInboxes', () => {
   });
 
   it('stays quiet when the sound is turned off', async () => {
-    await setSettingsPatch({ inboxSound: false });
+    await setSettingsPatch({ inboxSound: 'none' });
     await pollInboxes(poller([fakeSource([])]).deps);
     const chime = vi.fn(async () => {});
     const { deps, notifier } = poller([fakeSource([notice('em_1')])]);

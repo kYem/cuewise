@@ -1,3 +1,4 @@
+import type { InboxSound } from '@cuewise/app/toolbar-overview';
 import { logger } from '@cuewise/shared';
 
 const INBOX_CHIME_MESSAGE = 'inbox-chime';
@@ -5,7 +6,12 @@ const OFFSCREEN_URL = 'offscreen.html';
 
 let opening: Promise<void> | null = null;
 
-export function isInboxChimeMessage(msg: unknown): boolean {
+interface InboxChimeMessage {
+  type: typeof INBOX_CHIME_MESSAGE;
+  sound: InboxSound;
+}
+
+export function isInboxChimeMessage(msg: unknown): msg is InboxChimeMessage {
   return (
     typeof msg === 'object' &&
     msg !== null &&
@@ -34,14 +40,13 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 /** The service worker has no audio, so the chime plays in an offscreen document. */
-export async function playInboxChime(): Promise<void> {
+export async function playInboxChime(sound: InboxSound): Promise<void> {
   if (!chrome.offscreen) {
     return;
   }
   await ensureOffscreen();
-  const reply: { state?: string } | undefined = await chrome.runtime.sendMessage({
-    type: INBOX_CHIME_MESSAGE,
-  });
+  const message: InboxChimeMessage = { type: INBOX_CHIME_MESSAGE, sound };
+  const reply: { state?: string } | undefined = await chrome.runtime.sendMessage(message);
   if (reply?.state !== 'running') {
     logger.warn('The new-mail chime may not have been heard', { audio: reply?.state });
   }

@@ -8,7 +8,7 @@ export {
 export type { InboxSettingsHosts } from './components/settings/InboxSettingsSection';
 export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
-export { inboxStateKey } from './inbox/inbox-watcher';
+export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
   countNewMail,
   INBOX_SEEN_KEY,

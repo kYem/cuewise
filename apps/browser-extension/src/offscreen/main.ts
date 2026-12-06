@@ -6,7 +6,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return false;
   }
   resumeAudio().then((state) => {
-    playStartSound('gentle');
+    playStartSound(msg.sound);
     sendResponse({ state });
   });
   return true;

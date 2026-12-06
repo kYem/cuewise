@@ -5,10 +5,13 @@ import {
   type InboxSource,
   type KeyValueStore,
   logger,
+  type NotificationSoundType,
   type Notifier,
   type SchedulerHost,
 } from '@cuewise/shared';
 import { getSettings } from '@cuewise/storage';
+
+export type InboxSound = Exclude<NotificationSoundType, 'none'>;
 
 export const INBOX_WAKE_ID = 'inbox-poll';
 const INBOX_ACTIVE_POLL_MS = 60_000;
@@ -60,8 +63,8 @@ export interface InboxPollDeps {
   notifier: Notifier;
   now: () => number;
   storage?: KeyValueStore;
-  /** Plays the new-mail sound; called once per poll that announced mail, when the user wants it. */
-  chime?: () => Promise<void>;
+  /** Plays the chosen new-mail sound, once per poll that announced mail. */
+  chime?: (sound: InboxSound) => Promise<void>;
 }
 
 interface Fresh {
@@ -166,13 +169,16 @@ async function announce(notifier: Notifier, fresh: Fresh[]): Promise<void> {
   }
 }
 
-async function chimeIfWanted(chime: (() => Promise<void>) | undefined): Promise<void> {
+async function chimeIfWanted(
+  chime: ((sound: InboxSound) => Promise<void>) | undefined
+): Promise<void> {
   if (chime === undefined) {
     return;
   }
   try {
-    if ((await getSettings()).inboxSound) {
-      await chime();
+    const sound = (await getSettings()).inboxSound;
+    if (sound !== 'none') {
+      await chime(sound);
     }
   } catch (error) {
     logger.warn('Could not play the new-mail sound', { error });
@@ -223,7 +229,7 @@ export interface InboxWatchDeps {
   /** The host's reading of whether someone is at the machine. */
   isActive: () => boolean | Promise<boolean>;
   now?: () => number;
-  chime?: () => Promise<void>;
+  chime?: (sound: InboxSound) => Promise<void>;
 }
 
 export interface InboxWatch {

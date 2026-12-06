@@ -8,8 +8,6 @@ import {
   formatHourMinute,
   getStorage,
   HABIT_HISTORY_SYNC_NOTICE,
-  NOTIFICATION_SOUNDS,
-  type NotificationSoundType,
   POMODORO_DURATION_BOUNDS,
   type PomodoroCompanion,
   type QuoteDisplayMode,
@@ -29,7 +27,6 @@ import {
   ImageIcon,
   Maximize2,
   Music,
-  Play,
   RotateCcw,
   SlidersHorizontal,
   Timer,
@@ -39,7 +36,6 @@ import { Fragment, useEffect, useState } from 'react';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
-import { previewSound } from '../../utils/sounds';
 import {
   type HomeWidget,
   type HomeWidgetKey,
@@ -61,6 +57,7 @@ import {
 import { quoteIntervalToSeconds } from './settings-interval';
 import { settingsMatch } from './settings-match';
 import type { SettingsSectionProps } from './settings-types';
+import { PlayButton, SOUND_OPTIONS } from './sound-controls';
 import { TEST_NOTIFICATION_ROW, TestNotificationRow } from './TestNotificationRow';
 import { ThumbPicker } from './ThumbPicker';
 import { matchesPreset, pomodoroWorkStep, TIMER_PRESETS } from './timer-presets';
@@ -70,11 +67,6 @@ import { WorldClockSettings } from './WorldClockSettings';
 const BACKGROUND_THEME_WORDS = ALL_FOCUS_IMAGE_CATEGORIES.join(' ');
 
 const CHROME_SYNC_HELP = `Sync custom quotes, goals, and reminders across browsers where you're signed in. Built-in quotes stay local; sync is limited to 100KB total and 8KB per item. ${HABIT_HISTORY_SYNC_NOTICE}`;
-
-const SOUND_OPTIONS = Object.entries(NOTIFICATION_SOUNDS).map(([value, label]) => ({
-  value,
-  label,
-}));
 
 const LOG_LEVELS: { value: SettingsLogLevel; label: string }[] = [
   { value: 'none', label: 'Off' },
@@ -295,20 +287,6 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
 }
 
 /* Sound & music */
-function PlayButton({ sound, context }: { sound: string; context: 'start' | 'completion' }) {
-  const disabled = sound === 'none';
-  return (
-    <button
-      type="button"
-      title="Preview sound"
-      disabled={disabled}
-      onClick={() => previewSound(sound as NotificationSoundType, context)}
-      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-surface-variant disabled:opacity-40 disabled:hover:bg-surface"
-    >
-      <Play className="h-4 w-4" />
-    </button>
-  );
-}
 
 const SOUNDS_SEARCH = 'Sounds & playlists configure ambient sounds playlists';
 

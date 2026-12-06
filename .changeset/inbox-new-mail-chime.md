@@ -3,4 +3,4 @@
 "@cuewise/macos": minor
 ---
 
-Play a soft chime when new mail arrives, with a switch in Settings › Inbox to turn it off.
+Play a sound when new mail arrives, chosen in Settings › Inbox.
