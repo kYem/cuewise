@@ -130,7 +130,7 @@ describe('ConceptCardDisplay', () => {
     expect(onSkipToQuote).toHaveBeenCalledTimes(1);
   });
 
-  it('drops focus after revealing, so the ring does not eat the next space', () => {
+  it('drops focus after a pointer reveal, so the next space reaches the card', () => {
     // Chromium keeps focus on a clicked button; jsdom does not, so it is set here.
     renderCard();
     const reveal = screen.getByRole('button', { name: /reveal answer/i });
@@ -141,15 +141,14 @@ describe('ConceptCardDisplay', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('keeps focus when the ring is activated from the keyboard', () => {
-    // Blurring here would drop a keyboard user at the top of the page.
+  it('moves focus to the answer when reveal is activated from the keyboard', () => {
     renderCard();
     const reveal = screen.getByRole('button', { name: /reveal answer/i });
     reveal.focus();
 
     fireEvent.click(reveal, { detail: 0 });
 
-    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.getByRole('region', { name: 'Answer' })).toHaveFocus();
   });
 
   it('drops focus from a clicked dock button too, not just the ring', () => {
@@ -171,6 +170,12 @@ describe('ConceptCardDisplay', () => {
       'title',
       expect.stringMatching(/space/i)
     );
+  });
+
+  it('shows how many cards are due beside the topic', () => {
+    renderCard({ dueCount: 9 });
+
+    expect(screen.getByText('· 9 due')).toBeInTheDocument();
   });
 
   it('shows the definition upfront when active recall is off', () => {
