@@ -41,7 +41,7 @@ export type InboxWidgetEntry =
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
-const SEEN_KEY = 'inboxWidgetSeenAt';
+export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
 
 /** What the watcher last saw in each offered inbox; the widget itself never asks a provider. */
 export async function readInboxWidget(
@@ -64,14 +64,14 @@ export async function readInboxWidget(
 }
 
 export async function readInboxSeenAt(storage: KeyValueStore = getStorage()): Promise<number> {
-  return (await storage.get<number>(SEEN_KEY, 'local')) ?? 0;
+  return (await storage.get<number>(INBOX_SEEN_KEY, 'local')) ?? 0;
 }
 
 export async function markInboxSeen(
   at: number,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
-  await storage.set(SEEN_KEY, at, 'local');
+  await storage.set(INBOX_SEEN_KEY, at, 'local');
 }
 
 /** `more` when an inbox's saved emails are all new: the watcher keeps only the newest few. */

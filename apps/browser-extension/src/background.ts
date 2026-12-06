@@ -4,12 +4,8 @@
  */
 
 import {
-  createGmailInboxHost,
-  createGmailInboxSource,
-  createResendInboxSource,
   INBOX_WAKE_ID,
   inboxNotificationUrl,
-  isGmailInboxEnabled,
   isInboxNotification,
   mapSyncStatusToUi,
   startInboxWatch,
@@ -20,13 +16,7 @@ import {
   handleReminderFire,
   respondToReminder,
 } from '@cuewise/app/reminder-notifications';
-import {
-  describeThrown,
-  getStorage,
-  type InboxSource,
-  logger,
-  reminderIdFromAlarm,
-} from '@cuewise/shared';
+import { describeThrown, getStorage, logger, reminderIdFromAlarm } from '@cuewise/shared';
 import { ensureSettingsMigrated, getReminders } from '@cuewise/storage';
 import { SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { createSyncEngine } from '@cuewise/sync-engine';
@@ -36,10 +26,9 @@ import {
   saveCapture,
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
-import { createChromeGmailAuth, hasGoogleOAuthClient } from './inbox/chrome-gmail-auth';
+import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
 import { isInboxCheckMessage } from './inbox/inbox-check-message';
 import { configureChromePlatform } from './platform';
-import { createExtensionApiClient } from './sync/extension-api-client';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
 import { isSyncControlMessage } from './sync/sync-control-messages';
@@ -205,16 +194,7 @@ if (syncApiBaseUrl) {
   });
 }
 
-// New-email notifications: Resend through the Cuewise API (needs sync), Gmail from this device.
-const inboxSources: InboxSource[] = [];
-if (syncApiBaseUrl) {
-  inboxSources.push(createResendInboxSource(createExtensionApiClient(syncApiBaseUrl)));
-}
-if (isGmailInboxEnabled() && hasGoogleOAuthClient()) {
-  inboxSources.push(
-    createGmailInboxSource(createGmailInboxHost({ auth: createChromeGmailAuth() }))
-  );
-}
+const inboxSources = extensionInboxSources(extensionInboxHosts(syncApiBaseUrl));
 if (inboxSources.length > 0) {
   const watch = startInboxWatch({
     sources: inboxSources,

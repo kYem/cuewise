@@ -1,12 +1,8 @@
 import type { InboxSettingsHosts, NotionHost, SettingsSection, SyncController } from '@cuewise/app';
 import {
   App,
-  createGmailInboxHost,
-  createGmailInboxSource,
   createInboxSettingsSection,
   createNotionSettingsSection,
-  createResendInboxSource,
-  isGmailInboxEnabled,
   isNotionEnabled,
   offerInboxWidget,
   PomodoroPipProvider,
@@ -23,14 +19,13 @@ import '@cuewise/app/styles.css';
 import { configurePlatform } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { createChromeGmailAuth, hasGoogleOAuthClient } from './inbox/chrome-gmail-auth';
+import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
 import { requestBackgroundInboxCheck } from './inbox/inbox-check-message';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
 import { BridgeSyncController } from './sync/bridge-sync-controller';
 import { ChromeRuntimeSyncSink } from './sync/chrome-runtime-sync-sink';
-import { createExtensionApiClient } from './sync/extension-api-client';
 
 // Initialize logger configuration based on environment
 initializeLogger();
@@ -66,23 +61,11 @@ if (syncApiBaseUrl && hasExtensionApis) {
     extraSections = [createNotionSettingsSection(notionHost)];
   }
 }
-const inboxHosts: InboxSettingsHosts = {};
-if (syncApiBaseUrl && hasExtensionApis) {
-  inboxHosts.resend = createExtensionApiClient(syncApiBaseUrl);
-}
-if (hasExtensionApis && isGmailInboxEnabled() && hasGoogleOAuthClient()) {
-  inboxHosts.gmail = createGmailInboxHost({ auth: createChromeGmailAuth() });
-}
+const inboxHosts: InboxSettingsHosts = hasExtensionApis ? extensionInboxHosts(syncApiBaseUrl) : {};
 if (inboxHosts.resend !== undefined || inboxHosts.gmail !== undefined) {
   extraSections = [...(extraSections ?? []), createInboxSettingsSection(inboxHosts)];
 }
-offerInboxWidget(
-  [
-    ...(inboxHosts.gmail === undefined ? [] : [createGmailInboxSource(inboxHosts.gmail)]),
-    ...(inboxHosts.resend === undefined ? [] : [createResendInboxSource(inboxHosts.resend)]),
-  ],
-  requestBackgroundInboxCheck
-);
+offerInboxWidget(extensionInboxSources(inboxHosts), requestBackgroundInboxCheck);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
