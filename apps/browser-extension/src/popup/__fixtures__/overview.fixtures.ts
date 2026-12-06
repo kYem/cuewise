@@ -4,6 +4,7 @@ import { updateReminders } from '@cuewise/storage';
 import { reminderFactory } from '@cuewise/test-utils/factories';
 
 export const WATER = reminderFactory.build({ id: 'r-water', text: 'Time to drink water' });
+export const STRETCH = reminderFactory.build({ id: 'r-stretch', text: 'Stretch' });
 
 /** Stored reminders with a prompt each, as a fire leaves them. */
 export async function fired(...reminders: Reminder[]): Promise<void> {

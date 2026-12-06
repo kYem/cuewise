@@ -17,7 +17,7 @@ import {
   RESEND,
   seedInbox,
 } from '../inbox/__fixtures__/inbox-state.fixtures';
-import { fired, noPrompts, WATER } from './__fixtures__/overview.fixtures';
+import { fired, noPrompts, STRETCH, WATER } from './__fixtures__/overview.fixtures';
 import { ToolbarOverview } from './ToolbarOverview';
 
 vi.mock('@cuewise/storage', async (importOriginal) => {
@@ -166,6 +166,12 @@ describe('ToolbarOverview', () => {
     ['the reminders', () => vi.mocked(getReminders).mockReturnValue(new Promise(() => {}))],
   ])('waits for %s before saying all clear', async (_name, stall) => {
     stall();
+    await seedInbox('gmail', [email('g1', 1)]);
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'not-connected', until: NOW, reauth: false },
+      'local'
+    );
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
@@ -174,15 +180,21 @@ describe('ToolbarOverview', () => {
     expect(screen.queryByText('All clear')).not.toBeInTheDocument();
   });
 
-  it('drops a failed answer once its reminder is gone', async () => {
+  it('drops a failed answer once that reminder is answered elsewhere', async () => {
     vi.mocked(respondToReminder).mockResolvedValueOnce(false);
-    await fired(WATER);
+    await fired(WATER, STRETCH);
     render(<ToolbarOverview onCapture={vi.fn()} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    const water = await screen.findByRole('region', { name: WATER.text });
+    await userEvent.click(within(water).getByRole('button', { name: 'Done' }));
     await screen.findByText(/Could not update the reminder/);
 
-    act(() => useReminderPromptStore.setState({ prompts: [] }));
+    act(() =>
+      useReminderPromptStore.setState({
+        prompts: useReminderPromptStore.getState().prompts.filter((p) => p.reminderId !== WATER.id),
+      })
+    );
 
+    expect(await screen.findByRole('region', { name: STRETCH.text })).toBeInTheDocument();
     expect(screen.queryByText(/Could not update the reminder/)).not.toBeInTheDocument();
   });
 

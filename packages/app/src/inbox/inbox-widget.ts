@@ -73,6 +73,10 @@ export async function markInboxSeen(
   at: number,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
+  // Before any mail there is nothing to have seen, and writing 0 would hide the first look.
+  if (at <= 0) {
+    return;
+  }
   const result = await storage.set(INBOX_SEEN_KEY, at, 'local');
   if (!result.success) {
     throw new Error('Could not save when the mail was last seen');

@@ -49,7 +49,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   const [promptsLoad, setPromptsLoad] = useState<Load>('loading');
   const [remindersLoad, setRemindersLoad] = useState<Load>('loading');
   const [snoozed, setSnoozed] = useState<Snoozed[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -96,7 +96,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
   }, [prompts]);
 
   const answered = (reminder: Reminder) => (answer: ReminderAnswer) => {
-    setError(null);
+    setFailed(null);
     if (answer.kind === 'snoozed') {
       setSnoozed((list) => [
         ...list.filter((item) => item.id !== reminder.id),
@@ -156,7 +156,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               prompt={prompt}
               reminder={reminder}
               onAnswered={answered(reminder)}
-              onFailed={setError}
+              onFailed={(message) => setFailed({ id: reminder.id, message })}
               className="rounded-xl border border-red-400/40 bg-surface-elevated p-3"
             />
           ))}
@@ -169,9 +169,9 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               </span>
             </p>
           ))}
-          {error !== null && due.length > 0 && (
+          {failed !== null && dueIds.has(failed.id) && (
             <p role="alert" className="px-1 text-xs text-error">
-              {error}
+              {failed.message}
             </p>
           )}
         </section>

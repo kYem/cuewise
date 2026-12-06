@@ -1,4 +1,5 @@
-import { markInboxSeen, readInboxSeenAt } from '@cuewise/app/toolbar-overview';
+import { INBOX_SEEN_KEY, markInboxSeen, readInboxSeenAt } from '@cuewise/app/toolbar-overview';
+import { getStorage } from '@cuewise/shared';
 import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -51,6 +52,19 @@ describe('updateInboxBadge', () => {
 
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
     expect(await readInboxSeenAt()).toBe(NOW - 2 * 60_000);
+  });
+
+  it.each([
+    ['fails', null],
+    ['is unreadable', { inboxWidgetSeenAt: { readable: false } }],
+  ])('leaves the badge and seen time alone when the seen read %s', async (_name, result) => {
+    await seedInbox('gmail', [email('g1', 2)]);
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(result as never);
+
+    await expect(updateInboxBadge()).rejects.toThrow('last seen');
+
+    expect(action.setBadgeText).not.toHaveBeenCalled();
+    expect(await getStorage().get(INBOX_SEEN_KEY, 'local')).toBeNull();
   });
 
   it('clears once the mail is seen', async () => {

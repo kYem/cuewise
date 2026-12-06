@@ -75,6 +75,16 @@ describe('PopupRoot', () => {
     expect(api.persistDraft).not.toHaveBeenCalled();
   });
 
+  it('keeps Back disabled while a save is in flight', async () => {
+    const api = createFakeApi(GLOSSARY_DRAFT);
+    api.save.mockImplementation(() => new Promise(() => {}));
+    render(<PopupRoot api={api} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Save/ }));
+
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+  });
+
   it('discards the stored draft on Back', async () => {
     const api = createFakeApi({ ...UNSCRIPTABLE_DRAFT, term: 'Saga' });
     render(<PopupRoot api={api} />);
