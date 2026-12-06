@@ -330,7 +330,7 @@ test('Recall after the due card is graded still lands on the live app', async ({
   await openLiveHomepage(page);
   await selectStep(page, 'recall');
   const frame = demoFrameOf(page);
-  await frame.getByRole('button', { name: 'Reveal answer (Space)' }).click();
+  await frame.getByRole('button', { name: /^Reveal answer/ }).click();
   await frame.getByRole('button', { name: /^Good/ }).click();
   await selectStep(page, 'today');
 

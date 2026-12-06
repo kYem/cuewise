@@ -8,18 +8,16 @@ import {
   projectConceptInterval,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { BookOpen, Brain, CornerRightDown } from 'lucide-react';
+import { BookOpen, Brain, ChevronDown } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isShortcutKeyEvent, isSpaceShortcutEvent } from '../utils/keyboard-shortcut';
 import { ConceptToolbar } from './ConceptToolbar';
 
-// Per-grade accent (theme tokens: error / success / brand violet) — a soft
-// tinted border + faint hover fill, kept light to suit the calm glass surface.
 const GRADE_ACCENT: Record<ConceptGrade, string> = {
-  again: 'border-error/50 hover:bg-error/10',
-  good: 'border-success/50 hover:bg-success/10',
-  easy: 'border-primary-600/50 hover:bg-primary-600/10',
+  again: 'border-error/60 bg-error/15 hover:bg-error/30',
+  good: 'border-success/60 bg-success/15 hover:bg-success/30',
+  easy: 'border-primary-600/60 bg-primary-600/15 hover:bg-primary-600/30',
 };
 
 // Derived, so a fourth grade gets a key rather than becoming silently unreachable.
@@ -33,7 +31,7 @@ interface ConceptCardDisplayProps {
   onNext: () => void;
   isFavorite: boolean;
   onToggleFavorite: () => void;
-  /** Cards due now, for the toolbar's filter badge. */
+  /** Cards due now, shown beside the topic when there's no queue label. */
   dueCount: number;
   onAdd?: () => void;
   queueLabel?: string;
@@ -57,6 +55,8 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
   // Active recall hides the definition until "Reveal"; passive mode shows it
   // upfront. The parent keys this component by card id, so state resets per card.
   const [revealed, setRevealed] = useState(!activeRecall);
+  const answerRef = useRef<HTMLElement>(null);
+  const focusAnswer = useRef(false);
 
   const topic = card.tags?.[0];
   const sourceLabel =
@@ -95,19 +95,35 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
     return () => document.removeEventListener('keydown', handleKey);
   }, [revealed, onGrade]);
 
+  useEffect(() => {
+    if (revealed && focusAnswer.current) {
+      focusAnswer.current = false;
+      answerRef.current?.focus();
+    }
+  }, [revealed]);
+
+  // The reveal button unmounts on reveal; a keyboard user would otherwise drop to the page top.
+  const revealFromButton = () => {
+    focusAnswer.current = document.activeElement instanceof HTMLButtonElement;
+    setRevealed(true);
+  };
+
+  const meta = queueLabel ?? (dueCount > 0 ? `${dueCount} due` : undefined);
+  const extraTags = card.tags?.slice(1) ?? [];
+
   return (
-    <div className="w-full max-w-2xl mx-auto text-center text-primary">
-      <div className="flex items-center justify-center gap-3 mb-5">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-primary-600">
+    <div className="photo-text w-full max-w-2xl mx-auto text-center text-primary">
+      <div className="flex items-center justify-center gap-3 mb-3">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-primary">
           <Brain className="h-3.5 w-3.5" /> Recall
         </span>
         {topic && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
             {topic}
           </span>
         )}
-        {queueLabel && <span className="text-xs text-tertiary">· {queueLabel}</span>}
+        {meta && <span className="text-[13px] text-secondary">· {meta}</span>}
       </div>
 
       <h2 className="font-display font-medium tracking-tight text-[clamp(28px,4vw,46px)] leading-tight m-0">
@@ -115,55 +131,19 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
       </h2>
 
       {revealed ? (
-        <div className="animate-in fade-in-0 slide-in-from-bottom-2 mx-auto mt-5 max-w-[640px] rounded-2xl border border-border bg-surface-elevated/70 px-6 py-5 shadow-xl backdrop-blur-md duration-300">
-          <p className="mx-auto max-w-[50ch] font-display text-[clamp(17px,1.9vw,21px)] font-medium leading-relaxed text-primary">
+        <section
+          ref={answerRef}
+          tabIndex={-1}
+          aria-label="Answer"
+          className="animate-in fade-in-0 slide-in-from-bottom-2 mx-auto mt-3 max-w-[640px] rounded-2xl border border-border bg-surface-elevated/70 px-6 py-4 shadow-xl backdrop-blur-md duration-300 outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <p className="mx-auto max-w-[50ch] font-display text-[clamp(17px,1.9vw,21px)] font-medium leading-snug text-primary">
             {card.definition}
           </p>
 
-          {card.details && (
-            <div className="mx-auto mt-5 max-w-[52ch]">
-              <div className="my-2.5 flex items-center justify-center gap-2.5">
-                <span className="h-px w-7 bg-border" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-tertiary">
-                  How it works
-                </span>
-                <span className="h-px w-7 bg-border" />
-              </div>
-              <p className="m-0 text-sm leading-relaxed text-secondary">{card.details}</p>
-            </div>
-          )}
-
-          {(card.tags?.length || sourceLabel) && (
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-              {card.tags?.map((tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-border bg-surface-variant px-2.5 py-0.5 text-[11px] font-semibold text-secondary"
-                >
-                  {tag}
-                </span>
-              ))}
-              {sourceLabel && card.sourceUrl && (
-                <a
-                  href={card.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-tertiary underline-offset-2 hover:text-primary hover:underline"
-                >
-                  <BookOpen className="h-3 w-3" /> {sourceLabel}
-                </a>
-              )}
-              {sourceLabel && !card.sourceUrl && (
-                <span className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-tertiary">
-                  <BookOpen className="h-3 w-3" /> {sourceLabel}
-                </span>
-              )}
-            </div>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-secondary">How well did you recall it?</span>
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+            <span className="text-[13px] text-secondary">How well did you recall it?</span>
+            <div className="flex w-full gap-2 sm:w-auto">
               {CONCEPT_GRADES.map((grade, i) => {
                 // Cap the preview at the same ceiling reviewConceptCard applies.
                 const nextInterval = Math.min(
@@ -177,12 +157,12 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
                     title={`${grade.hint} (press ${i + 1})`}
                     onClick={() => onGrade(grade.id)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border bg-surface/60 px-3 py-1 backdrop-blur-sm transition-all hover:-translate-y-0.5',
+                      'inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full border px-4 backdrop-blur-sm transition-colors sm:flex-none',
                       GRADE_ACCENT[grade.id]
                     )}
                   >
-                    <span className="text-[13px] font-semibold text-primary">{grade.label}</span>
-                    <span className="text-[11px] tabular-nums text-tertiary">
+                    <span className="text-sm font-semibold text-primary">{grade.label}</span>
+                    <span className="text-xs tabular-nums text-secondary">
                       {conceptIntervalLabel(nextInterval)}
                     </span>
                   </button>
@@ -190,22 +170,58 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
               })}
             </div>
           </div>
-        </div>
+
+          {card.details && (
+            <details className="group mx-auto mt-4 max-w-[52ch] border-t border-border pt-3">
+              <summary className="flex cursor-pointer list-none items-center justify-center gap-1 text-xs font-semibold text-secondary hover:text-primary [&::-webkit-details-marker]:hidden">
+                How it works
+                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <p className="mt-2 mb-0 text-sm leading-relaxed text-secondary">{card.details}</p>
+            </details>
+          )}
+
+          {(extraTags.length > 0 || sourceLabel) && (
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              {extraTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-border bg-surface-variant px-2.5 py-0.5 text-[11px] font-semibold text-secondary"
+                >
+                  {tag}
+                </span>
+              ))}
+              {sourceLabel && card.sourceUrl && (
+                <a
+                  href={card.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ml-1 inline-flex items-center gap-1.5 text-xs text-secondary underline-offset-2 hover:text-primary hover:underline"
+                >
+                  <BookOpen className="h-3 w-3" /> {sourceLabel}
+                </a>
+              )}
+              {sourceLabel && !card.sourceUrl && (
+                <span className="ml-1 inline-flex items-center gap-1.5 text-xs text-secondary">
+                  <BookOpen className="h-3 w-3" /> {sourceLabel}
+                </span>
+              )}
+            </div>
+          )}
+        </section>
       ) : (
-        <div className="mt-4 inline-flex items-center gap-2 text-[clamp(13px,1.4vw,15px)] text-secondary">
+        <p className="mt-3 mb-0 text-[clamp(14px,1.4vw,16px)] text-secondary">
           Bring it to mind, then reveal
-          <CornerRightDown className="h-3.5 w-3.5 text-tertiary" />
-        </div>
+        </p>
       )}
 
       <ConceptToolbar
         revealed={revealed}
-        onReveal={() => setRevealed(true)}
+        onReveal={revealFromButton}
         onPrev={onPrev}
         onNext={onNext}
         isFavorite={isFavorite}
         onToggleFavorite={onToggleFavorite}
-        dueCount={dueCount}
         onAdd={onAdd}
       />
     </div>
