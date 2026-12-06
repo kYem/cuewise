@@ -8,6 +8,7 @@ import {
   inboxNotificationUrl,
   isInboxNotification,
   mapSyncStatusToUi,
+  offerInboxWidget,
   startInboxWatch,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
@@ -27,6 +28,7 @@ import {
 } from './capture/capture-handler';
 import { isCaptureSaveMessage } from './capture/capture-messages';
 import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
+import { watchInboxBadge } from './inbox/inbox-badge';
 import { isInboxCheckMessage } from './inbox/inbox-check-message';
 import { configureChromePlatform } from './platform';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
@@ -196,6 +198,8 @@ if (syncApiBaseUrl) {
 
 const inboxSources = extensionInboxSources(extensionInboxHosts(syncApiBaseUrl));
 if (inboxSources.length > 0) {
+  offerInboxWidget(inboxSources);
+  watchInboxBadge(inboxSources.map((source) => source.id));
   const watch = startInboxWatch({
     sources: inboxSources,
     scheduler,
