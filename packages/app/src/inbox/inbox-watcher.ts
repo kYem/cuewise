@@ -211,6 +211,10 @@ export interface InboxWatchDeps {
 export interface InboxWatch {
   /** Someone is at the machine: the next poll comes within a minute, never later than planned. */
   userActive(): Promise<void>;
+  /** Polls now, then plans the next wake as a fired wake would. */
+  checkNow(): Promise<void>;
+  /** After a restart, with the wake the scheduler still holds: the watch forgets it otherwise. */
+  resume(scheduledAt: number | null): Promise<void>;
 }
 
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
@@ -222,10 +226,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(dueAt));
   };
 
-  deps.scheduler.onFire(async (id) => {
-    if (id !== INBOX_WAKE_ID) {
-      return;
-    }
+  const checkNow = async (): Promise<void> => {
     dueAt = null;
     let connected = true;
     try {
@@ -235,14 +236,29 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       const active = connected && (await deps.isActive());
       await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
     }
+  };
+
+  deps.scheduler.onFire(async (id) => {
+    if (id === INBOX_WAKE_ID) {
+      await checkNow();
+    }
   });
 
+  const userActive = async (): Promise<void> => {
+    if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
+      return;
+    }
+    await arm(INBOX_ACTIVE_POLL_MS);
+  };
+
   return {
-    userActive: async () => {
-      if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
-        return;
+    userActive,
+    checkNow,
+    resume: async (scheduledAt) => {
+      dueAt = scheduledAt;
+      if (scheduledAt === null || (await deps.isActive())) {
+        await userActive();
       }
-      await arm(INBOX_ACTIVE_POLL_MS);
     },
   };
 }

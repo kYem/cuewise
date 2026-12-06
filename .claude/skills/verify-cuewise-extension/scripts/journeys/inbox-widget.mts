@@ -25,7 +25,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   ]);
   const resend = emails('resend', ['hello@example.app', 'support@example.app'], now, [
     ['Stripe', 'Your payout of $1,240.00 is on the way', 12],
-    ['Jordan Lee', 'Re: Partnership enquiry', 95],
+    ['zeno@updates.example.com', 'BFCM live tracker, a faster API, and more', 95],
     ['Cloudflare', 'Weekly analytics for cuewise.app', 60 * 26],
   ]);
   await session.worker.evaluate(
@@ -57,6 +57,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await reauthTile.click();
   await expect(page.getByRole('button', { name: 'Reconnect', exact: true })).toBeVisible();
   await shot(page, '3-reauth');
+  const reauthLabel = await reauthTile.getAttribute('aria-label');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /add a widget|widgets/i }).first().click();
   const group = page.getByRole('group', { name: 'Inbox position' });
@@ -66,5 +67,17 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Inbox/ }).click();
   await shot(page, '5-inbox-on-right');
-  return { tile: label, reauth: await reauthTile.getAttribute('aria-label') };
+  await page.keyboard.press('Escape');
+  await session.worker.evaluate(
+    (entries) => chrome.storage.local.set(entries),
+    {
+      'inboxWatch:gmail': { status: 'not-connected', until: now + 30 * MIN },
+      'inboxWatch:resend': { status: 'watching', links: {}, newestAt: now, recent: resend },
+    }
+  );
+  await page.reload();
+  await page.getByRole('button', { name: /^Inbox/ }).click();
+  await expect(page.getByRole('link', { name: /Stripe/ })).toBeVisible();
+  await shot(page, '6-single-inbox');
+  return { tile: label, reauth: reauthLabel };
 }

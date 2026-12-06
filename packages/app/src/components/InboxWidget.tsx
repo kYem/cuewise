@@ -1,14 +1,16 @@
-import type { InboxNotice } from '@cuewise/shared';
+import { type InboxNotice, logger } from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Mail, Settings } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
+import { senderName } from '../gmail/gmail-inbox-host';
 import { INBOX_RECENT_KEPT } from '../inbox/inbox-watcher';
 import {
   type InboxWidgetEntry,
   markInboxSeen,
   readInboxSeenAt,
   readInboxWidget,
+  requestInboxCheck,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
 
@@ -50,6 +52,20 @@ function newest(entries: InboxWidgetEntry[]): number {
   );
 }
 
+const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
+  const name = senderName(sender);
+  const at = name.indexOf('@');
+  if (at <= 0 || name.includes(' ')) {
+    return <>{name}</>;
+  }
+  return (
+    <>
+      {name.slice(0, at)}
+      <span className="text-xs font-normal text-secondary">{name.slice(at)}</span>
+    </>
+  );
+};
+
 const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
   email,
   unseen,
@@ -61,7 +77,7 @@ const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> =
       target="_blank"
       rel="noopener noreferrer"
       title={`${email.sender}: ${email.subject}`}
-      className="flex items-start gap-2.5 px-3 py-2 transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
+      className="flex items-start gap-2.5 px-3 py-1.5 transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
     >
       <span
         aria-hidden="true"
@@ -70,7 +86,7 @@ const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> =
       {unseen && <span className="sr-only">New: </span>}
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
-          {email.sender}
+          <SenderLabel sender={email.sender} />
         </span>
         <span className="block truncate text-xs text-secondary">{email.subject}</span>
       </span>
@@ -93,7 +109,14 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const position = useSettingsStore((state) => state.settings.inboxPosition);
 
   const refresh = useCallback(async () => {
-    const [next, seen] = await Promise.all([readInboxWidget(), readInboxSeenAt()]);
+    let next = await readInboxWidget();
+    if (next.some((entry) => entry.status === 'watching' && entry.checking)) {
+      await requestInboxCheck().catch((error: unknown) => {
+        logger.debug('Inbox check on open failed; the next wake retries', { error });
+      });
+      next = await readInboxWidget();
+    }
+    const seen = await readInboxSeenAt();
     setEntries(next);
     setNow(Date.now());
     return { next, seen };
@@ -139,6 +162,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const unseen = unseenPerInbox.reduce((sum, count) => sum + count, 0);
   // The watcher keeps only the newest few, so a full set of unseen may hide more.
   const unseenText = `${unseen}${unseenPerInbox.some((count) => count >= INBOX_RECENT_KEPT) ? '+' : ''} new`;
+  const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const tileLabel = ['Inbox', unseen > 0 && unseenText, needsKey.length > 0 && 'needs reconnecting']
     .filter(Boolean)
     .join(', ');
@@ -174,7 +198,19 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
         align={position === 'right' ? 'end' : 'start'}
       >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-sm font-medium text-primary">Inbox</span>
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="flex-none text-sm font-medium text-primary">
+              {solo?.source.label ?? 'Inbox'}
+            </span>
+            {solo && (
+              <span
+                className="truncate text-xs text-secondary"
+                title={addresses(solo.emails).join(', ')}
+              >
+                {addressLabel(addresses(solo.emails))}
+              </span>
+            )}
+          </span>
           <div className="flex items-center gap-2">
             {unseen > 0 && <span className="text-xs text-secondary">{unseenText}</span>}
             <button
@@ -224,13 +260,17 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                   aria-label={entry.source.label}
                   className="[&+&]:mt-1 [&+&]:border-t [&+&]:border-border [&+&]:pt-1"
                 >
-                  <h3
-                    title={all.join(', ') || undefined}
-                    className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
-                  >
-                    <span className="flex-none font-medium text-primary">{entry.source.label}</span>
-                    <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
-                  </h3>
+                  {solo === null && (
+                    <h3
+                      title={all.join(', ') || undefined}
+                      className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
+                    >
+                      <span className="flex-none font-medium text-primary">
+                        {entry.source.label}
+                      </span>
+                      <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
+                    </h3>
+                  )}
                   {entry.emails.length === 0 ? (
                     <p className="px-3 py-2 text-sm text-secondary">
                       {entry.checking ? 'Checking for mail…' : 'Nothing recent'}

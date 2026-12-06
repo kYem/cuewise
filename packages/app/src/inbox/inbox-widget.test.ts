@@ -1,9 +1,9 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSource, notice, poller } from './__fixtures__/inbox.fixtures';
 import { markInboxReauth, pollInboxes } from './inbox-watcher';
-import { offerInboxWidget, readInboxWidget } from './inbox-widget';
+import { offerInboxWidget, readInboxWidget, requestInboxCheck } from './inbox-widget';
 
 beforeEach(() => {
   localStorage.clear();
@@ -48,6 +48,15 @@ describe('readInboxWidget', () => {
     expect(await readInboxWidget()).toEqual([
       expect.objectContaining({ status: 'watching', checking: true }),
     ]);
+  });
+
+  it('asks the host to check when requested', async () => {
+    const check = vi.fn(async () => {});
+    offerInboxWidget([fakeSource([])], check);
+
+    await requestInboxCheck();
+
+    expect(check).toHaveBeenCalledOnce();
   });
 
   it('reads an inbox the watcher has not polled as not connected', async () => {

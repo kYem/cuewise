@@ -9,10 +9,22 @@ import { type InboxWatchState, inboxStateKey } from './inbox-watcher';
 type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
 
 let offered: readonly WidgetSource[] = [];
+let checkNow: () => Promise<void> = async () => {};
 
-/** Called by each host at startup with the inboxes its watcher polls; none hides the widget. */
-export function offerInboxWidget(sources: readonly WidgetSource[]): void {
+/**
+ * Called by each host at startup with the inboxes its watcher polls; none hides the widget.
+ * `check` asks that watcher to poll now.
+ */
+export function offerInboxWidget(
+  sources: readonly WidgetSource[],
+  check: () => Promise<void> = async () => {}
+): void {
   offered = sources;
+  checkNow = check;
+}
+
+export function requestInboxCheck(): Promise<void> {
+  return checkNow();
 }
 
 export function inboxWidgetSources(): readonly WidgetSource[] {

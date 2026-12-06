@@ -115,13 +115,13 @@ if (window.location.hash === '#glow') {
     });
     // Window focus is the only presence signal the webview has.
     const resendSource = createResendInboxSource(resendApi);
-    offerInboxWidget([resendSource]);
     const watch = startInboxWatch({
       sources: [resendSource],
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
     });
+    offerInboxWidget([resendSource], () => watch.checkNow());
     window.addEventListener('focus', () => void watch.userActive());
     void watch.userActive();
   }
