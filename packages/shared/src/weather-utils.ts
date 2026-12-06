@@ -288,24 +288,24 @@ export function formatWeatherAge(lastFetch: string | null, now: Date = new Date(
     return null;
   }
   const age = weatherAgeMs(lastFetch, now);
-  // Returning null would hide the popover's age line exactly when the temperature is least
+  // Returning null would hide the popover's age exactly when the temperature is least
   // worth trusting.
   if (age === null) {
-    return 'Updated at an unknown time';
+    return 'age unknown';
   }
   const minutes = Math.floor(age / 60_000);
   if (minutes < 1) {
-    return 'Updated just now';
+    return 'just now';
   }
   if (minutes < 60) {
-    return `Updated ${minutes} min ago`;
+    return `${minutes} min ago`;
   }
   const hours = Math.floor(minutes / 60);
   if (hours < 24) {
-    return `Updated ${hours} h ago`;
+    return `${hours} h ago`;
   }
   const days = Math.floor(hours / 24);
-  return days === 1 ? 'Updated yesterday' : `Updated ${days} days ago`;
+  return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
 function formatZonedParts(instant: Date, timeZone: string): Intl.DateTimeFormatPart[] | null {

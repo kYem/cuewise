@@ -35,6 +35,7 @@ import { useStaleRefresh } from '../hooks/useStaleRefresh';
 import { useSettingsStore } from '../stores/settings-store';
 import { useWeatherStore } from '../stores/weather-store';
 import { CHIP_CLASS } from './chip-class';
+import { WeatherLocationPicker } from './settings/WeatherLocationPicker';
 
 const DAY_ICONS: Record<WeatherConditionKind, React.ComponentType<{ className?: string }>> = {
   clear: Sun,
@@ -84,8 +85,9 @@ const WeatherPopover: React.FC<{ snapshot: WeatherSnapshot; alignRight: boolean 
   const unitsPreference = useSettingsStore((state) => state.settings.weatherUnits);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
   const [showDays, setShowDays] = useState(false);
+  const [editingCity, setEditingCity] = useState(false);
 
-  const { location, current } = snapshot;
+  const { current } = snapshot;
   const Icon = conditionIcon(current.condition, current.isDay);
   const nowLocal = toLocalIso(new Date(), snapshot.timezone);
   const hours = sampleForecastHours(snapshot.hours, nowLocal);
@@ -104,114 +106,117 @@ const WeatherPopover: React.FC<{ snapshot: WeatherSnapshot; alignRight: boolean 
         alignRight ? 'right-0' : 'left-0'
       )}
     >
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <span className="text-xs text-secondary leading-snug">
-          {location.name}
-          {location.country ? `, ${location.country}` : ''}
-        </span>
-        <button
-          type="button"
-          onClick={() => refresh({ unitsPreference })}
-          disabled={isLoading}
-          title="Refresh weather"
-          aria-label="Refresh weather"
-          className="text-secondary hover:text-primary transition-colors disabled:opacity-50"
-        >
-          <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
-        </button>
-      </div>
-
-      <div className="flex items-center gap-3 pb-3 border-b border-divider">
-        <Icon className="w-9 h-9 text-primary-600" />
-        <div className="flex-1">
-          <div className="text-3xl font-bold text-primary leading-none">
-            {formatTemperature(current.temperature)}
-          </div>
-          <div className="text-xs text-secondary mt-1">
-            {CONDITION_LABELS[current.condition]}
-            {current.apparentTemperature !== null &&
-              ` · feels like ${formatTemperature(current.apparentTemperature)}`}
-          </div>
-        </div>
-        <div className="text-right text-xs font-medium text-primary">
-          {range.isTomorrow && <div className="text-[10px] text-secondary">Tomorrow</div>}
-          <div>H {formatTemperature(range.high)}</div>
-          <div className="text-secondary">L {formatTemperature(range.low)}</div>
-        </div>
-      </div>
-
-      {hours.length > 0 && (
-        <div className="flex justify-between pt-3" data-testid="forecast-strip">
-          {hours.map((hour) => {
-            const HourIcon = conditionIcon(hour.condition, hour.isDay);
-            return (
-              <div key={hour.time} className="text-center">
-                <div className="text-xs font-bold text-primary">
-                  {formatTemperature(hour.temperature)}
-                </div>
-                <HourIcon className="w-3.5 h-3.5 mx-auto my-0.5 text-secondary" />
-                <div className="text-[10px] text-secondary">
-                  {formatForecastHour(hour.time, timeFormat)}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {hasDays && (
-        <div className="mt-3 pt-2 border-t border-divider">
+      <div className={cn('flex items-start justify-between gap-2', !editingCity && 'mb-3')}>
+        <WeatherLocationPicker display="text" onEditingChange={setEditingCity} />
+        {!editingCity && (
           <button
             type="button"
-            onClick={() => setShowDays((shown) => !shown)}
-            aria-expanded={showDays}
-            className="flex w-full items-center justify-between text-[10px] font-medium text-secondary hover:text-primary transition-colors"
+            onClick={() => refresh({ unitsPreference })}
+            disabled={isLoading}
+            title={age === null ? 'Refresh weather' : `Updated ${age}. Refresh weather`}
+            aria-label={age === null ? 'Refresh weather' : `Refresh weather, updated ${age}`}
+            className="flex flex-shrink-0 items-center gap-1 rounded-md text-[10px] leading-snug text-secondary tabular-nums hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 disabled:opacity-50"
           >
-            {days.length}-day forecast
-            <ChevronDown
-              aria-hidden="true"
-              className={cn('w-3.5 h-3.5 transition-transform', showDays && 'rotate-180')}
-            />
+            {age !== null && <span aria-hidden="true">{age}</span>}
+            <RefreshCw className={cn('w-3 h-3', isLoading && 'animate-spin')} />
           </button>
-          {showDays && (
-            <ul aria-label="Daily forecast" className={DAY_LIST_CLASS}>
-              {days.map((day) => {
-                const DayIcon = conditionIcon(day.condition, true);
-                const probability = day.precipitationProbability ?? 0;
+        )}
+      </div>
+
+      {!editingCity && (
+        <>
+          <div className="flex items-center gap-3 pb-3 border-b border-divider">
+            <Icon className="w-9 h-9 text-primary-600" />
+            <div className="flex-1">
+              <div className="text-3xl font-bold text-primary leading-none">
+                {formatTemperature(current.temperature)}
+              </div>
+              <div className="text-xs text-secondary mt-1">
+                {CONDITION_LABELS[current.condition]}
+                {current.apparentTemperature !== null &&
+                  ` · feels like ${formatTemperature(current.apparentTemperature)}`}
+              </div>
+            </div>
+            <div className="text-right text-xs font-medium text-primary">
+              {range.isTomorrow && <div className="text-[10px] text-secondary">Tomorrow</div>}
+              <div>H {formatTemperature(range.high)}</div>
+              <div className="text-secondary">L {formatTemperature(range.low)}</div>
+            </div>
+          </div>
+
+          {hours.length > 0 && (
+            <div className="flex justify-between pt-3" data-testid="forecast-strip">
+              {hours.map((hour) => {
+                const HourIcon = conditionIcon(hour.condition, hour.isDay);
                 return (
-                  <li key={day.date} className="flex items-center gap-2 py-1 text-xs">
-                    <span className="flex-1 text-primary">
-                      {formatForecastDay(day.date, nowLocal)}
-                    </span>
-                    <DayIcon className="w-3.5 h-3.5 text-secondary" />
-                    <span className="sr-only">{CONDITION_LABELS[day.condition]}</span>
-                    <span className="w-9 shrink-0 text-right font-medium text-secondary tabular-nums">
-                      {probability > 0 && (
-                        <span title="Peak hourly chance of precipitation">
-                          <span className="sr-only">Peak hourly chance of precipitation: </span>
-                          {probability}%
-                        </span>
-                      )}
-                    </span>
-                    <span className="w-8 text-right font-bold text-primary tabular-nums">
-                      {formatTemperature(day.high)}
-                    </span>
-                    <span className="w-8 text-right text-secondary tabular-nums">
-                      {formatTemperature(day.low)}
-                    </span>
-                  </li>
+                  <div key={hour.time} className="text-center">
+                    <div className="text-xs font-bold text-primary">
+                      {formatTemperature(hour.temperature)}
+                    </div>
+                    <HourIcon className="w-3.5 h-3.5 mx-auto my-0.5 text-secondary" />
+                    <div className="text-[10px] text-secondary">
+                      {formatForecastHour(hour.time, timeFormat)}
+                    </div>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           )}
-        </div>
-      )}
 
-      {(age !== null || error !== null) && (
-        <div className="mt-3 pt-2 border-t border-divider text-[10px] text-secondary">
-          {error !== null && <div>{error}</div>}
-          {age !== null && <div>{age}</div>}
-        </div>
+          {hasDays && (
+            <div className="mt-3 pt-2 border-t border-divider">
+              <button
+                type="button"
+                onClick={() => setShowDays((shown) => !shown)}
+                aria-expanded={showDays}
+                className="flex w-full items-center justify-between text-[10px] font-medium text-secondary hover:text-primary transition-colors"
+              >
+                {days.length}-day forecast
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn('w-3.5 h-3.5 transition-transform', showDays && 'rotate-180')}
+                />
+              </button>
+              {showDays && (
+                <ul aria-label="Daily forecast" className={DAY_LIST_CLASS}>
+                  {days.map((day) => {
+                    const DayIcon = conditionIcon(day.condition, true);
+                    const probability = day.precipitationProbability ?? 0;
+                    return (
+                      <li key={day.date} className="flex items-center gap-2 py-1 text-xs">
+                        <span className="flex-1 text-primary">
+                          {formatForecastDay(day.date, nowLocal)}
+                        </span>
+                        <DayIcon className="w-3.5 h-3.5 text-secondary" />
+                        <span className="sr-only">{CONDITION_LABELS[day.condition]}</span>
+                        <span className="w-9 shrink-0 text-right font-medium text-secondary tabular-nums">
+                          {probability > 0 && (
+                            <span title="Peak hourly chance of precipitation">
+                              <span className="sr-only">Peak hourly chance of precipitation: </span>
+                              {probability}%
+                            </span>
+                          )}
+                        </span>
+                        <span className="w-8 text-right font-bold text-primary tabular-nums">
+                          {formatTemperature(day.high)}
+                        </span>
+                        <span className="w-8 text-right text-secondary tabular-nums">
+                          {formatTemperature(day.low)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {error !== null && (
+            <p role="alert" className="mt-3 pt-2 border-t border-divider text-[10px] text-error">
+              {error}
+            </p>
+          )}
+        </>
       )}
     </div>
   );

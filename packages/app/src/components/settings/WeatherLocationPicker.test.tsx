@@ -120,7 +120,7 @@ describe('results', () => {
     render(<WeatherLocationPicker />);
 
     expect(screen.getByText('London, England, United Kingdom')).toBeInTheDocument();
-    expect(screen.getByText('Vilnius, Vilnius, Lithuania')).toBeInTheDocument();
+    expect(screen.getByText('Vilnius, Lithuania')).toBeInTheDocument();
   });
 
   it('sets the picked place along with the units preference', () => {
@@ -128,7 +128,7 @@ describe('results', () => {
     const store = mockWeatherStore({ location: null, snapshot: null, searchResults: [VILNIUS] });
 
     render(<WeatherLocationPicker />);
-    fireEvent.click(screen.getByRole('button', { name: 'Vilnius, Vilnius, Lithuania' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Vilnius, Lithuania' }));
 
     expect(store.setLocation).toHaveBeenCalledWith(VILNIUS, 'imperial');
   });
@@ -225,23 +225,103 @@ describe('the chosen place', () => {
 
     render(<WeatherLocationPicker />);
 
-    expect(screen.queryByRole('button', { name: 'Remove location' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Change location/ })).not.toBeInTheDocument();
   });
 
-  it('is shown once set', () => {
+  it('is shown as one line of city and country once set', () => {
     mockWeatherStore({ location: VILNIUS });
 
     render(<WeatherLocationPicker />);
 
-    expect(screen.getByText('Vilnius, Vilnius, Lithuania')).toBeInTheDocument();
+    expect(screen.getByText('Vilnius, Lithuania')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Search for a city')).not.toBeInTheDocument();
   });
 
-  it('can be removed', () => {
-    const store = mockWeatherStore({ location: LONDON });
+  it('opens the city search when the line is clicked', () => {
+    mockWeatherStore({ location: VILNIUS });
 
     render(<WeatherLocationPicker />);
-    fireEvent.click(screen.getByRole('button', { name: 'Remove location' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
 
-    expect(store.clearLocation).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('Search for a city')).toHaveFocus();
+  });
+
+  it('keeps the current city when the search is dismissed with Escape', () => {
+    mockWeatherStore({ location: VILNIUS });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
+    fireEvent.keyDown(screen.getByLabelText('Search for a city'), { key: 'Escape' });
+
+    expect(screen.getByText('Vilnius, Lithuania')).toBeInTheDocument();
+  });
+
+  it('shows the current city as the search placeholder', () => {
+    mockWeatherStore({ location: VILNIUS });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
+
+    expect(screen.getByLabelText('Search for a city')).toHaveAttribute(
+      'placeholder',
+      'Vilnius, Lithuania'
+    );
+  });
+
+  it('clears typed text before cancelling the search', () => {
+    mockWeatherStore({ location: VILNIUS });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
+    type('Lon');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(screen.getByLabelText('Search for a city')).toHaveValue('');
+  });
+
+  it('offers no way to remove the city', () => {
+    mockWeatherStore({ location: LONDON });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
+
+    expect(screen.queryByRole('button', { name: 'Remove location' })).not.toBeInTheDocument();
+  });
+});
+
+describe('picking with the keyboard', () => {
+  it('picks the first place on Enter', () => {
+    const store = mockWeatherStore({
+      location: null,
+      snapshot: null,
+      searchResults: [LONDON, VILNIUS],
+    });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    expect(store.setLocation).toHaveBeenCalledWith(LONDON, expect.anything());
+  });
+
+  it('moves down the list with the arrow keys', () => {
+    const store = mockWeatherStore({
+      location: null,
+      snapshot: null,
+      searchResults: [LONDON, VILNIUS],
+    });
+
+    render(<WeatherLocationPicker />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+
+    expect(store.setLocation).toHaveBeenCalledWith(VILNIUS, expect.anything());
+  });
+
+  it('announces how many places were found', () => {
+    mockWeatherStore({ location: null, snapshot: null, searchResults: [LONDON, VILNIUS] });
+
+    render(<WeatherLocationPicker />);
+
+    expect(screen.getByText('2 places found')).toBeInTheDocument();
   });
 });
