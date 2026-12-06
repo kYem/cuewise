@@ -22,7 +22,7 @@ describe('listReceivedEmails', () => {
         sender: 'em_1@example.com',
         subject: 'Subject em_1',
         receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
-        url: 'https://resend.com/inboxes/support@cuewise.app/em_1',
+        url: 'https://resend.com/inboxes/support@cuewise.app',
         to: 'support@cuewise.app',
       },
     ]);
@@ -35,7 +35,7 @@ describe('listReceivedEmails', () => {
 
     const [email] = await listReceivedEmails(fetchFn, 're_key');
 
-    expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app/em_1');
+    expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app');
   });
 
   it('falls back to the received list without a recipient', async () => {

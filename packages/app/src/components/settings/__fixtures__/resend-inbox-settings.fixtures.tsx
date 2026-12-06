@@ -8,7 +8,7 @@ import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-con
 import { ResendInboxRow } from '../ResendInboxRow';
 
 export function resendNotice(id: string): ResendNotice {
-  return notice(id, { receivedAt: 0, url: `https://resend.com/inboxes/support@cuewise.app/${id}` });
+  return notice(id, { receivedAt: 0, url: 'https://resend.com/inboxes/support@cuewise.app' });
 }
 
 /** An API whose inbox starts as `feed`; an accepted key connects an empty one. */

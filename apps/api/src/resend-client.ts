@@ -29,12 +29,12 @@ function recipient(to: unknown): string {
   return typeof first === 'string' ? (/<([^>]+)>/.exec(first)?.[1] ?? first).trim() : '';
 }
 
-/** Resend's dashboard opens a received email under the inbox address it was sent to. */
-function dashboardUrl(address: string, id: string): string {
+// Resend's dashboard keys an email by an id the API never returns, so a link can only reach its inbox.
+function dashboardUrl(address: string): string {
   if (address === '') {
     return RESEND_RECEIVING_URL;
   }
-  return `${RESEND_INBOXES_URL}/${encodeURIComponent(address).replaceAll('%40', '@')}/${encodeURIComponent(id)}`;
+  return `${RESEND_INBOXES_URL}/${encodeURIComponent(address).replaceAll('%40', '@')}`;
 }
 
 function toNotice(item: unknown): ResendNotice | null {
@@ -52,7 +52,7 @@ function toNotice(item: unknown): ResendNotice | null {
     sender: nonEmpty(email.from, 'Unknown sender'),
     subject: nonEmpty(email.subject, '(no subject)'),
     receivedAt: Number.isFinite(receivedAt) ? receivedAt : 0,
-    url: dashboardUrl(address, email.id),
+    url: dashboardUrl(address),
     ...(address !== '' && { to: address.slice(0, 320) }),
   };
 }
