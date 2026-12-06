@@ -16,6 +16,7 @@ Each run uses its own scratch build and a fresh temp Chrome profile, so runs nev
 ```
 
 - Builds with the developer's `apps/browser-extension/.env`, so a sync build if they set one. Nothing here signs in, so sync stays off in the fresh profile.
+- A flagged feature needs its flag on `build.sh`, e.g. `VITE_GMAIL_INBOX=true build.sh`. `drive.mts` ignores env, so a missing flag hides the feature and the journey can still pass.
 - Never run `pnpm build` for verification: it overwrites `dist/`, which the user loads as their own unpacked extension.
 - Ready means `drive.mts` got the service worker and the new-tab page rendered; there is no server to wait for.
 
