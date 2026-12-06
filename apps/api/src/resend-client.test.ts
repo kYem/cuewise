@@ -23,6 +23,7 @@ describe('listReceivedEmails', () => {
         subject: 'Subject em_1',
         receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
         url: 'https://resend.com/inboxes/support@cuewise.app/em_1',
+        to: 'support@cuewise.app',
       },
     ]);
   });

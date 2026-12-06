@@ -7,6 +7,8 @@ export interface InboxNotice {
   subject: string;
   receivedAt: number;
   url: string;
+  /** The inbox address it was sent to; absent from a server older than this field. */
+  to?: string;
 }
 
 export type InboxFeed =

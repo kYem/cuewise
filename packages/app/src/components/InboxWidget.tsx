@@ -28,6 +28,10 @@ function age(receivedAt: number, now: number): string {
   return new Date(receivedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+function addresses(emails: InboxNotice[]): string {
+  return [...new Set(emails.flatMap((email) => (email.to ? [email.to] : [])))].join(', ');
+}
+
 function newest(entries: InboxWidgetEntry[]): number {
   return Math.max(
     0,
@@ -127,7 +131,6 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     (sum, entry) => sum + entry.emails.filter((email) => email.receivedAt > seenAt).length,
     0
   );
-  const grouped = watching.length > 1;
   const tileLabel = [
     'Inbox',
     unseen > 0 && `${unseen} new`,
@@ -187,16 +190,16 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           <div className="max-h-[360px] overflow-y-auto py-1">
             {watching.map((entry) => (
               <section key={entry.source.id} aria-label={entry.source.label}>
-                {grouped && (
-                  <a
-                    href={entry.source.listUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block px-3 pt-2 pb-1 text-xs font-medium text-secondary hover:text-primary"
-                  >
-                    {entry.source.label}
-                  </a>
-                )}
+                <a
+                  href={entry.source.listUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={addresses(entry.emails) || entry.source.label}
+                  className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs text-secondary hover:text-primary"
+                >
+                  <span className="flex-none font-medium">{entry.source.label}</span>
+                  <span className="min-w-0 truncate">{addresses(entry.emails)}</span>
+                </a>
                 {entry.emails.length === 0 ? (
                   <p className="px-3 py-2 text-sm text-secondary">Nothing recent</p>
                 ) : (

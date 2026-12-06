@@ -80,6 +80,7 @@ describe('Gmail unread list', () => {
           subject: 'Launch post',
           receivedAt: 5,
           url: 'https://mail.google.com/mail/?authuser=kes%40example.com#inbox/t_m1',
+          to: 'kes@example.com',
         },
       ],
     });

@@ -107,6 +107,7 @@ function toNotice(email: string, message: GmailMessage): InboxNotice {
     subject: header(message, 'subject')?.trim() || '(no subject)',
     receivedAt: Number.isFinite(receivedAt) ? receivedAt : 0,
     url: threadUrl(email, message.threadId),
+    to: email,
   };
 }
 
@@ -166,7 +167,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     for (const id of ids) {
       const known = cache[id];
       if (known !== undefined) {
-        notices.push(known);
+        notices.push({ ...known, to: email });
         continue;
       }
       const body = await get(
