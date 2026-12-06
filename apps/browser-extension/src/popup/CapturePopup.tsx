@@ -64,7 +64,7 @@ function isModEnter(event: React.KeyboardEvent): boolean {
 
 interface CapturePopupProps {
   api?: CapturePopupApi;
-  onBack?: () => void;
+  onBack?: (draft: CaptureDraft | null) => void;
 }
 
 export const CapturePopup: React.FC<CapturePopupProps> = ({
@@ -246,7 +246,13 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
           {onBack && (
             <button
               type="button"
-              onClick={onBack}
+              onClick={() => {
+                if (writeTimer.current !== null) {
+                  clearTimeout(writeTimer.current);
+                  writeTimer.current = null;
+                }
+                onBack(draft === null ? null : { ...draft, kind, ...fields });
+              }}
               aria-label="Back"
               title="Back"
               className="-ml-1 rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"

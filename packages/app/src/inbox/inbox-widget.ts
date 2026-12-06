@@ -73,7 +73,10 @@ export async function markInboxSeen(
   at: number,
   storage: KeyValueStore = getStorage()
 ): Promise<void> {
-  await storage.set(INBOX_SEEN_KEY, at, 'local');
+  const result = await storage.set(INBOX_SEEN_KEY, at, 'local');
+  if (!result.success) {
+    throw new Error('Could not save when the mail was last seen');
+  }
 }
 
 /** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */

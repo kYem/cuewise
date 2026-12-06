@@ -148,7 +148,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
         </button>
       </header>
 
-      {(due.length > 0 || snoozedNow.length > 0 || error !== null) && (
+      {(due.length > 0 || snoozedNow.length > 0) && (
         <section aria-label="Reminders" className="space-y-2 border-b border-border p-3">
           {due.map(({ prompt, reminder }) => (
             <ReminderPromptBody
@@ -169,7 +169,7 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               </span>
             </p>
           ))}
-          {error !== null && (
+          {error !== null && due.length > 0 && (
             <p role="alert" className="px-1 text-xs text-error">
               {error}
             </p>

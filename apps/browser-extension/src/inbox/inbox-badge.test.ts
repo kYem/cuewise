@@ -1,4 +1,4 @@
-import { markInboxSeen } from '@cuewise/app/toolbar-overview';
+import { markInboxSeen, readInboxSeenAt } from '@cuewise/app/toolbar-overview';
 import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -44,6 +44,15 @@ describe('updateInboxBadge', () => {
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '3' });
   });
 
+  it('counts mail already there at first look as seen', async () => {
+    await seedInbox('gmail', [email('g1', 2), email('g2', 5)]);
+
+    await updateInboxBadge();
+
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    expect(await readInboxSeenAt()).toBe(NOW - 2 * 60_000);
+  });
+
   it('clears once the mail is seen', async () => {
     await seedInbox('gmail', [email('g1', 2)]);
     await markInboxSeen(NOW);
@@ -56,6 +65,7 @@ describe('updateInboxBadge', () => {
 
 describe('watchInboxBadge', () => {
   it('updates when mail is marked seen elsewhere', async () => {
+    await markInboxSeen(NOW - 10 * 60_000);
     await seedInbox('gmail', [email('g1', 2)]);
     await watchInboxBadge([GMAIL, RESEND]);
     expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
@@ -83,15 +93,28 @@ describe('watchInboxBadge', () => {
     await vi.waitFor(() => expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '2' }));
   });
 
-  it('ignores changes to synced storage', async () => {
+  it.each([
+    ['synced storage', { 'inboxWatch:gmail': { newValue: {} } }, 'sync'],
+    ['an unrelated key', { settings: { newValue: {} } }, 'local'],
+  ])('ignores a change to %s', async (_name, changes, area) => {
+    await markInboxSeen(NOW - 10 * 60_000);
     await watchInboxBadge([GMAIL, RESEND]);
-    action.setBadgeText.mockClear();
+    await seedInbox('gmail', [email('g1', 1)]);
 
-    (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
-      { inboxWidgetSeenAt: { newValue: NOW } },
-      'sync'
-    );
+    (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(changes, area);
+    await watchInboxBadge([]);
 
-    expect(action.setBadgeText).not.toHaveBeenCalled();
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+  });
+
+  it('keeps updating after a failed update', async () => {
+    await markInboxSeen(NOW - 10 * 60_000);
+    action.setBadgeText.mockRejectedValueOnce(new Error('no tab'));
+    await watchInboxBadge([GMAIL, RESEND]);
+
+    await seedInbox('gmail', [email('g1', 1)]);
+    await watchInboxBadge([GMAIL, RESEND]);
+
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' });
   });
 });

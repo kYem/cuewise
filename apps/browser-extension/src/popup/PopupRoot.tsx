@@ -26,7 +26,10 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi }> = ({ api = chromeCap
   };
 
   // Forgets the stored draft, or every later click on this tab would reopen the form.
-  const back = () => {
+  const back = (draft: CaptureDraft | null) => {
+    if (draft !== null) {
+      latest.current = draft;
+    }
     api.discardDraft().catch((error: unknown) => {
       logger.warn('Could not discard the capture draft', { error });
     });

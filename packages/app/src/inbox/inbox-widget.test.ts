@@ -2,7 +2,7 @@ import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSource, NOW, notice, poller } from './__fixtures__/inbox.fixtures';
-import { markInboxReauth, pollInboxes } from './inbox-watcher';
+import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
   countNewMail,
   type InboxWidgetEntry,
@@ -104,10 +104,20 @@ describe('countNewMail', () => {
     expect(countNewMail(entries, seenAt)).toEqual({ count: 3, more: false });
   });
 
-  it('flags more when an inbox has all its saved emails new', () => {
-    const entries = [watching('resend', [1, 2, 3, 4, 5])];
+  it('flags more once new mail fills what the watcher keeps', () => {
+    const minutes = Array.from({ length: INBOX_RECENT_KEPT }, (_, i) => i + 1);
 
-    expect(countNewMail(entries, seenAt)).toEqual({ count: 5, more: true });
+    expect(countNewMail([watching('resend', minutes)], seenAt)).toEqual({
+      count: INBOX_RECENT_KEPT,
+      more: true,
+    });
+  });
+
+  it('does not flag more when fewer than the kept emails are all new', () => {
+    expect(countNewMail([watching('resend', [1, 2, 3])], seenAt)).toEqual({
+      count: 3,
+      more: false,
+    });
   });
 
   it('ignores inboxes that are not connected', () => {

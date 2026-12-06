@@ -2,6 +2,8 @@ import {
   countNewMail,
   INBOX_SEEN_KEY,
   inboxStateKey,
+  markInboxSeen,
+  newestReceivedAt,
   offerInboxWidget,
   readInboxSeenAt,
   readInboxWidget,
@@ -24,7 +26,15 @@ export function badgeText({ count, more }: { count: number; more: boolean }): st
 
 /** New mail only: reminders already reach the user as notifications. */
 export async function updateInboxBadge(): Promise<void> {
-  const [entries, seenAt] = await Promise.all([readInboxWidget(), readInboxSeenAt()]);
+  const [entries, stored] = await Promise.all([readInboxWidget(), readInboxSeenAt()]);
+  let seenAt = stored;
+  // Nothing marked seen yet: what the watcher already holds was there before Cuewise looked.
+  if (seenAt === 0) {
+    seenAt = newestReceivedAt(entries);
+    if (seenAt > 0) {
+      await markInboxSeen(seenAt);
+    }
+  }
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
   await chrome.action.setBadgeText({ text: badgeText(countNewMail(entries, seenAt)) });
 }

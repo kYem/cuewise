@@ -1,11 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { email, GMAIL, offerInboxes, seedInbox } from '../inbox/__fixtures__/inbox-state.fixtures';
 import {
   createFakeApi,
   GLOSSARY_DRAFT,
-  lastPersistedDraft,
   UNSCRIPTABLE_DRAFT,
 } from './__fixtures__/capture-popup.fixtures';
 import { noPrompts } from './__fixtures__/overview.fixtures';
@@ -62,12 +61,11 @@ describe('PopupRoot', () => {
     expect(screen.queryByLabelText('Term')).not.toBeInTheDocument();
   });
 
-  it('keeps an edit made before Back when capture reopens', async () => {
+  it('keeps an edit made just before Back when capture reopens', async () => {
     const api = createFakeApi(UNSCRIPTABLE_DRAFT);
     render(<PopupRoot api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Save a concept or quote' }));
     await userEvent.type(await screen.findByLabelText('Term'), 'Saga');
-    await vi.waitFor(() => expect(lastPersistedDraft(api)?.term).toBe('Saga'));
 
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
@@ -75,7 +73,7 @@ describe('PopupRoot', () => {
     expect(await screen.findByLabelText('Term')).toHaveValue('Saga');
   });
 
-  it('forgets the stored draft on Back, so the next click opens the overview', async () => {
+  it('discards the stored draft on Back', async () => {
     const api = createFakeApi({ ...UNSCRIPTABLE_DRAFT, term: 'Saga' });
     render(<PopupRoot api={api} />);
 
