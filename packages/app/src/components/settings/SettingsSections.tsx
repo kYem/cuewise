@@ -23,6 +23,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   ArrowRight,
   Bell,
+  ChevronRight,
   Headphones,
   House,
   ImageIcon,
@@ -60,9 +61,9 @@ import {
 import { quoteIntervalToSeconds } from './settings-interval';
 import { settingsMatch } from './settings-match';
 import type { SettingsSectionProps } from './settings-types';
-import { TestNotificationRow } from './TestNotificationRow';
+import { TEST_NOTIFICATION_ROW, TestNotificationRow } from './TestNotificationRow';
 import { ThumbPicker } from './ThumbPicker';
-import { pomodoroWorkStep } from './timer-presets';
+import { matchesPreset, pomodoroWorkStep, TIMER_PRESETS } from './timer-presets';
 import { WeatherLocationPicker } from './WeatherLocationPicker';
 import { WorldClockSettings } from './WorldClockSettings';
 
@@ -169,79 +170,107 @@ function hourLabel(hour: number, timeFormat: TimeFormat): string {
 }
 
 /* Timer */
+const timerRows = {
+  timerPresets: {
+    label: 'Timer presets',
+    help: 'Choose a focus and break schedule.',
+    keywords: 'pomodoro preset rhythm classic deep work quick sprint session recipe timer',
+  },
+  workDuration: {
+    label: 'Work duration',
+    keywords: 'pomodoro focus session length minutes custom customize timings',
+  },
+  shortBreak: {
+    label: 'Short break',
+    keywords: 'pomodoro break duration minutes custom customize timings',
+  },
+  longBreak: {
+    label: 'Long break',
+    keywords: 'pomodoro break duration minutes custom customize timings',
+  },
+  longBreakAfter: {
+    label: 'Long break after',
+    help: 'Number of work sessions before a long break',
+    keywords: 'pomodoro sessions interval custom customize timings',
+  },
+  companion: {
+    label: 'Companion',
+    help: 'What shows beside the timer',
+    keywords: 'pomodoro companion quote calendar agenda schedule beside timer up next',
+  },
+};
+
 function TimerSection({ s, set, filter }: SettingsSectionProps) {
+  const [expanded, setExpanded] = useState(
+    () => !TIMER_PRESETS.some((preset) => matchesPreset(s, preset))
+  );
+  const searching = filter.trim().length > 0;
   return (
     <div>
-      <SettingRow
-        stack
-        label="Session recipe"
-        filter={filter}
-        help="Pick a rhythm — work · short break · long break, in minutes. Fine-tune below."
-        keywords="pomodoro preset classic deep work sprint durations custom timer"
-      >
+      <SettingRow stack {...timerRows.timerPresets} filter={filter}>
         <PresetGrid s={s} onApply={set} />
       </SettingRow>
-      <SettingDivider />
-      <SettingRow
-        label="Work duration"
-        filter={filter}
-        keywords="pomodoro focus session length minutes"
-      >
-        <Stepper
-          label="work duration"
-          value={s.pomodoroWorkDuration}
-          min={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.min}
-          max={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.max}
-          step={pomodoroWorkStep(s.pomodoroWorkDuration)}
-          unit="min"
-          onChange={(v) => set({ pomodoroWorkDuration: v })}
-        />
-      </SettingRow>
-      <SettingRow label="Short break" filter={filter} keywords="pomodoro break duration minutes">
-        <Stepper
-          label="short break"
-          value={s.pomodoroBreakDuration}
-          min={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.min}
-          max={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.max}
-          unit="min"
-          onChange={(v) => set({ pomodoroBreakDuration: v })}
-        />
-      </SettingRow>
-      <SettingRow label="Long break" filter={filter} keywords="pomodoro break duration minutes">
-        <Stepper
-          label="long break"
-          value={s.pomodoroLongBreakDuration}
-          min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.min}
-          max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.max}
-          step={5}
-          unit="min"
-          onChange={(v) => set({ pomodoroLongBreakDuration: v })}
-        />
-      </SettingRow>
-      <SettingRow
-        label="Long break after"
-        filter={filter}
-        help="Number of work sessions before a long break"
-        keywords="pomodoro sessions interval"
-      >
-        <Stepper
-          label="long break after"
-          value={s.pomodoroLongBreakInterval}
-          min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.min}
-          max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.max}
-          unit="sessions"
-          onChange={(v) => set({ pomodoroLongBreakInterval: v })}
-        />
-      </SettingRow>
+      {!searching && (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-2 py-3 text-sm font-medium text-primary"
+        >
+          <ChevronRight aria-hidden="true" className={cn('h-4 w-4', expanded && 'rotate-90')} />
+          Customize timings
+        </button>
+      )}
+      {(expanded || searching) && (
+        <div>
+          <SettingRow {...timerRows.workDuration} filter={filter}>
+            <Stepper
+              label="work duration"
+              value={s.pomodoroWorkDuration}
+              min={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.min}
+              max={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.max}
+              step={pomodoroWorkStep(s.pomodoroWorkDuration)}
+              unit="min"
+              onChange={(v) => set({ pomodoroWorkDuration: v })}
+            />
+          </SettingRow>
+          <SettingRow {...timerRows.shortBreak} filter={filter}>
+            <Stepper
+              label="short break"
+              value={s.pomodoroBreakDuration}
+              min={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.min}
+              max={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.max}
+              unit="min"
+              onChange={(v) => set({ pomodoroBreakDuration: v })}
+            />
+          </SettingRow>
+          <SettingRow {...timerRows.longBreak} filter={filter}>
+            <Stepper
+              label="long break"
+              value={s.pomodoroLongBreakDuration}
+              min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.min}
+              max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.max}
+              step={5}
+              unit="min"
+              onChange={(v) => set({ pomodoroLongBreakDuration: v })}
+            />
+          </SettingRow>
+          <SettingRow {...timerRows.longBreakAfter} filter={filter}>
+            <Stepper
+              label="long break after"
+              value={s.pomodoroLongBreakInterval}
+              min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.min}
+              max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.max}
+              unit="sessions"
+              onChange={(v) => set({ pomodoroLongBreakInterval: v })}
+            />
+          </SettingRow>
+        </div>
+      )}
       {isCalendarFeatureEnabled() && (
         <>
           <SettingDivider />
-          <SettingRow
-            label="Companion"
-            filter={filter}
-            help="What shows beside the timer"
-            keywords="pomodoro companion quote calendar agenda schedule beside timer up next"
-          >
+          <SettingRow {...timerRows.companion} filter={filter}>
             <Segmented
               value={s.pomodoroCompanion}
               options={[
@@ -274,15 +303,44 @@ function PlayButton({ sound, context }: { sound: string; context: 'start' | 'com
   );
 }
 
+const SOUNDS_SEARCH = 'Sounds & playlists configure ambient sounds playlists';
+
+const soundRows = {
+  startSound: {
+    label: 'Start sound',
+    help: 'Played when a session starts',
+    keywords: 'notification chime bell audio digital gentle',
+  },
+  completionSound: {
+    label: 'Completion sound',
+    help: 'Played when a session completes — work or break',
+    keywords: 'notification chime bell audio finish',
+  },
+  sessionNotification: {
+    label: 'Session notification',
+    help: 'A system notification when a session ends. Reminders always notify.',
+    keywords: 'notification notify alert pomodoro session complete popup',
+  },
+  focusMusic: {
+    label: 'Focus music',
+    help: 'Play YouTube playlists during Pomodoro sessions',
+    keywords: 'youtube playlist lofi ambient breaks',
+  },
+  autoStartWithTimer: {
+    label: 'Auto-start with timer',
+    help: 'Music begins when you start a session',
+    keywords: 'music play automatically',
+  },
+  keepPlayingOnBreaks: {
+    label: 'Keep playing on breaks',
+    keywords: 'music breaks continue',
+  },
+};
+
 function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProps) {
   return (
     <div>
-      <SettingRow
-        label="Start sound"
-        filter={filter}
-        help="Played when a session starts"
-        keywords="notification chime bell audio digital gentle"
-      >
+      <SettingRow {...soundRows.startSound} filter={filter}>
         <div className="flex items-center gap-2">
           <SelectControl
             label="Start sound"
@@ -294,12 +352,7 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
           <PlayButton sound={s.pomodoroStartSound} context="start" />
         </div>
       </SettingRow>
-      <SettingRow
-        label="Completion sound"
-        filter={filter}
-        help="Played when a session completes — work or break"
-        keywords="notification chime bell audio finish"
-      >
+      <SettingRow {...soundRows.completionSound} filter={filter}>
         <div className="flex items-center gap-2">
           <SelectControl
             label="Completion sound"
@@ -311,12 +364,7 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
           <PlayButton sound={s.pomodoroCompletionSound} context="completion" />
         </div>
       </SettingRow>
-      <SettingRow
-        label="Session notification"
-        filter={filter}
-        help="A system notification when a session ends. Reminders always notify."
-        keywords="notification notify alert pomodoro session complete popup"
-      >
+      <SettingRow {...soundRows.sessionNotification} filter={filter}>
         <Switch
           label="Session notification"
           checked={s.enableNotifications}
@@ -324,12 +372,7 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
         />
       </SettingRow>
       <SettingDivider />
-      <SettingRow
-        label="Focus music"
-        filter={filter}
-        help="Play YouTube playlists during Pomodoro sessions"
-        keywords="youtube playlist lofi ambient breaks"
-      >
+      <SettingRow {...soundRows.focusMusic} filter={filter}>
         <Switch
           label="Focus music"
           checked={s.pomodoroMusicEnabled}
@@ -338,30 +381,21 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
       </SettingRow>
       {s.pomodoroMusicEnabled && (
         <SettingSubgroup>
-          <SettingRow
-            label="Auto-start with timer"
-            filter={filter}
-            help="Music begins when you start a session"
-            keywords="music play automatically"
-          >
+          <SettingRow {...soundRows.autoStartWithTimer} filter={filter}>
             <Switch
               label="Auto-start with timer"
               checked={s.pomodoroMusicAutoStart}
               onChange={(v) => set({ pomodoroMusicAutoStart: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="Keep playing on breaks"
-            filter={filter}
-            keywords="music breaks continue"
-          >
+          <SettingRow {...soundRows.keepPlayingOnBreaks} filter={filter}>
             <Switch
               label="Keep playing on breaks"
               checked={s.pomodoroMusicPlayDuringBreaks}
               onChange={(v) => set({ pomodoroMusicPlayDuringBreaks: v })}
             />
           </SettingRow>
-          {settingsMatch(filter, 'sounds playlists configure ambient') && (
+          {settingsMatch(filter, SOUNDS_SEARCH) && (
             <button
               type="button"
               onClick={onOpenSoundsPanel}
@@ -379,37 +413,37 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
 }
 
 /* Background */
+const backgroundRows = {
+  background: {
+    label: 'Background',
+    help: 'High-quality photos from Unsplash. Shown on the Glass theme, and in focus mode on any theme.',
+    keywords: `image category ${BACKGROUND_THEME_WORDS} glass wallpaper scenic photo unsplash`,
+  },
+  yourOwnImage: {
+    label: 'Your own image',
+    help: "Use a picture of your own instead. It's stored on this device and never uploaded.",
+    keywords: 'custom background wallpaper upload own photo picture personal image',
+  },
+  readability: {
+    label: 'Readability',
+    help: 'Dim or blur the background so your quote and goals stay easy to read over any photo.',
+    keywords: 'dim brightness blur darken readability contrast background image effects',
+  },
+};
+
 function BackgroundSection({ s, set, filter }: SettingsSectionProps) {
   return (
     <div>
-      <SettingRow
-        stack
-        label="Background"
-        filter={filter}
-        help="High-quality photos from Unsplash. Shown on the Glass theme, and in focus mode on any theme."
-        keywords={`image category ${BACKGROUND_THEME_WORDS} glass wallpaper scenic photo unsplash`}
-      >
+      <SettingRow stack {...backgroundRows.background} filter={filter}>
         <ThumbPicker
           value={s.focusModeImageCategory}
           onChange={(v: FocusImageCategory) => set({ focusModeImageCategory: v })}
         />
       </SettingRow>
-      <SettingRow
-        stack
-        label="Your own image"
-        filter={filter}
-        help="Use a picture of your own instead. It's stored on this device and never uploaded."
-        keywords="custom background wallpaper upload own photo picture personal image"
-      >
+      <SettingRow stack {...backgroundRows.yourOwnImage} filter={filter}>
         <CustomBackgroundPicker />
       </SettingRow>
-      <SettingRow
-        stack
-        label="Readability"
-        filter={filter}
-        help="Dim or blur the background so your quote and goals stay easy to read over any photo."
-        keywords="dim brightness blur darken readability contrast background image effects"
-      >
+      <SettingRow stack {...backgroundRows.readability} filter={filter}>
         <BackgroundEffectControls />
       </SettingRow>
     </div>
@@ -421,15 +455,32 @@ function BackgroundSection({ s, set, filter }: SettingsSectionProps) {
 const FOCUS_TOGGLE_KEYWORDS = 'fullscreen enable quote goal auto enter';
 
 /* Focus mode */
+const focusRows = {
+  focusMode: {
+    label: 'Focus mode',
+    help: 'Adds a fullscreen button to the timer',
+    keywords: FOCUS_TOGGLE_KEYWORDS,
+  },
+  showQuote: {
+    label: 'Show quote',
+    keywords: 'quote overlay focus',
+  },
+  showCurrentGoal: {
+    label: 'Show current goal',
+    help: 'Your next task under the timer — tick it off without leaving focus.',
+    keywords: 'goal task focusing progress complete',
+  },
+  autoEnterOnStart: {
+    label: 'Auto-enter on start',
+    help: 'Enter focus mode whenever a work session starts',
+    keywords: 'automatic fullscreen',
+  },
+};
+
 function FocusSection({ s, set, filter }: SettingsSectionProps) {
   return (
     <div>
-      <SettingRow
-        label="Focus mode"
-        filter={filter}
-        help="Adds a fullscreen button to the timer"
-        keywords={FOCUS_TOGGLE_KEYWORDS}
-      >
+      <SettingRow {...focusRows.focusMode} filter={filter}>
         <Switch
           label="Focus mode"
           checked={s.focusModeEnabled}
@@ -438,31 +489,21 @@ function FocusSection({ s, set, filter }: SettingsSectionProps) {
       </SettingRow>
       {s.focusModeEnabled && (
         <SettingSubgroup>
-          <SettingRow label="Show quote" filter={filter} keywords="quote overlay focus">
+          <SettingRow {...focusRows.showQuote} filter={filter}>
             <Switch
               label="Show quote"
               checked={s.focusModeShowQuote}
               onChange={(v) => set({ focusModeShowQuote: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="Show current goal"
-            filter={filter}
-            help="Your next task under the timer — tick it off without leaving focus."
-            keywords="goal task focusing progress complete"
-          >
+          <SettingRow {...focusRows.showCurrentGoal} filter={filter}>
             <Switch
               label="Show current goal"
               checked={s.focusModeShowGoal}
               onChange={(v) => set({ focusModeShowGoal: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="Auto-enter on start"
-            filter={filter}
-            help="Enter focus mode whenever a work session starts"
-            keywords="automatic fullscreen"
-          >
+          <SettingRow {...focusRows.autoEnterOnStart} filter={filter}>
             <Switch
               label="Auto-enter on start"
               checked={s.focusModeAutoEnter}
@@ -477,6 +518,84 @@ function FocusSection({ s, set, filter }: SettingsSectionProps) {
 
 /* Custom quote-interval editor (clamped 10s–1h) */
 type QuoteIntervalProps = Pick<SettingsSectionProps, 's' | 'set' | 'filter'>;
+
+const homeRows = {
+  customInterval: {
+    label: 'Custom interval',
+    help: 'Anything from 10 seconds to 1 hour',
+    keywords: 'custom interval seconds minutes',
+  },
+  newQuoteEvery: {
+    label: 'New quote every',
+    help: 'Manual means quotes change only when you tap refresh',
+    keywords: 'quote interval rotate refresh auto change custom seconds minutes',
+  },
+  timeFormat: {
+    label: 'Time format',
+    keywords: '12 hour 24 hour clock am pm',
+  },
+  location: {
+    label: 'Location',
+    keywords: 'weather city town place location search',
+  },
+  units: {
+    label: 'Units',
+    keywords: 'weather celsius fahrenheit units',
+  },
+  position: {
+    label: 'Position',
+    keywords: 'weather left right position',
+  },
+  cities: {
+    label: 'Cities',
+    keywords: 'world clock city time zone timezone add remove rename',
+  },
+  worldClockPosition: {
+    label: 'Position',
+    help: 'With the big clock on, cities show under it instead',
+    keywords: 'world clock left right position',
+  },
+  quoteDisplay: {
+    label: 'Quote display',
+    help: 'Where quotes appear on the home page',
+    keywords: 'quotes position normal compact bottom hidden',
+  },
+  goalsPosition: {
+    label: 'Goals position',
+    help: 'Vertical position of the goals section',
+    keywords: 'focus position layout top center bottom',
+  },
+  animateTransitions: {
+    label: 'Animate transitions',
+    help: 'Slot-machine style animation when quotes change',
+    keywords: 'quote animation motion',
+  },
+  conceptCards: {
+    label: 'Concept cards',
+    help: 'Resurface saved concepts for spaced-repetition review on the new tab',
+    keywords: 'recall spaced repetition flashcards concepts learning definitions',
+  },
+  surfacing: {
+    label: 'Surfacing',
+    help: 'Calmly mix one in (ambient), or clear a due pile (queue)',
+    keywords: 'ambient queue surfacing framing',
+  },
+  howOften: {
+    label: 'How often',
+    help: 'How often a due card appears in the rotation — press C to swap',
+    keywords: 'cadence frequency how often tabs shortcut key c swap',
+  },
+  activeRecall: {
+    label: 'Active recall',
+    help: 'Hide the definition until you reveal it',
+    keywords: 'active recall reveal grade quiz definition',
+  },
+  recallOnBreaks: {
+    label: 'Recall on breaks',
+    help: 'Offer up to three due cards beside the timer on Pomodoro breaks',
+    keywords: 'pomodoro break recall review rest timer',
+  },
+};
 
 function QuoteIntervalControl({ s, set, filter }: QuoteIntervalProps) {
   const interval = s.quoteChangeInterval;
@@ -497,13 +616,7 @@ function QuoteIntervalControl({ s, set, filter }: QuoteIntervalProps) {
 
   return (
     <>
-      <SettingRow
-        stack
-        label="New quote every"
-        filter={filter}
-        help="Manual means quotes change only when you tap refresh"
-        keywords="quote interval rotate refresh auto change custom seconds minutes"
-      >
+      <SettingRow stack {...homeRows.newQuoteEvery} filter={filter}>
         <div className="flex flex-wrap gap-2">
           {QUOTE_INTERVALS.map((option) => {
             const active = !showCustom && interval === option.value;
@@ -533,10 +646,9 @@ function QuoteIntervalControl({ s, set, filter }: QuoteIntervalProps) {
       {showCustom && (
         <SettingSubgroup>
           <SettingRow
-            label={`Custom interval — every ${intervalLabel(interval)}`}
+            {...homeRows.customInterval}
+            label={`${homeRows.customInterval.label} — every ${intervalLabel(interval)}`}
             filter={filter}
-            help="Anything from 10 seconds to 1 hour"
-            keywords="custom interval seconds minutes"
           >
             <div className="flex items-center gap-2">
               <input
@@ -586,7 +698,7 @@ type SubgroupRenderer = (
 const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   showClock: ({ s, set, filter }) => (
     <SettingSubgroup>
-      <SettingRow label="Time format" filter={filter} keywords="12 hour 24 hour clock am pm">
+      <SettingRow {...homeRows.timeFormat} filter={filter}>
         <Segmented
           value={s.timeFormat}
           onChange={(v) => set({ timeFormat: v })}
@@ -597,21 +709,17 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   ),
   showWeather: ({ s, set, filter }) => (
     <SettingSubgroup>
-      <SettingRow
-        label="Location"
-        filter={filter}
-        keywords="weather city town place location search"
-      >
+      <SettingRow {...homeRows.location} filter={filter}>
         <WeatherLocationPicker />
       </SettingRow>
-      <SettingRow label="Units" filter={filter} keywords="weather celsius fahrenheit units">
+      <SettingRow {...homeRows.units} filter={filter}>
         <Segmented
           value={s.weatherUnits}
           options={WEATHER_UNITS_OPTIONS}
           onChange={(v) => set({ weatherUnits: v })}
         />
       </SettingRow>
-      <SettingRow label="Position" filter={filter} keywords="weather left right position">
+      <SettingRow {...homeRows.position} filter={filter}>
         <Segmented
           value={s.weatherPosition}
           options={CORNER_OPTIONS}
@@ -622,20 +730,10 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   ),
   showWorldClock: ({ s, set, filter }) => (
     <SettingSubgroup>
-      <SettingRow
-        label="Cities"
-        filter={filter}
-        keywords="world clock city time zone timezone add remove rename"
-        stack
-      >
+      <SettingRow {...homeRows.cities} filter={filter} stack>
         <WorldClockSettings zones={s.worldClocks} onChange={(v) => set({ worldClocks: v })} />
       </SettingRow>
-      <SettingRow
-        label="Position"
-        help="With the big clock on, cities show under it instead"
-        filter={filter}
-        keywords="world clock left right position"
-      >
+      <SettingRow {...homeRows.worldClockPosition} filter={filter}>
         <Segmented
           value={s.worldClockPosition}
           options={CORNER_OPTIONS}
@@ -670,12 +768,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
         </Fragment>
       ))}
       <SettingDivider />
-      <SettingRow
-        label="Quote display"
-        filter={filter}
-        help="Where quotes appear on the home page"
-        keywords="quotes position normal compact bottom hidden"
-      >
+      <SettingRow {...homeRows.quoteDisplay} filter={filter}>
         <Segmented
           value={s.quoteDisplayMode}
           options={QUOTE_DISPLAY_OPTIONS}
@@ -683,12 +776,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
         />
       </SettingRow>
       {goalsPositionVisible && (
-        <SettingRow
-          label="Goals position"
-          filter={filter}
-          help="Vertical position of the goals section"
-          keywords="focus position layout top center bottom"
-        >
+        <SettingRow {...homeRows.goalsPosition} filter={filter}>
           <Segmented
             value={s.focusPosition}
             options={FOCUS_POSITION_OPTIONS}
@@ -699,12 +787,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
       {quotesVisible && (
         <>
           <QuoteIntervalControl s={s} set={set} filter={filter} />
-          <SettingRow
-            label="Animate transitions"
-            filter={filter}
-            help="Slot-machine style animation when quotes change"
-            keywords="quote animation motion"
-          >
+          <SettingRow {...homeRows.animateTransitions} filter={filter}>
             <Switch
               label="Animate transitions"
               checked={s.enableQuoteAnimation}
@@ -714,12 +797,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
         </>
       )}
       <SettingDivider />
-      <SettingRow
-        label="Concept cards"
-        filter={filter}
-        help="Resurface saved concepts for spaced-repetition review on the new tab"
-        keywords="recall spaced repetition flashcards concepts learning definitions"
-      >
+      <SettingRow {...homeRows.conceptCards} filter={filter}>
         <Switch
           label="Concept cards"
           checked={s.conceptCardsEnabled}
@@ -728,48 +806,28 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
       </SettingRow>
       {s.conceptCardsEnabled && (
         <SettingSubgroup>
-          <SettingRow
-            label="Surfacing"
-            filter={filter}
-            help="Calmly mix one in (ambient), or clear a due pile (queue)"
-            keywords="ambient queue surfacing framing"
-          >
+          <SettingRow {...homeRows.surfacing} filter={filter}>
             <Segmented
               value={s.conceptFraming}
               options={CONCEPT_FRAMING_OPTIONS}
               onChange={(v) => set({ conceptFraming: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="How often"
-            filter={filter}
-            help="How often a due card appears in the rotation — press C to swap"
-            keywords="cadence frequency how often tabs shortcut key c swap"
-          >
+          <SettingRow {...homeRows.howOften} filter={filter}>
             <Segmented
               value={s.conceptCadence}
               options={CONCEPT_CADENCE_OPTIONS}
               onChange={(v) => set({ conceptCadence: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="Active recall"
-            filter={filter}
-            help="Hide the definition until you reveal it"
-            keywords="active recall reveal grade quiz definition"
-          >
+          <SettingRow {...homeRows.activeRecall} filter={filter}>
             <Switch
               label="Active recall"
               checked={s.conceptActiveRecall}
               onChange={(v) => set({ conceptActiveRecall: v })}
             />
           </SettingRow>
-          <SettingRow
-            label="Recall on breaks"
-            filter={filter}
-            help="Offer up to three due cards beside the timer on Pomodoro breaks"
-            keywords="pomodoro break recall review rest timer"
-          >
+          <SettingRow {...homeRows.recallOnBreaks} filter={filter}>
             <Switch
               label="Recall on breaks"
               checked={s.conceptBreakRecall}
@@ -783,16 +841,39 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
 }
 
 /* Goals & alerts */
+const goalsRows = {
+  remindersLayout: {
+    label: 'Reminders layout',
+    help: 'How the reminders panel is arranged — Composed (habits + timeline) or Agenda (time rail)',
+    keywords: 'reminders layout composed agenda timeline panel habits',
+  },
+  celebrateCompletions: {
+    label: 'Celebrate completions',
+    help: "A short animation when you finish a session or all of today's goals",
+    keywords: 'confetti celebration animation wins',
+  },
+  carryGoalsToTomorrow: {
+    label: 'Carry goals to tomorrow',
+    help: 'Offer to move incomplete goals to tomorrow after your end of day',
+    keywords: 'goal transfer incomplete move',
+  },
+  endOfDay: {
+    label: 'End of day',
+    help: 'The carry-over option appears on incomplete goals after this time',
+    keywords: 'time evening schedule',
+  },
+  autoRollDueTasks: {
+    label: 'Auto-roll due tasks',
+    help: 'Move incomplete tasks into Today when their due date arrives',
+    keywords: 'due date deadline overdue roll today automatic',
+  },
+};
+
 function GoalsSection({ s, set, filter }: SettingsSectionProps) {
   return (
     <div>
       <TestNotificationRow filter={filter} />
-      <SettingRow
-        label="Reminders layout"
-        filter={filter}
-        help="How the reminders panel is arranged — Composed (habits + timeline) or Agenda (time rail)"
-        keywords="reminders layout composed agenda timeline panel habits"
-      >
+      <SettingRow {...goalsRows.remindersLayout} filter={filter}>
         <Segmented
           value={s.reminderPanelLayout}
           options={REMINDER_LAYOUT_OPTIONS}
@@ -800,12 +881,7 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
         />
       </SettingRow>
       <SettingDivider />
-      <SettingRow
-        label="Celebrate completions"
-        filter={filter}
-        help="A short animation when you finish a session or all of today's goals"
-        keywords="confetti celebration animation wins"
-      >
+      <SettingRow {...goalsRows.celebrateCompletions} filter={filter}>
         <Switch
           label="Celebrate completions"
           checked={s.celebrationsEnabled}
@@ -813,12 +889,7 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
         />
       </SettingRow>
       <SettingDivider />
-      <SettingRow
-        label="Carry goals to tomorrow"
-        filter={filter}
-        help="Offer to move incomplete goals to tomorrow after your end of day"
-        keywords="goal transfer incomplete move"
-      >
+      <SettingRow {...goalsRows.carryGoalsToTomorrow} filter={filter}>
         <Switch
           label="Carry goals to tomorrow"
           checked={s.enableGoalTransfer}
@@ -827,12 +898,7 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
       </SettingRow>
       {s.enableGoalTransfer && (
         <SettingSubgroup>
-          <SettingRow
-            label="End of day"
-            filter={filter}
-            help="The carry-over option appears on incomplete goals after this time"
-            keywords="time evening schedule"
-          >
+          <SettingRow {...goalsRows.endOfDay} filter={filter}>
             <SelectControl
               label="End of day"
               value={String(s.goalTransferTime)}
@@ -847,12 +913,7 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
         </SettingSubgroup>
       )}
       <SettingDivider />
-      <SettingRow
-        label="Auto-roll due tasks"
-        filter={filter}
-        help="Move incomplete tasks into Today when their due date arrives"
-        keywords="due date deadline overdue roll today automatic"
-      >
+      <SettingRow {...goalsRows.autoRollDueTasks} filter={filter}>
         <Switch
           label="Auto-roll due tasks"
           checked={s.autoRollDueTasks}
@@ -863,7 +924,23 @@ function GoalsSection({ s, set, filter }: SettingsSectionProps) {
   );
 }
 
+const RESET_SEARCH =
+  'Reset all settings Reset to defaults Restores every setting to its default value. Notes and quick links are kept.';
+
 /* Advanced */
+const advancedRows = {
+  chromeSync: {
+    label: 'Chrome sync',
+    help: CHROME_SYNC_HELP,
+    keywords: 'chrome sync cloud cross device storage',
+  },
+  consoleLogs: {
+    label: 'Console logs',
+    help: 'What appears in the developer console. Higher levels include all lower ones.',
+    keywords: 'debug log level developer verbose',
+  },
+};
+
 function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
   const { confirming, tap: handleResetClick } = useTapToConfirm(onReset);
   const syncController = useSyncController();
@@ -889,12 +966,7 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
   return (
     <div>
       {syncSupported && (
-        <SettingRow
-          label="Chrome sync"
-          filter={filter}
-          help={CHROME_SYNC_HELP}
-          keywords="chrome sync cloud cross device storage"
-        >
+        <SettingRow {...advancedRows.chromeSync} filter={filter}>
           <Switch
             label="Chrome sync"
             checked={s.syncEnabled}
@@ -906,12 +978,7 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
       {syncSupported && syncManagedByCloudSync && (
         <p className="-mt-1 mb-2 text-xs text-tertiary">Managed by Cloud Sync</p>
       )}
-      <SettingRow
-        label="Console logs"
-        filter={filter}
-        help="What appears in the developer console. Higher levels include all lower ones."
-        keywords="debug log level developer verbose"
-      >
+      <SettingRow {...advancedRows.consoleLogs} filter={filter}>
         <SelectControl
           label="Console logs"
           value={s.logLevel}
@@ -921,7 +988,7 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
         />
       </SettingRow>
       <SettingDivider />
-      {settingsMatch(filter, 'reset defaults restore') && (
+      {settingsMatch(filter, RESET_SEARCH) && (
         <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-sm font-medium text-primary">Reset all settings</span>
@@ -972,6 +1039,7 @@ export interface SettingsSection {
   component: React.FC<SettingsSectionProps>;
   /** Search terms that surface this section. */
   terms: string;
+  rows?: readonly { label: string; help?: string; keywords?: string }[];
 }
 
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped
@@ -979,6 +1047,7 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] = [
   {
     id: 'timer',
+    rows: Object.values(timerRows),
     label: 'Timer',
     icon: Timer,
     component: TimerSection,
@@ -987,6 +1056,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'sound',
+    rows: [...Object.values(soundRows), { label: SOUNDS_SEARCH }],
     label: 'Sound & music',
     icon: Headphones,
     component: SoundSection,
@@ -995,6 +1065,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'background',
+    rows: Object.values(backgroundRows),
     label: 'Background',
     icon: ImageIcon,
     component: BackgroundSection,
@@ -1002,6 +1073,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'focus',
+    rows: Object.values(focusRows),
     label: 'Focus mode',
     icon: Maximize2,
     component: FocusSection,
@@ -1009,6 +1081,9 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'home',
+    get rows() {
+      return [...Object.values(homeRows), ...settingsHomeWidgets()];
+    },
     label: 'Home screen',
     icon: House,
     component: HomeSection,
@@ -1020,6 +1095,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'goals',
+    rows: [...Object.values(goalsRows), TEST_NOTIFICATION_ROW],
     label: 'Goals & alerts',
     icon: Bell,
     component: GoalsSection,
@@ -1028,6 +1104,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'advanced',
+    rows: [...Object.values(advancedRows), { label: RESET_SEARCH }],
     label: 'Advanced',
     icon: SlidersHorizontal,
     component: AdvancedSection,

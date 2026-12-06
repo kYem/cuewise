@@ -35,19 +35,17 @@ export const PresetGrid: React.FC<PresetGridProps> = ({
     'whitespace-nowrap font-semibold text-primary',
     compact ? 'text-xs' : 'text-sm'
   );
-  const rhythmClass = cn(
-    'whitespace-nowrap tracking-wide text-tertiary',
-    compact ? 'text-[10px]' : 'text-[11px]'
-  );
+  const rhythmClass = cn('tracking-wide text-tertiary', compact ? 'text-[10px]' : 'text-[11px]');
 
   return (
-    <div className={className ?? 'grid grid-cols-2 gap-2.5 sm:grid-cols-4'}>
+    <div className={className ?? 'grid grid-cols-1 gap-2.5 sm:grid-cols-3'}>
       {TIMER_PRESETS.map((p) => {
         const active = activePreset?.id === p.id;
         return (
           <button
             key={p.id}
             type="button"
+            aria-pressed={active}
             onClick={() => onApply(applyPreset(p))}
             className={cn(
               cardBase,
@@ -57,24 +55,30 @@ export const PresetGrid: React.FC<PresetGridProps> = ({
             )}
           >
             <span className={nameClass}>{p.name}</span>
-            <span className={rhythmClass}>{rhythm(p.work, p.short, p.long)}</span>
+            <span className={rhythmClass}>
+              {compact
+                ? rhythm(p.work, p.short, p.long)
+                : `${p.work} min work · ${p.short} min short break · ${p.long} min long break`}
+            </span>
             {active && <PresetCheck compact={compact} />}
           </button>
         );
       })}
-      <div
-        className={cn(
-          cardBase,
-          'border-dashed',
-          isCustom ? 'border-primary-600 bg-primary-50' : 'border-border opacity-60'
-        )}
-      >
-        <span className={nameClass}>Custom</span>
-        <span className={rhythmClass}>
-          {rhythm(s.pomodoroWorkDuration, s.pomodoroBreakDuration, s.pomodoroLongBreakDuration)}
-        </span>
-        {isCustom && <PresetCheck compact={compact} />}
-      </div>
+      {compact && (
+        <div
+          className={cn(
+            cardBase,
+            'border-dashed',
+            isCustom ? 'border-primary-600 bg-primary-50' : 'border-border opacity-60'
+          )}
+        >
+          <span className={nameClass}>Custom</span>
+          <span className={rhythmClass}>
+            {rhythm(s.pomodoroWorkDuration, s.pomodoroBreakDuration, s.pomodoroLongBreakDuration)}
+          </span>
+          {isCustom && <PresetCheck compact={compact} />}
+        </div>
+      )}
     </div>
   );
 };

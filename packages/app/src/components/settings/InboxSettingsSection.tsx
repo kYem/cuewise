@@ -2,8 +2,8 @@ import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
-import { GmailInboxRow } from './GmailInboxRow';
-import { ResendInboxRow } from './ResendInboxRow';
+import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
+import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
 import { SettingDivider } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
@@ -30,6 +30,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     label: 'Inbox',
     icon: Mail,
     component: Section,
+    rows: [...(hosts.gmail ? [gmailSearchRow] : []), ...(hosts.resend ? [resendSearchRow] : [])],
     terms: 'inbox email mail notifications new emails gmail google resend api key received',
   };
 }

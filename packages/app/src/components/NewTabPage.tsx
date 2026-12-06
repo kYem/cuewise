@@ -559,6 +559,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
       <ReminderWidget />
 
       <SettingsModal
+        returnFocusRef={showStickyHeader ? stickyMenuRef : floatingMenuRef}
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}
         extraSections={extraSections}

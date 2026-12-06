@@ -13,6 +13,12 @@ import { SETTINGS_SECTIONS, type SettingsSection } from './settings/SettingsSect
 import { planSettingsSideEffects } from './settings/settings-apply';
 import { settingsMatch } from './settings/settings-match';
 
+function topDialog() {
+  return Array.from(
+    document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')
+  ).at(-1);
+}
+
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -20,13 +26,24 @@ interface SettingsModalProps {
   extraSections?: SettingsSection[];
   /** The section to land on when the modal opens; unset keeps the last one visited. */
   initialSection?: string;
+  returnFocusRef?: React.RefObject<HTMLDivElement | null>;
 }
 
-function SettingsSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function SettingsSearch({
+  value,
+  onChange,
+  inputRef,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+}) {
   return (
     <div className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-2 focus-within:ring-2 focus-within:ring-primary-300">
       <Search className="h-3.5 w-3.5 flex-none text-tertiary" />
       <input
+        ref={inputRef}
+        aria-label="Search settings"
         type="text"
         value={value}
         placeholder="Search settings…"
@@ -37,8 +54,11 @@ function SettingsSearch({ value, onChange }: { value: string; onChange: (value: 
         <button
           type="button"
           aria-label="Clear search"
-          onClick={() => onChange('')}
-          className="flex flex-none text-tertiary transition-colors hover:text-primary"
+          onClick={() => {
+            onChange('');
+            inputRef.current?.focus();
+          }}
+          className="-my-1 flex h-6 w-6 flex-none items-center justify-center text-tertiary transition-colors hover:text-primary"
         >
           <X className="h-3 w-3" />
         </button>
@@ -79,6 +99,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   extraSections,
   initialSection,
+  returnFocusRef,
 }) => {
   const { settings, updateSettings, resetToDefaults } = useSettingsStore();
   const reloadPomodoroSettings = usePomodoroStore((state) => state.reloadSettings);
@@ -138,7 +159,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen, initialSection]);
 
-  useDialogChrome({ open: isOpen, onClose });
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useDialogChrome({ open: isOpen, onClose, ignoreEscape: () => topDialog() !== dialogRef.current });
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const opener = document.activeElement;
+    const fallback = returnFocusRef?.current?.querySelector<HTMLButtonElement>(
+      'button[aria-haspopup="menu"]'
+    );
+    searchRef.current?.focus();
+
+    const containTab = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.defaultPrevented) {
+        return;
+      }
+      const scope = topDialog();
+      if (!scope) {
+        return;
+      }
+      const stops = Array.from(
+        scope.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, summary, [tabindex]'
+        )
+      ).filter(
+        (el) =>
+          el.tabIndex >= 0 &&
+          !el.matches(':disabled, input[type="hidden"]') &&
+          !el.closest('[hidden], [inert]') &&
+          (el.checkVisibility?.() ?? true)
+      );
+      const first = stops.at(0);
+      const last = stops.at(-1);
+      const current = document.activeElement;
+      if (!scope.contains(current) || (event.shiftKey ? current === first : current === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
+    document.addEventListener('keydown', containTab);
+    return () => {
+      document.removeEventListener('keydown', containTab);
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+        opener.focus();
+      } else {
+        fallback?.focus();
+      }
+    };
+  }, [isOpen, returnFocusRef]);
 
   // Reset scroll to top when switching section or entering/leaving search.
   useEffect(() => {
@@ -155,7 +227,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const allSections = extraSections?.length
     ? [...SETTINGS_SECTIONS, ...extraSections]
     : SETTINGS_SECTIONS;
-  const matched = allSections.filter((sec) => settingsMatch(query, sec.label, sec.terms));
+  const matched = allSections.filter(
+    (sec) =>
+      settingsMatch(query, sec.label, sec.terms) ||
+      sec.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
+  );
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
   const renderSection = (sec: SettingsSection, filter: string) => {
@@ -187,6 +263,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
@@ -206,13 +283,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[210px] flex-none flex-col gap-3 border-r border-divider p-3">
-            <SettingsSearch value={query} onChange={setQuery} />
+            <SettingsSearch inputRef={searchRef} value={query} onChange={setQuery} />
             <nav aria-label="Settings sections" className="flex flex-col gap-0.5">
               {allSections.map((sec) => {
                 const isActive = !searching && active === sec.id;
                 return (
                   <button
                     key={sec.id}
+                    aria-current={isActive ? 'page' : undefined}
                     type="button"
                     onClick={() => jumpToSection(sec.id)}
                     className={cn(
@@ -270,7 +348,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {sec.label}
                       <ArrowRight className="h-2.5 w-2.5 text-tertiary" />
                     </button>
-                    {renderSection(sec, query)}
+                    {renderSection(
+                      sec,
+                      query.trim().toLowerCase() === sec.label.toLowerCase() ? '' : query
+                    )}
                   </div>
                 ))
               )

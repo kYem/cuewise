@@ -65,6 +65,50 @@ function fmt(value: number | undefined, digits = 2): string {
   return value.toFixed(digits);
 }
 
+const postureRows = {
+  postureTracking: {
+    label: 'Posture tracking',
+    help: 'Turn on the camera for gentle, on-device posture readings while you work.',
+    keywords: 'posture camera calibrate neck slouch tracking beta wellbeing',
+  },
+  sensitivity: {
+    label: 'Sensitivity',
+    help: 'How much lean counts. Strict flags small leans; Relaxed forgives more — sitting back never counts.',
+    keywords: 'posture sensitivity dead zone strict balanced relaxed threshold lean slouch',
+  },
+  remindMeToFixMyPosture: {
+    label: 'Remind me to fix my posture',
+    help: "A gentle visual cue on screen when you've been leaning in for a while — it clears once you sit back.",
+    keywords: 'posture nudge remind glow slouch reminder screen edge',
+  },
+  nudgeAfter: {
+    label: 'Nudge after',
+    help: 'How long you can lean in before the reminder appears.',
+    keywords: 'posture nudge delay threshold strict gentle seconds glow trigger',
+  },
+  nudgeStyle: {
+    label: 'Nudge style',
+    help: 'How the reminder looks: a soft edge glow, a crisp border ring, or an even tint.',
+    keywords: 'posture nudge style glow border ring tint solid visual',
+  },
+  nudgeStrength: {
+    label: 'Nudge strength',
+    help: 'How present the reminder feels. Preview shows it now and stops when you leave Settings.',
+    keywords:
+      'posture glow border tint intensity strength subtle standard intense brightness preview test',
+  },
+  quietHours: {
+    label: 'Quiet hours',
+    help: 'A daily window with no reminders — overnight ranges work too. Tracking keeps running.',
+    keywords: 'posture quiet hours schedule night window nudges do not disturb',
+  },
+  pauseReminders: {
+    label: 'Pause reminders',
+    help: 'Silence the nudges for a while — posture tracking keeps running. A 10-minute snooze also lives in the menu-bar tray.',
+    keywords: 'posture pause snooze nudges quiet silence glow',
+  },
+};
+
 function PostureSection({ filter }: SettingsSectionProps) {
   const {
     tracking,
@@ -113,12 +157,7 @@ function PostureSection({ filter }: SettingsSectionProps) {
         image is ever stored or sent.
       </p>
 
-      <SettingRow
-        label="Posture tracking"
-        help="Turn on the camera for gentle, on-device posture readings while you work."
-        keywords="posture camera calibrate neck slouch tracking beta wellbeing"
-        filter={filter}
-      >
+      <SettingRow {...postureRows.postureTracking} filter={filter}>
         <Switch
           label="Posture tracking"
           checked={tracking}
@@ -127,12 +166,7 @@ function PostureSection({ filter }: SettingsSectionProps) {
       </SettingRow>
 
       {tracking ? (
-        <SettingRow
-          label="Sensitivity"
-          help="How much lean counts. Strict flags small leans; Relaxed forgives more — sitting back never counts."
-          keywords="posture sensitivity dead zone strict balanced relaxed threshold lean slouch"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.sensitivity} filter={filter}>
           <Segmented
             value={nudgeSensitivity}
             options={SENSITIVITY_OPTIONS}
@@ -141,22 +175,12 @@ function PostureSection({ filter }: SettingsSectionProps) {
         </SettingRow>
       ) : null}
 
-      <SettingRow
-        label="Remind me to fix my posture"
-        help="A gentle visual cue on screen when you've been leaning in for a while — it clears once you sit back."
-        keywords="posture nudge remind glow slouch reminder screen edge"
-        filter={filter}
-      >
+      <SettingRow {...postureRows.remindMeToFixMyPosture} filter={filter}>
         <Switch label="Posture reminders" checked={nudgesEnabled} onChange={setPostureNudges} />
       </SettingRow>
 
       {nudgesEnabled ? (
-        <SettingRow
-          label="Nudge after"
-          help="How long you can lean in before the reminder appears."
-          keywords="posture nudge delay threshold strict gentle seconds glow trigger"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.nudgeAfter} filter={filter}>
           <Segmented
             value={`${nudgeDelaySeconds}` as `${NudgeDelaySeconds}`}
             options={NUDGE_DELAY_OPTIONS}
@@ -166,23 +190,13 @@ function PostureSection({ filter }: SettingsSectionProps) {
       ) : null}
 
       {nudgesEnabled ? (
-        <SettingRow
-          label="Nudge style"
-          help="How the reminder looks: a soft edge glow, a crisp border ring, or an even tint."
-          keywords="posture nudge style glow border ring tint solid visual"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.nudgeStyle} filter={filter}>
           <Segmented value={glowStyle} options={GLOW_STYLE_OPTIONS} onChange={setGlowStyle} />
         </SettingRow>
       ) : null}
 
       {nudgesEnabled ? (
-        <SettingRow
-          label="Nudge strength"
-          help="How present the reminder feels. Preview shows it now and stops when you leave Settings."
-          keywords="posture glow border tint intensity strength subtle standard intense brightness preview test"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.nudgeStrength} filter={filter}>
           <div className="flex items-center gap-3">
             <Segmented
               value={glowIntensity}
@@ -201,12 +215,7 @@ function PostureSection({ filter }: SettingsSectionProps) {
       ) : null}
 
       {nudgesEnabled ? (
-        <SettingRow
-          label="Quiet hours"
-          help="A daily window with no reminders — overnight ranges work too. Tracking keeps running."
-          keywords="posture quiet hours schedule night window nudges do not disturb"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.quietHours} filter={filter}>
           <div className="flex items-center gap-3">
             <Switch
               label="Quiet hours"
@@ -257,12 +266,7 @@ function PostureSection({ filter }: SettingsSectionProps) {
       ) : null}
 
       {tracking && nudgesEnabled ? (
-        <SettingRow
-          label="Pause reminders"
-          help="Silence the nudges for a while — posture tracking keeps running. A 10-minute snooze also lives in the menu-bar tray."
-          keywords="posture pause snooze nudges quiet silence glow"
-          filter={filter}
-        >
+        <SettingRow {...postureRows.pauseReminders} filter={filter}>
           {nudgesPausedUntil !== null ? (
             <div className="flex items-center gap-3">
               <span className="text-xs text-tertiary">
@@ -323,5 +327,6 @@ export const PostureSettingsSection: SettingsSection = {
   label: 'Posture',
   icon: PersonStanding,
   component: PostureSection,
+  rows: Object.values(postureRows),
   terms: 'posture camera tracking calibrate neck slouch on-device beta wellbeing health',
 };

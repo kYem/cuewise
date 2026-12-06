@@ -39,6 +39,8 @@ import { StartOverLink } from './StartOverLink';
 import { settingsMatch } from './settings-match';
 import type { SettingsSectionProps } from './settings-types';
 
+const SYNC_LABEL = 'Cloud Sync — end-to-end encrypted';
+const SYNC_HELP = "Encrypted on this device before it leaves — we can't read your data.";
 const SEARCH_TERMS = 'cloud sync encrypted end-to-end recovery code account device backup';
 
 // The one surface that renders the "no recovery code" finding, so the one that pays to refresh it.
@@ -459,7 +461,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   if (!controller) {
     return null;
   }
-  if (!settingsMatch(filter, SEARCH_TERMS)) {
+  if (!settingsMatch(filter, SYNC_LABEL, SYNC_HELP, SEARCH_TERMS)) {
     return null;
   }
 
@@ -942,12 +944,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   // button drops in next to it later.
   return (
     <div>
-      <SettingRow
-        label="Cloud Sync — end-to-end encrypted"
-        help="Encrypted on this device before it leaves — we can't read your data."
-        filter={filter}
-        keywords={SEARCH_TERMS}
-      >
+      <SettingRow label={SYNC_LABEL} help={SYNC_HELP} filter={filter} keywords={SEARCH_TERMS}>
         <Switch
           id="cloud-sync-switch"
           label="Cloud Sync"
@@ -1231,5 +1228,6 @@ export const syncSettingsSection: SettingsSection = {
   label: 'Cloud Sync',
   icon: CloudUpload,
   component: SyncSettingsSectionComponent,
+  rows: [{ label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS }],
   terms: SEARCH_TERMS,
 };

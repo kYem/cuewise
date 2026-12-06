@@ -26,6 +26,10 @@ const CONNECT_PROBLEM: Record<Exclude<GmailConnectResult, 'connected'>, string> 
 
 const RECONNECT_PROBLEM = "Google stopped accepting Cuewise's access. Checks are paused.";
 
+const GMAIL_HELP =
+  'Get a notification for new mail in your Gmail inbox. Read-only: Cuewise sees the sender and subject, never the message.';
+export const gmailSearchRow = { label: LABEL, keywords: KEYWORDS, help: GMAIL_HELP };
+
 function helpFor(view: GmailView): string {
   switch (view.status) {
     case 'loading':
@@ -33,7 +37,7 @@ function helpFor(view: GmailView): string {
     case 'failed':
       return "Couldn't read your Gmail inbox.";
     case 'disconnected':
-      return 'Get a notification for new mail in your Gmail inbox. Read-only: Cuewise sees the sender and subject, never the message.';
+      return GMAIL_HELP;
     case 'reconnect':
       return view.email;
     case 'connected':

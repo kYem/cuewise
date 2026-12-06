@@ -11,6 +11,7 @@ import type { SettingsSectionProps } from './settings-types';
 export const INTEGRATIONS_SECTION_ID = 'integrations';
 const LABEL = 'Notion';
 const KEYWORDS = 'integrations notion connect table database tasks disconnect';
+const SIGN_IN_HELP = 'Turn on Cloud Sync to connect Notion.';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -57,12 +58,7 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
 
   if (!signedIn) {
     return (
-      <SettingRow
-        label={LABEL}
-        help="Turn on Cloud Sync to connect Notion."
-        keywords={KEYWORDS}
-        filter={filter}
-      >
+      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
         {null}
       </SettingRow>
     );
@@ -192,6 +188,12 @@ export function createNotionSettingsSection(host: NotionHost): SettingsSection {
     label: 'Integrations',
     icon: Blocks,
     component: Section,
+    get rows() {
+      return [
+        { label: LABEL, help: helpFor(useNotionStore.getState().view), keywords: KEYWORDS },
+        { label: LABEL, help: SIGN_IN_HELP },
+      ];
+    },
     terms: KEYWORDS,
   };
 }

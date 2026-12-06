@@ -38,6 +38,12 @@ const HELP: Record<ResendView['status'], string> = {
   reauth: 'Paste a new full-access key to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
+const SIGN_IN_HELP = 'Turn on Cloud Sync to connect Resend.';
+export const resendSearchRow = {
+  label: LABEL,
+  keywords: KEYWORDS,
+  help: [SIGN_IN_HELP, ...Object.values(HELP)].join(' '),
+};
 const REAUTH_PROBLEM = 'Resend stopped accepting your key.';
 const INVALID_KEY =
   'Resend refused that key. It needs full access, since sending-only keys cannot read mail.';
@@ -111,12 +117,7 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
 
   if (!signedIn) {
     return (
-      <SettingRow
-        label={LABEL}
-        help="Turn on Cloud Sync to connect Resend."
-        keywords={KEYWORDS}
-        filter={filter}
-      >
+      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
         {null}
       </SettingRow>
     );
