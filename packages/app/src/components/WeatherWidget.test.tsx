@@ -257,6 +257,17 @@ describe('the popover', () => {
     expect(store.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('shows only the city search while the city is being changed', () => {
+    mockWeatherStore();
+
+    render(<WeatherWidget />);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Change location/ }));
+
+    expect(screen.getByRole('combobox', { name: 'Search for a city' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Refresh weather' })).not.toBeInTheDocument();
+  });
+
   it('disables the refresh control while a fetch is running', () => {
     mockWeatherStore({ isFetching: true });
 

@@ -202,8 +202,16 @@ export async function searchLocations(query: string): Promise<WeatherLocation[]>
 }
 
 /** "Vilnius, Vilnius County, Lithuania" — skips parts the provider didn't supply. */
+/** City and country only: enough to recognise your own city on one line. */
+export function shortLocation(location: WeatherLocation): string {
+  return [location.name, location.country]
+    .filter((part): part is string => typeof part === 'string' && part !== '')
+    .join(', ');
+}
+
 export function describeLocation(location: WeatherLocation): string {
-  return [location.name, location.admin1, location.country]
+  const region = location.admin1 === location.name ? undefined : location.admin1;
+  return [location.name, region, location.country]
     .filter((part): part is string => typeof part === 'string' && part !== '')
     .join(', ');
 }
