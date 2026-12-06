@@ -290,4 +290,24 @@ describe('ToolbarOverview', () => {
 
     expect(await screen.findByRole('link', { name: /Subject late/ })).toBeInTheDocument();
   });
+
+  it.each([
+    ['at Inbox when an inbox is offered', [GMAIL], 'index.html#settings/inbox'],
+    ['at the start when no inbox is offered', [], 'index.html#settings'],
+  ])('opens Cuewise settings %s', async (_name, sources, path) => {
+    offerInboxWidget(sources);
+    const create = vi.fn(async () => ({}));
+    Object.assign(chrome, {
+      tabs: { ...chrome.tabs, create },
+      runtime: {
+        ...chrome.runtime,
+        getURL: (path: string) => `chrome-extension://cuewise/${path}`,
+      },
+    });
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open Cuewise settings' }));
+
+    expect(create).toHaveBeenCalledWith({ url: `chrome-extension://cuewise/${path}` });
+  });
 });

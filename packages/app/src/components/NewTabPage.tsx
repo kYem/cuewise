@@ -116,11 +116,13 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
-  // #settings deep link (used by the macOS tray): open the modal, then clear the
-  // hash silently so refresh/back land on plain home.
+  // #settings[/<section>] deep link (the macOS tray, the toolbar popup): open the modal, then clear
+  // the hash silently so refresh/back land on plain home.
   useEffect(() => {
     const openFromHash = () => {
-      if (window.location.hash === '#settings') {
+      const link = /^#settings(?:\/([\w-]+))?$/.exec(window.location.hash);
+      if (link) {
+        setSettingsSection(link[1]);
         setIsSettingsModalOpen(true);
         window.history.replaceState(null, '', window.location.pathname);
       }

@@ -8,11 +8,30 @@ import { logger, type NotificationSoundType } from '@cuewise/shared';
 // Create audio context (reused across all sounds)
 let audioContext: AudioContext | null = null;
 
+let output: AudioNode | null = null;
+
 const getAudioContext = (): AudioContext => {
   if (!audioContext) {
     audioContext = new AudioContext();
   }
   return audioContext;
+};
+
+// Bare oscillators sound shrill: every sound goes through one low-pass filter and a quieter master.
+const getOutput = (): AudioNode => {
+  if (!output) {
+    const ctx = getAudioContext();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    filter.Q.value = 0.5;
+    const master = ctx.createGain();
+    master.gain.value = 0.6;
+    filter.connect(master);
+    master.connect(ctx.destination);
+    output = filter;
+  }
+  return output;
 };
 
 /** A context made without a user gesture can start suspended; sounds scheduled on it stay silent. */
@@ -23,6 +42,9 @@ export const resumeAudio = async (): Promise<AudioContextState> => {
   }
   return ctx.state;
 };
+
+// Notes ring out past their length instead of stopping dead.
+const TAIL = 0.5;
 
 interface NoteConfig {
   freq: number;
@@ -46,7 +68,7 @@ const playNotes = (
     const gainNode = ctx.createGain();
 
     oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
+    gainNode.connect(getOutput());
 
     const startTime = now + note.start;
     const endTime = startTime + note.duration;
@@ -59,22 +81,20 @@ const playNotes = (
 
     if (envelope === 'smooth') {
       // Gentle fade-in and fade-out
-      gainNode.gain.linearRampToValueAtTime(0.25, startTime + 0.2);
-      gainNode.gain.linearRampToValueAtTime(0.25, endTime - 0.15);
-      gainNode.gain.linearRampToValueAtTime(0, endTime);
+      gainNode.gain.linearRampToValueAtTime(0.2, startTime + 0.06);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, endTime + TAIL);
     } else if (envelope === 'bell') {
       // Bell-like: quick attack, natural decay
-      gainNode.gain.linearRampToValueAtTime(0.28, startTime + 0.15);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, endTime);
+      gainNode.gain.linearRampToValueAtTime(0.22, startTime + 0.03);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, endTime + TAIL);
     } else if (envelope === 'sharp') {
       // Sharp attack for digital sounds
-      gainNode.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
-      gainNode.gain.linearRampToValueAtTime(0.2, endTime - 0.1);
-      gainNode.gain.linearRampToValueAtTime(0, endTime);
+      gainNode.gain.linearRampToValueAtTime(0.12, startTime + 0.02);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, endTime + TAIL / 4);
     }
 
     oscillator.start(startTime);
-    oscillator.stop(endTime);
+    oscillator.stop(endTime + TAIL);
   });
 };
 
@@ -100,14 +120,14 @@ const START_SOUNDS: Record<Exclude<NotificationSoundType, 'none'>, () => void> =
 
     // Create multiple oscillators for rich bell sound
     const frequencies = [880, 1760, 2640]; // A5 and harmonics
-    const gains = [0.3, 0.15, 0.08];
+    const gains = [0.2, 0.06, 0.02];
 
     frequencies.forEach((freq, i) => {
       const oscillator = ctx.createOscillator();
       const gainNode = ctx.createGain();
 
       oscillator.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      gainNode.connect(getOutput());
 
       oscillator.frequency.setValueAtTime(freq, now);
       oscillator.type = 'sine';
@@ -129,7 +149,7 @@ const START_SOUNDS: Record<Exclude<NotificationSoundType, 'none'>, () => void> =
         { freq: 1108.73, start: 0.2, duration: 0.15 }, // C#6
         { freq: 1318.51, start: 0.4, duration: 0.25 }, // E6
       ],
-      'square',
+      'triangle',
       'sharp'
     );
   },
@@ -171,14 +191,14 @@ const COMPLETION_SOUNDS: Record<Exclude<NotificationSoundType, 'none'>, () => vo
     // Two bell strikes
     [0, 0.6].forEach((offset) => {
       const frequencies = [698.46, 1396.91, 2093.0]; // F5 and harmonics
-      const gains = [0.35, 0.18, 0.1];
+      const gains = [0.22, 0.07, 0.025];
 
       frequencies.forEach((freq, i) => {
         const oscillator = ctx.createOscillator();
         const gainNode = ctx.createGain();
 
         oscillator.connect(gainNode);
-        gainNode.connect(ctx.destination);
+        gainNode.connect(getOutput());
 
         oscillator.frequency.setValueAtTime(freq, now + offset);
         oscillator.type = 'sine';
@@ -202,7 +222,7 @@ const COMPLETION_SOUNDS: Record<Exclude<NotificationSoundType, 'none'>, () => vo
         { freq: 987.77, start: 0.3, duration: 0.12 }, // B5
         { freq: 1318.51, start: 0.45, duration: 0.3 }, // E6
       ],
-      'square',
+      'triangle',
       'sharp'
     );
   },

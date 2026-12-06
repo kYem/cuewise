@@ -3,6 +3,7 @@ import {
   countNewMail,
   EmailRow,
   formatReminderClock,
+  INBOX_SECTION_ID,
   type InboxWidgetEntry,
   inboxAddressLabel,
   inboxStateKey,
@@ -20,11 +21,18 @@ import {
 } from '@cuewise/app/toolbar-overview';
 import { logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
-import { AlarmClock, CircleCheck, Plus, RefreshCw } from 'lucide-react';
+import { AlarmClock, CircleCheck, Plus, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 const SHOWN_EACH = 3;
+
+function openSettings(): void {
+  const section = inboxWidgetSources().length > 0 ? `/${INBOX_SECTION_ID}` : '';
+  chrome.tabs
+    .create({ url: chrome.runtime.getURL(`index.html#settings${section}`) })
+    .catch((cause: unknown) => logger.warn('Could not open settings', { cause }));
+}
 
 interface Snoozed {
   id: string;
@@ -200,6 +208,15 @@ export const ToolbarOverview: React.FC<{ onCapture: () => void }> = ({ onCapture
               />
             </button>
           )}
+          <button
+            type="button"
+            onClick={openSettings}
+            aria-label="Open Cuewise settings"
+            title="Settings"
+            className="rounded-md p-1 text-secondary transition-colors hover:bg-surface-variant hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={onCapture}

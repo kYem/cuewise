@@ -5,7 +5,10 @@ export {
   type ReminderAnswer,
   ReminderPromptBody,
 } from './components/reminders/ReminderPromptCard';
-export type { InboxSettingsHosts } from './components/settings/InboxSettingsSection';
+export {
+  INBOX_SECTION_ID,
+  type InboxSettingsHosts,
+} from './components/settings/InboxSettingsSection';
 export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
