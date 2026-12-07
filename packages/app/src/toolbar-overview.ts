@@ -1,4 +1,6 @@
 // What the extension's popup, badge and inbox wiring need, without pulling in the whole app.
+
+export { InboxProviderLogo } from './components/InboxProviderLogo';
 export { EmailRow, inboxAddressLabel } from './components/InboxWidget';
 export {
   livePrompts,
