@@ -1,5 +1,26 @@
 # @cuewise/macos
 
+## 0.14.0
+
+### Minor Changes
+
+- 262facc: New-mail notifications and sounds wait until your Pomodoro work session ends.
+- c43b68c: Play a sound when new mail arrives, chosen in Settings › Inbox.
+- 0948472: Add an Inbox widget to the new tab that lists your latest emails from Resend.
+- 7da59f6: Get a notification for each new email in your Resend inbox, with Cloud Sync on.
+- f08d6db: Connect Resend with a Connect button and Resend's own approval screen instead of pasting an API key.
+- 0948472: Move Quick links, Notes and Inbox to either top corner from the widget picker.
+
+### Patch Changes
+
+- f6ccafe: The background credit shows just the place or the photographer, with the full Unsplash credit on hover.
+- 100ed3a: Pressing Again on a concept card brings it back after ten minutes.
+- e1fefde: Resend now sits in a new Settings › Inbox section, ready for more inboxes.
+- 093a1bd: Find settings by label or description, navigate the modal by keyboard, and customize timer presets on demand.
+- f6ccafe: Backgrounds download at your screen's resolution, so they're sharp on Retina and 4K displays.
+- c43b68c: Timer and new-mail sounds are softer.
+- 5ca3f24: Change the weather city from one line in the widget picker, Settings and the weather popover.
+
 ## 0.13.0
 
 ### Minor Changes

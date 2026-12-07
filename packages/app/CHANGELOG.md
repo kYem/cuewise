@@ -1,5 +1,28 @@
 # @cuewise/app
 
+## 1.29.0
+
+### Minor Changes
+
+- 262facc: New-mail notifications and sounds wait until your Pomodoro work session ends.
+- 0948472: Add an Inbox widget to the new tab that lists your latest emails from Resend and Gmail.
+- 8070bb1: Get a notification when a new email arrives in your Resend inbox.
+- f08d6db: Connect Resend with a Connect button and Resend's own approval screen instead of pasting an API key.
+- 0948472: Move Quick links, Notes and Inbox to either top corner from the widget picker.
+
+### Patch Changes
+
+- f6ccafe: The background credit shows just the place or the photographer, with the full Unsplash credit on hover.
+- 100ed3a: Pressing Again on a concept card brings it back after ten minutes.
+- c250dc8: Get a notification when new mail lands in your Gmail inbox (behind a flag, Chrome only).
+- 8a19df9: Inbox sections show a Gmail or Resend icon beside their name.
+- c250dc8: Settings › Inbox now confirms before disconnecting Resend and shows connection problems in red.
+- e1fefde: Resend now sits in a new Settings › Inbox section, ready for more inboxes.
+- b71c966: The Recall card is easier to read over photos, labels its reveal button, and keeps the grade buttons on screen after you reveal.
+- 093a1bd: Find settings by label or description, navigate the modal by keyboard, and customize timer presets on demand.
+- f6ccafe: Backgrounds download at your screen's resolution, so they're sharp on Retina and 4K displays.
+- 5ca3f24: Change the weather city from one line in the widget picker, Settings and the weather popover.
+
 ## 1.28.0
 
 ### Minor Changes
