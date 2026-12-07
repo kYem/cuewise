@@ -1,26 +1,14 @@
 import type { QuoteCollection } from '@cuewise/shared';
 import { cn, Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
-import {
-  Eye,
-  EyeOff,
-  FolderPlus,
-  Heart,
-  HeartOff,
-  Square,
-  SquareCheck,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Eye, EyeOff, FolderPlus, Heart, HeartOff, Trash2, X } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 
 interface BulkActionsToolbarProps {
   selectedCount: number;
   totalCount: number;
-  isSelectionMode: boolean;
-  onToggleSelectionMode: () => void;
   onSelectAll: () => void;
-  onDeselectAll: () => void;
+  onClearSelection: () => void;
   onBulkFavorite: () => void;
   onBulkUnfavorite: () => void;
   onBulkHide: () => void;
@@ -35,13 +23,14 @@ interface BulkActionsToolbarProps {
   isLoading?: boolean;
 }
 
+const action =
+  'flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-primary hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50';
+
 export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
   selectedCount,
   totalCount,
-  isSelectionMode,
-  onToggleSelectionMode,
   onSelectAll,
-  onDeselectAll,
+  onClearSelection,
   onBulkFavorite,
   onBulkUnfavorite,
   onBulkHide,
@@ -55,188 +44,135 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
   hasSelectedVisible,
   isLoading = false,
 }) => {
-  const hasSelection = selectedCount > 0;
   const [isCollectionPopoverOpen, setIsCollectionPopoverOpen] = useState(false);
 
-  const handleAddToCollection = (collectionId: string) => {
-    if (onBulkAddToCollection) {
-      onBulkAddToCollection(collectionId);
-    }
-    setIsCollectionPopoverOpen(false);
-  };
+  if (selectedCount === 0) {
+    return null;
+  }
 
   return (
     <div
       role="toolbar"
       aria-label="Bulk actions"
-      className="bg-surface-variant border border-border rounded-lg p-3 mb-6"
+      className="sticky bottom-4 z-30 mx-auto mt-4 w-fit max-w-full rounded-xl border border-border bg-surface-elevated p-1.5 shadow-lg backdrop-blur-md"
     >
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="px-2 text-sm font-medium text-primary">{selectedCount} selected</span>
+        {selectedCount < totalCount && (
+          <button
+            type="button"
+            onClick={onSelectAll}
+            disabled={isLoading}
+            className="px-2 py-1.5 text-sm text-secondary hover:text-primary rounded-md transition-colors disabled:opacity-50"
+          >
+            Select all {totalCount}
+          </button>
+        )}
+        <div className="mx-1 h-5 w-px bg-border" />
+
+        {hasSelectedUnfavorited && (
+          <button
+            type="button"
+            onClick={onBulkFavorite}
+            disabled={isLoading}
+            className={action}
+            title="Add to favorites"
+          >
+            <Heart className="size-4" />
+            Favorite
+          </button>
+        )}
+        {hasSelectedFavorites && (
+          <button
+            type="button"
+            onClick={onBulkUnfavorite}
+            disabled={isLoading}
+            className={action}
+            title="Remove from favorites"
+          >
+            <HeartOff className="size-4" />
+            Unfavorite
+          </button>
+        )}
+        {hasSelectedVisible && (
+          <button
+            type="button"
+            onClick={onBulkHide}
+            disabled={isLoading}
+            className={action}
+            title="Hide quotes"
+          >
+            <EyeOff className="size-4" />
+            Hide
+          </button>
+        )}
+        {hasSelectedHidden && (
+          <button
+            type="button"
+            onClick={onBulkUnhide}
+            disabled={isLoading}
+            className={action}
+            title="Unhide quotes"
+          >
+            <Eye className="size-4" />
+            Unhide
+          </button>
+        )}
+
+        {collections.length > 0 && onBulkAddToCollection && (
+          <Popover open={isCollectionPopoverOpen} onOpenChange={setIsCollectionPopoverOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={isLoading}
+                className={action}
+                title="Add to collection"
+              >
+                <FolderPlus className="size-4" />
+                Add to collection
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 p-1 bg-surface/95 backdrop-blur-xl" align="start">
+              <div className="max-h-48 overflow-y-auto">
+                {collections.map((collection) => (
+                  <button
+                    key={collection.id}
+                    type="button"
+                    onClick={() => {
+                      onBulkAddToCollection(collection.id);
+                      setIsCollectionPopoverOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-surface-variant rounded-md transition-colors text-left"
+                  >
+                    <FolderPlus className="size-4 text-secondary" />
+                    <span className="truncate">{collection.name}</span>
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
+
         <button
           type="button"
-          onClick={onToggleSelectionMode}
-          className={cn(
-            'flex items-center gap-2 px-3 py-2 rounded-lg font-medium transition-all text-sm',
-            isSelectionMode
-              ? 'bg-primary-600 text-white'
-              : 'bg-surface text-primary hover:bg-surface-variant'
-          )}
+          onClick={onBulkDelete}
+          disabled={isLoading}
+          className={cn(action, 'text-error')}
+          title="Delete quotes"
         >
-          {isSelectionMode ? (
-            <>
-              <SquareCheck className="w-4 h-4" />
-              Selection Mode
-            </>
-          ) : (
-            <>
-              <Square className="w-4 h-4" />
-              Enable Selection
-            </>
-          )}
+          <Trash2 className="size-4" />
+          Delete
         </button>
 
-        {isSelectionMode && (
-          <>
-            <div className="h-8 w-px bg-border" />
-
-            <span className="text-sm text-secondary">
-              {hasSelection ? (
-                <span className="font-medium text-primary">{selectedCount} selected</span>
-              ) : (
-                'None selected'
-              )}
-            </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onSelectAll}
-                disabled={selectedCount === totalCount || isLoading}
-                className="px-3 py-1.5 text-sm font-medium text-primary bg-surface hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Select All ({totalCount})
-              </button>
-              <button
-                type="button"
-                onClick={onDeselectAll}
-                disabled={!hasSelection || isLoading}
-                className="px-3 py-1.5 text-sm font-medium text-primary bg-surface hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Deselect All
-              </button>
-            </div>
-
-            {hasSelection && <div className="h-8 w-px bg-border" />}
-
-            {hasSelection && (
-              <div className="flex items-center gap-2">
-                {hasSelectedUnfavorited && (
-                  <button
-                    type="button"
-                    onClick={onBulkFavorite}
-                    disabled={isLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition-colors disabled:opacity-50"
-                    title="Add to favorites"
-                  >
-                    <Heart className="w-4 h-4" />
-                    Favorite
-                  </button>
-                )}
-                {hasSelectedFavorites && (
-                  <button
-                    type="button"
-                    onClick={onBulkUnfavorite}
-                    disabled={isLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-secondary bg-surface hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50"
-                    title="Remove from favorites"
-                  >
-                    <HeartOff className="w-4 h-4" />
-                    Unfavorite
-                  </button>
-                )}
-
-                {hasSelectedVisible && (
-                  <button
-                    type="button"
-                    onClick={onBulkHide}
-                    disabled={isLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-secondary bg-surface hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50"
-                    title="Hide quotes"
-                  >
-                    <EyeOff className="w-4 h-4" />
-                    Hide
-                  </button>
-                )}
-                {hasSelectedHidden && (
-                  <button
-                    type="button"
-                    onClick={onBulkUnhide}
-                    disabled={isLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-600 bg-primary-50 hover:bg-primary-100 rounded-md transition-colors disabled:opacity-50"
-                    title="Unhide quotes"
-                  >
-                    <Eye className="w-4 h-4" />
-                    Unhide
-                  </button>
-                )}
-
-                {collections.length > 0 && onBulkAddToCollection && (
-                  <Popover open={isCollectionPopoverOpen} onOpenChange={setIsCollectionPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        disabled={isLoading}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-600 bg-primary-50 hover:bg-primary-100 rounded-md transition-colors disabled:opacity-50"
-                        title="Add to collection"
-                      >
-                        <FolderPlus className="w-4 h-4" />
-                        Add to Collection
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-48 p-1 bg-surface/95 backdrop-blur-xl"
-                      align="start"
-                    >
-                      <div className="max-h-48 overflow-y-auto">
-                        {collections.map((collection) => (
-                          <button
-                            key={collection.id}
-                            type="button"
-                            onClick={() => handleAddToCollection(collection.id)}
-                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-surface-variant rounded-md transition-colors text-left"
-                          >
-                            <FolderPlus className="w-4 h-4 text-secondary" />
-                            <span className="truncate">{collection.name}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                )}
-
-                <button
-                  type="button"
-                  onClick={onBulkDelete}
-                  disabled={isLoading}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md transition-colors disabled:opacity-50"
-                  title="Delete quotes"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Delete
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={onToggleSelectionMode}
-              className="ml-auto p-2 text-secondary hover:text-primary hover:bg-surface rounded-md transition-colors"
-              title="Exit selection mode"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </>
-        )}
+        <button
+          type="button"
+          onClick={onClearSelection}
+          className="p-1.5 text-secondary hover:text-primary hover:bg-surface-variant rounded-md transition-colors"
+          aria-label="Clear selection"
+          title="Clear selection"
+        >
+          <X className="size-4" />
+        </button>
       </div>
     </div>
   );

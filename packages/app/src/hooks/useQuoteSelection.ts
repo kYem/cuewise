@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export interface QuoteSelectionState {
   selectedQuoteIds: Set<string>;
-  isSelectionMode: boolean;
   selectedQuotes: Quote[];
   hasSelectedFavorites: boolean;
   hasSelectedUnfavorited: boolean;
@@ -13,8 +12,6 @@ export interface QuoteSelectionState {
 
 export interface QuoteSelectionActions {
   handleSelectQuote: (quoteId: string, selected: boolean) => void;
-  handleDeselectAll: () => void;
-  handleToggleSelectionMode: () => void;
   handleSelectAll: () => void;
   clearSelection: () => void;
 }
@@ -35,7 +32,6 @@ export function useQuoteSelection({
   filteredQuotes,
 }: UseQuoteSelectionOptions): UseQuoteSelectionReturn {
   const [selectedQuoteIds, setSelectedQuoteIds] = useState<Set<string>>(new Set());
-  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   // Clear selection when filters change (detected by filteredQuotes length/content)
   useEffect(() => {
@@ -66,20 +62,6 @@ export function useQuoteSelection({
     });
   }, []);
 
-  const handleDeselectAll = useCallback(() => {
-    setSelectedQuoteIds(new Set());
-  }, []);
-
-  const handleToggleSelectionMode = useCallback(() => {
-    setIsSelectionMode((prev) => {
-      // Clear selection when exiting selection mode
-      if (prev) {
-        setSelectedQuoteIds(new Set());
-      }
-      return !prev;
-    });
-  }, []);
-
   const handleSelectAll = useCallback(() => {
     const allIds = new Set(filteredQuotes.map((q) => q.id));
     setSelectedQuoteIds(allIds);
@@ -92,7 +74,6 @@ export function useQuoteSelection({
   return {
     // State
     selectedQuoteIds,
-    isSelectionMode,
     selectedQuotes,
     hasSelectedFavorites,
     hasSelectedUnfavorited,
@@ -100,8 +81,6 @@ export function useQuoteSelection({
     hasSelectedVisible,
     // Actions
     handleSelectQuote,
-    handleDeselectAll,
-    handleToggleSelectionMode,
     handleSelectAll,
     clearSelection,
   };

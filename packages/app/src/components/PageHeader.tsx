@@ -42,7 +42,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       className={cn(
         'sticky top-0 z-40 transition-colors',
         transparent
-          ? 'bg-transparent'
+          ? 'bg-black/25 backdrop-blur-md border-b border-white/10'
           : 'bg-surface/95 backdrop-blur-sm border-b border-border shadow-sm'
       )}
     >

@@ -1,5 +1,5 @@
 import { cn } from '@cuewise/ui';
-import { ChevronDown, RotateCcw, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
@@ -8,6 +8,7 @@ interface QuoteRestorationMenuProps {
   missingSeedQuoteCount: number;
   onRestoreMissing: () => Promise<void>;
   onResetAll: () => void;
+  onImportCSV: () => void;
   isLoading?: boolean;
 }
 
@@ -15,6 +16,7 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
   missingSeedQuoteCount,
   onRestoreMissing,
   onResetAll,
+  onImportCSV,
   isLoading = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -53,14 +55,14 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
         disabled={isLoading}
         aria-expanded={isOpen}
         aria-haspopup="menu"
+        aria-label="More actions"
+        title="More actions"
         className={cn(
-          'flex items-center gap-2 px-4 py-3 bg-surface text-primary rounded-lg hover:bg-surface-variant transition-colors font-medium border border-border',
+          'flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-surface-variant',
           isLoading && 'opacity-50 cursor-not-allowed'
         )}
       >
-        <RotateCcw className="w-5 h-5" />
-        More Options
-        <ChevronDown className={cn('w-4 h-4 transition-transform', isOpen && 'rotate-180')} />
+        <MoreHorizontal className="size-5" />
       </button>
 
       {isOpen && (
@@ -68,6 +70,22 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
           role="menu"
           className="absolute right-0 top-full mt-2 w-64 bg-surface-elevated rounded-lg shadow-xl border border-border z-20 overflow-hidden animate-fade-in"
         >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              onImportCSV();
+            }}
+            className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-variant text-primary"
+          >
+            <FileSpreadsheet className="w-5 h-5 mt-0.5 shrink-0" />
+            <div>
+              <div className="font-medium">Import from CSV</div>
+              <div className="text-xs text-secondary mt-0.5">Add quotes from a spreadsheet</div>
+            </div>
+          </button>
+
           <button
             type="button"
             role="menuitem"
@@ -87,7 +105,7 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
           >
             <RotateCcw className="w-5 h-5 mt-0.5 shrink-0" />
             <div>
-              <div className="font-medium">Restore Missing Quotes</div>
+              <div className="font-medium">Restore missing quotes</div>
               <div className="text-xs text-secondary mt-0.5">
                 {missingSeedQuoteCount > 0
                   ? `Add back ${missingSeedQuoteCount} deleted default ${missingSeedQuoteCount === 1 ? 'quote' : 'quotes'}`
@@ -108,7 +126,7 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
           >
             <Trash2 className="w-5 h-5 mt-0.5 shrink-0" />
             <div>
-              <div className="font-medium">Reset All Quotes</div>
+              <div className="font-medium">Reset all quotes</div>
               <div className="text-xs text-red-500 mt-0.5">
                 Delete all quotes and restore defaults
               </div>

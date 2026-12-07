@@ -65,8 +65,7 @@ describe('QuoteManagementPage bulk selection', () => {
   }
 
   async function selectOneQuote(): Promise<void> {
-    fireEvent.click(screen.getByRole('button', { name: /Enable Selection/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Select All/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all shown quotes' }));
   }
 
   function renderWith(bulkToggleHidden: Mock): void {
@@ -111,11 +110,11 @@ describe('QuoteManagementPage bulk selection', () => {
       });
       render(<QuoteManagementPage />);
       if (seed.isHidden === true) {
-        fireEvent.click(screen.getByRole('button', { name: 'Hidden' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Hidden/ }));
       }
       await selectOneQuote();
 
-      // Scoped: the per-quote card carries the same two favourite titles.
+      // Scoped: each quote row carries the same two favourite titles.
       fireEvent.click(within(bulkToolbar()).getByTitle(label));
 
       await waitFor(() => expect(writer).toHaveBeenCalledWith(...expected));
@@ -129,7 +128,7 @@ describe('QuoteManagementPage bulk selection', () => {
     const bulkToggleHidden = vi.fn(async () => landed);
     renderWith(bulkToggleHidden);
     await selectOneQuote();
-    fireEvent.click(screen.getByTitle('Hide quotes'));
+    fireEvent.click(within(bulkToolbar()).getByTitle('Hide quotes'));
 
     await waitFor(() => expect(bulkToggleHidden).toHaveBeenCalledWith(['mine'], true));
     if (stillSelected === null) {

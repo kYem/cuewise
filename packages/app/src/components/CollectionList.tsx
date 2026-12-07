@@ -12,7 +12,7 @@ import { useToastStore } from '../stores/toast-store';
 import { AddQuotesToCollectionModal } from './AddQuotesToCollectionModal';
 import { CollectionForm } from './CollectionForm';
 import { ConfirmationDialog } from './ConfirmationDialog';
-import { QuoteCard } from './QuoteCard';
+import { QuoteRow } from './QuoteRow';
 
 export const CollectionList: React.FC = () => {
   const {
@@ -193,9 +193,9 @@ Please generate the CSV data now:`;
             <p className="text-sm text-tertiary mt-1">Add quotes to get started</p>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <ul className="divide-y divide-divider overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md">
             {collectionQuotes.map((quote) => (
-              <QuoteCard
+              <QuoteRow
                 key={quote.id}
                 quote={quote}
                 onEdit={setEditingQuote}
@@ -204,7 +204,7 @@ Please generate the CSV data now:`;
                 onToggleHidden={handleToggleHidden}
               />
             ))}
-          </div>
+          </ul>
         )}
 
         {addingToCollection && (
