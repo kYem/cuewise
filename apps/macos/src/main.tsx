@@ -95,7 +95,9 @@ if (window.location.hash === '#glow') {
     syncController = controller;
     scheduler.onFire((id) => {
       if (id === SYNC_PULL_WAKE_ID) {
-        syncEngine.handlePullWake();
+        syncEngine
+          .handlePullWake()
+          .catch((error: unknown) => logger.error('Sync pull wake failed', error));
       }
     });
     syncEngine.start().catch((error) => {

@@ -5,7 +5,7 @@ import '@fontsource/newsreader/500.css';
 import '@cuewise/app/styles.css';
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import { offerInboxWidget } from '@cuewise/app/toolbar-overview';
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, logger } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { extensionInboxSources } from '../inbox/extension-inbox-sources';
@@ -26,7 +26,10 @@ offerInboxWidget(extensionInboxSources(), requestBackgroundInboxCheck);
 const isUnpacked = chrome.runtime.getManifest().update_url === undefined;
 
 // Read-only: initialize applies the user's theme, colour theme and density to this document.
-void useSettingsStore.getState().initialize();
+useSettingsStore
+  .getState()
+  .initialize()
+  .catch((error: unknown) => logger.error('Could not load settings in the popup', { error }));
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

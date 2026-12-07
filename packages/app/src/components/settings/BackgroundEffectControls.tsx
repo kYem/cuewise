@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '@cuewise/shared';
+import { DEFAULT_SETTINGS, logger } from '@cuewise/shared';
 import { RotateCcw } from 'lucide-react';
 import type React from 'react';
 import { useEffect } from 'react';
@@ -87,14 +87,16 @@ export function BackgroundEffectControls() {
     if (preview === null) {
       return;
     }
-    void updateSettings({ backgroundDim: dim, backgroundBlur: blur });
+    updateSettings({ backgroundDim: dim, backgroundBlur: blur }).catch((error: unknown) =>
+      logger.error('Could not save the background effect', error)
+    );
   };
 
   const reset = () => {
-    void updateSettings({
+    updateSettings({
       backgroundDim: DEFAULT_SETTINGS.backgroundDim,
       backgroundBlur: DEFAULT_SETTINGS.backgroundBlur,
-    });
+    }).catch((error: unknown) => logger.error('Could not reset the background effect', error));
   };
 
   return (

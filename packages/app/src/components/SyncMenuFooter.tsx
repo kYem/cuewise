@@ -66,11 +66,16 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
     setDetailsPending(true);
     // The recorded answer paints at once; the server's replaces it, and never the other way round.
     let fresh = false;
-    controller.getDetails(CACHED).then((cached) => {
-      if (detailsGenRef.current === gen && !fresh && cached !== null) {
-        setDetails(cached);
-      }
-    });
+    const logReadFailure = (error: unknown) =>
+      logger.warn('Could not read the cloud sync details', { error });
+    controller
+      .getDetails(CACHED)
+      .then((cached) => {
+        if (detailsGenRef.current === gen && !fresh && cached !== null) {
+          setDetails(cached);
+        }
+      })
+      .catch(logReadFailure);
     controller.getDetails().then((next) => {
       if (detailsGenRef.current !== gen) {
         return;
@@ -81,7 +86,7 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
         fresh = true;
         setDetails(next);
       }
-    });
+    }, logReadFailure);
   }, [controller, status]);
 
   if (controller === null || status === null || status === 'off') {
@@ -123,7 +128,7 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
       onOpenSettings();
       return;
     }
-    void handleSync();
+    handleSync().catch((error: unknown) => logger.error('Cloud sync sync-now failed', error));
   };
 
   const accountClause =

@@ -40,11 +40,10 @@ export async function updateInboxBadge(): Promise<void> {
 // One at a time, so an older count can't land after a newer one.
 let refreshing: Promise<void> = Promise.resolve();
 
-function refreshBadge(): Promise<void> {
+function refreshBadge(): void {
   refreshing = refreshing.then(updateInboxBadge).catch((error: unknown) => {
     logger.warn('Could not update the new-mail badge', { error });
   });
-  return refreshing;
 }
 
 /** Keeps the badge in step with each poll and with mail seen in the popup or the widget. */
@@ -56,5 +55,6 @@ export function watchInboxBadge(sources: readonly WidgetSource[]): Promise<void>
       refreshBadge();
     }
   });
-  return refreshBadge();
+  refreshBadge();
+  return refreshing;
 }

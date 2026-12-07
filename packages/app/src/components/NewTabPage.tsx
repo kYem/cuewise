@@ -1,4 +1,10 @@
-import { formatClockTime, formatLongDate, getDueConceptCards, getGreeting } from '@cuewise/shared';
+import {
+  formatClockTime,
+  formatLongDate,
+  getDueConceptCards,
+  getGreeting,
+  logger,
+} from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
   BarChart3,
@@ -251,7 +257,9 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
       return;
     }
     pomodoroImagePreloaded.current = true;
-    preloadImages(focusModeImageCategory);
+    preloadImages(focusModeImageCategory).catch((error: unknown) =>
+      logger.warn('Could not preload the Pomodoro images', { error })
+    );
   }, [focusModeImageCategory]);
 
   const handleOpenInsights = () => {

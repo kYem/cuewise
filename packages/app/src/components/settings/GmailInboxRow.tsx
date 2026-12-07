@@ -84,16 +84,15 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       }
       return { status: 'reconnect', email: account.email };
     };
-    load()
-      .catch((error: unknown): GmailView => {
-        logger.warn('Could not read the Gmail inbox', { error });
-        return { status: 'failed' };
-      })
-      .then((next) => {
-        if (live) {
-          setView(next);
-        }
-      });
+    const adopt = (next: GmailView): void => {
+      if (live) {
+        setView(next);
+      }
+    };
+    load().then(adopt, (error: unknown) => {
+      logger.warn('Could not read the Gmail inbox', { error });
+      adopt({ status: 'failed' });
+    });
     return () => {
       live = false;
     };
@@ -125,6 +124,14 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     }
   };
 
+  const handleConnect = () => {
+    connect().catch((error: unknown) => logger.error('Gmail connect failed', error));
+  };
+
+  const handleDisconnect = () => {
+    disconnect().catch((error: unknown) => logger.error('Gmail disconnect failed', error));
+  };
+
   const disconnectButton = (
     <button
       ref={disconnectRef}
@@ -132,7 +139,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       aria-label="Disconnect Gmail"
       className={BUTTON}
       disabled={busy}
-      onClick={() => void disconnect()}
+      onClick={handleDisconnect}
     >
       Disconnect
     </button>
@@ -141,14 +148,14 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
   let controls: React.ReactNode = null;
   if (view.status === 'disconnected') {
     controls = (
-      <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect()}>
+      <button type="button" className={BUTTON} disabled={busy} onClick={handleConnect}>
         Connect Gmail
       </button>
     );
   } else if (view.status === 'reconnect') {
     controls = (
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect()}>
+        <button type="button" className={BUTTON} disabled={busy} onClick={handleConnect}>
           Reconnect
         </button>
         {disconnectButton}

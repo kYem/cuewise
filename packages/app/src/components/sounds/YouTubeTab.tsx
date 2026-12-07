@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Check, Music, Plus, Trash2, Volume2 } from 'lucide-react';
 import type React from 'react';
@@ -54,7 +55,9 @@ export const YouTubeTab: React.FC = () => {
               onChange={(e) => setNewPlaylistName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
-                  handleAddPlaylist();
+                  handleAddPlaylist().catch((error: unknown) =>
+                    logger.error('Could not add the playlist', error)
+                  );
                 }
               }}
               className="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-primary placeholder-tertiary focus:outline-none focus:ring-2 focus:ring-accent"

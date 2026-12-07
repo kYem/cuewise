@@ -140,11 +140,15 @@ export const PairingPanel: React.FC<PairingPanelProps> = ({ onUseRecoveryCode, o
       }
       setState(WAITING_STATE);
       timer = setInterval(() => {
-        void poll();
+        poll().catch((error: unknown) =>
+          logger.error(`Cloud sync pairing poll failed: ${describeThrown(error)}`, error)
+        );
       }, POLL_INTERVAL_MS);
     };
 
-    void begin();
+    begin().catch((error: unknown) =>
+      logger.error(`Cloud sync pairing request failed: ${describeThrown(error)}`, error)
+    );
     return () => {
       cancelled = true;
       stopPolling();

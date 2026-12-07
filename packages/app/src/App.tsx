@@ -186,7 +186,7 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
       }
     };
 
-    loadBackground();
+    loadBackground().catch((error: unknown) => logger.error('Background image load failed', error));
 
     return () => {
       cancelled = true;

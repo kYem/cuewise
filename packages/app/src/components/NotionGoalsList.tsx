@@ -173,7 +173,10 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     if (shown.status === 'ready' && shown.tableId === connectedId) {
       return;
     }
-    void useNotionItemsStore.getState().load(host, connectedId);
+    useNotionItemsStore
+      .getState()
+      .load(host, connectedId)
+      .catch((error: unknown) => logger.error('Could not load the Notion tasks', error));
   }, [host, connectedId]);
 
   const readyFor = list.status === 'ready' && list.tableId === connectedId ? list : null;
@@ -235,8 +238,12 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
 
   const open = readyFor.items.filter((item) => !item.done);
   const done = readyFor.items.filter((item) => item.done);
-  const toggle = (item: NotionItem) => () =>
-    void useNotionItemsStore.getState().setDone(host, item.pageId, !item.done);
+  const toggle = (item: NotionItem) => () => {
+    useNotionItemsStore
+      .getState()
+      .setDone(host, item.pageId, !item.done)
+      .catch((error: unknown) => logger.error('Could not save a Notion task', error));
+  };
 
   if (onImage) {
     const next = open[0];

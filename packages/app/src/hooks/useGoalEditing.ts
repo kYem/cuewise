@@ -1,4 +1,4 @@
-import type { Goal } from '@cuewise/shared';
+import { type Goal, logger } from '@cuewise/shared';
 import { useEffect, useRef, useState } from 'react';
 
 interface UseGoalEditingOptions {
@@ -120,6 +120,10 @@ export function useGoalEditing({
     setLinkPickerOpenFor(null);
   };
 
+  const saveInBackground = () => {
+    saveEdit().catch((error: unknown) => logger.error('Could not save the goal', error));
+  };
+
   const cancelEdit = () => {
     setEditingGoalId(null);
     setEditText('');
@@ -137,13 +141,13 @@ export function useGoalEditing({
     if (actionsRef.current?.contains(e.relatedTarget as Node)) {
       return;
     }
-    saveEdit();
+    saveInBackground();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      saveEdit();
+      saveInBackground();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       cancelEdit();

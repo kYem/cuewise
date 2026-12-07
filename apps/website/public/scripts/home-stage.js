@@ -217,15 +217,20 @@ function init(stage) {
     }
     setFallback(!arrived);
   }
+  function selectStep(step, cover) {
+    select(step, cover).catch((error) => {
+      console.warn(`Cuewise demo: could not show step "${step}"`, error);
+    });
+  }
 
   function advance() {
     const next = DEMO_STEPS[DEMO_STEPS.indexOf(current) + 1];
     if (next) {
-      select(next);
+      selectStep(next);
       schedule();
       return;
     }
-    select(DEMO_STEPS[0]);
+    selectStep(DEMO_STEPS[0]);
     stopTour();
   }
 
@@ -239,7 +244,7 @@ function init(stage) {
   for (const button of buttons) {
     button.addEventListener('click', () => {
       stopTour();
-      select(button.dataset.step);
+      selectStep(button.dataset.step);
     });
   }
 
@@ -351,7 +356,7 @@ function init(stage) {
         stopTour();
       }
     });
-    select(current, true);
+    selectStep(current, true);
     stage.classList.add('is-live');
     syncLiveLayer();
     if (cta) {
@@ -361,7 +366,9 @@ function init(stage) {
 
   function upgrade() {
     loadAll();
-    goLive();
+    goLive().catch((error) => {
+      console.warn('Cuewise demo: could not go live, showing screenshots', error);
+    });
   }
 
   function upgradeWhenIdle() {

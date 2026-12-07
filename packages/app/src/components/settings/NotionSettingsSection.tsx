@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import { Blocks } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -41,6 +42,10 @@ function helpFor(view: NotionView): string {
   }
 }
 
+function settle(task: Promise<void>, action: string): void {
+  task.catch((error: unknown) => logger.error(`Notion ${action} failed`, error));
+}
+
 const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, filter }) => {
   const signedIn = useSyncSignedIn();
   const view = useNotionStore((s) => s.view);
@@ -50,7 +55,7 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
   // A remount mid-action must not reload over it: a connect's consent window may still be open.
   useEffect(() => {
     if (signedIn && !useNotionStore.getState().busy) {
-      void useNotionStore.getState().load(host);
+      settle(useNotionStore.getState().load(host), 'load');
     }
   }, [host, signedIn]);
 
@@ -71,7 +76,12 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
     tables.find((table) => table.id === currentId) ??
     tables[0];
   const disconnectButton = (
-    <button type="button" className={BUTTON} disabled={busy} onClick={() => void disconnect(host)}>
+    <button
+      type="button"
+      className={BUTTON}
+      disabled={busy}
+      onClick={() => settle(disconnect(host), 'disconnect')}
+    >
       Disconnect
     </button>
   );
@@ -79,13 +89,23 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
   let controls: React.ReactNode = null;
   if (view.status === 'failed') {
     controls = (
-      <button type="button" className={BUTTON} disabled={busy} onClick={() => void load(host)}>
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={busy}
+        onClick={() => settle(load(host), 'load')}
+      >
         Retry
       </button>
     );
   } else if (view.status === 'disconnected') {
     controls = (
-      <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect(host)}>
+      <button
+        type="button"
+        className={BUTTON}
+        disabled={busy}
+        onClick={() => settle(connect(host), 'connect')}
+      >
         Connect Notion
       </button>
     );
@@ -105,7 +125,12 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
   } else if (view.status === 'reauth') {
     controls = (
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} disabled={busy} onClick={() => void connect(host)}>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={busy}
+          onClick={() => settle(connect(host), 'connect')}
+        >
           Reconnect
         </button>
         {disconnectButton}
@@ -118,7 +143,7 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
           type="button"
           className={BUTTON}
           disabled={busy}
-          onClick={() => void changeTable(host)}
+          onClick={() => settle(changeTable(host), 'change table')}
         >
           Change table
         </button>
@@ -133,7 +158,7 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
             type="button"
             className={BUTTON}
             disabled={busy}
-            onClick={() => void connect(host)}
+            onClick={() => settle(connect(host), 'connect')}
           >
             Reconnect
           </button>
@@ -149,14 +174,19 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
               type="button"
               className={BUTTON}
               disabled={busy}
-              onClick={() => void pick(host, chosen)}
+              onClick={() => settle(pick(host, chosen), 'pick table')}
             >
               Use this table
             </button>
           </>
         )}
         {view.currentId !== null && (
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => void load(host)}>
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={busy}
+            onClick={() => settle(load(host), 'load')}
+          >
             Cancel
           </button>
         )}

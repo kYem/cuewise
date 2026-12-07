@@ -28,11 +28,11 @@ describe('pairing key material brands', () => {
   it('keeps the commitment inputs in their declared order', async () => {
     async function _guard(pub: PairingPublicKey, nonce: PairingNonce): Promise<void> {
       const { commitment } = await makePairingCommitment(pub);
-      verifyPairingCommitment(commitment, pub, nonce);
+      await verifyPairingCommitment(commitment, pub, nonce);
       // @ts-expect-error the pub and nonce arguments must not be interchangeable
-      verifyPairingCommitment(commitment, nonce, pub);
+      await verifyPairingCommitment(commitment, nonce, pub);
       // @ts-expect-error a bare string must not satisfy a PairingCommitment parameter
-      verifyPairingCommitment('not-a-commitment', pub, nonce);
+      await verifyPairingCommitment('not-a-commitment', pub, nonce);
     }
     expect(typeof _guard).toBe('function');
   });

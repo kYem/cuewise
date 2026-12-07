@@ -457,7 +457,7 @@ function updateSteadyStatus(status: PostureStatus): void {
 
 /** Restore persisted preferences and auto-resume tracking if it was left on. */
 export function initPosture(): void {
-  void loadPostureStats();
+  loadPostureStats().catch((error: unknown) => logger.error('Failed to load posture stats', error));
   try {
     const nudges = localStorage.getItem(NUDGES_KEY);
     if (nudges !== null) {

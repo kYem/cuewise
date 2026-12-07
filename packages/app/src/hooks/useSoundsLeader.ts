@@ -64,7 +64,9 @@ export function useSoundsLeader(): void {
       }
     };
 
-    requestLeadership();
+    requestLeadership().catch((error: unknown) =>
+      logger.error('Sounds leader election failed', error)
+    );
 
     return () => {
       logger.debug('Sounds leader hook cleanup');

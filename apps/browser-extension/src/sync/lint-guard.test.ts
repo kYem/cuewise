@@ -37,7 +37,9 @@ function deadlockDiagnostics(source: string): number {
   try {
     const file = join(dir, 'fixture.ts');
     writeFileSync(file, source);
-    const { stderr } = spawnSync(BIOME, ['lint', '--vcs-use-ignore-file=false', file], {
+    // The type-aware rule builds the project's type graph on every run, ~6x slower.
+    const args = ['lint', '--vcs-use-ignore-file=false', '--skip=nursery/noFloatingPromises', file];
+    const { stderr } = spawnSync(BIOME, args, {
       cwd: REPO_ROOT,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],

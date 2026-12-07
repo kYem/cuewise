@@ -1,4 +1,4 @@
-import { MAX_NOTE_LENGTH, truncateNote } from '@cuewise/shared';
+import { logger, MAX_NOTE_LENGTH, truncateNote } from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Maximize2, Minimize2, NotebookPen, Pin, X } from 'lucide-react';
 import type React from 'react';
@@ -54,13 +54,17 @@ export const NotesWidget: React.FC = () => {
     }
   }, [updateSettings]);
 
+  const persistInBackground = useCallback(() => {
+    persist().catch((error: unknown) => logger.error('Could not save the note', error));
+  }, [persist]);
+
   const flush = useCallback(() => {
     if (timer.current !== null) {
       clearTimeout(timer.current);
       timer.current = null;
     }
-    void persist();
-  }, [persist]);
+    persistInBackground();
+  }, [persistInBackground]);
 
   const handleChange = (value: string) => {
     // Paired with readOnly below: nothing may reach `pending` before the stored note lands, or
@@ -76,7 +80,7 @@ export const NotesWidget: React.FC = () => {
     }
     timer.current = setTimeout(() => {
       timer.current = null;
-      void persist();
+      persistInBackground();
     }, SAVE_DEBOUNCE_MS);
   };
 
@@ -147,6 +151,10 @@ export const NotesWidget: React.FC = () => {
     setIsOpen(false);
   };
 
+  const handleClose = () => {
+    closePad().catch((error: unknown) => logger.error('Could not close the notes', error));
+  };
+
   const handleOpenChange = (open: boolean) => {
     // Nothing read from settings is trustworthy yet while loading, so an early open must not
     // latch — the auto-open effect still has to reconcile once the real values land.
@@ -157,16 +165,20 @@ export const NotesWidget: React.FC = () => {
       setIsOpen(true);
       return;
     }
-    void closePad();
+    handleClose();
   };
 
   // No optimistic flip or rollback: the store commits only writes that persisted.
   const toggleExpanded = () => {
-    void updateSettings({ notesExpanded: !expanded });
+    updateSettings({ notesExpanded: !expanded }).catch((error: unknown) =>
+      logger.error('Could not resize the notes', error)
+    );
   };
 
   const togglePinned = () => {
-    void updateSettings({ notesPinned: !pinned });
+    updateSettings({ notesPinned: !pinned }).catch((error: unknown) =>
+      logger.error('Could not pin the notes', error)
+    );
   };
 
   // A pinned pad ignores click-away and Escape; the X button and the trigger still close it.
@@ -255,7 +267,7 @@ export const NotesWidget: React.FC = () => {
             {pinned && (
               <button
                 type="button"
-                onClick={() => void closePad()}
+                onClick={handleClose}
                 aria-label="Close notes"
                 title="Close notes"
                 className={HEADER_BTN_CLASS}

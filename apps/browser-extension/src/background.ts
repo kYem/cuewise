@@ -126,7 +126,7 @@ if (syncApiBaseUrl) {
     scheduler,
     onStatus: (status) => {
       if (status === 'signed_out' || status === 'disabled') {
-        void resetInboxWatch('resend').catch((error: unknown) =>
+        resetInboxWatch('resend').catch((error: unknown) =>
           logger.warn('Could not forget Resend mail after signing out', { error })
         );
       }
@@ -145,7 +145,9 @@ if (syncApiBaseUrl) {
   });
   scheduler.onFire((id) => {
     if (id === SYNC_PULL_WAKE_ID) {
-      syncEngine.handlePullWake();
+      syncEngine
+        .handlePullWake()
+        .catch((error: unknown) => logger.error('Sync pull wake failed', error));
     }
   });
   // start() checks the data key and runs the first pull, so it's the one call that must not
@@ -205,7 +207,9 @@ if (syncApiBaseUrl) {
 
 const inboxSources = extensionInboxSources(extensionInboxHosts(syncApiBaseUrl));
 if (inboxSources.length > 0) {
-  watchInboxBadge(inboxSources);
+  watchInboxBadge(inboxSources).catch((error: unknown) =>
+    logger.warn('Could not start the new-mail badge', { error })
+  );
   const watch = startInboxWatch({
     sources: inboxSources,
     scheduler,
@@ -227,7 +231,10 @@ if (inboxSources.length > 0) {
   // Failed polls back off up to 15 minutes, longer than a brief outage. The worker hears
   // `online` only while awake; open pages relay theirs with the poll-soon message.
   globalThis.addEventListener('online', pollSoon);
-  void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));
+  chrome.alarms
+    .get(INBOX_WAKE_ID)
+    .then((armed) => watch.resume(armed?.scheduledTime ?? null))
+    .catch((error: unknown) => logger.warn('Could not resume the inbox watch', { error }));
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (isInboxPollSoonMessage(msg)) {
       pollSoon();
