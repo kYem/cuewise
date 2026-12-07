@@ -3,7 +3,8 @@ import type { AuthVars } from '../auth-middleware';
 import type { Env } from '../env';
 import { detach } from '../http';
 import type { AppDepsResolved } from '../index';
-import { revokeRemovedGrants } from './notion';
+import { oauthProviders } from '../integrations';
+import { revokeRemovedGrants } from '../oauth/grant-lifecycle';
 
 export function registerAccountRoutes(
   app: Hono<{ Bindings: Env } & AuthVars>,
@@ -29,7 +30,7 @@ export function registerAccountRoutes(
     const removed = await store.deleteUser(userId);
     // The rows are already gone, so the revoke has nothing left to retry from — but it must not
     // hold the 204 either, or a client timeout reads a finished delete as a failure.
-    await detach(c, revokeRemovedGrants(deps.notionClientFactory(c.env), c.env, userId, removed));
+    await detach(c, revokeRemovedGrants(oauthProviders(deps), c.env, userId, removed));
     return c.body(null, 204);
   });
 }
