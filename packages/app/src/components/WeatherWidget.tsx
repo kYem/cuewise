@@ -263,7 +263,7 @@ export const WeatherWidget: React.FC = () => {
   // Through the store, so this timer and the mount refresh spend one budget that outlives the
   // route changes remounting this widget.
   useStaleRefresh(readingToAge, WEATHER_STALE_MS, () => refreshIfDue(unitsPreference));
-  // Straight to refresh: the shared retry budget would hold a failed fetch for the full window.
+  // Bypasses refreshIfDue, whose budget a failed attempt spends for WEATHER_STALE_MS.
   useOnReconnect(() => {
     const age = weatherAgeMs(lastFetch);
     if (
@@ -272,7 +272,7 @@ export const WeatherWidget: React.FC = () => {
       !isFetching &&
       (age === null || age > WEATHER_STALE_MS)
     ) {
-      void refresh({ silent: true, unitsPreference });
+      return refresh({ silent: true, unitsPreference });
     }
   });
 

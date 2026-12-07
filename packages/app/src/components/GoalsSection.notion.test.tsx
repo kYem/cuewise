@@ -1,7 +1,7 @@
 import type { Settings } from '@cuewise/shared';
 import { createSelectorMock, createSettingsStoreMock } from '@cuewise/test-utils';
 import { goalFactory, notionItemFactory } from '@cuewise/test-utils/factories';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -56,6 +56,12 @@ function connectedHost(items = [brief, shipped], truncated = false) {
   host.api.getNotionConnection.mockResolvedValue(connectedWithTable);
   host.api.listNotionItems.mockResolvedValue(itemsOf(items, truncated));
   return host;
+}
+
+async function reconnect(): Promise<void> {
+  await act(async () => {
+    window.dispatchEvent(new Event('online'));
+  });
 }
 
 beforeEach(() => {
@@ -237,9 +243,32 @@ describe('GoalsSection - Notion source', () => {
 
     renderGoalsWithNotion(host);
     await screen.findByRole('button', { name: 'Try again' });
-    window.dispatchEvent(new Event('online'));
+    await reconnect();
 
     expect(await screen.findByText('Write the brief')).toBeInTheDocument();
+  });
+
+  it('retries a failed connection lookup when the network comes back', async () => {
+    mockStores({ goalsSource: 'notion' });
+    const host = connectedHost();
+    host.api.getNotionConnection.mockRejectedValueOnce(problem('internal'));
+
+    renderGoalsWithNotion(host);
+    await screen.findByRole('button', { name: 'Try again' });
+    await reconnect();
+
+    expect(await screen.findByText('Write the brief')).toBeInTheDocument();
+  });
+
+  it('leaves a disconnected Notion alone when the network comes back', async () => {
+    mockStores({ goalsSource: 'notion' });
+    const host = fakeNotionHost();
+    renderGoalsWithNotion(host);
+    await waitFor(() => expect(host.api.getNotionConnection).toHaveBeenCalledOnce());
+
+    await reconnect();
+
+    expect(host.api.getNotionConnection).toHaveBeenCalledOnce();
   });
 
   it('says when only the first rows are shown', async () => {

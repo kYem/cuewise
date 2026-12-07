@@ -1,4 +1,4 @@
-import type { GoalViewMode, NotionItem } from '@cuewise/shared';
+import { type GoalViewMode, logger, type NotionItem } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
@@ -183,16 +183,16 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     }
   });
 
+  const reload = (): Promise<void> =>
+    connectedId === null
+      ? useNotionStore.getState().load(host)
+      : useNotionItemsStore.getState().load(host, connectedId);
   const retry = () => {
-    if (connectedId === null) {
-      void useNotionStore.getState().load(host);
-      return;
-    }
-    void useNotionItemsStore.getState().load(host, connectedId);
+    reload().catch((error: unknown) => logger.warn('Could not reload Notion goals', { error }));
   };
   useOnReconnect(() => {
     if (connectedId !== null || view.status === 'failed') {
-      retry();
+      return reload();
     }
   });
 

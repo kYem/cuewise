@@ -160,29 +160,49 @@ describe('the chip', () => {
 });
 
 describe('reconnecting', () => {
-  function reconnect(): void {
-    act(() => {
+  async function reconnect(): Promise<void> {
+    await act(async () => {
       window.dispatchEvent(new Event('online'));
     });
   }
 
-  it('refreshes a stale reading when the network comes back', () => {
+  it('refreshes a stale reading when the network comes back', async () => {
     mockSettings({ weatherUnits: 'metric' });
     const store = mockWeatherStore({ lastFetch: staleReading() });
     render(<WeatherWidget />);
     expect(store.refresh).not.toHaveBeenCalled();
 
-    reconnect();
+    await reconnect();
 
     expect(store.refresh).toHaveBeenCalledWith({ silent: true, unitsPreference: 'metric' });
   });
 
-  it('leaves a fresh reading alone when the network comes back', () => {
+  it('fetches a first reading when the network comes back', async () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore({ snapshot: null, lastFetch: null });
+    render(<WeatherWidget />);
+
+    await reconnect();
+
+    expect(store.refresh).toHaveBeenCalledWith({ silent: true, unitsPreference: 'metric' });
+  });
+
+  it('leaves a fresh reading alone when the network comes back', async () => {
     mockSettings({ weatherUnits: 'metric' });
     const store = mockWeatherStore();
     render(<WeatherWidget />);
 
-    reconnect();
+    await reconnect();
+
+    expect(store.refresh).not.toHaveBeenCalled();
+  });
+
+  it('does not fetch when the network comes back while weather is off', async () => {
+    mockSettings({ showWeather: false, weatherUnits: 'metric' });
+    const store = mockWeatherStore({ lastFetch: staleReading() });
+    render(<WeatherWidget />);
+
+    await reconnect();
 
     expect(store.refresh).not.toHaveBeenCalled();
   });

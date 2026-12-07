@@ -248,7 +248,7 @@ export interface InboxWatchDeps {
 }
 
 export interface InboxWatch {
-  /** The user is back or the network is: the next poll comes within a minute, never later than planned. */
+  /** The user or network is back: the next poll comes within a minute, never later than planned. */
   pollSoon(): Promise<void>;
   /** Polls now, then plans the next wake as a fired wake would. */
   checkNow(): Promise<void>;
