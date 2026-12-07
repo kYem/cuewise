@@ -129,18 +129,22 @@ export function reviewConceptCard(
 }
 
 /**
+ * Milliseconds until a card's relearn wait ends, else null. An unreadable or farther-out
+ * `relearnAt` counts as no wait, so a skewed clock or a bad import cannot hide a card.
+ */
+export function conceptRelearnWaitMs(card: ConceptCard, now: Date): number | null {
+  const wait = Date.parse(card.schedule.relearnAt ?? '') - now.getTime();
+  return wait > 0 && wait <= CONCEPT_RELEARN_MINUTES * 60_000 ? wait : null;
+}
+
+/**
  * Cards due for review (dueDate ≤ today, and any relearn wait over), ordered for surfacing:
  * most-overdue first, then least-recently-seen.
  */
 export function getDueConceptCards(cards: ConceptCard[], now: Date): ConceptCard[] {
   const todayStr = format(now, 'yyyy-MM-dd');
-  const nowIso = now.toISOString();
   return cards
-    .filter(
-      (card) =>
-        card.schedule.dueDate <= todayStr &&
-        (card.schedule.relearnAt === undefined || card.schedule.relearnAt <= nowIso)
-    )
+    .filter((card) => card.schedule.dueDate <= todayStr && conceptRelearnWaitMs(card, now) === null)
     .sort((a, b) => {
       if (a.schedule.dueDate !== b.schedule.dueDate) {
         return a.schedule.dueDate < b.schedule.dueDate ? -1 : 1;

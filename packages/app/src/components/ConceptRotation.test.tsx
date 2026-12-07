@@ -330,6 +330,23 @@ describe('ConceptRotation', () => {
     expect(screen.getByText('Saga pattern')).toBeInTheDocument();
   });
 
+  it('keeps a card back from relearning off the quote in ambient framing', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-16T09:00:00.000Z') });
+    const relearning = conceptCardFactory.build({
+      term: 'Relearning card',
+      schedule: { ...dueCard.schedule, relearnAt: '2026-06-16T09:10:00.000Z' },
+    });
+    setup({ framing: 'ambient', cadence: 'off', cards: [dueCard, relearning] });
+
+    render(<ConceptRotation fallback={<div>QUOTE</div>} />);
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000);
+    });
+
+    expect(screen.getByText('QUOTE')).toBeInTheDocument();
+    expect(screen.queryByText('Relearning card')).not.toBeInTheDocument();
+  });
+
   it('surfaces a due card when the shortcut is pressed on a quote', () => {
     setup({ framing: 'ambient', cadence: 'off', cards: [dueCard] });
 

@@ -3,6 +3,7 @@ import {
   type ConceptCard,
   type ConceptFraming,
   type ConceptGrade,
+  conceptRelearnWaitMs,
   getDueConceptCards,
 } from '@cuewise/shared';
 import type React from 'react';
@@ -142,15 +143,12 @@ export const ConceptRotation: React.FC<ConceptRotationProps> = ({
   }, [enabled, isLoading, cards, handledIds, relearnWake]);
 
   useEffect(() => {
-    const nextRelearnMs = Math.min(
-      ...cards
-        .map((card) => Date.parse(card.schedule.relearnAt ?? ''))
-        .filter((ms) => ms > Date.now())
-    );
-    if (!Number.isFinite(nextRelearnMs)) {
+    const now = new Date();
+    const waits = cards.flatMap((card) => conceptRelearnWaitMs(card, now) ?? []);
+    if (waits.length === 0) {
       return;
     }
-    const timer = setTimeout(() => setRelearnWake((wake) => wake + 1), nextRelearnMs - Date.now());
+    const timer = setTimeout(() => setRelearnWake((wake) => wake + 1), Math.min(...waits));
     return () => clearTimeout(timer);
   }, [cards, relearnWake]);
 
@@ -159,8 +157,9 @@ export const ConceptRotation: React.FC<ConceptRotationProps> = ({
     if (!enabled || isLoading || decision !== null || due.length === 0) {
       return;
     }
-    setDecision({ show: cadenceAllows(framing, cadence), knownIds: due.map((card) => card.id) });
-  }, [enabled, isLoading, decision, due.length, framing, cadence]);
+    // Every card, not just the due ones: a card back from relearning is not new to this tab.
+    setDecision({ show: cadenceAllows(framing, cadence), knownIds: cards.map((card) => card.id) });
+  }, [enabled, isLoading, decision, due.length, framing, cadence, cards]);
 
   const effectiveDecision: SurfacingDecision | null =
     slot === 'concepts' ? { show: true, knownIds: decision?.knownIds ?? [] } : decision;

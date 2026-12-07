@@ -181,6 +181,18 @@ describe('Concept card spaced repetition', () => {
       ]);
     });
 
+    it('treats a relearnAt further out than the relearn wait as due', () => {
+      const skewed = card({ schedule: schedule({ relearnAt: '2026-07-16T09:00:00.000Z' }) });
+
+      expect(getDueConceptCards([skewed], TODAY)).toEqual([skewed]);
+    });
+
+    it('treats an unreadable relearnAt as due', () => {
+      const garbled = card({ schedule: schedule({ relearnAt: 'not a date' }) });
+
+      expect(getDueConceptCards([garbled], TODAY)).toEqual([garbled]);
+    });
+
     it('returns a card whose relearnAt passed after midnight', () => {
       const lateNight = card({
         schedule: schedule({
