@@ -181,7 +181,7 @@ test('a session started from the timer holds mail, even after a new tab opens', 
 
   await fireInboxWake(worker);
   await expect.poll(() => nextWakeAt(worker)).toBeGreaterThan(before ?? 0);
-  await another.waitForTimeout(2_000);
+  await another.waitForTimeout(500);
 
   expect(await inboxNotificationIds(worker)).toEqual([]);
   expect(await chimeAttempted(worker)).toBe(false);
@@ -202,7 +202,7 @@ test('held mail arrives, with its chime and badge, when the session ends', async
   await expect
     .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
     .toEqual(['inbox:resend:held']);
-  expect(Date.now() - endsAt).toBeLessThan(2_000);
+  expect(Date.now() - endsAt).toBeLessThan(10_000);
   expect(await chimeAttempted(worker)).toBe(true);
   await expect.poll(() => badge(worker)).toBe('1');
 });

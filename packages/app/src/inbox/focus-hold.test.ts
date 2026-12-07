@@ -1,6 +1,6 @@
 import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { NOW, savedTimer } from './__fixtures__/inbox.fixtures';
 import { inboxHoldUntil, workSessionEnd } from './focus-hold';
@@ -33,6 +33,10 @@ describe('workSessionEnd', () => {
 });
 
 describe('inboxHoldUntil', () => {
+  afterEach(() => {
+    usePomodoroStore.getState().reset();
+  });
+
   beforeEach(async () => {
     await chrome.storage.local.set({
       pomodoroState: JSON.stringify({ state: savedTimer(), version: 0 }),
