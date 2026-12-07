@@ -1,15 +1,30 @@
 ---
 import { getImage } from 'astro:assets';
+import calendar from '../../assets/demo/calendar.webp';
 import capture from '../../assets/demo/capture.webp';
 import inbox from '../../assets/demo/inbox.webp';
+import notion from '../../assets/demo/notion.webp';
 import recall from '../../assets/demo/recall.webp';
-import { ALSO_INSIDE, CAPTURE, HERO, INBOX } from '../../lib/home-content';
+import { ALSO_INSIDE, CAPTURE, CONNECTIONS, HERO } from '../../lib/home-content';
 import { SITE } from '../../lib/site';
 import Icon from './Icon.astro';
 
 const recallShot = await getImage({ src: recall, format: 'webp', width: 1440 });
 const captureShot = await getImage({ src: capture, format: 'webp', width: 720 });
-const inboxShot = await getImage({ src: inbox, format: 'webp', width: 1320 });
+const posterFiles: Record<string, ImageMetadata> = {
+  resend: inbox,
+  'google-calendar': calendar,
+  notion,
+};
+const connections = await Promise.all(
+  CONNECTIONS.map(async (connection) => {
+    const file = posterFiles[connection.id];
+    if (file === undefined) {
+      throw new Error(`No poster for ${connection.id}`);
+    }
+    return { ...connection, poster: await getImage({ src: file, format: 'webp', width: 1320 }) };
+  })
+);
 ---
 
 <section class="feature" id="features" aria-labelledby="features-title">
@@ -42,16 +57,32 @@ const inboxShot = await getImage({ src: inbox, format: 'webp', width: 1320 });
   </div>
 </section>
 
-<section class="feature inbox-feature" aria-labelledby="inbox-title">
+<section class="feature connect" aria-label="Integrations" data-connect>
   <div class="home-wrap feature-grid">
     <div class="feature-text">
-      <h2 id="inbox-title">{INBOX.title}</h2>
-      <p class="feature-lead">{INBOX.text}</p>
-      <p class="inbox-more">{INBOX.more} <a href="/integrations/">{INBOX.link}</a></p>
+      <div class="connect-tabs" role="tablist" aria-label="Integrations">
+        {connections.map((connection, index) => (
+          <button type="button" role="tab" id={`connect-tab-${connection.id}`} aria-controls={`connect-panel-${connection.id}`} aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} data-id={connection.id}>{connection.name}</button>
+        ))}
+      </div>
+      <div class="connect-panels">
+      {connections.map((connection, index) => (
+        <div role="tabpanel" id={`connect-panel-${connection.id}`} aria-labelledby={`connect-tab-${connection.id}`} hidden={index !== 0}>
+          <h2>{connection.title}</h2>
+          <p class="feature-lead">{connection.text}</p>
+        </div>
+      ))}
+      </div>
+      <p class="connect-more"><a href="/integrations/">See integrations</a></p>
     </div>
-    <img class="inbox-shot" src={inboxShot.src} alt={INBOX.alt} width={inboxShot.attributes.width} height={inboxShot.attributes.height} loading="lazy" decoding="async" />
+    <div class="connect-media">
+      {connections.map((connection, index) => (
+        <video class="connect-shot" data-for={connection.id} src={connection.clip} poster={connection.poster.src} muted playsinline loop autoplay={index === 0} preload={index === 0 ? 'metadata' : 'none'} width="1320" height="866" aria-label={connection.alt} hidden={index !== 0}></video>
+      ))}
+    </div>
   </div>
 </section>
+<script type="module" src="/scripts/home-connect.js" is:inline></script>
 
 <section class="also" aria-labelledby="also-title">
   <div class="home-wrap">

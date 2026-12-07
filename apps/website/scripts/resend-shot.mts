@@ -2,20 +2,20 @@
 /**
  * Captures the Resend media from a real extension release with sample mail: the new tab with the
  * Inbox widget (blog post, integrations page and a homepage crop), the toolbar popup, and a clip
- * of new mail arriving.
+ * of new mail arriving, whole and cropped for the homepage.
  *
  * Usage (from apps/website):
  *   pnpm demo:resend-shot [version]
  */
 
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
+import { encodeClip, homeCrop, startClip } from './lib/clip.mts';
 import { downloadRelease, sha256Hex, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
 import { extractZip } from './lib/unzip.mts';
@@ -24,6 +24,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'assets', 'blog', 'resend');
 const clipFile = path.join(root, 'public', 'blog', 'resend-new-mail.mp4');
 const homeFile = path.join(root, 'src', 'assets', 'demo', 'inbox.webp');
+const homeClipFile = path.join(root, 'public', 'home', 'new-mail.mp4');
 const INBOX = 'hi@acme.dev';
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 4000;
@@ -92,9 +93,7 @@ async function main() {
     console.log(`${version} sha256 ${sha256Hex(zip)}`);
   }
   const extensionDir = unpackRelease(zip);
-  const videoDir = mkdtempSync(path.join(tmpdir(), 'cuewise-clip-'));
   mkdirSync(outDir, { recursive: true });
-  mkdirSync(path.dirname(clipFile), { recursive: true });
 
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -186,93 +185,24 @@ async function main() {
       x: inboxButton.x + inboxButton.width / 2,
       y: inboxButton.y + inboxButton.height / 2,
     };
-    // Headless screenshots have no pointer, so the clip draws one, as the promo video does.
-    await clipPage.evaluate(() => {
-      const cursor = document.createElement('div');
-      cursor.id = 'demo-cursor';
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('width', '26');
-      svg.setAttribute('height', '26');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      arrow.setAttribute('d', 'M4 2l16 9.5-7 1.6-3.6 6.9z');
-      arrow.setAttribute('fill', '#fff');
-      arrow.setAttribute('stroke', '#111');
-      arrow.setAttribute('stroke-width', '1.4');
-      arrow.setAttribute('stroke-linejoin', 'round');
-      svg.append(arrow);
-      cursor.append(svg);
-      Object.assign(cursor.style, {
-        position: 'fixed',
-        left: '0',
-        top: '0',
-        zIndex: '2147483647',
-        pointerEvents: 'none',
-        transform: 'translate(900px, 560px)',
-      });
-      document.body.append(cursor);
-    });
-    const moveCursor = (x: number, y: number) =>
-      clipPage.evaluate(
-        ([cx, cy]) => {
-          const cursor = document.getElementById('demo-cursor');
-          if (cursor !== null) {
-            cursor.style.transform = `translate(${cx - 4}px, ${cy - 2}px)`;
-          }
-        },
-        [x, y]
-      );
-    const frames: Buffer[] = [];
-    const grab = async (count: number, step?: (i: number) => Promise<void>) => {
-      for (let i = 0; i < count; i++) {
-        await step?.(i);
-        frames.push(await clipPage.screenshot({ type: 'png' }));
-      }
-    };
-    await grab(10);
+    const clip = await startClip(clipPage, { x: 900, y: 560 });
+    await clip.grab(10);
     const arrived = Date.now();
     feed = [ARRIVING(arrived), ...sampleMail(arrived)];
     await worker.evaluate((entries) => chrome.storage.local.set(entries), {
       'inboxWatch:resend': watch(arrived, [ARRIVING(arrived), ...sampleMail(arrived)]),
     });
-    const from = { x: 900, y: 560 };
-    await grab(20, async (i) => {
-      const t = (i + 1) / 20;
-      const ease = 1 - (1 - t) ** 3;
-      await moveCursor(from.x + (target.x - from.x) * ease, from.y + (target.y - from.y) * ease);
-    });
+    await clip.move(target);
     await clipPage.mouse.click(target.x, target.y);
     await clipPage.getByText('Re: Can we try it with our team?').waitFor();
-    await grab(50);
-    for (const [i, png] of frames.entries()) {
-      writeFileSync(path.join(videoDir, `f${String(i).padStart(3, '0')}.png`), png);
-    }
-    execFileSync('ffmpeg', [
-      '-y',
-      '-loglevel',
-      'error',
-      '-framerate',
-      '15',
-      '-i',
-      path.join(videoDir, 'f%03d.png'),
-      '-vf',
-      'scale=1440:-2',
-      '-c:v',
-      'libx264',
-      '-pix_fmt',
-      'yuv420p',
-      '-crf',
-      '24',
-      '-movflags',
-      '+faststart',
-      '-an',
-      clipFile,
+    await clip.grab(50);
+    encodeClip(clip.frames, [
+      ['scale=1440:-2', clipFile],
+      [homeCrop(900), homeClipFile],
     ]);
-    console.log(`resend-new-mail.mp4 ${readdirSync(videoDir).length} frames`);
   } finally {
     await context.close();
     rmSync(extensionDir, { recursive: true, force: true });
-    rmSync(videoDir, { recursive: true, force: true });
   }
 }
 

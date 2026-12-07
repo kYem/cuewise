@@ -1,6 +1,21 @@
 ---
+import { getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { INTEGRATIONS } from '../../lib/integrations';
+
+const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/integrations/*.webp', {
+  eager: true,
+});
+const cards = await Promise.all(
+  INTEGRATIONS.map(async (integration) => {
+    const file = shots[`../../assets/integrations/${integration.slug}.webp`];
+    const shot =
+      file && integration.shotAlt
+        ? await getImage({ src: file.default, format: 'webp', width: 720 })
+        : null;
+    return { integration, shot };
+  })
+);
 ---
 
 <Base
@@ -18,13 +33,18 @@ import { INTEGRATIONS } from '../../lib/integrations';
     <section class="section-pad">
       <div class="wrap">
         <ul class="integration-list">
-          {INTEGRATIONS.map((integration) => (
-            <li class="content-card glass reveal">
-              <h2><a href={`/integrations/${integration.slug}/`}>{integration.name}</a></h2>
-              <p>
-                {integration.summary}
-                {integration.status === 'soon' && <span class="integration-soon"> Coming soon.</span>}
-              </p>
+          {cards.map(({ integration, shot }) => (
+            <li class="integration-card glass reveal">
+              {shot && (
+                <img src={shot.src} alt="" width={shot.attributes.width} height={shot.attributes.height} loading="lazy" decoding="async" />
+              )}
+              <div class="integration-body">
+                <h2><a href={`/integrations/${integration.slug}/`}>{integration.name}</a></h2>
+                <p>
+                  {integration.summary}
+                  {integration.status === 'soon' && <span class="integration-soon"> Coming soon.</span>}
+                </p>
+              </div>
             </li>
           ))}
         </ul>
@@ -38,10 +58,56 @@ import { INTEGRATIONS } from '../../lib/integrations';
     list-style: none;
     padding: 0;
     display: grid;
-    gap: 18px;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
   }
-  .integration-list a {
+  .integration-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    transition: border-color 0.2s ease;
+  }
+  .integration-card:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+  .integration-card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .integration-body {
+    padding: 20px 22px 24px;
+  }
+  .integration-body h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .integration-body a {
     color: inherit;
+    text-decoration: none;
+  }
+  .integration-body a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .integration-body a:focus-visible {
+    outline: none;
+  }
+  .integration-card:has(a:focus-visible) {
+    outline: 2px solid #a78bfa;
+    outline-offset: 2px;
+  }
+  .integration-body p {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 15px;
+    line-height: 1.55;
   }
   .integration-soon {
     color: rgba(255, 255, 255, 0.6);
