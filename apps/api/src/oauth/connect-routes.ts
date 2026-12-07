@@ -33,7 +33,7 @@ import {
   revokeUpstream,
   sealGrant,
 } from './grant-lifecycle';
-import { callbackPath, type OAuthProvider, type ProviderGrant } from './provider';
+import { callbackPath, callbackUrl, type OAuthProvider, type ProviderGrant } from './provider';
 import {
   ProviderAuthError,
   ProviderConfigError,
@@ -41,7 +41,7 @@ import {
 } from './provider-errors';
 
 /** Sanitized vocabulary for the deep link; nothing attacker-shaped rides back to the app. */
-type ConnectOutcome = 'access_denied' | 'connect_failed' | 'server_error' | 'insufficient_scope';
+type ReturnError = 'access_denied' | 'connect_failed' | 'server_error' | 'insufficient_scope';
 
 // The authorize-endpoint errors a misbuilt URL or integration config produces (RFC 6749 §4.1.2.1).
 const OUR_AUTHORIZE_FAULTS = new Set([
@@ -73,7 +73,7 @@ function returnWithCode(label: string, returnUri: string, code: string): Respons
   return respondWithDeepLink(target, `${label} is connected.`);
 }
 
-function returnWithError(label: string, returnUri: string, outcome: ConnectOutcome): Response {
+function returnWithError(label: string, returnUri: string, outcome: ReturnError): Response {
   const target = new URL(returnUri);
   if (target.protocol === 'https:') {
     target.searchParams.set('error', outcome);
@@ -133,7 +133,7 @@ export function registerOAuthConnectRoutes<C>(
       ? await sha256Base64Url(await upstreamVerifier(provider.id, nonce, signingKey))
       : null;
     const url = provider.authorizeUrl(c.env, {
-      redirectUri: `${c.env.PUBLIC_BASE_URL}${callbackPath(provider.id)}`,
+      redirectUri: callbackUrl(c.env, provider.id),
       state,
       codeChallenge: upstreamChallenge,
     });
@@ -199,13 +199,13 @@ export function registerOAuthConnectRoutes<C>(
       if (denied === 'access_denied') {
         return returnWithError(label, state.returnUri, 'access_denied');
       }
-      // Anyone holding a session can mint a state and hit this with any string, so only the
-      // RFC 6749 codes that our authorize URL alone could cause are loud.
       if (denied === 'temporarily_unavailable' || denied === 'server_error') {
         // Theirs and retryable, like an outage at the exchange step.
         logger.warn(`${label} authorize step unavailable`, { error: denied });
         return returnWithError(label, state.returnUri, 'connect_failed');
       }
+      // Anyone holding a session can mint a state and hit this with any string, so only the
+      // RFC 6749 codes that our authorize URL alone could cause are loud.
       if (OUR_AUTHORIZE_FAULTS.has(denied)) {
         logger.error(`${label} authorize step failed`, { error: denied });
       } else {

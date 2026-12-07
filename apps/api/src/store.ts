@@ -75,8 +75,10 @@ export interface SealedGrant {
 }
 
 /** The tokens a (re)connect displaced: enough to revoke the grant, whichever token ends it. */
-export type ReplacedGrant = Pick<SealedGrant, 'ciphertext' | 'iv' | 'tokenFingerprint'> &
-  Partial<Pick<SealedGrant, 'refreshCiphertext' | 'refreshIv'>>;
+export type ReplacedGrant = Pick<
+  SealedGrant,
+  'ciphertext' | 'iv' | 'refreshCiphertext' | 'refreshIv' | 'tokenFingerprint'
+>;
 
 /** A stored token named by its fingerprint, which is what every compare-and-set keys on. */
 export interface FingerprintedToken {
@@ -202,8 +204,8 @@ export interface SyncStore {
     provider: string,
     used: FingerprintedToken
   ): Promise<boolean>;
-  // One renewal per grant at a time, keyed on the token the caller opened: providers rotate the
-  // refresh token on every renewal, so a second refresh with the same one reads invalid_grant.
+  // One renewal per grant at a time, keyed on the token the caller opened: a provider that rotates
+  // refresh tokens answers a second refresh with the same one invalid_grant.
   claimProviderRenewal(
     userId: string,
     provider: string,
@@ -221,7 +223,7 @@ export interface SyncStore {
     grant: SealedGrant
   ): Promise<ReplacedGrant | null>;
   // Writes only while the row still holds the token the renewal started from, and releases the
-  // claim with it. A null refresh clears the stored pair: the provider has spent it. False on no match.
+  // claim with it. Writes the refresh pair as given. False on no match.
   updateProviderTokens(
     userId: string,
     provider: string,

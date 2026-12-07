@@ -22,6 +22,10 @@ export interface ServerOptions {
   /** A status every read answers with a live token, as an upstream outage would. */
   readStatus?: number;
   received?: unknown[];
+  /** Refreshes answer without a refresh_token, leaving the presented one live (RFC 6749 §6). */
+  refreshOmitsRefreshToken?: boolean;
+  /** What every refresh answers instead of a grant, as a failing token endpoint would. */
+  refreshAnswer?: { status: number; body: unknown; headers?: Record<string, string> };
 }
 
 /** An authorization server and resource API in a provider's real wire format, rotating refresh
@@ -80,25 +84,20 @@ export class FakeAuthorizationServer {
     return token;
   }
 
-  private mintGrant(scope: string): Record<string, unknown> {
-    const refreshToken = `refresh-${++this.serial}`;
+  private mintGrant(scope: string, kept: string | null = null): Record<string, unknown> {
+    const refreshToken = kept ?? `refresh-${++this.serial}`;
     this.refresh.set(refreshToken, { scope, refreshToken });
     const accessToken = this.mintAccess(refreshToken);
+    const issued = kept === null ? { refresh_token: refreshToken } : {};
     return this.dialect === 'resend'
-      ? {
-          access_token: accessToken,
-          token_type: 'Bearer',
-          expires_in: 900,
-          refresh_token: refreshToken,
-          scope,
-        }
-      : { access_token: accessToken, refresh_token: refreshToken, workspace_name: 'Acme' };
+      ? { access_token: accessToken, token_type: 'Bearer', expires_in: 900, ...issued, scope }
+      : { access_token: accessToken, ...issued, workspace_name: 'Acme' };
   }
 
-  private json(body: unknown, status = 200): Response {
+  private json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
     return new Response(JSON.stringify(body), {
       status,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...headers },
     });
   }
 
@@ -134,9 +133,16 @@ export class FakeAuthorizationServer {
     if (params.grant_type === 'refresh_token') {
       const presented = params.refresh_token ?? '';
       this.refreshCalls.push(presented);
+      const answer = this.options.refreshAnswer;
+      if (answer !== undefined) {
+        return this.json(answer.body, answer.status, answer.headers);
+      }
       const issued = this.refresh.get(presented);
       if (issued === undefined) {
         return this.json({ error: 'invalid_grant' }, 400);
+      }
+      if (this.options.refreshOmitsRefreshToken) {
+        return this.json(this.mintGrant(issued.scope, presented));
       }
       this.refresh.delete(presented);
       return this.json(this.mintGrant(issued.scope));
@@ -225,6 +231,8 @@ export interface ProviderCase {
   issuer: string | null;
   /** Which token the provider's revocation endpoint must receive to end the grant. */
   revokesWith: 'refresh' | 'access';
+  /** Whether the authorize URL carries a PKCE challenge of our own. */
+  upstreamPkce: boolean;
 }
 
 export const RESEND_CASE: ProviderCase = {
@@ -232,6 +240,7 @@ export const RESEND_CASE: ProviderCase = {
   readPath: '/v1/integrations/resend/emails',
   issuer: 'https://api.resend.com',
   revokesWith: 'refresh',
+  upstreamPkce: true,
 };
 
 export const NOTION_CASE: ProviderCase = {
@@ -239,6 +248,7 @@ export const NOTION_CASE: ProviderCase = {
   readPath: '/v1/integrations/notion/tables',
   issuer: null,
   revokesWith: 'access',
+  upstreamPkce: false,
 };
 
 export const CASES: ProviderCase[] = [RESEND_CASE, NOTION_CASE];

@@ -1816,7 +1816,12 @@ describe('per-token rate limiting', () => {
 });
 
 async function sealed(token: string, key = TEST_PROVIDER_KEY) {
-  return { ...(await encryptSecret(token, key)), tokenFingerprint: await sha256Hex(token) };
+  return {
+    ...(await encryptSecret(token, key)),
+    refreshCiphertext: null,
+    refreshIv: null,
+    tokenFingerprint: await sha256Hex(token),
+  };
 }
 
 describe('revokeDisplacedGrant', () => {

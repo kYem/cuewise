@@ -321,7 +321,7 @@ describe('token renewal', () => {
     });
   });
 
-  it('clears the stored refresh token when the renewal did not rotate it, since Notion has spent it', async () => {
+  it('keeps the stored refresh token when the renewal did not return one', async () => {
     const { queryRows } = expiringQuery();
     const refreshGrant = vi.fn(async () => ({
       accessToken: TEST_REFRESHED_TOKEN,
@@ -335,29 +335,30 @@ describe('token renewal', () => {
     expect(res.status).toBe(200);
     await expect(storedNotionTokens(store, userId)).resolves.toEqual({
       accessToken: TEST_REFRESHED_TOKEN,
-      refreshToken: null,
+      refreshToken: TEST_REFRESH_TOKEN,
     });
   });
 
-  it('drops the grant on the next auth fault without a doomed renewal once the refresh token is gone', async () => {
-    const { queryRows } = expiringQuery();
+  it('renews with the kept refresh token on the next auth fault', async () => {
     const refreshGrant = vi.fn(async () => ({
       accessToken: TEST_REFRESHED_TOKEN,
       refreshToken: null,
       workspace: null,
     }));
-    const { headers, store, userId } = await connectedNotionUser({ withRefreshToken: true });
-    await getItems(headers, stubNotionClient({ queryRows, refreshGrant }));
+    const { headers } = await connectedNotionUser({ withRefreshToken: true });
+    await getItems(
+      headers,
+      stubNotionClient({ queryRows: expiringQuery().queryRows, refreshGrant })
+    );
     refreshGrant.mockClear();
-    const expired = vi.fn(async () => {
-      throw new NotionAuthError('expired');
-    });
 
-    const res = await getItems(headers, stubNotionClient({ queryRows: expired, refreshGrant }));
+    const res = await getItems(
+      headers,
+      stubNotionClient({ queryRows: expiringQuery().queryRows, refreshGrant })
+    );
 
-    expect(res.status).toBe(409);
-    expect(refreshGrant).not.toHaveBeenCalled();
-    await expect(store.getProviderConnection(userId, 'notion')).resolves.toBeNull();
+    expect(res.status).toBe(200);
+    expect(refreshGrant.mock.calls).toEqual([[TEST_REFRESH_TOKEN]]);
   });
 
   it('keeps the workspace name across a renewal', async () => {
@@ -613,6 +614,30 @@ describe('token renewal', () => {
     expect(body.code).toBe('provider_reauth_required');
     expect(queryRows).toHaveBeenCalledTimes(2);
     await expect(store.getProviderConnection(userId, 'notion')).resolves.toBeNull();
+  });
+
+  it('revokes the token a renewal just minted when the grant is dropped', async () => {
+    const revokeToken = vi.fn(async () => undefined);
+    const queryRows = vi.fn(async () => {
+      throw new NotionAuthError('rejected again');
+    });
+    const { headers } = await connectedNotionUser({ withRefreshToken: true });
+
+    await getItems(headers, stubNotionClient({ queryRows, revokeToken }));
+
+    expect(revokeToken.mock.calls).toEqual([[TEST_REFRESHED_TOKEN]]);
+  });
+
+  it('revokes the stored token when a grant that could not renew is dropped', async () => {
+    const revokeToken = vi.fn(async () => undefined);
+    const queryRows = vi.fn(async () => {
+      throw new NotionAuthError('revoked');
+    });
+    const { headers } = await connectedNotionUser();
+
+    await getItems(headers, stubNotionClient({ queryRows, revokeToken }));
+
+    expect(revokeToken.mock.calls).toEqual([[TEST_ACCESS_TOKEN]]);
   });
 
   it('mints nothing when the grant was disconnected before renewal could start', async () => {

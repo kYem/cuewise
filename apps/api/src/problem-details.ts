@@ -41,7 +41,6 @@ const PROBLEM_DEFS = {
   // that selection — retrying will not clear it, so the client sends the user back to the picker.
   provider_table_unavailable: { status: 404, title: 'The connected table is no longer reachable.' },
   // The pasted key was refused before anything was stored; the user fixes it and tries again.
-  provider_key_invalid: { status: 422, title: 'The provider refused that API key.' },
   internal: { status: 500, title: 'Internal error' },
   // Distinct from `internal` so a client can tell "provider is down, retry later" from
   // "we're broken".

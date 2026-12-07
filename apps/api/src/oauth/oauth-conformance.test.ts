@@ -31,6 +31,15 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
     expect(server.dataCalls.length).toBeGreaterThan(0);
   });
 
+  it('sends a PKCE challenge upstream exactly when the provider takes one', async () => {
+    const app = appFor(new FakeAuthorizationServer(p.id));
+    const { token } = await signedInToken();
+
+    const authorize = await start(app, p, token);
+
+    expect(authorize.searchParams.has('code_challenge')).toBe(p.upstreamPkce);
+  });
+
   it('returns the user to the app when they deny consent', async () => {
     const server = new FakeAuthorizationServer(p.id);
     const app = appFor(server);
@@ -71,6 +80,21 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
     expect(server.refreshCalls).toHaveLength(1);
     expect((await storedGrant(userId, p))?.tokenFingerprint).not.toBe(before);
     expect(server.liveRefreshTokens()).toHaveLength(1);
+  });
+
+  it('keeps renewing with the refresh token a reply did not replace', async () => {
+    const server = new FakeAuthorizationServer(p.id);
+    const { app, token } = await connected(p, server);
+    const [first] = server.liveRefreshTokens();
+    server.options = { refreshOmitsRefreshToken: true };
+    server.expireAccessTokens();
+    await read(app, p, token);
+    server.expireAccessTokens();
+
+    const res = await read(app, p, token);
+
+    expect(res.status).toBe(200);
+    expect(server.refreshCalls).toEqual([first, first]);
   });
 
   it('asks for a reconnect when the provider refuses the refresh', async () => {

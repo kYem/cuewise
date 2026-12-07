@@ -57,7 +57,12 @@ export function callbackPath(providerId: string): string {
   return `/v1/integrations/${providerId}/callback`;
 }
 
+/** The redirect_uri: the authorize URL and the token exchange must carry the same one. */
+export function callbackUrl(env: Env, providerId: string): string {
+  return `${env.PUBLIC_BASE_URL}${callbackPath(providerId)}`;
+}
+
 /** Erases the client type for lists of providers; sound because `tokens` only ever gets a client from the same provider's `createClient`. */
 export function eraseClient<C>(provider: OAuthProvider<C>): OAuthProvider<unknown> {
-  return provider as unknown as OAuthProvider<unknown>;
+  return provider;
 }

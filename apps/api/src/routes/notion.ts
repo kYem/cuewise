@@ -14,7 +14,12 @@ import {
   parseCompletionProperty,
 } from '../notion-schema';
 import { registerOAuthConnectRoutes } from '../oauth/connect-routes';
-import { type OpenGrant, openGrant, withFreshToken } from '../oauth/grant-lifecycle';
+import {
+  type GrantContext,
+  type OpenGrant,
+  openGrant,
+  withFreshToken,
+} from '../oauth/grant-lifecycle';
 import { callbackPath, type OAuthProvider } from '../oauth/provider';
 import { problem } from '../problem-details';
 import type { ProviderConnection } from '../store';
@@ -109,14 +114,17 @@ export function registerNotionRoutes(
 ): void {
   const provider = notionProvider(deps.notionClientFactory);
 
-  function open(env: Env, userId: string): Promise<OpenGrant<NotionClient> | Response> {
-    return openGrant(provider, deps.storeFactory(env.DB), env, userId);
+  function open(
+    context: GrantContext,
+    userId: string
+  ): Promise<OpenGrant<NotionClient> | Response> {
+    return openGrant(provider, deps.storeFactory(context.env.DB), context, userId);
   }
 
   registerOAuthConnectRoutes(app, deps, provider);
 
   app.get('/v1/integrations/notion/tables', async (c) => {
-    const grant = await open(c.env, c.get('userId'));
+    const grant = await open(c, c.get('userId'));
     if (grant instanceof Response) {
       return grant;
     }
@@ -162,7 +170,7 @@ export function registerNotionRoutes(
         errors: [{ pointer: '/name', detail: 'name must be a string.' }],
       });
     }
-    const grant = await open(c.env, c.get('userId'));
+    const grant = await open(c, c.get('userId'));
     if (grant instanceof Response) {
       return grant;
     }
@@ -192,7 +200,7 @@ export function registerNotionRoutes(
   });
 
   app.get('/v1/integrations/notion/items', async (c) => {
-    const grant = await open(c.env, c.get('userId'));
+    const grant = await open(c, c.get('userId'));
     if (grant instanceof Response) {
       return grant;
     }
@@ -239,7 +247,7 @@ export function registerNotionRoutes(
         errors: [{ pointer: '/done', detail: 'done must be a boolean.' }],
       });
     }
-    const grant = await open(c.env, c.get('userId'));
+    const grant = await open(c, c.get('userId'));
     if (grant instanceof Response) {
       return grant;
     }

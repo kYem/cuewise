@@ -294,7 +294,7 @@ export class ApiClient {
     });
   }
 
-  /** Answers a provider's consent URL; the state it carries names no account. */
+  /** Answers a provider's consent URL. */
   async startIntegration(
     provider: string,
     returnUri: string,

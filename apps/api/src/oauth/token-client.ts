@@ -117,7 +117,7 @@ export function createStandardTokenClient(
       const value =
         endpoints.revokeWith === 'refresh_token' ? tokens.refreshToken : tokens.accessToken;
       if (value === null) {
-        throw new ProviderAuthError(`${label} grant holds no ${endpoints.revokeWith} to revoke`);
+        throw new ProviderConfigError(`${label} grant holds no ${endpoints.revokeWith} to revoke`);
       }
       const response = await post(endpoints.revocationUrl, {
         token: value,

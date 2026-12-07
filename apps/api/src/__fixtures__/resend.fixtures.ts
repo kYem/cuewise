@@ -1,5 +1,27 @@
 import { vi } from 'vitest';
+import { encryptSecret, sha256Hex } from '../crypto-utils';
+import type { D1SyncStore } from '../d1-store';
 import type { ResendFetch } from '../resend-client';
+import { TEST_PROVIDER_KEY } from './notion.fixtures';
+
+export const TEST_RESEND_REFRESH_TOKEN = 'resend-refresh-token';
+
+/** Parks a Resend grant, refresh token and all, as its callback would. */
+export async function mintParkedResendGrant(store: D1SyncStore): Promise<string> {
+  const access = await encryptSecret('resend-access-token', TEST_PROVIDER_KEY);
+  const refresh = await encryptSecret(TEST_RESEND_REFRESH_TOKEN, TEST_PROVIDER_KEY);
+  return store.parkProviderGrant(
+    'resend',
+    {
+      ...access,
+      refreshCiphertext: refresh.ciphertext,
+      refreshIv: refresh.iv,
+      workspace: null,
+      tokenFingerprint: await sha256Hex('resend-access-token'),
+    },
+    'c1'
+  );
+}
 
 /** One received email as Resend's list endpoint answers it. */
 export function resendEmail(id: string, overrides: Record<string, unknown> = {}) {

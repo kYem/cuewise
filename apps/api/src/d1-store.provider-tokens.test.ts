@@ -288,7 +288,7 @@ describe('provider connections', () => {
     await expect(store.getProviderConnection(userId, 'notion')).resolves.toBeNull();
   });
 
-  it('updateProviderTokens clears a refresh pair the renewal omitted, since Notion has rotated it away', async () => {
+  it('updateProviderTokens writes a null refresh pair as given', async () => {
     await store.putProviderGrant(userId, 'notion', grant(REFRESH_PAIR));
     await store.setProviderSelection(userId, 'notion', {
       dataSourceId: 'ds1',

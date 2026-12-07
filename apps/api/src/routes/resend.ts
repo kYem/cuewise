@@ -6,7 +6,7 @@ import type { AppDepsResolved } from '../index';
 import { registerOAuthConnectRoutes } from '../oauth/connect-routes';
 import { openGrant, withFreshToken } from '../oauth/grant-lifecycle';
 import { jwtExpiry } from '../oauth/jwt-expiry';
-import { callbackPath, type OAuthProvider, type OAuthTokenClient } from '../oauth/provider';
+import { callbackUrl, type OAuthProvider, type OAuthTokenClient } from '../oauth/provider';
 import { createStandardTokenClient } from '../oauth/token-client';
 import { problem } from '../problem-details';
 import { listReceivedEmails, type ResendFetch } from '../resend-client';
@@ -35,7 +35,7 @@ export function resendProvider(fetchFn: ResendFetch): OAuthProvider<ResendClient
           revocationUrl: `${RESEND_ISSUER}/oauth/revoke`,
           clientId: env.RESEND_CLIENT_ID,
           clientSecret: env.RESEND_CLIENT_SECRET,
-          redirectUri: `${env.PUBLIC_BASE_URL}${callbackPath(PROVIDER)}`,
+          redirectUri: callbackUrl(env, PROVIDER),
           // Resend refuses access-token revocation; the refresh token ends the grant.
           revokeWith: 'refresh_token',
         },
@@ -81,7 +81,7 @@ export function registerResendRoutes(
   app.get('/v1/integrations/resend/emails', async (c) => {
     const store = deps.storeFactory(c.env.DB);
     const userId = c.get('userId');
-    const grant = await openGrant(provider, store, c.env, userId);
+    const grant = await openGrant(provider, store, c, userId);
     if (grant instanceof Response) {
       return grant;
     }

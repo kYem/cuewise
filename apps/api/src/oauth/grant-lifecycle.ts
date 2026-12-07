@@ -8,6 +8,7 @@ import {
   sha256Hex,
 } from '../crypto-utils';
 import type { Env } from '../env';
+import { type DetachableContext, detach } from '../http';
 import { problem } from '../problem-details';
 import type {
   FingerprintedToken,
@@ -62,7 +63,7 @@ export async function revokeUpstream<C>(
 /** `unreadable` is our key, not the provider: it hits every grant alike, and retrying cannot help. */
 export type RevokeOutcome = 'revoked' | 'retry' | 'unreadable';
 
-type SealedPair = SealedSecret & Partial<Pick<SealedGrant, 'refreshCiphertext' | 'refreshIv'>>;
+type SealedPair = SealedSecret & Pick<SealedGrant, 'refreshCiphertext' | 'refreshIv'>;
 
 async function openTokens(sealed: SealedPair, key: string): Promise<ProviderTokens> {
   const accessToken = await decryptSecret(sealed, key);
@@ -149,8 +150,12 @@ export async function sealGrant(grant: ProviderGrant, key: string): Promise<Seal
   };
 }
 
+/** The request a grant is opened for: its bindings, and where best-effort upstream work runs. */
+export type GrantContext = DetachableContext & { readonly env: Env };
+
 export interface OpenGrant<C> {
   readonly provider: OAuthProvider<C>;
+  readonly context: GrantContext;
   readonly store: SyncStore;
   readonly client: C;
   readonly userId: string;
@@ -164,10 +169,10 @@ export interface OpenGrant<C> {
 export async function openGrant<C>(
   provider: OAuthProvider<C>,
   store: SyncStore,
-  env: Env,
+  context: GrantContext,
   userId: string
 ): Promise<OpenGrant<C> | Response> {
-  const key = requireProviderTokenKey(env);
+  const key = requireProviderTokenKey(context.env);
   if (key === null) {
     return problem('internal');
   }
@@ -185,16 +190,27 @@ export async function openGrant<C>(
     });
     return problem('provider_reauth_required');
   }
-  const client = provider.createClient(env);
-  return { provider, store, client, userId, key, connection, accessToken };
+  const client = provider.createClient(context.env);
+  return { provider, context, store, client, userId, key, connection, accessToken };
+}
+
+interface RenewedGrant extends FingerprintedToken {
+  readonly tokens: ProviderTokens;
+}
+
+function revokeDropped<C>(open: OpenGrant<C>, used: ProviderConnection | RenewedGrant) {
+  const { provider, client, userId } = open;
+  return 'tokens' in used
+    ? revokeUpstream(provider, client, used.tokens, userId)
+    : revokeSealed(provider, client, used, open.context.env, userId);
 }
 
 // Maps a provider failure onto the error contract. An auth fault drops the grant only while the
 // row still holds the token this request used: a renewal race's loser must not delete the winner's.
-export async function providerProblem<C>(
+async function providerProblem<C>(
   error: unknown,
   open: OpenGrant<C>,
-  used: FingerprintedToken
+  used: ProviderConnection | RenewedGrant
 ): Promise<Response> {
   const { provider, store, userId } = open;
   const label = provider.label;
@@ -204,6 +220,8 @@ export async function providerProblem<C>(
     const dropped = await store.deleteProviderConnectionIfUnchanged(userId, provider.id, used);
     if (dropped) {
       logger.warn(`Dropped the ${label} grant after an auth fault`, { userId });
+      // A grant renewed moments ago may still be live upstream despite the fault.
+      await detach(open.context, revokeDropped(open, used));
       return problem('provider_reauth_required');
     }
     const current = await store.getProviderConnection(userId, provider.id);
@@ -227,15 +245,10 @@ export async function providerProblem<C>(
     });
   }
   if (error instanceof ProviderConfigError) {
-    // Our credentials or our request, not the user's grant: nothing they can do; must be loud.
     logger.error(`${label} rejected our client or request`, error, { userId });
     return problem('internal');
   }
   throw error;
-}
-
-interface RenewedGrant extends FingerprintedToken {
-  readonly accessToken: string;
 }
 
 // Named by role so the access pair (bare `ciphertext`/`iv`) cannot be handed in as the refresh one.
@@ -311,13 +324,13 @@ async function renewGrant<C>(
   // live with nobody holding it.
   const minted: ProviderTokens = {
     accessToken: grant.accessToken,
-    refreshToken: grant.refreshToken,
+    refreshToken: grant.refreshToken ?? refreshToken,
   };
   let sealed: SealedGrant;
   try {
     sealed = await sealGrant(grant, open.key);
   } catch (error) {
-    // Answered here, not thrown: onError would log the runtime's message after all.
+    // Answered, not thrown: onError would log WebCrypto's message, which is not guaranteed secret-free.
     logger.error(`${label} renewal could not be sealed; revoking the new token`, {
       userId,
       reason: errorName(error),
@@ -326,13 +339,21 @@ async function renewGrant<C>(
     await releaseClaim(open, claimedAt);
     return problem('internal');
   }
-  const { ciphertext, iv, refreshCiphertext, refreshIv, tokenFingerprint } = sealed;
+  const { ciphertext, iv, tokenFingerprint } = sealed;
+  // RFC 6749 §6: a refresh reply without a refresh token leaves the one presented valid.
+  const kept = grant.refreshToken === null ? refresh : sealed;
   let stored: boolean;
   try {
     stored = await store.updateProviderTokens(
       userId,
       provider.id,
-      { ciphertext, iv, refreshCiphertext, refreshIv, tokenFingerprint },
+      {
+        ciphertext,
+        iv,
+        refreshCiphertext: kept.refreshCiphertext,
+        refreshIv: kept.refreshIv,
+        tokenFingerprint,
+      },
       open.connection
     );
   } catch (error) {
@@ -355,7 +376,7 @@ async function renewGrant<C>(
     logger.warn(`${label} grant was replaced during renewal; revoked the new token`, { userId });
     return problem('upstream_unavailable', { detail: 'Please retry.' });
   }
-  return { accessToken: grant.accessToken, tokenFingerprint };
+  return { tokens: minted, tokenFingerprint };
 }
 
 function refreshPair(connection: ProviderConnection): RefreshPair | null {
@@ -403,7 +424,7 @@ export async function withFreshToken<C, T>(
     }
   }
   try {
-    return await attempt(renewed.accessToken);
+    return await attempt(renewed.tokens.accessToken);
   } catch (error) {
     return providerProblem(error, open, renewed);
   }

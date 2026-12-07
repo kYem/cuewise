@@ -48,6 +48,20 @@ export function fakeResendHost(
   };
 }
 
+/** A host whose consent stays open until `cancel` makes it answer null, as on macOS. */
+export function cancellableResendHost() {
+  const host = fakeResendHost();
+  let abandon: () => void = () => undefined;
+  host.authorize.mockImplementation(
+    (start) =>
+      new Promise((resolve) => {
+        abandon = () => resolve(null);
+        void start(RESEND_RETURN_URI);
+      })
+  );
+  return { ...host, cancel: vi.fn(() => abandon()) };
+}
+
 /** An error shaped like the API client's, carrying a problem code. */
 export function apiProblem(code: string): Error {
   return Object.assign(new Error(code), { code });

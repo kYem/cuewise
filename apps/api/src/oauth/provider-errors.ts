@@ -9,7 +9,7 @@ export class ProviderConfigError extends Error {
   override readonly name: string = 'ProviderConfigError';
 }
 
-/** The provider is down, rate-limiting, unreadable, or the row changed under a write. Retryable. */
+/** The provider is down, rate-limiting, or answered unreadably. Retryable. */
 export class ProviderUnavailableError extends Error {
   override readonly name: string = 'ProviderUnavailableError';
   /** The provider's status, or 200 for a readable answer we could not use; null for a transport fault. */

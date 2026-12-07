@@ -96,8 +96,7 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/export', auth);
   app.use('/v1/account', auth);
   app.use('/v1/auth/logout', auth);
-  // Every integration route but its callback, which the provider itself redirects to. Enumerating
-  // them was how a new one silently shipped unauthenticated, since Hono skips middleware added after it.
+  // Every integration route but its callback, which the provider itself redirects to.
   for (const id of OAUTH_INTEGRATION_IDS) {
     app.use(`/v1/integrations/${id}/*`, exceptCallback(id, auth));
   }

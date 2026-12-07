@@ -112,6 +112,57 @@ describe('GET /v1/integrations/resend/emails', () => {
     expect(server.dataCalls).not.toContain(server.issuedAccessTokens[0]);
   });
 
+  it('reads with a token not near expiry without renewing it', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { app, token } = await connected(RESEND_CASE, server);
+
+    await read(app, RESEND_CASE, token);
+
+    expect(server.refreshCalls).toEqual([]);
+  });
+
+  it('answers internal and keeps the grant when renewal is refused our client', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { app, token, userId } = await connected(RESEND_CASE, server);
+    server.options = { refreshAnswer: { status: 401, body: { error: 'invalid_client' } } };
+    server.expireAccessTokens();
+
+    const res = await read(app, RESEND_CASE, token);
+
+    expect(res.status).toBe(500);
+    expect((await res.json<{ code: string }>()).code).toBe('internal');
+    expect(await storedGrant(userId, RESEND_CASE)).not.toBeNull();
+  });
+
+  it('answers upstream_unavailable and keeps the grant when renewal hits an outage', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { app, token, userId } = await connected(RESEND_CASE, server);
+    server.options = { refreshAnswer: { status: 503, body: { message: 'down' } } };
+    server.expireAccessTokens();
+
+    const res = await read(app, RESEND_CASE, token);
+
+    expect((await res.json<{ code: string }>()).code).toBe('upstream_unavailable');
+    expect(await storedGrant(userId, RESEND_CASE)).not.toBeNull();
+  });
+
+  it("passes a rate-limited renewal's Retry-After through", async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { app, token } = await connected(RESEND_CASE, server);
+    server.options = {
+      refreshAnswer: {
+        status: 429,
+        body: { error: 'rate_limit_exceeded' },
+        headers: { 'Retry-After': '30' },
+      },
+    };
+    server.expireAccessTokens();
+
+    const res = await read(app, RESEND_CASE, token);
+
+    expect((await res.json<{ retryAfter: number }>()).retryAfter).toBe(30);
+  });
+
   it('keeps the grant through a Resend outage', async () => {
     const server = new FakeAuthorizationServer('resend');
     const { app, token, userId } = await connected(RESEND_CASE, server);
