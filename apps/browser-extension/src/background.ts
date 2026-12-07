@@ -214,7 +214,9 @@ if (inboxSources.length > 0) {
     chime: playInboxChime,
     holdUntil: inboxHoldUntil,
   });
-  chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
+  chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.pollSoon());
+  // Failed polls back off to fifteen minutes, which would otherwise outlast a brief outage.
+  globalThis.addEventListener('online', () => void watch.pollSoon());
   void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!isInboxCheckMessage(msg)) {

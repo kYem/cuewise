@@ -248,8 +248,8 @@ export interface InboxWatchDeps {
 }
 
 export interface InboxWatch {
-  /** Someone is at the machine: the next poll comes within a minute, never later than planned. */
-  userActive(): Promise<void>;
+  /** The user is back or the network is: the next poll comes within a minute, never later than planned. */
+  pollSoon(): Promise<void>;
   /** Polls now, then plans the next wake as a fired wake would. */
   checkNow(): Promise<void>;
   /** After a restart, with the wake the scheduler still holds: the watch forgets it otherwise. */
@@ -356,7 +356,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     }
   });
 
-  const userActive = async (): Promise<void> => {
+  const pollSoon = async (): Promise<void> => {
     if (dueAt !== null && dueAt <= now() + INBOX_ACTIVE_POLL_MS) {
       return;
     }
@@ -364,12 +364,12 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   };
 
   return {
-    userActive,
+    pollSoon,
     checkNow,
     resume: async (scheduledAt) => {
       dueAt = scheduledAt;
       if (scheduledAt === null || (await deps.isActive())) {
-        await userActive();
+        await pollSoon();
       }
     },
   };

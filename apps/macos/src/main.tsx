@@ -134,8 +134,9 @@ if (window.location.hash === '#glow') {
       holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
-    window.addEventListener('focus', () => void watch.userActive());
-    void watch.userActive();
+    window.addEventListener('focus', () => void watch.pollSoon());
+    window.addEventListener('online', () => void watch.pollSoon());
+    void watch.pollSoon();
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).
