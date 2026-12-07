@@ -100,10 +100,22 @@ function threadNotice(address: string, item: unknown): ResendNotice | null {
   };
 }
 
-async function getResend(fetchFn: ResendFetch, token: string, path: string): Promise<Response> {
+/** Every Resend call: bearer auth, a timeout, and a request that never completes as an outage. */
+async function callResend(
+  fetchFn: ResendFetch,
+  token: string,
+  path: string,
+  { method = 'GET', body }: { method?: string; body?: unknown } = {}
+): Promise<Response> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
   try {
     return await fetchFn(`${RESEND_API}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
@@ -112,8 +124,15 @@ async function getResend(fetchFn: ResendFetch, token: string, path: string): Pro
   }
 }
 
+function outage(res: Response, detail: string): ProviderUnavailableError {
+  return new ProviderUnavailableError(`Resend answered ${res.status} ${detail}`, {
+    status: res.status,
+    retryAfter: retryAfterOf(res),
+  });
+}
+
 async function readResend(fetchFn: ResendFetch, token: string, path: string): Promise<Response> {
-  const res = await getResend(fetchFn, token, path);
+  const res = await callResend(fetchFn, token, path);
   if (res.status === 401 || res.status === 403) {
     throw new ResendAuthError(`resend refused the token (${res.status})`);
   }
@@ -130,10 +149,7 @@ const REQUEST_GAP_MS = 500;
 
 function unlessUnavailable(res: Response): Response {
   if (res.status === 429 || res.status >= 500) {
-    throw new ProviderUnavailableError(`Resend answered ${res.status}`, {
-      status: res.status,
-      retryAfter: retryAfterOf(res),
-    });
+    throw outage(res, 'to an inbox list');
   }
   return res;
 }
@@ -148,7 +164,7 @@ async function listInboxThreads(
   pause: (ms: number) => Promise<void>
 ): Promise<ResendNotice[] | null> {
   const inboxes = await dataOf(
-    unlessUnavailable(await getResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
+    unlessUnavailable(await callResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
   );
   const addresses = (inboxes ?? []).flatMap((inbox) => {
     const address = (inbox as { email_address?: unknown } | null)?.email_address;
@@ -161,7 +177,7 @@ async function listInboxThreads(
   for (const address of addresses) {
     await pause(REQUEST_GAP_MS);
     const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
-    const threads = await dataOf(unlessUnavailable(await getResend(fetchFn, token, path)));
+    const threads = await dataOf(unlessUnavailable(await callResend(fetchFn, token, path)));
     if (threads === null) {
       return null;
     }
@@ -188,10 +204,7 @@ export async function listReceivedEmails(
   const res = await readResend(fetchFn, token, `/emails/receiving?limit=${limit}`);
   const data = await dataOf(res);
   if (data === null) {
-    throw new ProviderUnavailableError(`Resend answered ${res.status} with no email list`, {
-      status: res.status,
-      retryAfter: retryAfterOf(res),
-    });
+    throw outage(res, 'with no email list');
   }
   return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
 }
@@ -203,26 +216,16 @@ export async function actOnThread(
   { inbox, threadId, action }: ResendThreadAct
 ): Promise<void> {
   const path = `/inboxes/${encodeURIComponent(inbox)}/threads/${encodeURIComponent(threadId)}`;
-  let res: Response;
-  try {
-    res = await fetchFn(`${RESEND_API}${path}`, {
-      method: action === 'read' ? 'PATCH' : 'DELETE',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      ...(action === 'read' && { body: JSON.stringify({ read: true }) }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
-    const name = error instanceof Error ? error.name : 'unknown';
-    throw new ProviderUnavailableError(`resend request did not complete (${name})`);
-  }
-  if (res.ok) {
-    return;
-  }
+  const res = await callResend(
+    fetchFn,
+    token,
+    path,
+    action === 'read' ? { method: 'PATCH', body: { read: true } } : { method: 'DELETE' }
+  );
   if (res.status === 401) {
     throw new ResendAuthError('resend refused the token (401)');
   }
-  throw new ProviderUnavailableError(`Resend answered ${res.status} to a thread ${action}`, {
-    status: res.status,
-    retryAfter: retryAfterOf(res),
-  });
+  if (!res.ok) {
+    throw outage(res, `to a thread ${action}`);
+  }
 }
