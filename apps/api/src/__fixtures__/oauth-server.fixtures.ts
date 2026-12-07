@@ -162,7 +162,14 @@ export class FakeAuthorizationServer {
     this.dataCalls.push(bearer);
     const live = this.access.get(bearer);
     if (live === undefined || live.expiresAt <= Date.now()) {
-      return this.json({ name: 'validation_error', message: 'invalid token' }, 401);
+      return this.json(
+        {
+          statusCode: 401,
+          name: 'validation_error',
+          message: '"exp" claim timestamp check failed',
+        },
+        401
+      );
     }
     if (this.options.readStatus !== undefined) {
       return this.json({ message: 'down' }, this.options.readStatus);
