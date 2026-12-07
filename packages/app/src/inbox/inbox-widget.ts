@@ -1,12 +1,18 @@
 import {
   getStorage,
+  type InboxAction,
   type InboxNotice,
   type InboxSource,
   type KeyValueStore,
 } from '@cuewise/shared';
-import { INBOX_RECENT_KEPT, type InboxWatchState, inboxStateKey } from './inbox-watcher';
+import {
+  actOnInboxEmail,
+  INBOX_RECENT_KEPT,
+  type InboxWatchState,
+  inboxStateKey,
+} from './inbox-watcher';
 
-export type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl'>;
+export type WidgetSource = Pick<InboxSource, 'id' | 'label' | 'listUrl' | 'act'>;
 
 let offered: readonly WidgetSource[] = [];
 let checkNow: () => Promise<void> = async () => {};
@@ -99,6 +105,17 @@ export async function markInboxSeen(
 
 export function newMailLabel({ count, more }: { count: number; more: boolean }): string {
   return `${count}${more ? '+' : ''} new`;
+}
+
+/** The row's action handler; undefined where the inbox or the email can't be changed. */
+export function inboxEmailAction(
+  entry: WatchingInboxEntry,
+  email: InboxNotice
+): ((action: InboxAction) => Promise<void>) | undefined {
+  if (entry.source.act === undefined || email.threadId === undefined) {
+    return undefined;
+  }
+  return (action) => actOnInboxEmail(entry.source, email.id, action);
 }
 
 export function isUnseenEmail(

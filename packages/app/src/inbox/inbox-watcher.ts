@@ -1,5 +1,6 @@
 import {
   getStorage,
+  type InboxAction,
   type InboxNotice,
   type InboxProviderId,
   type InboxSource,
@@ -129,7 +130,8 @@ async function pollSource(
     watching.recent !== undefined &&
     newestAt === watching.newestAt &&
     emails.length === Object.keys(watching.links).length &&
-    emails.every((email) => watching.links[email.id] === email.url);
+    emails.every((email) => watching.links[email.id] === email.url) &&
+    watching.recent.every((kept, index) => kept.threadId === emails[index]?.threadId);
   if (!unchanged) {
     const next: InboxWatchState = {
       status: 'watching',
@@ -374,6 +376,36 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
 }
 
 /** After a connect or disconnect, so the next poll starts from a fresh baseline. */
+/** Applies the action upstream, then drops the email from the list without waiting for a poll. */
+export async function actOnInboxEmail(
+  source: Pick<InboxSource, 'id' | 'act'>,
+  emailId: string,
+  action: InboxAction,
+  storage: KeyValueStore = getStorage()
+): Promise<void> {
+  const state = await readState(storage, source.id);
+  const email =
+    state?.status === 'watching' ? state.recent?.find((e) => e.id === emailId) : undefined;
+  if (email === undefined || source.act === undefined) {
+    throw new Error(`No email ${emailId} to act on in ${source.id}`);
+  }
+  await source.act(email, action);
+  // Read again: a poll may have saved while the provider answered.
+  const latest = await readState(storage, source.id);
+  if (latest?.status !== 'watching') {
+    return;
+  }
+  await storage.set(
+    inboxStateKey(source.id),
+    {
+      ...latest,
+      links: { ...latest.links, [email.id]: email.url },
+      recent: latest.recent?.filter((e) => e.id !== emailId),
+    },
+    'local'
+  );
+}
+
 export async function resetInboxWatch(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()

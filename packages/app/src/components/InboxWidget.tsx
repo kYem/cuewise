@@ -1,12 +1,13 @@
-import { type InboxNotice, logger, NO_SUBJECT } from '@cuewise/shared';
+import { type InboxAction, type InboxNotice, logger, NO_SUBJECT } from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
-import { Mail, RefreshCw, Settings } from 'lucide-react';
+import { Mail, MailOpen, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
 import {
   countNewMail,
   type InboxWidgetEntry,
+  inboxEmailAction,
   isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
@@ -108,45 +109,90 @@ const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
   );
 };
 
-export const EmailRow: React.FC<{ email: InboxNotice; unseen: boolean; now: number }> = ({
-  email,
-  unseen,
-  now,
-}) => (
-  <li>
-    <a
-      href={email.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={`${email.sender}: ${email.subject}`}
-      className="flex items-start gap-2.5 px-3 py-1.5 transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
-    >
-      <span
-        aria-hidden="true"
-        className={cn('mt-1.5 h-1.5 w-1.5 flex-none rounded-full', unseen && 'bg-primary-500')}
-      />
-      {unseen && <span className="sr-only">New: </span>}
-      <span className="min-w-0 flex-1">
-        <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
-          <SenderLabel sender={email.sender} />
-        </span>
+export const EmailRow: React.FC<{
+  email: InboxNotice;
+  unseen: boolean;
+  now: number;
+  /** Absent where the email can't be changed from here, which hides its actions. */
+  onAction?: (action: InboxAction) => Promise<void>;
+}> = ({ email, unseen, now, onAction }) => {
+  const [busy, setBusy] = useState(false);
+  const run = (action: InboxAction) => {
+    if (onAction === undefined || busy) {
+      return;
+    }
+    setBusy(true);
+    onAction(action)
+      .catch((error: unknown) => logger.warn('Could not change the email', { action, error }))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <li className="group relative">
+      <a
+        href={email.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`${email.sender}: ${email.subject}`}
+        className="flex items-start gap-2.5 px-3 py-1.5 transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
+      >
         <span
+          aria-hidden="true"
+          className={cn('mt-1.5 h-1.5 w-1.5 flex-none rounded-full', unseen && 'bg-primary-500')}
+        />
+        {unseen && <span className="sr-only">New: </span>}
+        <span className="min-w-0 flex-1">
+          <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
+            <SenderLabel sender={email.sender} />
+          </span>
+          <span
+            className={cn(
+              'block truncate text-xs text-secondary',
+              email.subject === NO_SUBJECT && 'italic'
+            )}
+          >
+            {email.subject}
+          </span>
+        </span>
+        <time
+          dateTime={new Date(email.receivedAt).toISOString()}
           className={cn(
-            'block truncate text-xs text-secondary',
-            email.subject === NO_SUBJECT && 'italic'
+            'flex-none pt-0.5 text-xs tabular-nums text-secondary',
+            onAction !== undefined && 'group-focus-within:invisible group-hover:invisible'
           )}
         >
-          {email.subject}
-        </span>
-      </span>
-      <time
-        dateTime={new Date(email.receivedAt).toISOString()}
-        className="flex-none pt-0.5 text-xs tabular-nums text-secondary"
-      >
-        {age(email.receivedAt, now)}
-      </time>
-    </a>
-  </li>
+          {age(email.receivedAt, now)}
+        </time>
+      </a>
+      {onAction !== undefined && (
+        <div className="absolute top-1 right-2 flex gap-0.5 rounded-md bg-surface-variant opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <RowAction label="Mark read" disabled={busy} onClick={() => run('read')}>
+            <MailOpen className="h-3.5 w-3.5" />
+          </RowAction>
+          <RowAction label="Delete" disabled={busy} onClick={() => run('trash')}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </RowAction>
+        </div>
+      )}
+    </li>
+  );
+};
+
+const RowAction: React.FC<{
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}> = ({ label, disabled, onClick, children }) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    disabled={disabled}
+    onClick={onClick}
+    className="rounded p-1.5 text-secondary transition-colors hover:bg-surface hover:text-primary focus-visible:text-primary disabled:opacity-50"
+  >
+    {children}
+  </button>
 );
 
 /** New mail from the inboxes the watcher polls, read from what it last saved. */
@@ -196,6 +242,14 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refresh]);
+
+  const withRefresh = (act: ((action: InboxAction) => Promise<void>) | undefined) =>
+    act === undefined
+      ? undefined
+      : async (action: InboxAction) => {
+          await act(action);
+          await refresh();
+        };
 
   const refreshAndMarkSeen = () =>
     refresh().then(({ next: latest, seen }) => {
@@ -387,6 +441,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                             email={email}
                             unseen={isUnseenEmail(entry, email, seenAt)}
                             now={now}
+                            onAction={withRefresh(inboxEmailAction(entry, email))}
                           />
                         ))}
                       </ul>

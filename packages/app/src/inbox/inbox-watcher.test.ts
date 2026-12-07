@@ -1,4 +1,4 @@
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -10,6 +10,7 @@ import {
   watchHarness,
 } from './__fixtures__/inbox.fixtures';
 import {
+  actOnInboxEmail,
   INBOX_WAKE_ID,
   inboxNeedsReauth,
   inboxNotificationUrl,
@@ -92,6 +93,40 @@ describe('pollInboxes', () => {
     await pollInboxes(poller([source]).deps);
 
     expect(await inboxRecentIds('resend')).toEqual([]);
+  });
+
+  it('saves thread ids a server newer than the saved list adds', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+
+    await pollInboxes(poller([fakeSource([notice('em_1', { threadId: 'th_1' })])]).deps);
+
+    const state = await getStorage().get<{ recent?: { threadId?: string }[] }>(
+      'inboxWatch:resend',
+      'local'
+    );
+    expect(state?.recent?.[0]?.threadId).toBe('th_1');
+  });
+
+  it('drops an email acted on from the inbox list', async () => {
+    const source = fakeSource([notice('em_2'), notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+
+    await actOnInboxEmail(source, 'em_2', 'read');
+
+    expect(source.act).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'em_2' }),
+      'read'
+    );
+    expect(await inboxRecentIds('resend')).toEqual(['em_1']);
+  });
+
+  it('keeps the email listed when the action fails', async () => {
+    const source = fakeSource([notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+    source.act.mockRejectedValue(new Error('offline'));
+
+    await expect(actOnInboxEmail(source, 'em_1', 'trash')).rejects.toThrow('offline');
+    expect(await inboxRecentIds('resend')).toEqual(['em_1']);
   });
 
   it('keeps polling the other inboxes when one fails', async () => {

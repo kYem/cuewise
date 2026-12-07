@@ -3,7 +3,7 @@ import { isNoSessionProblem, problemCode } from '../utils/problem-code';
 import type { ResendInboxApi } from './resend-inbox-host';
 
 export function createResendInboxSource(
-  api: Pick<ResendInboxApi, 'listResendEmails'>
+  api: Pick<ResendInboxApi, 'listResendEmails' | 'actOnResendThread'>
 ): InboxSource {
   return {
     id: 'resend',
@@ -27,6 +27,12 @@ export function createResendInboxSource(
         }
         throw error;
       }
+    },
+    async act(email, action) {
+      if (email.threadId === undefined || email.to === undefined) {
+        throw new Error('Only mail in a Resend inbox thread can be changed');
+      }
+      await api.actOnResendThread({ inbox: email.to, threadId: email.threadId, action });
     },
   };
 }

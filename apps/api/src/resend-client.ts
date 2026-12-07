@@ -1,4 +1,9 @@
-import { NO_SUBJECT, RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
+import {
+  NO_SUBJECT,
+  RESEND_RECEIVING_URL,
+  type ResendNotice,
+  type ResendThreadAct,
+} from '@cuewise/shared';
 import { ProviderAuthError, ProviderUnavailableError, retryAfterOf } from './oauth/provider-errors';
 import type { OAuthFetch } from './oauth/token-client';
 
@@ -91,6 +96,7 @@ function threadNotice(address: string, item: unknown): ResendNotice | null {
     receivedAt: at,
     url: `${inboxUrl(address)}/${encodeURIComponent(thread.id)}`,
     to: address.slice(0, 320),
+    threadId: thread.id,
   };
 }
 
@@ -188,4 +194,35 @@ export async function listReceivedEmails(
     });
   }
   return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
+}
+
+/** A refused token renews like a read; a missing thread is an error, so a wrong path shows. */
+export async function actOnThread(
+  fetchFn: ResendFetch,
+  token: string,
+  { inbox, threadId, action }: ResendThreadAct
+): Promise<void> {
+  const path = `/inboxes/${encodeURIComponent(inbox)}/threads/${encodeURIComponent(threadId)}`;
+  let res: Response;
+  try {
+    res = await fetchFn(`${RESEND_API}${path}`, {
+      method: action === 'read' ? 'PATCH' : 'DELETE',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...(action === 'read' && { body: JSON.stringify({ read: true }) }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : 'unknown';
+    throw new ProviderUnavailableError(`resend request did not complete (${name})`);
+  }
+  if (res.ok) {
+    return;
+  }
+  if (res.status === 401) {
+    throw new ResendAuthError('resend refused the token (401)');
+  }
+  throw new ProviderUnavailableError(`Resend answered ${res.status} to a thread ${action}`, {
+    status: res.status,
+    retryAfter: retryAfterOf(res),
+  });
 }

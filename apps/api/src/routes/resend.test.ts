@@ -202,3 +202,79 @@ describe('GET /v1/integrations/resend/emails', () => {
     expect((await res.json<{ code: string }>()).code).toBe('provider_not_connected');
   });
 });
+
+describe('POST /v1/integrations/resend/threads/act', () => {
+  const INBOX = 'support@cuewise.app';
+
+  function act(app: Awaited<ReturnType<typeof connected>>['app'], token: string, body: unknown) {
+    return app.request(
+      '/v1/integrations/resend/threads/act',
+      {
+        method: 'POST',
+        headers: { ...bearer(token).headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      oauthEnv()
+    );
+  }
+
+  it('marks a thread read in Resend', async () => {
+    const { app, server, token } = await connected(RESEND_CASE);
+
+    const res = await act(app, token, { inbox: INBOX, threadId: 'th_1', action: 'read' });
+
+    expect(res.status).toBe(204);
+    expect(server.writes).toEqual([
+      {
+        method: 'PATCH',
+        path: '/inboxes/support%40cuewise.app/threads/th_1',
+        body: { read: true },
+      },
+    ]);
+  });
+
+  it("moves a thread to Resend's trash", async () => {
+    const { app, server, token } = await connected(RESEND_CASE);
+
+    const res = await act(app, token, { inbox: INBOX, threadId: 'th_1', action: 'trash' });
+
+    expect(res.status).toBe(204);
+    expect(server.writes).toEqual([
+      { method: 'DELETE', path: '/inboxes/support%40cuewise.app/threads/th_1', body: null },
+    ]);
+  });
+
+  it('reports a thread Resend cannot find instead of claiming success', async () => {
+    const { app, server, token } = await connected(RESEND_CASE);
+    server.options = { readStatus: 404 };
+
+    const res = await act(app, token, { inbox: INBOX, threadId: 'th_gone', action: 'trash' });
+
+    expect(res.status).toBe(503);
+  });
+
+  it.each([
+    ['an unknown action', { inbox: INBOX, threadId: 'th_1', action: 'archive' }],
+    ['no inbox', { threadId: 'th_1', action: 'read' }],
+    ['an empty thread id', { inbox: INBOX, threadId: '', action: 'read' }],
+  ])('refuses %s without calling Resend', async (_, body) => {
+    const { app, server, token } = await connected(RESEND_CASE);
+
+    const res = await act(app, token, body);
+
+    expect((await res.json<{ code: string }>()).code).toBe('invalid_request');
+    expect(server.writes).toEqual([]);
+  });
+
+  it('answers not connected without a grant', async () => {
+    const { token } = await signedInToken();
+
+    const res = await act(appFor(new FakeAuthorizationServer('resend')), token, {
+      inbox: INBOX,
+      threadId: 'th_1',
+      action: 'read',
+    });
+
+    expect((await res.json<{ code: string }>()).code).toBe('provider_not_connected');
+  });
+});

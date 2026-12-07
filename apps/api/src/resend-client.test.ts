@@ -119,6 +119,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
         receivedAt: Date.parse('2026-12-05T12:00:00.000Z'),
         url: 'https://resend.com/inboxes/support@cuewise.app/th_1',
         to: 'support@cuewise.app',
+        threadId: 'th_1',
       },
     ]);
   });

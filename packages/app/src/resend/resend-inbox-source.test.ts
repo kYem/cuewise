@@ -23,4 +23,40 @@ describe('createResendInboxSource', () => {
   it('passes other faults through for the next wake to retry', async () => {
     await expect(rejecting('server_error').list()).rejects.toThrow('server_error');
   });
+
+  it('marks a thread read in the inbox it arrived at', async () => {
+    const { api } = fakeResendHost();
+    const source = createResendInboxSource(api);
+
+    await source.act?.(
+      {
+        id: 'th_1:1',
+        sender: 's',
+        subject: 'x',
+        receivedAt: 1,
+        url: 'u',
+        to: 'hi@example.app',
+        threadId: 'th_1',
+      },
+      'read'
+    );
+
+    expect(api.actOnResendThread).toHaveBeenCalledExactlyOnceWith({
+      inbox: 'hi@example.app',
+      threadId: 'th_1',
+      action: 'read',
+    });
+  });
+
+  it('refuses an email with no thread', async () => {
+    const { api } = fakeResendHost();
+
+    await expect(
+      createResendInboxSource(api).act?.(
+        { id: 'em_1', sender: 's', subject: 'x', receivedAt: 1, url: 'u', to: 'hi@example.app' },
+        'trash'
+      )
+    ).rejects.toThrow();
+    expect(api.actOnResendThread).not.toHaveBeenCalled();
+  });
 });

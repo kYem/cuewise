@@ -12,6 +12,7 @@ import {
   type NotionTables,
   type ResendNotice,
   type ResendNotices,
+  type ResendThreadAct,
 } from '@cuewise/shared';
 import { ApiError } from './api-error';
 import { SessionManager } from './session-manager';
@@ -381,6 +382,12 @@ export class ApiClient {
         { auth: true }
       );
       return (await this.parseSuccessBody<ResendNotices>(res)).emails;
+    });
+  }
+
+  async actOnResendThread(request: ResendThreadAct): Promise<void> {
+    await this.request('/v1/integrations/resend/threads/act', json('POST', request), {
+      auth: true,
     });
   }
 

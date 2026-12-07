@@ -296,6 +296,20 @@ describe('ApiClient', () => {
     expect(calls).toEqual([]);
   });
 
+  it('actOnResendThread posts the action for the thread', async () => {
+    const { fetchFn, calls } = stubFetch([{ status: 204 }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    await client.actOnResendThread({ inbox: 'hi@example.app', threadId: 'th_1', action: 'trash' });
+
+    expect(calls[0]?.url).toBe(`${BASE_URL}/v1/integrations/resend/threads/act`);
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+      inbox: 'hi@example.app',
+      threadId: 'th_1',
+      action: 'trash',
+    });
+  });
+
   it('listResendEmails rejects with the reauth code when Resend dropped the grant', async () => {
     const { fetchFn } = stubFetch([problemResponse('provider_reauth_required', 409)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
