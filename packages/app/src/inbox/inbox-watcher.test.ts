@@ -413,12 +413,22 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 60_000);
   });
 
-  it('keeps waking after a failed poll', async () => {
+  it('waits fifteen minutes after a failed poll, even with the user present', async () => {
     const { fire, source, lastWake } = watchHarness();
     source.list.mockRejectedValueOnce(new Error('offline'));
 
     await fire(INBOX_WAKE_ID);
 
-    expect(lastWake()).toBe(NOW + 60_000);
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
+  it('plans a wake before the poll answers, so a stalled poll cannot stop the watch', async () => {
+    const { fire, source, lastWake } = watchHarness();
+    source.list.mockReturnValue(new Promise(() => {}));
+
+    void fire(INBOX_WAKE_ID);
+    await vi.waitFor(() => expect(source.list).toHaveBeenCalled());
+
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
   });
 });

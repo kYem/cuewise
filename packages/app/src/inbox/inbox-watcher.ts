@@ -187,7 +187,7 @@ async function chimeIfWanted(
 
 /**
  * One poll of every connected inbox, side by side; a failing source never holds up the others.
- * Resolves whether any inbox is connected, counting a failed poll as connected so it retries soon.
+ * Resolves whether any inbox read; a failed poll counts as not, so an outage gets the slow cadence.
  */
 export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
   const resolved = {
@@ -203,7 +203,6 @@ export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
   results.forEach((result, index) => {
     const source = deps.sources[index];
     if (result.status === 'rejected') {
-      connected = true;
       logger.debug('Inbox poll failed; the next wake retries', {
         source: source.id,
         error: result.reason,
@@ -245,7 +244,7 @@ export interface InboxWatch {
 
 /**
  * A first poll only records what is already there, so it may run while alerts are held.
- * Resolves whether any inbox is connected, counting a failed poll as connected, as pollInboxes does.
+ * Resolves whether any inbox is connected, counting a failed poll as not, as pollInboxes does.
  */
 async function recordMissingBaselines(
   sources: readonly InboxSource[],
@@ -268,7 +267,7 @@ async function recordMissingBaselines(
       });
     }
   });
-  return results.some((result) => result.status === 'rejected' || result.value);
+  return results.some((result) => result.status === 'fulfilled' && result.value);
 }
 
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
@@ -285,8 +284,9 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     connected && (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
 
   const checkNow = async (): Promise<void> => {
-    dueAt = null;
-    let connected = true;
+    // A fallback wake first: Chrome can stop the worker mid-poll, and only a planned wake revives it.
+    await arm(INBOX_IDLE_POLL_MS);
+    let connected = false;
     try {
       connected = await pollInboxes({
         sources: deps.sources,
@@ -306,6 +306,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       await checkNow();
       return;
     }
+    await arm(INBOX_IDLE_POLL_MS);
     const connected = await recordMissingBaselines(deps.sources, {
       notifier: deps.notifier,
       now,
