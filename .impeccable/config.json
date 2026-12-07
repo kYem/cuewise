@@ -16,6 +16,11 @@
         "files": ["apps/website/public/assets/newtab-*.css"],
         "createdAt": "2026-12-01T12:59:16.965Z",
         "reason": "Claude: vendored CSS of the released extension unpacked by demo:pin; Inter is the shipped app font"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-06T07:20:03.527Z"
       }
     ]
   }
