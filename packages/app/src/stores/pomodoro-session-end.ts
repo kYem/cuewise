@@ -6,7 +6,7 @@ export type SavedTimer = Partial<
   Pick<PomodoroStore, 'status' | 'sessionType' | 'timeRemaining' | 'lastTickTime'>
 >;
 
-/** The timer ticks only in an open page, so with every tab closed the saved state stays 'running'. */
+/** The timer ticks only in an open page, so a saved 'running' state can be stale; derive the end from the last tick. */
 export function workSessionEnd(saved: SavedTimer | undefined, now: number): number | null {
   if (
     saved?.status !== 'running' ||
@@ -20,7 +20,7 @@ export function workSessionEnd(saved: SavedTimer | undefined, now: number): numb
   return endsAt > now ? endsAt : null;
 }
 
-/** Reads what the store persisted, for a host that never loads the store: the service worker. */
+/** Reads the persisted timer, so a host without the live store (the extension's service worker) still sees it. */
 export async function readWorkSessionEnd(now: number): Promise<number | null> {
   const raw = await chromeLocalStorage.getItem(STORAGE_KEYS.POMODORO_STATE);
   if (raw === null) {

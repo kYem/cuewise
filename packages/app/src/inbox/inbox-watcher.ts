@@ -260,6 +260,14 @@ async function recordMissingBaselines(
       return state.status === 'watching';
     })
   );
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      logger.debug('Inbox baseline poll failed; the next wake retries', {
+        source: sources[index].id,
+        error: result.reason,
+      });
+    }
+  });
   return results.some((result) => result.status === 'rejected' || result.value);
 }
 
@@ -291,7 +299,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     }
   };
 
-  // Skipping the poll leaves the watch state untouched, so mail held now is announced at the end.
+  // A held wake doesn't poll a watched source, so mail arriving meanwhile is announced when the hold ends.
   const wake = async (): Promise<void> => {
     const heldUntil = (await deps.holdUntil?.(now())) ?? null;
     if (heldUntil === null) {
