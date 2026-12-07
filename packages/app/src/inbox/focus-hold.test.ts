@@ -1,6 +1,7 @@
 import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { usePomodoroStore } from '../stores/pomodoro-store';
 import { NOW, savedTimer } from './__fixtures__/inbox.fixtures';
 import { inboxHoldUntil, workSessionEnd } from './focus-hold';
 
@@ -14,7 +15,7 @@ describe('workSessionEnd', () => {
     expect(workSessionEnd(savedTimer(), NOW + 1_000)).toBe(NOW + 25 * 60_000);
   });
 
-  it('still holds after every tab closed, until the derived end passes', () => {
+  it('stops holding once the derived end has passed', () => {
     expect(workSessionEnd(savedTimer({ timeRemaining: 60 }), NOW + 61_000)).toBeNull();
   });
 
@@ -36,6 +37,26 @@ describe('inboxHoldUntil', () => {
     await chrome.storage.local.set({
       pomodoroState: JSON.stringify({ state: savedTimer(), version: 0 }),
     });
+  });
+
+  it('holds for a session the timer itself saved', async () => {
+    await chrome.storage.local.remove('pomodoroState');
+
+    usePomodoroStore.getState().start();
+
+    await expect.poll(() => inboxHoldUntil(Date.now())).toBeGreaterThan(Date.now());
+  });
+
+  it('does not hold when no timer was saved', async () => {
+    await chrome.storage.local.remove('pomodoroState');
+
+    expect(await inboxHoldUntil(NOW)).toBeNull();
+  });
+
+  it('does not hold when the saved timer cannot be read', async () => {
+    await chrome.storage.local.set({ pomodoroState: '{not json' });
+
+    expect(await inboxHoldUntil(NOW)).toBeNull();
   });
 
   it('holds until the saved work session ends', async () => {

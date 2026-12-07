@@ -243,12 +243,24 @@ export interface InboxWatch {
   resume(scheduledAt: number | null): Promise<void>;
 }
 
+/** A first poll only records what is already there, so it may run while alerts are held. */
+async function recordMissingBaselines(deps: InboxPollDeps): Promise<void> {
+  const storage = deps.storage ?? getStorage();
+  await Promise.allSettled(
+    deps.sources.map(async (source) => {
+      if ((await readState(storage, source.id)) === null) {
+        await pollSource(source, { notifier: deps.notifier, now: deps.now, storage });
+      }
+    })
+  );
+}
+
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
 export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   const now = deps.now ?? Date.now;
   let dueAt: number | null = null;
-  const arm = async (delay: number): Promise<void> => {
-    dueAt = now() + delay;
+  const arm = async (delay: number, from = now()): Promise<void> => {
+    dueAt = from + delay;
     await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(dueAt));
   };
 
@@ -276,8 +288,10 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       await checkNow();
       return;
     }
+    await recordMissingBaselines({ sources: deps.sources, notifier: deps.notifier, now });
     const cadence = (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
-    await arm(Math.min(heldUntil - now(), cadence));
+    const from = now();
+    await arm(Math.min(heldUntil - from, cadence), from);
   };
 
   deps.scheduler.onFire(async (id) => {

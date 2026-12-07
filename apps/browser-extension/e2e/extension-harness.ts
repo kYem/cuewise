@@ -37,7 +37,7 @@ export async function launchExtension(
   const context = await chromium.launchPersistentContext(options.profileDir ?? '', {
     channel: 'chromium',
     headless: true,
-    // Headless Chrome still hands notifications to macOS, so test mail popped up on the desktop.
+    // Headless Chrome still hands notifications to macOS; without this, test mail pops up on the desktop.
     args: [
       `--disable-extensions-except=${extensionDir}`,
       `--load-extension=${extensionDir}`,

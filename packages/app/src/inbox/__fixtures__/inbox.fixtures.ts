@@ -1,12 +1,19 @@
-import type {
-  InboxNotice,
-  InboxProviderId,
-  InboxSource,
-  Notifier,
-  SchedulerHost,
+import {
+  getStorage,
+  type InboxNotice,
+  type InboxProviderId,
+  type InboxSource,
+  type Notifier,
+  type SchedulerHost,
 } from '@cuewise/shared';
 import { vi } from 'vitest';
-import { type InboxPollDeps, type InboxWatchDeps, startInboxWatch } from '../inbox-watcher';
+import {
+  type InboxPollDeps,
+  type InboxWatchDeps,
+  type InboxWatchState,
+  inboxStateKey,
+  startInboxWatch,
+} from '../inbox-watcher';
 
 export const NOW = Date.parse('2026-12-05T12:00:00.000Z');
 
@@ -82,16 +89,17 @@ export function watchHarness(
   const clock = { now: NOW };
   const { scheduler, fire } = fakeScheduler();
   const source = fakeSource([]);
+  const notifier = fakeNotifier();
   const watch = startInboxWatch({
     scheduler,
     sources: [source],
-    notifier: fakeNotifier(),
+    notifier,
     isActive: () => true,
     now: () => clock.now,
     ...overrides,
   });
   const lastWake = () => scheduler.scheduleAt.mock.calls.at(-1)?.[1].getTime();
-  return { watch, scheduler, fire, source, clock, lastWake };
+  return { watch, scheduler, fire, source, notifier, clock, lastWake };
 }
 
 /** The Pomodoro timer as the page saves it: a work session ticked at NOW with 25 minutes left. */
@@ -103,4 +111,10 @@ export function savedTimer(overrides: Record<string, unknown> = {}) {
     lastTickTime: NOW,
     ...overrides,
   };
+}
+
+/** The ids the watch last recorded for a source; empty before its first poll. */
+export async function inboxRecentIds(source: InboxProviderId): Promise<string[]> {
+  const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
+  return state?.status === 'watching' ? (state.recent ?? []).map((email) => email.id) : [];
 }

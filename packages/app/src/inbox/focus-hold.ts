@@ -9,10 +9,7 @@ interface SavedTimer {
   lastTickTime?: number | null;
 }
 
-/**
- * When the running work session ends, or null outside one. The timer ticks only in an open page,
- * so with every tab closed the saved status stays 'running': the end is derived from the last tick.
- */
+/** The timer ticks only in an open page, so with every tab closed the saved state stays 'running'. */
 export function workSessionEnd(saved: SavedTimer | null, now: number): number | null {
   if (
     saved?.status !== 'running' ||

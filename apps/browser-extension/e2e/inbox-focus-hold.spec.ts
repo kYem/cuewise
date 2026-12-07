@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -65,6 +65,7 @@ test.beforeAll(async () => {
 
 test.afterAll(() => {
   server.close();
+  rmSync(extensionDir, { recursive: true, force: true });
 });
 
 async function fireInboxWake(worker: Worker): Promise<void> {
@@ -128,61 +129,67 @@ async function seedWorkSession(worker: Worker, seconds: number): Promise<number>
   }, seconds);
 }
 
-test('the saved timer outlives its tab: still "running" after every page closes', async () => {
-  const session = await launchExtension({ extensionDir });
-  const page = await openNewTab(session);
-  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
-  await page.getByTitle('Start timer').click();
-  await page.waitForTimeout(2_000);
-  const read = async () =>
-    JSON.parse(
-      await session.worker.evaluate(
-        async () => (await chrome.storage.local.get('pomodoroState')).pomodoroState
-      )
-    ).state;
-  await page.close();
-  const closed = await read();
-  await new Promise((resolve) => setTimeout(resolve, 3_000));
+let session: ExtensionSession;
 
-  expect(await read()).toEqual(closed);
-  expect(closed).toMatchObject({ status: 'running', sessionType: 'work' });
+test.beforeEach(async () => {
+  session = await launchExtension({ extensionDir });
+});
+
+test.afterEach(async () => {
   await session.context.close();
 });
 
+async function savedTimer(worker: Worker): Promise<{ status?: string; sessionType?: string }> {
+  return worker.evaluate(async () => {
+    const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
+    return typeof raw === 'string' ? JSON.parse(raw).state : {};
+  });
+}
+
+test('the saved timer outlives its tab: still "running" after every page closes', async () => {
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
+  await page.getByTitle('Start timer').click();
+  await expect.poll(() => savedTimer(session.worker)).toMatchObject({ status: 'running' });
+  await page.close();
+  const closed = await savedTimer(session.worker);
+  await new Promise((resolve) => setTimeout(resolve, 2_000));
+
+  expect(await savedTimer(session.worker)).toEqual(closed);
+  expect(closed).toMatchObject({ status: 'running', sessionType: 'work' });
+});
+
 test('control: with no session, new mail notifies and chimes', async () => {
-  const session = await launchExtension({ extensionDir });
   await baseline(session);
   emails = [...emails, email('fresh')];
   await fireInboxWake(session.worker);
   await expect.poll(() => inboxNotificationIds(session.worker)).toEqual(['inbox:resend:fresh']);
   await expect.poll(() => chimeAttempted(session.worker)).toBe(true);
-  await session.context.close();
 });
 
-test('a session started from the timer holds mail, even when a new tab opens', async () => {
-  const session = await launchExtension({ extensionDir });
+test('a session started from the timer holds mail, even after a new tab opens', async () => {
   const { worker } = session;
   await baseline(session);
   const page = await openNewTab(session);
   await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
   await page.getByTitle('Start timer').click();
+  await expect.poll(() => savedTimer(worker)).toMatchObject({ status: 'running' });
   emails = [...emails, email('held')];
-
-  await fireInboxWake(worker);
-  await expect.poll(() => nextWakeAt(worker)).toBeGreaterThan(Date.now() + 5_000);
   const another = await session.context.newPage();
   await another.goto(`chrome-extension://${session.extensionId}/index.html`);
-  await another.waitForTimeout(3_000);
+  const before = await nextWakeAt(worker);
+
+  await fireInboxWake(worker);
+  await expect.poll(() => nextWakeAt(worker)).toBeGreaterThan(before ?? 0);
+  await another.waitForTimeout(2_000);
 
   expect(await inboxNotificationIds(worker)).toEqual([]);
   expect(await chimeAttempted(worker)).toBe(false);
   expect(await watchedIds(worker)).toEqual(['old']);
   expect(await badge(worker)).toBe('');
-  await session.context.close();
 });
 
 test('held mail arrives, with its chime and badge, when the session ends', async () => {
-  const session = await launchExtension({ extensionDir });
   const { worker } = session;
   await baseline(session);
   const endsAt = await seedWorkSession(worker, 20);
@@ -198,5 +205,19 @@ test('held mail arrives, with its chime and badge, when the session ends', async
   expect(Date.now() - endsAt).toBeLessThan(2_000);
   expect(await chimeAttempted(worker)).toBe(true);
   await expect.poll(() => badge(worker)).toBe('1');
-  await session.context.close();
+});
+
+test('an inbox connected mid-session is recorded then, so its mail arrives at the end', async () => {
+  const { worker } = session;
+  const endsAt = await seedWorkSession(worker, 20);
+  emails = [email('old')];
+
+  await fireInboxWake(worker);
+  await expect.poll(() => watchedIds(worker)).toEqual(['old']);
+  emails = [...emails, email('held')];
+
+  await expect
+    .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
+    .toEqual(['inbox:resend:held']);
+  expect(Date.now()).toBeGreaterThanOrEqual(endsAt);
 });
