@@ -787,6 +787,46 @@ footer {
   color: #fff;
 }
 
+.article .page-hero {
+  text-align: left;
+}
+.article .page-hero .wrap,
+.article .section-pad .wrap {
+  max-width: 720px;
+}
+.article .page-hero .hero-sub {
+  margin-left: 0;
+  margin-right: 0;
+}
+.article .section-pad {
+  padding-top: 48px;
+}
+.article .content-card {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
+  margin-bottom: 44px;
+}
+.article .content-card h2 {
+  font-size: 24px;
+}
+.article .content-card h2 svg {
+  display: none;
+}
+.article .content-card p,
+.article .content-card li {
+  font-size: 17px;
+  line-height: 1.75;
+}
+.article .content-card p + p,
+.article .content-card ul + p,
+.article .content-card p + ul {
+  margin-top: 14px;
+}
+
 /* ---------- FAQ accordions (native details) ---------- */
 .faq-item {
   border-radius: var(--radius-xl);
