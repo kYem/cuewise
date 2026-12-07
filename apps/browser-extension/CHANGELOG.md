@@ -1,5 +1,34 @@
 # @cuewise/browser-extension
 
+## 1.31.0
+
+### Minor Changes
+
+- 262facc: New-mail notifications and sounds wait until your Pomodoro work session ends.
+- c43b68c: Play a sound when new mail arrives, chosen in Settings › Inbox.
+- 0948472: Add an Inbox widget to the new tab that lists your latest emails from Resend.
+- 7da59f6: Get a notification for each new email in your Resend inbox, with Cloud Sync on.
+- f08d6db: Connect Resend with a Connect button and Resend's own approval screen instead of pasting an API key.
+- b8eed7a: Clicking the toolbar icon shows new mail and due reminders, and the icon counts new mail.
+- 0948472: Move Quick links, Notes and Inbox to either top corner from the widget picker.
+- 905f04f: Edit your world clock cities right from the world clock popover.
+
+### Patch Changes
+
+- f6ccafe: The background credit shows just the place or the photographer, with the full Unsplash credit on hover.
+- 100ed3a: Pressing Again on a concept card brings it back after ten minutes.
+- 8a19df9: Inbox sections show the Resend icon beside their name.
+- c250dc8: Settings › Inbox now confirms before disconnecting Resend and shows connection problems in red.
+- e1fefde: Resend now sits in a new Settings › Inbox section, ready for more inboxes.
+- e0250f4: The toolbar popup opens at once on pages that are still loading or busy.
+- c43b68c: The toolbar popup has a settings button that opens Inbox settings when an inbox is connected.
+- 9a6cdf6: The toolbar popup shrinks when items are cleared instead of leaving blank space.
+- 093a1bd: Find settings by label or description, navigate the modal by keyboard, and customize timer presets on demand.
+- f6ccafe: Backgrounds download at your screen's resolution, so they're sharp on Retina and 4K displays.
+- 9ab9f45: Store title is now "Cuewise: New Tab Quotes, Goals & Pomodoro", short enough for Firefox Add-ons.
+- c43b68c: Timer and new-mail sounds are softer.
+- 5ca3f24: Change the weather city from one line in the widget picker, Settings and the weather popover.
+
 ## 1.30.0
 
 ### Minor Changes
