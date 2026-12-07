@@ -137,6 +137,14 @@ export const CAPTURE = {
   ],
 } as const;
 
+export const INBOX = {
+  title: 'Know when mail lands.',
+  text: 'Connect your Resend inbox, and new mail shows on your new tab, in the toolbar, and as a notification.',
+  more: 'Also connects to Google Calendar.',
+  link: 'See integrations',
+  alt: 'Cuewise new tab in focus view with the Inbox list open, showing three emails from a Resend inbox',
+} as const;
+
 export const ALSO_INSIDE: readonly Row[] = [
   {
     icon: 'bell',

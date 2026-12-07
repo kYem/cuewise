@@ -1,7 +1,8 @@
 #!/usr/bin/env -S node
 /**
- * Captures the Resend launch post's media from a real extension release with sample mail:
- * the new tab with the Inbox widget, the toolbar popup, and a clip of new mail arriving.
+ * Captures the Resend media from a real extension release with sample mail: the new tab with the
+ * Inbox widget (blog post, integrations page and a homepage crop), the toolbar popup, and a clip
+ * of new mail arriving.
  *
  * Usage (from apps/website):
  *   pnpm demo:resend-shot [version]
@@ -22,6 +23,7 @@ import { extractZip } from './lib/unzip.mts';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'assets', 'blog', 'resend');
 const clipFile = path.join(root, 'public', 'blog', 'resend-new-mail.mp4');
+const homeFile = path.join(root, 'src', 'assets', 'demo', 'inbox.webp');
 const INBOX = 'hi@acme.dev';
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 4000;
@@ -70,10 +72,14 @@ function unpackRelease(zip: Uint8Array): string {
   return dir;
 }
 
-async function webp(png: Buffer, file: string) {
+async function writeWebp(png: Buffer, file: string) {
   const out = await sharp(png).webp({ quality: 82 }).toBuffer();
-  writeFileSync(path.join(outDir, file), out);
-  console.log(`${file} ${(out.length / 1024).toFixed(0)} KB`);
+  writeFileSync(file, out);
+  console.log(`${path.relative(root, file)} ${(out.length / 1024).toFixed(0)} KB`);
+}
+
+function webp(png: Buffer, file: string) {
+  return writeWebp(png, path.join(outDir, file));
 }
 
 async function main() {
@@ -99,6 +105,15 @@ async function main() {
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
   try {
+    let feed = sampleMail(Date.now());
+    // The sample sign-in isn't real, so the extension's own inbox checks get the sample mail back.
+    await context.route('**/v1/integrations/resend/emails*', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ emails: feed }),
+      })
+    );
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
     const id = new URL(worker.url()).host;
     const now = Date.now();
@@ -108,6 +123,9 @@ async function main() {
       'settings.showInbox': true,
       // Frames are captured slower than real time, so an auto-rotating quote would flicker.
       'settings.quoteChangeInterval': 0,
+      // Focus view and a right-hand Inbox keep the mail list clear of the goals.
+      'settings.goalViewMode': 'focus',
+      'settings.inboxPosition': 'right',
       inboxWidgetSeenAt: now - 30 * MINUTE_MS,
       'inboxWatch:resend': watch(now, sampleMail(now)),
     });
@@ -118,7 +136,17 @@ async function main() {
     await page.getByText('Logo files for the launch page').waitFor();
     await page.mouse.move(1400, 780);
     await page.waitForTimeout(SETTLE_MS);
-    await webp(await page.screenshot({ type: 'png' }), 'new-tab-inbox.webp');
+    const newTab = await page.screenshot({ type: 'png' });
+    await webp(newTab, 'new-tab-inbox.webp');
+    await writeWebp(newTab, path.join(root, 'src', 'assets', 'integrations', 'resend.webp'));
+    // The homepage shows the right part of the tab, where the goal and the mail list sit.
+    await writeWebp(
+      await sharp(newTab)
+        .extract({ left: 900, top: 0, width: 1980, height: 1300 })
+        .png()
+        .toBuffer(),
+      homeFile
+    );
 
     const popup = await context.newPage();
     await popup.setViewportSize({ width: 380, height: 300 });
@@ -148,7 +176,7 @@ async function main() {
     });
     const clipPage = await context.newPage();
     await clipPage.goto(`chrome-extension://${id}/index.html`);
-    await clipPage.getByText("Today's Focus").waitFor();
+    await clipPage.getByText('Review two pull requests').waitFor();
     await clipPage.waitForTimeout(SETTLE_MS);
     const inboxButton = await clipPage.getByRole('button', { name: /^Inbox/ }).boundingBox();
     if (inboxButton === null) {
@@ -203,6 +231,7 @@ async function main() {
     };
     await grab(10);
     const arrived = Date.now();
+    feed = [ARRIVING(arrived), ...sampleMail(arrived)];
     await worker.evaluate((entries) => chrome.storage.local.set(entries), {
       'inboxWatch:resend': watch(arrived, [ARRIVING(arrived), ...sampleMail(arrived)]),
     });

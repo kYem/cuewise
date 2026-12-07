@@ -367,6 +367,26 @@
     0 24px 48px -20px rgba(8, 20, 44, 0.7);
 }
 
+.inbox-more {
+  margin-top: 22px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.inbox-more a {
+  color: var(--violet);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.inbox-shot {
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px rgba(16, 23, 38, 0.08),
+    0 36px 72px -40px rgba(16, 40, 90, 0.55);
+}
+
 .also {
   padding: 120px 0;
 }

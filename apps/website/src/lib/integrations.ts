@@ -50,6 +50,42 @@ export const INTEGRATIONS: readonly Integration[] = [
       "Cuewise new tab with today's goals and a Google Calendar card listing the day's events",
   },
   {
+    slug: 'resend',
+    name: 'Resend',
+    title: 'Resend inbox notifications on your new tab — Cuewise',
+    status: 'live',
+    summary: 'New mail from your Resend inbox, on your new tab and as a notification.',
+    intro:
+      'Connect your Resend account, and Cuewise checks your inboxes every minute while you are at your computer. New mail shows in the Inbox list on your new tab and in the toolbar popup, and each new email gets a notification with its sender and subject.',
+    steps: [
+      'Create a free Resend account and turn on receiving.',
+      'In Cuewise, turn on Cloud Sync, open Settings, then Inbox, and click Connect next to Resend.',
+      "On Resend's screen, pick the team and keep Full access. Resend has no read-only access.",
+    ],
+    privacy:
+      "Resend connects through Cuewise's server, which keeps the access Resend grants encrypted and asks Resend for your newest emails. Cuewise keeps only the sender and subject, never the email itself. Disconnecting, or deleting your Cuewise account, ends the access at Resend and deletes it.",
+    faqs: [
+      {
+        q: 'Do I need an account?',
+        a: 'Yes, the optional Cuewise sign-in that also turns on sync. It lets one connection work in Chrome and on your Mac.',
+      },
+      {
+        q: 'Which emails show?',
+        a: "Unread threads from up to five of your Resend inboxes. Mail you've read in Resend leaves the list.",
+      },
+      {
+        q: 'Can Cuewise send email as me?',
+        a: "Resend only offers full access, so the access you grant could send email. Cuewise only reads your inbox list. If that matters to you, connect a separate Resend team that's only for receiving.",
+      },
+      {
+        q: 'How do I disconnect?',
+        a: 'Open Settings, then Inbox, and click Disconnect next to Resend.',
+      },
+    ],
+    shotAlt:
+      'Cuewise new tab in focus view with the Inbox list open, showing three emails from a Resend inbox',
+  },
+  {
     slug: 'notion',
     name: 'Notion',
     title: 'Notion tasks on your new tab — Cuewise',
