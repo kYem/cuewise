@@ -507,6 +507,7 @@ export interface Settings {
   notesPosition: CornerPosition;
   inboxPosition: CornerPosition;
   inboxSound: 'none' | 'chime' | 'bell' | 'digital' | 'gentle'; // Played when new mail is announced; 'none' is silent (default 'gentle')
+  inboxHoldDuringFocus: boolean; // New-mail alerts wait for the end of a running work session (default true)
   // Written per-key, so a burst of typing never rewrites a list. The cap is clampNoteLength on
   // the write path, not the schema — a schema .max() would refuse to *read* an oversized note.
   note: string; // The scratchpad's contents (default '')

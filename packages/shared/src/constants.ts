@@ -82,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notesPosition: 'left',
   inboxPosition: 'left',
   inboxSound: 'gentle',
+  inboxHoldDuringFocus: true,
   note: '',
   notesExpanded: false,
   notesPinned: false,

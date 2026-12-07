@@ -330,6 +330,33 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBeUndefined();
   });
 
+  it('skips a wake during a work session and wakes again when it ends', async () => {
+    const { fire, source, lastWake } = watchHarness({
+      holdUntil: async () => NOW + 20_000,
+    });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(source.list).not.toHaveBeenCalled();
+    expect(lastWake()).toBe(NOW + 20_000);
+  });
+
+  it('keeps its usual cadence while a long work session runs', async () => {
+    const { fire, lastWake } = watchHarness({ holdUntil: async () => NOW + 25 * 60_000 });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('polls on request even during a work session', async () => {
+    const { watch, source } = watchHarness({ holdUntil: async () => NOW + 20_000 });
+
+    await watch.checkNow();
+
+    expect(source.list).toHaveBeenCalledOnce();
+  });
+
   it('polls on request and plans the next wake', async () => {
     const { watch, source, lastWake } = watchHarness();
 

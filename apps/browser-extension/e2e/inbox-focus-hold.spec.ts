@@ -1,0 +1,202 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { expect, test, type Worker } from '@playwright/test';
+import {
+  EXTENSION_ROOT,
+  type ExtensionSession,
+  launchExtension,
+  openNewTab,
+} from './extension-harness';
+
+interface StubEmail {
+  id: string;
+  sender: string;
+  subject: string;
+  receivedAt: number;
+  url: string;
+}
+
+let emails: StubEmail[] = [];
+let server: Server;
+let extensionDir: string;
+
+function email(id: string): StubEmail {
+  return {
+    id,
+    sender: `${id}@example.com`,
+    subject: `Mail ${id}`,
+    receivedAt: Date.now(),
+    url: '',
+  };
+}
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', '*');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
+    }
+    if (req.url === '/v1/integrations/resend/emails') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ emails: [...emails].reverse() }));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  extensionDir = mkdtempSync(path.join(tmpdir(), 'cuewise-ext-hold-'));
+  execFileSync(
+    'pnpm',
+    ['exec', 'vite', 'build', '--mode', 'development', '--outDir', extensionDir],
+    {
+      cwd: EXTENSION_ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, VITE_SYNC_API_BASE_URL: `http://127.0.0.1:${port}` },
+    }
+  );
+});
+
+test.afterAll(() => {
+  server.close();
+});
+
+async function fireInboxWake(worker: Worker): Promise<void> {
+  await worker.evaluate(() => chrome.alarms.create('inbox-poll', { when: Date.now() + 50 }));
+}
+
+async function inboxNotificationIds(worker: Worker): Promise<string[]> {
+  return worker.evaluate(async () =>
+    Object.keys(await chrome.notifications.getAll()).filter((id) => id.startsWith('inbox:'))
+  );
+}
+
+async function chimeAttempted(worker: Worker): Promise<boolean> {
+  return worker.evaluate(
+    async () =>
+      (
+        await chrome.runtime.getContexts({
+          contextTypes: ['OFFSCREEN_DOCUMENT' as chrome.runtime.ContextType],
+        })
+      ).length > 0
+  );
+}
+
+async function watchedIds(worker: Worker): Promise<string[]> {
+  return worker.evaluate(async () => {
+    const state = (await chrome.storage.local.get('inboxWatch:resend'))['inboxWatch:resend'];
+    return state?.status === 'watching' ? Object.keys(state.links) : [];
+  });
+}
+
+async function badge(worker: Worker): Promise<string> {
+  return worker.evaluate(() => chrome.action.getBadgeText({}));
+}
+
+async function nextWakeAt(worker: Worker): Promise<number | null> {
+  return worker.evaluate(
+    async () => (await chrome.alarms.get('inbox-poll'))?.scheduledTime ?? null
+  );
+}
+
+/** The first poll only records what is already there, so every scenario starts from it. */
+async function baseline(session: ExtensionSession): Promise<void> {
+  emails = [email('old')];
+  await fireInboxWake(session.worker);
+  await expect.poll(() => watchedIds(session.worker)).toEqual(['old']);
+}
+
+async function seedWorkSession(worker: Worker, seconds: number): Promise<number> {
+  return worker.evaluate(async (secs) => {
+    const lastTickTime = Date.now();
+    const state = {
+      status: 'running',
+      sessionType: 'work',
+      timeRemaining: secs,
+      totalTime: secs,
+      lastTickTime,
+      currentSessionId: 'e2e',
+    };
+    await chrome.storage.local.set({ pomodoroState: JSON.stringify({ state, version: 0 }) });
+    return lastTickTime + secs * 1000;
+  }, seconds);
+}
+
+test('the saved timer outlives its tab: still "running" after every page closes', async () => {
+  const session = await launchExtension({ extensionDir });
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
+  await page.getByTitle('Start timer').click();
+  await page.waitForTimeout(2_000);
+  const read = async () =>
+    JSON.parse(
+      await session.worker.evaluate(
+        async () => (await chrome.storage.local.get('pomodoroState')).pomodoroState
+      )
+    ).state;
+  await page.close();
+  const closed = await read();
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+
+  expect(await read()).toEqual(closed);
+  expect(closed).toMatchObject({ status: 'running', sessionType: 'work' });
+  await session.context.close();
+});
+
+test('control: with no session, new mail notifies and chimes', async () => {
+  const session = await launchExtension({ extensionDir });
+  await baseline(session);
+  emails = [...emails, email('fresh')];
+  await fireInboxWake(session.worker);
+  await expect.poll(() => inboxNotificationIds(session.worker)).toEqual(['inbox:resend:fresh']);
+  await expect.poll(() => chimeAttempted(session.worker)).toBe(true);
+  await session.context.close();
+});
+
+test('a session started from the timer holds mail, even when a new tab opens', async () => {
+  const session = await launchExtension({ extensionDir });
+  const { worker } = session;
+  await baseline(session);
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
+  await page.getByTitle('Start timer').click();
+  emails = [...emails, email('held')];
+
+  await fireInboxWake(worker);
+  await expect.poll(() => nextWakeAt(worker)).toBeGreaterThan(Date.now() + 5_000);
+  const another = await session.context.newPage();
+  await another.goto(`chrome-extension://${session.extensionId}/index.html`);
+  await another.waitForTimeout(3_000);
+
+  expect(await inboxNotificationIds(worker)).toEqual([]);
+  expect(await chimeAttempted(worker)).toBe(false);
+  expect(await watchedIds(worker)).toEqual(['old']);
+  expect(await badge(worker)).toBe('');
+  await session.context.close();
+});
+
+test('held mail arrives, with its chime and badge, when the session ends', async () => {
+  const session = await launchExtension({ extensionDir });
+  const { worker } = session;
+  await baseline(session);
+  const endsAt = await seedWorkSession(worker, 20);
+  emails = [...emails, email('held')];
+
+  await fireInboxWake(worker);
+  await expect.poll(() => nextWakeAt(worker)).toBe(endsAt);
+  expect(await inboxNotificationIds(worker)).toEqual([]);
+
+  await expect
+    .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
+    .toEqual(['inbox:resend:held']);
+  expect(Date.now() - endsAt).toBeLessThan(2_000);
+  expect(await chimeAttempted(worker)).toBe(true);
+  await expect.poll(() => badge(worker)).toBe('1');
+  await session.context.close();
+});

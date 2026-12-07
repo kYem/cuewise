@@ -76,7 +76,9 @@ export function fakeScheduler() {
 }
 
 /** A watch over one empty source, with a clock the test moves and a presence it sets. */
-export function watchHarness(overrides: Partial<Pick<InboxWatchDeps, 'isActive'>> = {}) {
+export function watchHarness(
+  overrides: Partial<Pick<InboxWatchDeps, 'isActive' | 'holdUntil'>> = {}
+) {
   const clock = { now: NOW };
   const { scheduler, fire } = fakeScheduler();
   const source = fakeSource([]);
@@ -90,4 +92,15 @@ export function watchHarness(overrides: Partial<Pick<InboxWatchDeps, 'isActive'>
   });
   const lastWake = () => scheduler.scheduleAt.mock.calls.at(-1)?.[1].getTime();
   return { watch, scheduler, fire, source, clock, lastWake };
+}
+
+/** The Pomodoro timer as the page saves it: a work session ticked at NOW with 25 minutes left. */
+export function savedTimer(overrides: Record<string, unknown> = {}) {
+  return {
+    status: 'running',
+    sessionType: 'work',
+    timeRemaining: 25 * 60,
+    lastTickTime: NOW,
+    ...overrides,
+  };
 }

@@ -1,6 +1,7 @@
 import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
 import {
   createResendInboxSource,
+  inboxHoldUntil,
   isNotionEnabled,
   offerInboxWidget,
   PomodoroPipProvider,
@@ -122,6 +123,7 @@ if (window.location.hash === '#glow') {
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
       chime: async (sound) => playStartSound(sound),
+      holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
     window.addEventListener('focus', () => void watch.userActive());

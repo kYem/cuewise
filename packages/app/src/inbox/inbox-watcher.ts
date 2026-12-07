@@ -230,6 +230,8 @@ export interface InboxWatchDeps {
   isActive: () => boolean | Promise<boolean>;
   now?: () => number;
   chime?: (sound: InboxSound) => Promise<void>;
+  /** When a scheduled poll should wait until, e.g. the end of a work session; null to poll. */
+  holdUntil?: (now: number) => Promise<number | null>;
 }
 
 export interface InboxWatch {
@@ -267,9 +269,20 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     }
   };
 
+  // Skipping the poll leaves the watch state untouched, so mail held now is announced at the end.
+  const wake = async (): Promise<void> => {
+    const heldUntil = (await deps.holdUntil?.(now())) ?? null;
+    if (heldUntil === null) {
+      await checkNow();
+      return;
+    }
+    const cadence = (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
+    await arm(Math.min(heldUntil - now(), cadence));
+  };
+
   deps.scheduler.onFire(async (id) => {
     if (id === INBOX_WAKE_ID) {
-      await checkNow();
+      await wake();
     }
   });
 
