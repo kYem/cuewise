@@ -43,7 +43,6 @@ allowBuilds:
   workerd: true
 
 catalog:
-  '@astrojs/check': ^0.9.12
   '@astrojs/sitemap': ^3.7.6
   '@biomejs/biome': ^2.6.8
   '@changesets/cli': ^3.0.3
@@ -91,8 +90,3 @@ catalog:
   zod: ^4.6.7
   zustand: 5.1.0
 
-catalogs:
-  # Astro's check tooling (@astrojs/check) peer-caps at TS 6, so the standalone website
-  # stays on 6 here until it supports TS 7; everything else uses the default catalog (7.x).
-  astro-ts6:
-    typescript: ^6.0.3
