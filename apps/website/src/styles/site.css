@@ -231,12 +231,6 @@ h1.hero-title {
   margin: 0 auto;
   max-width: 16ch;
 }
-.hero-title .accent {
-  background: linear-gradient(120deg, #a78bfa 0%, #c084fc 45%, #f0abfc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 .hero-sub {
   max-width: 60ch;
   margin: 26px auto 0;
@@ -387,9 +381,6 @@ h2.section-title {
   letter-spacing: -0.02em;
   color: #fff;
   text-wrap: balance;
-}
-.section-title .accent {
-  color: #c084fc;
 }
 .section-desc {
   margin-top: 18px;
@@ -970,9 +961,6 @@ footer {
 /* ---------- Home v2 ---------- */
 h1.hero-title-wide {
   max-width: 24ch;
-}
-.hero-title-wide .accent {
-  display: block;
 }
 
 .split-head {
