@@ -2,7 +2,7 @@ import type { ResendNotice } from '@cuewise/shared';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { notice } from '../../../inbox/__fixtures__/inbox.fixtures';
-import type { ResendInboxApi } from '../../../resend/resend-inbox-host';
+import type { ResendInboxApi, ResendInboxHost } from '../../../resend/resend-inbox-host';
 import { FakeSyncController } from '../../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-controller';
 import { ResendInboxRow } from '../ResendInboxRow';
@@ -11,20 +11,40 @@ export function resendNotice(id: string): ResendNotice {
   return notice(id, { receivedAt: 0, url: 'https://resend.com/inboxes/support@cuewise.app' });
 }
 
-/** An API whose inbox starts as `feed`; an accepted key connects an empty one. */
-export function fakeResendApi(feed: ResendNotice[] | null = null, keyAccepted = true) {
+export const RESEND_RETURN_URI = 'https://ext.chromiumapp.org/resend';
+
+/** The URL Resend's consent returns to, carrying the query the Worker sets. */
+export function returnedWith(query: Record<string, string>): string {
+  return `${RESEND_RETURN_URI}?${new URLSearchParams(query)}`;
+}
+
+/**
+ * A host whose inbox starts as `feed`; consent comes back to `redirect`, and a claim connects
+ * an empty inbox.
+ */
+export function fakeResendHost(
+  feed: ResendNotice[] | null = null,
+  redirect: string | null = returnedWith({ code: 'one-time-code' })
+) {
   let current = feed;
-  return {
-    connectResend: vi.fn<ResendInboxApi['connectResend']>(async () => {
-      if (keyAccepted) {
-        current = current ?? [];
-      }
-      return keyAccepted;
+  const api = {
+    startIntegration: vi.fn<ResendInboxApi['startIntegration']>(
+      async () => 'https://api.resend.com/oauth/authorize'
+    ),
+    claimIntegration: vi.fn<ResendInboxApi['claimIntegration']>(async () => {
+      current = current ?? [];
     }),
-    disconnectResend: vi.fn<ResendInboxApi['disconnectResend']>(async () => {
+    disconnectIntegration: vi.fn<ResendInboxApi['disconnectIntegration']>(async () => {
       current = null;
     }),
     listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => current),
+  };
+  return {
+    api,
+    authorize: vi.fn<ResendInboxHost['authorize']>(async (start) => {
+      await start(RESEND_RETURN_URI);
+      return redirect;
+    }),
   };
 }
 
@@ -33,12 +53,12 @@ export function apiProblem(code: string): Error {
   return Object.assign(new Error(code), { code });
 }
 
-export function renderResendInboxRow(api: ResendInboxApi, status: SyncUiStatus = 'active') {
+export function renderResendInboxRow(host: ResendInboxHost, status: SyncUiStatus = 'active') {
   const controller = new FakeSyncController();
   controller.setStatus(status);
   return render(
     <SyncControllerContext.Provider value={controller}>
-      <ResendInboxRow api={api} filter="" />
+      <ResendInboxRow host={host} filter="" />
     </SyncControllerContext.Provider>
   );
 }

@@ -70,8 +70,8 @@ const sources = {
           </h2>
           <ol class="setup">
             <li>Create a free Resend account and turn on receiving. You can use the <code>&lt;id&gt;.resend.app</code> address Resend gives you, or point your own domain's MX record at Resend.</li>
-            <li>In Resend, open API Keys and create a key with <strong>Full access</strong>. Resend doesn't offer a read-only key, and a sending-only key can't list received mail.</li>
-            <li>In Cuewise, turn on Cloud Sync, open Settings, then Resend inbox, paste the key and click Connect.</li>
+            <li>In Cuewise, turn on Cloud Sync, open Settings, then Inbox, and click Connect next to Resend.</li>
+            <li>On Resend's screen, pick the team and keep <strong>Full access</strong>. Resend has no read-only access, and sending access can't list received mail.</li>
           </ol>
           <p>Every device signed in to the same Cuewise account then gets the notifications.</p>
         </div>
@@ -81,10 +81,10 @@ const sources = {
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            Where Your Key Lives
+            Where Your Access Lives
           </h2>
-          <p>The Cuewise server checks your key with Resend, then stores it encrypted. The server asks Resend for your newest received emails, so one connection works in Chrome and on your Mac. Disconnecting deletes the key, and so does deleting your Cuewise account. If Resend stops accepting the key, Cuewise deletes it and asks for a new one.</p>
-          <p>Because Resend keys can't be read-only, the key you paste could also send email. If that matters to you, keep a separate Resend account just for receiving.</p>
+          <p>The Cuewise server stores the access Resend grants it, encrypted, and asks Resend for your newest received emails, so one connection works in Chrome and on your Mac. Disconnecting ends that access at Resend and deletes it, and so does deleting your Cuewise account. If Resend stops accepting it, Cuewise deletes it and asks you to connect again.</p>
+          <p>Because Resend has no read-only access, the access you grant could also send email. If that matters to you, keep a separate Resend team just for receiving.</p>
         </div>
 
         <div class="content-card glass reveal">

@@ -3,7 +3,7 @@ import {
   createInboxSettingsSection,
   createNotionSettingsSection,
   type NotionHost,
-  type ResendInboxApi,
+  type ResendInboxHost,
   type SettingsSection,
   type SyncController,
 } from '@cuewise/app';
@@ -17,7 +17,7 @@ interface AppWrapperProps {
   /** Present only when sync is configured and the build carries a Notion client id. */
   notionHost?: NotionHost;
   /** Present only when sync is configured and the build has the Resend inbox flag on. */
-  resendApi?: ResendInboxApi;
+  resendHost?: ResendInboxHost;
 }
 
 /**
@@ -27,7 +27,7 @@ interface AppWrapperProps {
 export function AppWrapper({
   syncController,
   notionHost,
-  resendApi,
+  resendHost,
 }: AppWrapperProps = {}): ReactElement {
   const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
   const extraSections = useMemo(() => {
@@ -38,11 +38,11 @@ export function AppWrapper({
     if (notionHost !== undefined) {
       sections.push(createNotionSettingsSection(notionHost));
     }
-    if (resendApi !== undefined) {
-      sections.push(createInboxSettingsSection({ resend: resendApi }));
+    if (resendHost !== undefined) {
+      sections.push(createInboxSettingsSection({ resend: resendHost }));
     }
     return sections.length > 0 ? sections : undefined;
-  }, [inTauri, notionHost, resendApi]);
+  }, [inTauri, notionHost, resendHost]);
   return (
     <>
       <App extraSections={extraSections} syncController={syncController} notionHost={notionHost} />

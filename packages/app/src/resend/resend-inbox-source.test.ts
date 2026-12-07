@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   apiProblem,
-  fakeResendApi,
+  fakeResendHost,
 } from '../components/settings/__fixtures__/resend-inbox-settings.fixtures';
 import { createResendInboxSource } from './resend-inbox-source';
 
 function rejecting(code: string) {
-  const api = fakeResendApi();
+  const { api } = fakeResendHost();
   api.listResendEmails.mockRejectedValue(apiProblem(code));
   return createResendInboxSource(api);
 }
@@ -16,7 +16,7 @@ describe('createResendInboxSource', () => {
     expect(await rejecting('invalid_token').list()).toEqual({ kind: 'not-connected' });
   });
 
-  it('asks for a new key once Resend dropped the stored one', async () => {
+  it('asks to reconnect once Resend dropped the grant', async () => {
     expect(await rejecting('provider_reauth_required').list()).toEqual({ kind: 'reauth' });
   });
 

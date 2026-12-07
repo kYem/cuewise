@@ -1,7 +1,8 @@
 import type { NotionHost } from '@cuewise/app';
-import { type KeyValueStore, logger } from '@cuewise/shared';
+import type { KeyValueStore } from '@cuewise/shared';
 import { createSessionApiClient } from '@cuewise/sync-client';
-import { OAuthCancelledError, type OAuthDriver } from '../platform/oauth-driver';
+import { createTauriConsentWindow } from '../oauth/tauri-consent-window';
+import type { OAuthDriver } from '../platform/oauth-driver';
 
 /** Must exactly match an ALLOWED_RETURN_URIS entry on the server. */
 export const NOTION_RETURN_URI = 'cuewise://notion';
@@ -20,32 +21,8 @@ export interface CreateTauriNotionHostOptions {
 export function createTauriNotionHost(
   opts: CreateTauriNotionHostOptions
 ): NotionHost & { cancel(): void } {
-  const api = createSessionApiClient(opts);
-  // Latched, since a cancel during start()'s fetch has no pending driver flow to reject yet.
-  let cancelled = false;
   return {
-    api,
-    // A browser that never opened or a callback that never came throws, so the store reports it.
-    async authorize(start) {
-      cancelled = false;
-      const url = await start(NOTION_RETURN_URI);
-      if (cancelled) {
-        logger.info('Notion connect cancelled from the app');
-        return null;
-      }
-      try {
-        return await opts.oauthDriver.authorize(url);
-      } catch (error) {
-        if (error instanceof OAuthCancelledError) {
-          logger.info('Notion connect cancelled from the app');
-          return null;
-        }
-        throw error;
-      }
-    },
-    cancel() {
-      cancelled = true;
-      opts.oauthDriver.cancel();
-    },
+    api: createSessionApiClient(opts),
+    ...createTauriConsentWindow(NOTION_RETURN_URI, opts.oauthDriver, 'Notion'),
   };
 }

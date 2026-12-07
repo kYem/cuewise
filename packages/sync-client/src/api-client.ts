@@ -58,10 +58,6 @@ function isProviderNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.code === 'provider_not_connected';
 }
 
-function isResendKeyInvalid(err: unknown): boolean {
-  return err instanceof ApiError && err.code === 'provider_key_invalid';
-}
-
 /** Answers null for the one failure the caller treats as a state; anything else still throws. */
 async function nullOn<T>(
   isExpected: (err: unknown) => boolean,
@@ -298,11 +294,15 @@ export class ApiClient {
     });
   }
 
-  /** Answers the Notion consent URL; the state it carries names no account. */
-  async startNotion(returnUri: string, codeChallenge: string): Promise<string> {
+  /** Answers a provider's consent URL; the state it carries names no account. */
+  async startIntegration(
+    provider: string,
+    returnUri: string,
+    codeChallenge: string
+  ): Promise<string> {
     const query = new URLSearchParams({ return_uri: returnUri, code_challenge: codeChallenge });
     const res = await this.request(
-      `/v1/integrations/notion/start?${query}`,
+      `/v1/integrations/${provider}/start?${query}`,
       { method: 'GET' },
       { auth: true }
     );
@@ -310,11 +310,26 @@ export class ApiClient {
   }
 
   // Never retried: the server burns the code on first read, so a retry would replay a spent one.
-  async claimNotion(code: string, codeVerifier: string): Promise<void> {
-    await this.request('/v1/integrations/notion/claim', json('POST', { code, codeVerifier }), {
+  async claimIntegration(provider: string, code: string, codeVerifier: string): Promise<void> {
+    await this.request(`/v1/integrations/${provider}/claim`, json('POST', { code, codeVerifier }), {
       auth: true,
       retry: false,
     });
+  }
+
+  /** Disconnecting a provider that is not connected is done, not an error. */
+  async disconnectIntegration(provider: string): Promise<void> {
+    await nullOn(isProviderNotConnected, () =>
+      this.request(`/v1/integrations/${provider}`, { method: 'DELETE' }, { auth: true })
+    );
+  }
+
+  startNotion(returnUri: string, codeChallenge: string): Promise<string> {
+    return this.startIntegration('notion', returnUri, codeChallenge);
+  }
+
+  claimNotion(code: string, codeVerifier: string): Promise<void> {
+    return this.claimIntegration('notion', code, codeVerifier);
   }
 
   async listNotionTables(): Promise<NotionTables> {
@@ -349,26 +364,11 @@ export class ApiClient {
     );
   }
 
-  async disconnectNotion(): Promise<void> {
-    await nullOn(isProviderNotConnected, () =>
-      this.request('/v1/integrations/notion', { method: 'DELETE' }, { auth: true })
-    );
+  disconnectNotion(): Promise<void> {
+    return this.disconnectIntegration('notion');
   }
 
-  /** Answers false, storing nothing, when Resend refuses the key. */
-  async connectResend(apiKey: string): Promise<boolean> {
-    const stored = await nullOn(isResendKeyInvalid, async () => {
-      await this.request('/v1/integrations/resend', json('PUT', { apiKey }), { auth: true });
-      return true;
-    });
-    return stored === true;
-  }
-
-  async disconnectResend(): Promise<void> {
-    await this.request('/v1/integrations/resend', { method: 'DELETE' }, { auth: true });
-  }
-
-  /** Null when no key is stored; throws `provider_reauth_required` once for a key Resend dropped. */
+  /** Null when Resend is not connected; throws `provider_reauth_required` once for a grant Resend dropped. */
   async listResendEmails(): Promise<ResendNotice[] | null> {
     return nullOn(isProviderNotConnected, async () => {
       const res = await this.request(

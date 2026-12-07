@@ -236,21 +236,41 @@ describe('ApiClient', () => {
     expect(headers.get('Authorization')).toBe(`Bearer ${TOKEN}`);
   });
 
-  it('connectResend sends the key in a PUT body', async () => {
-    const { fetchFn, calls } = stubFetch([{ status: 204 }]);
+  it('startIntegration asks the provider route for its consent URL', async () => {
+    const { fetchFn, calls } = stubFetch([
+      { status: 200, body: { authorizeUrl: 'https://api.resend.com/oauth/authorize?x=1' } },
+    ]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
-    expect(await client.connectResend('re_key')).toBe(true);
-    expect(calls[0].url).toBe(`${BASE_URL}/v1/integrations/resend`);
-    expect(calls[0].init.method).toBe('PUT');
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ apiKey: 're_key' });
+    await expect(
+      client.startIntegration('resend', 'https://ext.chromiumapp.org/resend', 'chal')
+    ).resolves.toBe('https://api.resend.com/oauth/authorize?x=1');
+    const url = new URL(calls[0].url);
+    expect(url.pathname).toBe('/v1/integrations/resend/start');
+    expect(url.searchParams.get('return_uri')).toBe('https://ext.chromiumapp.org/resend');
+    expect(url.searchParams.get('code_challenge')).toBe('chal');
   });
 
-  it('connectResend answers false when Resend refuses the key', async () => {
-    const { fetchFn } = stubFetch([problemResponse('provider_key_invalid', 422)]);
+  it('claimIntegration POSTs the code and verifier to the provider route', async () => {
+    const { fetchFn, calls } = stubFetch([{ status: 200, body: { workspace: null } }]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
-    expect(await client.connectResend('re_bad')).toBe(false);
+    await client.claimIntegration('resend', 'code-1', 'verifier-1');
+
+    expect(calls[0].url).toBe(`${BASE_URL}/v1/integrations/resend/claim`);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({
+      code: 'code-1',
+      codeVerifier: 'verifier-1',
+    });
+  });
+
+  it('disconnectIntegration treats a provider already disconnected as done', async () => {
+    const { fetchFn, calls } = stubFetch([problemResponse('provider_not_connected', 404)]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    await expect(client.disconnectIntegration('resend')).resolves.toBeUndefined();
+    expect(calls[0].url).toBe(`${BASE_URL}/v1/integrations/resend`);
+    expect(calls[0].init.method).toBe('DELETE');
   });
 
   it('listResendEmails answers the notices', async () => {
@@ -261,14 +281,14 @@ describe('ApiClient', () => {
     expect(await client.listResendEmails()).toEqual(emails);
   });
 
-  it('listResendEmails answers null when no key is stored', async () => {
+  it('listResendEmails answers null when Resend is not connected', async () => {
     const { fetchFn } = stubFetch([problemResponse('provider_not_connected', 404)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
     expect(await client.listResendEmails()).toBeNull();
   });
 
-  it('listResendEmails rejects with the reauth code when Resend dropped the key', async () => {
+  it('listResendEmails rejects with the reauth code when Resend dropped the grant', async () => {
     const { fetchFn } = stubFetch([problemResponse('provider_reauth_required', 409)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 

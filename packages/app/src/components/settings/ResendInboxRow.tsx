@@ -4,19 +4,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
-import type { ResendInboxApi } from '../../resend/resend-inbox-host';
+import { connectIntegration } from '../../integrations/connect-integration';
+import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 
 const LABEL = 'Resend';
-const KEYWORDS = 'resend email inbox notifications api key received mail';
+const KEYWORDS = 'resend email inbox notifications connect received mail';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 const CONFIRMING_BUTTON =
   'rounded-lg border border-error bg-error px-3 py-2 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50';
-const INPUT =
-  'w-56 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-primary placeholder:text-secondary';
 
 type ResendView =
   | { status: 'loading' }
@@ -25,7 +24,7 @@ type ResendView =
   /** The Cuewise session is gone, and every Resend call needs one. */
   | { status: 'unavailable' }
   | { status: 'disconnected' }
-  /** Resend stopped accepting the stored key, so the API dropped it. */
+  /** Resend stopped accepting Cuewise's access, so the API dropped the grant. */
   | { status: 'reauth' }
   | { status: 'connected'; recent: ResendNotice[] };
 
@@ -34,8 +33,8 @@ const HELP: Record<ResendView['status'], string> = {
   failed: "Couldn't reach Cuewise to check your Resend connection.",
   unavailable: 'Your Cuewise sign-in has expired. Sign in again under Cloud Sync.',
   disconnected:
-    'Get a notification when an email arrives in Resend. Paste a full-access API key; Cuewise stores it encrypted.',
-  reauth: 'Paste a new full-access key to keep getting notified.',
+    'Get a notification when an email arrives in Resend. Resend asks for full access, the only kind that can read received mail.',
+  reauth: 'Connect Resend again to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
 const SIGN_IN_HELP = 'Turn on Cloud Sync to connect Resend.';
@@ -44,10 +43,9 @@ export const resendSearchRow = {
   keywords: KEYWORDS,
   help: [SIGN_IN_HELP, ...Object.values(HELP)].join(' '),
 };
-const REAUTH_PROBLEM = 'Resend stopped accepting your key.';
-const INVALID_KEY =
-  'Resend refused that key. It needs full access, since sending-only keys cannot read mail.';
-const SAVE_FAILED = "Couldn't save the key. Check your connection and try again.";
+const REAUTH_PROBLEM = "Resend stopped accepting Cuewise's access.";
+const NARROWED = "Choose Full access on Resend's screen. Sending access can't read mail.";
+const CONNECT_FAILED = "Couldn't connect Resend. Check your connection and try again.";
 const DISCONNECT_FAILED = "Couldn't disconnect. Check your connection and try again.";
 
 function viewForFault(error: unknown): ResendView | null {
@@ -60,14 +58,14 @@ function viewForFault(error: unknown): ResendView | null {
   return null;
 }
 
-export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> = ({
-  api,
+export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }> = ({
+  host,
   filter,
 }) => {
+  const { api } = host;
   const signedIn = useSyncSignedIn();
   const [view, setView] = useState<ResendView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [apiKey, setApiKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const disconnectRef = useRef<HTMLButtonElement>(null);
@@ -127,14 +125,26 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
     setBusy(true);
     setProblem(null);
     try {
-      if (!(await api.connectResend(apiKey.trim()))) {
-        setProblem(INVALID_KEY);
+      const outcome = await connectIntegration({
+        label: LABEL,
+        consent: host,
+        start: (returnUri, challenge) => api.startIntegration('resend', returnUri, challenge),
+        claim: (code, verifier) => api.claimIntegration('resend', code, verifier),
+      });
+      if (outcome === 'narrowed') {
+        setProblem(NARROWED);
+      }
+      if (outcome === 'failed') {
+        setProblem(CONNECT_FAILED);
+      }
+      if (outcome !== 'connected') {
         return;
       }
     } catch (error) {
       const next = viewForFault(error);
       if (next === null) {
-        setProblem(SAVE_FAILED);
+        logger.warn('Resend connect failed', { error });
+        setProblem(CONNECT_FAILED);
       } else {
         setView(next);
       }
@@ -142,7 +152,6 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
     } finally {
       setBusy(false);
     }
-    setApiKey('');
     focusDisconnect.current = true;
     setAttempt((n) => n + 1);
     await resetInboxWatch('resend').catch((error: unknown) => {
@@ -154,7 +163,7 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
     setBusy(true);
     setProblem(null);
     try {
-      await api.disconnectResend();
+      await api.disconnectIntegration('resend');
     } catch (error) {
       const next = viewForFault(error);
       if (next === null) {
@@ -175,31 +184,15 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
   let controls: React.ReactNode = null;
   if (view.status === 'disconnected' || view.status === 'reauth') {
     controls = (
-      <form
-        className="flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void connect();
-        }}
+      <button
+        type="button"
+        aria-label={view.status === 'reauth' ? 'Reconnect Resend' : 'Connect Resend'}
+        className={BUTTON}
+        disabled={busy}
+        onClick={() => void connect()}
       >
-        <input
-          type="password"
-          aria-label="Resend API key"
-          placeholder="re_…"
-          autoComplete="off"
-          className={INPUT}
-          value={apiKey}
-          onChange={(event) => setApiKey(event.target.value)}
-        />
-        <button
-          type="submit"
-          aria-label="Connect Resend"
-          className={BUTTON}
-          disabled={busy || apiKey.trim() === ''}
-        >
-          Connect
-        </button>
-      </form>
+        {view.status === 'reauth' ? 'Reconnect' : 'Connect'}
+      </button>
     );
   } else if (view.status === 'connected') {
     controls = (
@@ -231,7 +224,6 @@ export const ResendInboxRow: React.FC<{ api: ResendInboxApi; filter: string }> =
       error={problem ?? (view.status === 'reauth' ? REAUTH_PROBLEM : null)}
       keywords={KEYWORDS}
       filter={filter}
-      stack={view.status === 'disconnected' || view.status === 'reauth'}
       below={
         view.status === 'connected' &&
         view.recent.length > 0 && <InboxRecentEmails caption="Recent" emails={view.recent} />

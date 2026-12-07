@@ -1,7 +1,7 @@
 import { logger, type NotionTable, type NotionTables } from '@cuewise/shared';
 import { create } from 'zustand';
+import { connectIntegration } from '../integrations/connect-integration';
 import type { NotionHost } from '../notion/notion-host';
-import { computeCodeChallenge, generateCodeVerifier } from '../utils/pkce';
 import { problemCode } from '../utils/problem-code';
 import { useToastStore } from './toast-store';
 
@@ -135,33 +135,29 @@ export const useNotionStore = create<NotionStore>((set, get) => {
       const previous = get().view;
       set({ view: { status: 'connecting' }, busy: true });
       connectCancelled = false;
-      const verifier = generateCodeVerifier();
       try {
-        const redirect = await host.authorize(async (returnUri) =>
-          host.api.startNotion(returnUri, await computeCodeChallenge(verifier))
-        );
-        if (redirect === null) {
+        const outcome = await connectIntegration({
+          label: 'Notion',
+          consent: host,
+          start: (returnUri, challenge) => host.api.startNotion(returnUri, challenge),
+          claim: (code, verifier) => host.api.claimNotion(code, verifier),
+        });
+        if (outcome === 'cancelled') {
           if (!connectCancelled) {
             useToastStore.getState().warning("Connecting Notion didn't complete.");
           }
           set({ view: previous, busy: false });
           return;
         }
-        const params = new URL(redirect).searchParams;
-        const denied = params.get('error');
-        if (denied === 'access_denied') {
+        if (outcome === 'denied') {
           set({ view: previous, busy: false });
           return;
         }
-        const returned = params.get('code');
-        if (denied !== null || returned === null) {
-          // The Worker only ever returns its own sanitized vocabulary here, so it is safe to log.
-          logger.warn('Notion connect returned no code', { error: denied });
+        if (outcome !== 'connected') {
           useToastStore.getState().error("Couldn't connect Notion. Please try again.");
           set({ view: previous, busy: false });
           return;
         }
-        await host.api.claimNotion(returned, verifier);
       } catch (error) {
         fail(error, "Couldn't connect Notion.", previous);
         return;
