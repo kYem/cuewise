@@ -3,6 +3,7 @@ import {
   formatForecastHour,
   formatTemperature,
   formatWeatherAge,
+  isWeatherStale,
   resolveDayRange,
   resolveWeatherUnits,
   sampleForecastHours,
@@ -12,7 +13,6 @@ import {
   type WeatherConditionKind,
   type WeatherSnapshot,
   type WeatherUnits,
-  weatherAgeMs,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
@@ -265,13 +265,7 @@ export const WeatherWidget: React.FC = () => {
   useStaleRefresh(readingToAge, WEATHER_STALE_MS, () => refreshIfDue(unitsPreference));
   // Bypasses refreshIfDue, whose budget a failed attempt spends for WEATHER_STALE_MS.
   useOnReconnect(() => {
-    const age = weatherAgeMs(lastFetch);
-    if (
-      showWeather &&
-      location !== null &&
-      !isFetching &&
-      (age === null || age > WEATHER_STALE_MS)
-    ) {
+    if (showWeather && location !== null && !isFetching && isWeatherStale(lastFetch)) {
       return refresh({ silent: true, unitsPreference });
     }
   });
