@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { addDays, addMinutes, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import {
   CONCEPT_EASE_DEFAULT,
   CONCEPT_EASE_MIN,
@@ -6,6 +6,7 @@ import {
   CONCEPT_NUDGE_AFTER_QUOTE_VIEWS,
   CONCEPT_NUDGE_GAP_DAYS,
   CONCEPT_NUDGE_MAX_SHOWS,
+  CONCEPT_RELEARN_MINUTES,
 } from './constants';
 import type { NudgeShowState } from './review-prompt';
 import type {
@@ -107,13 +108,16 @@ export function reviewConceptCard(
   grade: ConceptGrade,
   today: Date
 ): ConceptCard {
-  const { schedule } = card;
+  const { relearnAt: _previousRelearnAt, ...schedule } = card.schedule;
   const interval = Math.min(projectConceptInterval(schedule, grade), CONCEPT_INTERVAL_MAX);
 
   return {
     ...card,
     schedule: {
       ...schedule,
+      ...(grade === 'again' && {
+        relearnAt: addMinutes(today, CONCEPT_RELEARN_MINUTES).toISOString(),
+      }),
       interval,
       dueDate: format(addDays(today, interval), 'yyyy-MM-dd'),
       repetitions: grade === 'again' ? 0 : schedule.repetitions + 1,
@@ -125,14 +129,18 @@ export function reviewConceptCard(
 }
 
 /**
- * Cards due for review (dueDate ≤ today), ordered for surfacing: most-overdue
- * first, then least-recently-seen, so a just-"again"-graded card sorts behind
- * cards not yet reviewed today.
+ * Cards due for review (dueDate ≤ today, and any relearn wait over), ordered for surfacing:
+ * most-overdue first, then least-recently-seen.
  */
-export function getDueConceptCards(cards: ConceptCard[], today: Date): ConceptCard[] {
-  const todayStr = format(today, 'yyyy-MM-dd');
+export function getDueConceptCards(cards: ConceptCard[], now: Date): ConceptCard[] {
+  const todayStr = format(now, 'yyyy-MM-dd');
+  const nowIso = now.toISOString();
   return cards
-    .filter((card) => card.schedule.dueDate <= todayStr)
+    .filter(
+      (card) =>
+        card.schedule.dueDate <= todayStr &&
+        (card.schedule.relearnAt === undefined || card.schedule.relearnAt <= nowIso)
+    )
     .sort((a, b) => {
       if (a.schedule.dueDate !== b.schedule.dueDate) {
         return a.schedule.dueDate < b.schedule.dueDate ? -1 : 1;

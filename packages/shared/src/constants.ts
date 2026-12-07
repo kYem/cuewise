@@ -156,6 +156,7 @@ export const QUICK_LINKS_MAX = 12;
 /** Concept-card spaced-repetition (SM-2) bounds. */
 export const CONCEPT_EASE_DEFAULT = 2.5;
 export const CONCEPT_EASE_MIN = 1.3;
+export const CONCEPT_RELEARN_MINUTES = 10;
 export const CONCEPT_INTERVAL_MAX = 365; // cap intervals at ~1 year so cards keep resurfacing
 
 /** Concept-card discovery nudge: surfaces once the user is clearly engaged. */

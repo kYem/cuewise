@@ -266,6 +266,7 @@ export interface ConceptSchedule {
   easeFactor: number; // SM-2 EF, starts 2.5, floor 1.3
   repetitions: number; // consecutive non-"again" reviews
   lapses: number; // times graded "again"
+  relearnAt?: string; // ISO; after "again", not due again until this passes
   lastReviewedAt?: string; // ISO timestamp of the last grade
 }
 
