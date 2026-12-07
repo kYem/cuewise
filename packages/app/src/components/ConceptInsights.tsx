@@ -41,9 +41,9 @@ export const ConceptInsights: React.FC = () => {
         <StatCard label="Due now" value={stats.due} />
         <StatCard label="Total cards" value={stats.total} />
         <StatCard
-          label="Retention"
+          label="Never forgotten"
           value={stats.retentionPct === null ? '—' : `${stats.retentionPct}%`}
-          hint="reviewed cards never forgotten"
+          hint="of reviewed cards"
         />
         <StatCard
           label="Avg ease"
