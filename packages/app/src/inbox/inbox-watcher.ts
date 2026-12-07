@@ -93,6 +93,10 @@ async function pollSource(
     return null;
   }
   const feed = await source.list();
+  // A sign-out reset the state while the list was in flight; writing now would restore it.
+  if (state !== null && (await readState(storage, source.id)) === null) {
+    return null;
+  }
   if (feed.kind !== 'emails') {
     const wasReauth = state?.status === 'not-connected' && state.reauth === true;
     const reauth = feed.kind === 'reauth' || wasReauth;

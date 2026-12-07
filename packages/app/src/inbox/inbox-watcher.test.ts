@@ -81,6 +81,19 @@ describe('pollInboxes', () => {
     });
   });
 
+  it('does not restore an inbox that was reset while its poll ran', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+    const source = fakeSource([]);
+    source.list.mockImplementation(async () => {
+      await resetInboxWatch('resend');
+      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')] };
+    });
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await inboxRecentIds('resend')).toEqual([]);
+  });
+
   it('keeps polling the other inboxes when one fails', async () => {
     const gmail = fakeSource([notice('g_1')], 'gmail', 'Gmail');
     await pollInboxes(poller([fakeSource([]), fakeSource([], 'gmail', 'Gmail')]).deps);

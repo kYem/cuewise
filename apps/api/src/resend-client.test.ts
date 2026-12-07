@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   resendAnswering,
   resendEmail,
@@ -147,6 +147,17 @@ describe('listReceivedEmails with Resend inboxes', () => {
     const [email] = await listReceivedEmails(fetchFn, 're_key');
 
     expect(email?.id).toBe('em_1');
+  });
+
+  it('pauses between Resend requests to stay under its per-second limit', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { body: { data: [resendInbox('a@cuewise.app'), resendInbox('b@cuewise.app')] } },
+    });
+    const pause = vi.fn(async () => {});
+
+    await listReceivedEmails(fetchFn, 're_key', undefined, pause);
+
+    expect(pause.mock.calls).toEqual([[500], [500]]);
   });
 
   it('reports a failing thread list as an outage', async () => {

@@ -118,6 +118,9 @@ async function dataOf(res: Response): Promise<unknown[] | null> {
   return Array.isArray(body?.data) ? body.data : null;
 }
 
+// Resend allows a team about two requests a second, shared with its own sending.
+const REQUEST_GAP_MS = 500;
+
 function unlessUnavailable(res: Response): Response {
   if (res.status === 429 || res.status >= 500) {
     throw new ProviderUnavailableError(`Resend answered ${res.status}`, {
@@ -134,7 +137,8 @@ function unlessUnavailable(res: Response): Response {
 async function listInboxThreads(
   fetchFn: ResendFetch,
   token: string,
-  limit: number
+  limit: number,
+  pause: (ms: number) => Promise<void>
 ): Promise<ResendNotice[] | null> {
   const inboxes = await dataOf(
     unlessUnavailable(await getResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
@@ -147,8 +151,8 @@ async function listInboxThreads(
     return null;
   }
   const notices: ResendNotice[] = [];
-  // One inbox at a time, so a burst never trips Resend's per-second limit.
   for (const address of addresses) {
+    await pause(REQUEST_GAP_MS);
     const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
     const threads = await dataOf(unlessUnavailable(await getResend(fetchFn, token, path)));
     if (threads === null) {
@@ -167,9 +171,10 @@ async function listInboxThreads(
 export async function listReceivedEmails(
   fetchFn: ResendFetch,
   token: string,
-  limit: number = RESEND_FEED_SIZE
+  limit: number = RESEND_FEED_SIZE,
+  pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 ): Promise<ResendNotice[]> {
-  const threads = await listInboxThreads(fetchFn, token, limit);
+  const threads = await listInboxThreads(fetchFn, token, limit, pause);
   if (threads !== null) {
     return threads;
   }
