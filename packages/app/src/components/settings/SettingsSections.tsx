@@ -8,6 +8,7 @@ import {
   formatHourMinute,
   getStorage,
   HABIT_HISTORY_SYNC_NOTICE,
+  logger,
   POMODORO_DURATION_BOUNDS,
   type PomodoroCompanion,
   type QuoteDisplayMode,
@@ -1021,7 +1022,11 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
           label={RESET_QUOTES_ROW.label}
           help="Deletes every quote, including your own, and restores the defaults."
           action="Reset quotes"
-          onConfirm={() => void resetAllQuotes()}
+          onConfirm={() => {
+            resetAllQuotes().catch((error: unknown) =>
+              logger.error('Could not reset quotes', error)
+            );
+          }}
         />
       )}
       {settingsMatch(filter, RESET_ROW.label, RESET_ROW.keywords) && (

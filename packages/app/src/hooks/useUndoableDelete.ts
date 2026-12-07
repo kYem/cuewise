@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import { useCallback, useRef, useState } from 'react';
 import { useToastStore } from '../stores/toast-store';
 
@@ -44,7 +45,9 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
       const timer = setTimeout(() => {
         const settled = settle(key);
         if (settled !== null) {
-          void commitRef.current(settled);
+          commitRef
+            .current(settled)
+            .catch((error: unknown) => logger.error('Could not delete the quotes', error));
         }
       }, UNDO_WINDOW_MS);
       batches.current.set(key, { ids, timer });

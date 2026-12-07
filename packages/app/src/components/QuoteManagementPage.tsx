@@ -67,7 +67,14 @@ const FILTERS: ReadonlyArray<QuoteFilter> = [
 type TabType = 'quotes' | 'collections';
 
 function offerUndo(message: string, undo: () => Promise<unknown>): void {
-  useToastStore.getState().info(message, { action: { label: 'Undo', onClick: () => void undo() } });
+  useToastStore.getState().info(message, {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        undo().catch((error: unknown) => logger.error('Could not undo', error));
+      },
+    },
+  });
 }
 
 export const QuoteManagementPage: React.FC = () => {
