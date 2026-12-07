@@ -1,5 +1,6 @@
 import { logger } from '@cuewise/shared';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
+import { create } from 'zustand';
 import { useToastStore } from '../stores/toast-store';
 
 export const UNDO_WINDOW_MS = 5000;
@@ -9,55 +10,67 @@ interface Batch {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/**
- * Holds a delete back for the undo window before committing it. The store write sends sync
- * tombstones, so undo has to land before the write rather than by re-creating the quotes.
- * Timers outlive the page on purpose: the toast, and its Undo, stay on screen after navigating.
- */
+// Module-level so every view hides the same pending ids, and the timers outlive the page.
+export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
+const batches = new Map<number, Batch>();
+let nextKey = 0;
+
+function take(key: number): string[] | null {
+  const batch = batches.get(key);
+  if (batch === undefined) {
+    return null;
+  }
+  clearTimeout(batch.timer);
+  batches.delete(key);
+  return batch.ids;
+}
+
+function release(ids: string[]): void {
+  usePendingDeletes.setState((state) => {
+    const next = new Set(state.ids);
+    for (const id of ids) {
+      next.delete(id);
+    }
+    return { ids: next };
+  });
+}
+
+/** Undo has to land before the write: the store write sends sync tombstones, so re-creating
+ * the quotes afterwards would not bring them back on other devices. */
 export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
-  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
-  const batches = useRef(new Map<number, Batch>());
-  const nextKey = useRef(0);
+  const pendingIds = usePendingDeletes((state) => state.ids);
   const commitRef = useRef(commit);
   commitRef.current = commit;
 
-  const settle = useCallback((key: number): string[] | null => {
-    const batch = batches.current.get(key);
-    if (batch === undefined) {
-      return null;
-    }
-    clearTimeout(batch.timer);
-    batches.current.delete(key);
-    setPendingIds((prev) => {
-      const next = new Set(prev);
-      for (const id of batch.ids) {
-        next.delete(id);
+  const remove = useCallback((ids: string[], message: string) => {
+    const key = nextKey++;
+    usePendingDeletes.setState((state) => ({ ids: new Set([...state.ids, ...ids]) }));
+    const timer = setTimeout(() => {
+      const taken = take(key);
+      if (taken === null) {
+        return;
       }
-      return next;
+      commitRef
+        .current(taken)
+        .finally(() => release(taken))
+        .catch((error: unknown) => logger.error('Could not delete the quotes', error));
+    }, UNDO_WINDOW_MS);
+    batches.set(key, { ids, timer });
+    useToastStore.getState().info(message, {
+      duration: UNDO_WINDOW_MS,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          const taken = take(key);
+          if (taken === null) {
+            useToastStore.getState().warning('Too late to undo, already deleted');
+            return;
+          }
+          release(taken);
+        },
+      },
     });
-    return batch.ids;
   }, []);
-
-  const remove = useCallback(
-    (ids: string[], message: string) => {
-      const key = nextKey.current++;
-      setPendingIds((prev) => new Set([...prev, ...ids]));
-      const timer = setTimeout(() => {
-        const settled = settle(key);
-        if (settled !== null) {
-          commitRef
-            .current(settled)
-            .catch((error: unknown) => logger.error('Could not delete the quotes', error));
-        }
-      }, UNDO_WINDOW_MS);
-      batches.current.set(key, { ids, timer });
-      useToastStore.getState().info(message, {
-        duration: UNDO_WINDOW_MS,
-        action: { label: 'Undo', onClick: () => settle(key) },
-      });
-    },
-    [settle]
-  );
 
   return { pendingIds, remove };
 }

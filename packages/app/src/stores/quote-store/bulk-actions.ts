@@ -71,7 +71,7 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
         useToastStore.getState().warning('Those quotes no longer exist');
         return true;
       }
-      useToastStore.getState().success(`Deleted ${matched} quotes`);
+      useToastStore.getState().success(`Deleted ${matched} ${matched === 1 ? 'quote' : 'quotes'}`);
       return true;
     } catch (error) {
       logger.error('Error bulk deleting quotes', error, { quoteIds, count: quoteIds.length });

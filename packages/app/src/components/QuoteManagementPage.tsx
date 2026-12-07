@@ -21,7 +21,6 @@ import { CSVImportModal } from './CSVImportModal';
 import { EditQuoteModal } from './EditQuoteModal';
 import { ErrorFallback } from './ErrorFallback';
 import { PageHeader } from './PageHeader';
-
 import { QuoteActionsMenu } from './QuoteActionsMenu';
 import { QuoteRow, SelectBox } from './QuoteRow';
 
