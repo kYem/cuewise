@@ -6,6 +6,7 @@ import {
   isGmailInboxEnabled,
 } from '@cuewise/app/toolbar-overview';
 import type { InboxSource } from '@cuewise/shared';
+import { createChromeConsentWindow } from '../oauth/chrome-consent-window';
 import { createExtensionApiClient } from '../sync/extension-api-client';
 import { createChromeGmailAuth, hasGoogleOAuthClient } from './chrome-gmail-auth';
 
@@ -15,7 +16,10 @@ export function extensionInboxHosts(
 ): InboxSettingsHosts {
   const hosts: InboxSettingsHosts = {};
   if (syncApiBaseUrl) {
-    hosts.resend = createExtensionApiClient(syncApiBaseUrl);
+    hosts.resend = {
+      api: createExtensionApiClient(syncApiBaseUrl),
+      ...createChromeConsentWindow('resend', 'Resend'),
+    };
   }
   if (isGmailInboxEnabled() && hasGoogleOAuthClient()) {
     hosts.gmail = createGmailInboxHost({ auth: createChromeGmailAuth() });
@@ -28,6 +32,6 @@ export function extensionInboxSources(
 ): InboxSource[] {
   return [
     ...(hosts.gmail === undefined ? [] : [createGmailInboxSource(hosts.gmail)]),
-    ...(hosts.resend === undefined ? [] : [createResendInboxSource(hosts.resend)]),
+    ...(hosts.resend === undefined ? [] : [createResendInboxSource(hosts.resend.api)]),
   ];
 }

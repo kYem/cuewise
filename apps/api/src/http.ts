@@ -9,7 +9,7 @@ export const ERROR_CODE_RE = /^[a-z_]{1,64}$/;
 export const MAX_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
 
 /** Just enough of a Hono context to reach `waitUntil`, without dragging the app's bindings in. */
-interface DetachableContext {
+export interface DetachableContext {
   executionCtx: { waitUntil: (work: Promise<unknown>) => void };
 }
 

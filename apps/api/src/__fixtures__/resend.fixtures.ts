@@ -1,12 +1,27 @@
-import { env } from 'cloudflare:test';
 import { vi } from 'vitest';
-import { createApp } from '../index';
+import { encryptSecret, sha256Hex } from '../crypto-utils';
+import type { D1SyncStore } from '../d1-store';
 import type { ResendFetch } from '../resend-client';
 import { TEST_PROVIDER_KEY } from './notion.fixtures';
 
-export const TEST_RESEND_KEY = 're_test_key';
+export const TEST_RESEND_REFRESH_TOKEN = 'resend-refresh-token';
 
-export const resendEnv = { ...env, PROVIDER_TOKEN_KEY: TEST_PROVIDER_KEY };
+/** Parks a Resend grant, refresh token and all, as its callback would. */
+export async function mintParkedResendGrant(store: D1SyncStore): Promise<string> {
+  const access = await encryptSecret('resend-access-token', TEST_PROVIDER_KEY);
+  const refresh = await encryptSecret(TEST_RESEND_REFRESH_TOKEN, TEST_PROVIDER_KEY);
+  return store.parkProviderGrant(
+    'resend',
+    {
+      ...access,
+      refreshCiphertext: refresh.ciphertext,
+      refreshIv: refresh.iv,
+      workspace: null,
+      tokenFingerprint: await sha256Hex('resend-access-token'),
+    },
+    'c1'
+  );
+}
 
 /** One received email as Resend's list endpoint answers it. */
 export function resendEmail(id: string, overrides: Record<string, unknown> = {}) {
@@ -54,26 +69,4 @@ export function resendAnswering(status: number, body: unknown = { data: [] }) {
   return vi.fn<ResendFetch>(
     async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
   );
-}
-
-export function resendApp(fetchFn: ResendFetch) {
-  return createApp({ resendFetch: fetchFn });
-}
-
-type App = ReturnType<typeof resendApp>;
-
-export function putResendKey(app: App, token: string, body: unknown = { apiKey: TEST_RESEND_KEY }) {
-  return app.request(
-    '/v1/integrations/resend',
-    {
-      method: 'PUT',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    },
-    resendEnv
-  );
-}
-
-export function resendRequest(app: App, token: string, path: string, method = 'GET') {
-  return app.request(path, { method, headers: { Authorization: `Bearer ${token}` } }, resendEnv);
 }

@@ -852,7 +852,8 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
     const [displaced] = await this.db.batch<ReplacedGrant>([
       this.db
         .prepare(
-          `SELECT ciphertext, iv, token_fingerprint AS tokenFingerprint
+          `SELECT ciphertext, iv, refresh_ciphertext AS refreshCiphertext, refresh_iv AS refreshIv,
+                  token_fingerprint AS tokenFingerprint
              FROM provider_tokens WHERE user_id = ? AND provider = ?`
         )
         .bind(userId, provider),

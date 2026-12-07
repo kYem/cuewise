@@ -6,7 +6,7 @@ import { useSettingsStore } from '../stores/settings-store';
 import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
-import { fakeResendApi } from './settings/__fixtures__/resend-inbox-settings.fixtures';
+import { fakeResendHost } from './settings/__fixtures__/resend-inbox-settings.fixtures';
 import { createInboxSettingsSection } from './settings/InboxSettingsSection';
 import {
   createNotionSettingsSection,
@@ -95,16 +95,16 @@ describe('SettingsModal', () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
     controller.setStatus('active');
-    const inbox = createInboxSettingsSection({ resend: fakeResendApi([]) });
+    const inbox = createInboxSettingsSection({ resend: fakeResendHost([]) });
     render(
       <SyncControllerContext.Provider value={controller}>
         <SettingsModal isOpen onClose={vi.fn()} extraSections={[inbox]} />
       </SyncControllerContext.Provider>
     );
 
-    await user.type(searchBox(), 'full-access key');
+    await user.type(searchBox(), 'connect resend again');
 
-    expect(await screen.findByText('No settings match “full-access key”')).toBeInTheDocument();
+    expect(await screen.findByText('No settings match “connect resend again”')).toBeInTheDocument();
   });
 
   it('focuses search when it opens', () => {

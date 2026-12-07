@@ -1,6 +1,6 @@
 import { logger } from '@cuewise/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createChromeNotionHost } from './chrome-notion-host';
+import { createChromeConsentWindow } from './chrome-consent-window';
 
 const REDIRECT_URI = 'https://abjkbnhoepcnmbabflkedbapbldnpkbf.chromiumapp.org/notion';
 const AUTHORIZE_URL = 'https://api.notion.com/v1/oauth/authorize?state=s';
@@ -24,10 +24,10 @@ beforeEach(() => {
   (chrome as unknown as { permissions: typeof permissions }).permissions = permissions;
 });
 
-describe('createChromeNotionHost', () => {
+describe('createChromeConsentWindow', () => {
   it('asks for identity before starting, then opens consent for the URL start built', async () => {
     const start = vi.fn(async () => AUTHORIZE_URL);
-    const host = createChromeNotionHost('https://api.cuewise.app');
+    const host = createChromeConsentWindow('notion', 'Notion');
 
     const redirect = await host.authorize(start);
 
@@ -47,16 +47,26 @@ describe('createChromeNotionHost', () => {
     const start = vi.fn(async () => AUTHORIZE_URL);
 
     await expect(
-      createChromeNotionHost('https://api.cuewise.app').authorize(start)
+      createChromeConsentWindow('notion', 'Notion').authorize(start)
     ).resolves.toBeNull();
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it("returns to the provider's own redirect path", async () => {
+    const start = vi.fn(async () => AUTHORIZE_URL);
+
+    await createChromeConsentWindow('resend', 'Resend').authorize(start);
+
+    expect(start).toHaveBeenCalledWith(
+      'https://abjkbnhoepcnmbabflkedbapbldnpkbf.chromiumapp.org/resend'
+    );
   });
 
   it('answers null when the consent window is closed', async () => {
     identity.launchWebAuthFlow.mockRejectedValue(new Error('The user did not approve access.'));
 
     await expect(
-      createChromeNotionHost('https://api.cuewise.app').authorize(async () => AUTHORIZE_URL)
+      createChromeConsentWindow('notion', 'Notion').authorize(async () => AUTHORIZE_URL)
     ).resolves.toBeNull();
   });
 });

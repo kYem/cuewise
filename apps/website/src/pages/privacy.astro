@@ -20,7 +20,7 @@ import { SITE } from '../lib/site';
         </div>
         <h1>Privacy Policy</h1>
         <p class="hero-sub">Your data is yours. This page explains, in plain terms, exactly what Cuewise does — and doesn't do — with it.</p>
-        <p class="last-updated">Last Updated: December 5, 2026</p>
+        <p class="last-updated">Last Updated: December 7, 2026</p>
       </div>
     </section>
 
@@ -218,18 +218,18 @@ import { SITE } from '../lib/site';
             </svg>
             Resend Inbox Notifications (Optional)
           </h2>
-          <p>Cuewise offers an <strong>optional, opt-in</strong> connection to your Resend account that notifies you when an email arrives in your Resend inbox. It is off by default, needs a Cloud Sync sign-in, and only activates when you paste a Resend API key in Settings, under Inbox.</p>
+          <p>Cuewise offers an <strong>optional, opt-in</strong> connection to your Resend account that notifies you when an email arrives in your Resend inbox. It is off by default, needs a Cloud Sync sign-in, and only activates when you connect Resend in Settings, under Inbox, and approve access on Resend's own screen.</p>
           <div>
             <h3>What we access:</h3>
             <ul>
-              <li>Your Resend account's list of received emails, read with the API key you paste. For each email we use its sender, subject, received time and id.</li>
+              <li>The list of received emails in the Resend team you connect, read with the access Resend grants Cuewise. For each email we use its sender, subject, received time and id.</li>
               <li>We never read email bodies or attachments, and never send, change or delete anything in your Resend account.</li>
             </ul>
           </div>
           <div>
             <h3>What our servers store:</h3>
             <ul>
-              <li><strong>Your Resend API key</strong>, because our server reads your inbox on your behalf. Like the Notion token, it is a credential our server must be able to use, so it is encrypted (AES-256-GCM) with a server-held key rather than one only your device has. We also keep a one-way fingerprint (SHA-256) of the key, which cannot be turned back into it.</li>
+              <li><strong>The access tokens Resend grants</strong>, because our server reads your inbox on your behalf. Like the Notion token, they are credentials our server must be able to use, so they are encrypted (AES-256-GCM) with a server-held key rather than one only your device has. We also keep a one-way fingerprint (SHA-256) of the current token, which cannot be turned back into it.</li>
               <li><strong>Not your emails.</strong> The sender and subject are passed through to your browser to show a notification and are never stored or logged on our servers.</li>
             </ul>
           </div>
@@ -242,9 +242,9 @@ import { SITE } from '../lib/site';
           <div>
             <h3>Your controls:</h3>
             <ul>
-              <li><strong>Disconnect any time</strong> from Settings, under Inbox. We delete the stored key. The key itself stays valid in Resend until you delete it in your Resend dashboard.</li>
-              <li>If Resend stops accepting the key, we delete it and ask you for a new one.</li>
-              <li><strong>Deleting your account</strong> deletes the stored key too.</li>
+              <li><strong>Disconnect any time</strong> from Settings, under Inbox. We revoke Cuewise's access at Resend and delete the stored tokens.</li>
+              <li>If Resend stops accepting Cuewise's access, we delete the stored tokens and ask you to connect again.</li>
+              <li><strong>Deleting your account</strong> revokes the access and deletes the stored tokens too.</li>
             </ul>
           </div>
         </div>
@@ -370,7 +370,7 @@ import { SITE } from '../lib/site';
             <li><strong>Chrome Web Store:</strong> Extension downloads are managed by Google according to their privacy policy.</li>
             <li><strong>Google Calendar (optional):</strong> if you connect it, the extension reads your calendar directly from Google's API; the data stays client-side and never reaches our servers. See "Google Calendar Integration" above.</li>
             <li><strong>Notion (optional):</strong> if you connect it, our server reads your chosen table and marks tasks done through Notion's API, holding an encrypted access token to do so. See "Notion Integration" above.</li>
-            <li><strong>Resend inbox (optional):</strong> if you connect it, our server reads your Resend inbox's sender and subject lines through Resend's API, holding your encrypted API key to do so. See "Resend Inbox Notifications" above.</li>
+            <li><strong>Resend inbox (optional):</strong> if you connect it, our server reads your Resend inbox's sender and subject lines through Resend's API, holding the encrypted access Resend grants to do so. See "Resend Inbox Notifications" above.</li>
             <li><strong>Open-Meteo (optional):</strong> if you turn on the Weather widget, forecasts come from Open-Meteo — but only ever via our server, so they never see you. See "Weather" above.</li>
             <li><strong>Unsplash:</strong> the background photos behind the glass theme and Focus mode are loaded straight from Unsplash's image CDN, so Unsplash sees the request — your IP address and browser, nothing more. No account, no identifier, and nothing about your goals or quotes. These photos load only when you use the glass theme, start Focus mode, or open the Pomodoro page; on the other themes nothing is fetched.</li>
             <li><strong>Homepage demo:</strong> the demo on our homepage runs the extension in your browser with sample data. It keeps that data in your browser's storage for cuewise.app, replaces it on every visit, and loads its background photo from Unsplash's image CDN, so Unsplash sees that request.</li>

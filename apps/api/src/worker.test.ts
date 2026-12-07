@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clockedStore, record } from './__fixtures__/api-test-helpers.fixtures';
 import { spyOnLoggerError } from './__fixtures__/logger.fixtures';
 import { mintParkedGrant, notionEnv } from './__fixtures__/notion.fixtures';
+import { oauthEnv } from './__fixtures__/oauth-server.fixtures';
+import { mintParkedResendGrant, TEST_RESEND_REFRESH_TOKEN } from './__fixtures__/resend.fixtures';
 import { D1SyncStore } from './d1-store';
 import worker from './worker';
 
@@ -37,6 +39,25 @@ describe('worker scheduled parked-grant purge', () => {
       'SELECT COUNT(*) AS count FROM parked_provider_grants'
     ).first<{ count: number }>();
     expect(remaining?.count).toBe(0);
+  });
+
+  it('scheduled() revokes an expired parked resend grant with its refresh token', async () => {
+    const revoked: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        revoked.push(`${String(input)} ${new URLSearchParams(String(init?.body)).get('token')}`);
+        return new Response('', { status: 200 });
+      })
+    );
+    const { store: clocked } = clockedStore(1_000);
+    await mintParkedResendGrant(clocked);
+
+    const ctx = createExecutionContext();
+    await worker.scheduled(createScheduledController(), oauthEnv(), ctx);
+    await waitOnExecutionContext(ctx);
+
+    expect(revoked).toEqual([`https://api.resend.com/oauth/revoke ${TEST_RESEND_REFRESH_TOKEN}`]);
   });
 });
 

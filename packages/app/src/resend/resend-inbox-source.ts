@@ -2,8 +2,6 @@ import { type InboxSource, RESEND_RECEIVING_URL } from '@cuewise/shared';
 import { isNoSessionProblem, problemCode } from '../utils/problem-code';
 import type { ResendInboxApi } from './resend-inbox-host';
 
-const RESEND_API_KEYS_URL = 'https://resend.com/api-keys';
-
 export function createResendInboxSource(
   api: Pick<ResendInboxApi, 'listResendEmails'>
 ): InboxSource {
@@ -11,10 +9,10 @@ export function createResendInboxSource(
     id: 'resend',
     label: 'Resend',
     listUrl: RESEND_RECEIVING_URL,
-    reauthUrl: RESEND_API_KEYS_URL,
+    reauthUrl: null,
     reauthMessage: {
-      title: 'Resend stopped accepting your key',
-      body: 'Paste a new one under Settings → Inbox.',
+      title: 'Resend needs you to connect again',
+      body: 'New mail checks are paused. Reconnect under Settings → Inbox.',
     },
     async list() {
       try {

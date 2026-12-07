@@ -37,8 +37,14 @@ export {
   startInboxWatch,
 } from './inbox/inbox-watcher';
 export { offerInboxWidget } from './inbox/inbox-widget';
+export type {
+  ConnectOutcome,
+  ConsentWindow,
+  IntegrationConnectApi,
+} from './integrations/connect-integration';
+export { connectIntegration } from './integrations/connect-integration';
 export type { NotionApi, NotionHost } from './notion/notion-host';
-export type { ResendInboxApi } from './resend/resend-inbox-host';
+export type { ResendInboxApi, ResendInboxHost } from './resend/resend-inbox-host';
 export { createResendInboxSource } from './resend/resend-inbox-source';
 // Store + selector surface for platform hosts that project state outside the app
 // tree (e.g. the macOS menu-bar tray).

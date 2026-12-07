@@ -6,7 +6,7 @@ import {
   resendRoutes,
   resendThread,
 } from './__fixtures__/resend.fixtures';
-import { listReceivedEmails, ResendKeyRejectedError } from './resend-client';
+import { listReceivedEmails, ResendAuthError } from './resend-client';
 
 describe('listReceivedEmails', () => {
   it('reads the received list with the key as a bearer token', async () => {
@@ -70,7 +70,7 @@ describe('listReceivedEmails', () => {
 
   it.each([401, 403])('reports a key Resend refuses with %i', async (status) => {
     await expect(listReceivedEmails(resendAnswering(status), 're_key')).rejects.toThrow(
-      ResendKeyRejectedError
+      ResendAuthError
     );
   });
 

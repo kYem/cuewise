@@ -2,7 +2,7 @@ import type { Settings } from '@cuewise/shared';
 import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
-import type { ResendInboxApi } from '../../resend/resend-inbox-host';
+import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
 import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
 import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
@@ -27,7 +27,7 @@ const holdRow = {
 /** The inboxes this client can offer; a provider left out is not shown. */
 export interface InboxSettingsHosts {
   gmail?: GmailInboxHost;
-  resend?: ResendInboxApi;
+  resend?: ResendInboxHost;
 }
 
 /** Built once per client, at startup: a section made per render would remount and reload each time. */
@@ -36,7 +36,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     <>
       {hosts.gmail !== undefined && <GmailInboxRow host={hosts.gmail} filter={filter} />}
       {hosts.gmail !== undefined && hosts.resend !== undefined && <SettingDivider />}
-      {hosts.resend !== undefined && <ResendInboxRow api={hosts.resend} filter={filter} />}
+      {hosts.resend !== undefined && <ResendInboxRow host={hosts.resend} filter={filter} />}
       <SettingDivider />
       <SettingRow {...soundRow} filter={filter}>
         <div className="flex items-center gap-2">

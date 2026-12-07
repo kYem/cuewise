@@ -123,6 +123,13 @@ export async function signState(payload: object, key: string): Promise<string> {
   return `${body}.${base64UrlEncode(new Uint8Array(signature))}`;
 }
 
+/** HMAC-SHA256 of `message` as base64url: 43 characters, so it also serves as a PKCE verifier. */
+export async function hmacBase64Url(message: string, key: string): Promise<string> {
+  const cryptoKey = await importHmacKey(key);
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, encoder.encode(message));
+  return base64UrlEncode(new Uint8Array(signature));
+}
+
 /** Discriminates why verification failed so callers can tell a server fault from a bad client. */
 export type VerifyStateResult =
   | { ok: true; payload: unknown }

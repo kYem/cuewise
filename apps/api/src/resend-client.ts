@@ -1,18 +1,20 @@
 import { NO_SUBJECT, RESEND_RECEIVING_URL, type ResendNotice } from '@cuewise/shared';
+import { ProviderAuthError, ProviderUnavailableError, retryAfterOf } from './oauth/provider-errors';
+import type { OAuthFetch } from './oauth/token-client';
 
 const RESEND_API = 'https://api.resend.com';
 const RESEND_INBOXES_URL = 'https://resend.com/inboxes';
 const REQUEST_TIMEOUT_MS = 15_000;
 export const RESEND_FEED_SIZE = 50;
-// Each inbox costs a request against Resend's per-key rate limit, so only the first few are read.
+// Each inbox costs a request against Resend's per-token rate limit, so only the first few are read.
 const MAX_INBOXES = 5;
 const THREADS_PER_INBOX = 20;
 
-export type ResendFetch = (url: string, init: RequestInit) => Promise<Response>;
+export type ResendFetch = OAuthFetch;
 
-/** Resend refused the key: revoked, mistyped, or a sending-only key that cannot read mail. */
-export class ResendKeyRejectedError extends Error {
-  override readonly name = 'ResendKeyRejectedError';
+/** Resend refused the token: expired, revoked, or scoped to sending only. */
+export class ResendAuthError extends ProviderAuthError {
+  override readonly name = 'ResendAuthError';
 }
 
 interface ReceivedEmail {
@@ -91,17 +93,22 @@ function threadNotice(address: string, item: unknown): ResendNotice | null {
   };
 }
 
-function getResend(fetchFn: ResendFetch, apiKey: string, path: string): Promise<Response> {
-  return fetchFn(`${RESEND_API}${path}`, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+async function getResend(fetchFn: ResendFetch, token: string, path: string): Promise<Response> {
+  try {
+    return await fetchFn(`${RESEND_API}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : 'unknown';
+    throw new ProviderUnavailableError(`resend request did not complete (${name})`);
+  }
 }
 
-async function readResend(fetchFn: ResendFetch, apiKey: string, path: string): Promise<Response> {
-  const res = await getResend(fetchFn, apiKey, path);
+async function readResend(fetchFn: ResendFetch, token: string, path: string): Promise<Response> {
+  const res = await getResend(fetchFn, token, path);
   if (res.status === 401 || res.status === 403) {
-    throw new ResendKeyRejectedError(`Resend refused the API key (${res.status})`);
+    throw new ResendAuthError(`resend refused the token (${res.status})`);
   }
   return res;
 }
@@ -111,17 +118,14 @@ async function dataOf(res: Response): Promise<unknown[] | null> {
   return Array.isArray(body?.data) ? body.data : null;
 }
 
-/**
- * Threads across the key's inboxes, or null to fall back to the received list: the account has no
- * inboxes, or the inbox endpoints answered with an error. Only the received list judges the key,
- * since a refusal deletes it and an inbox endpoint may refuse for other reasons.
- */
+// Null falls back to the received list. Only that list judges the token, since a refusal deletes
+// the grant and an inbox endpoint may refuse for other reasons.
 async function listInboxThreads(
   fetchFn: ResendFetch,
-  apiKey: string,
+  token: string,
   limit: number
 ): Promise<ResendNotice[] | null> {
-  const inboxes = await dataOf(await getResend(fetchFn, apiKey, `/inboxes?limit=${MAX_INBOXES}`));
+  const inboxes = await dataOf(await getResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`));
   const addresses = (inboxes ?? []).flatMap((inbox) => {
     const address = (inbox as { email_address?: unknown } | null)?.email_address;
     return typeof address === 'string' && address !== '' ? [address] : [];
@@ -133,7 +137,7 @@ async function listInboxThreads(
   // One inbox at a time, so a burst never trips Resend's per-second limit.
   for (const address of addresses) {
     const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
-    const threads = await dataOf(await getResend(fetchFn, apiKey, path));
+    const threads = await dataOf(await getResend(fetchFn, token, path));
     if (threads === null) {
       return null;
     }
@@ -146,24 +150,23 @@ async function listInboxThreads(
   return notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit);
 }
 
-/**
- * The newest received emails in the key's Resend account, newest first: one per inbox thread
- * when the account has inboxes, else the plain received list. Throws ResendKeyRejectedError for
- * a refused key; any other throw is Resend being unavailable.
- */
+/** Newest first: one per inbox thread when the account has inboxes, else the plain received list. */
 export async function listReceivedEmails(
   fetchFn: ResendFetch,
-  apiKey: string,
+  token: string,
   limit: number = RESEND_FEED_SIZE
 ): Promise<ResendNotice[]> {
-  const threads = await listInboxThreads(fetchFn, apiKey, limit);
+  const threads = await listInboxThreads(fetchFn, token, limit);
   if (threads !== null) {
     return threads;
   }
-  const res = await readResend(fetchFn, apiKey, `/emails/receiving?limit=${limit}`);
+  const res = await readResend(fetchFn, token, `/emails/receiving?limit=${limit}`);
   const data = await dataOf(res);
   if (data === null) {
-    throw new Error(`Resend answered ${res.status} with no email list`);
+    throw new ProviderUnavailableError(`Resend answered ${res.status} with no email list`, {
+      status: res.status,
+      retryAfter: retryAfterOf(res),
+    });
   }
   return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
 }

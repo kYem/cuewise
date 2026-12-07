@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = new Set([
   'GET /v1/auth/google/start',
   'GET /v1/auth/google/callback',
   `GET ${NOTION_CALLBACK_PATH}`,
+  'GET /v1/integrations/resend/callback',
   'POST /v1/weather',
   'POST /v1/weather/search',
 ]);

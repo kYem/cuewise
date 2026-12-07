@@ -1,4 +1,4 @@
-import type { NotionHost, ResendInboxApi, SyncController } from '@cuewise/app';
+import type { NotionHost, ResendInboxHost, SyncController } from '@cuewise/app';
 import {
   createResendInboxSource,
   inboxHoldUntil,
@@ -22,6 +22,7 @@ import ReactDOM from 'react-dom/client';
 import { AppWrapper } from './AppWrapper';
 import { GlowOverlay } from './glow/GlowOverlay';
 import { createTauriNotionHost, NOTION_RETURN_URI } from './notion/tauri-notion-host';
+import { createTauriConsentWindow, RESEND_RETURN_URI } from './oauth/tauri-consent-window';
 import { TauriNotifier, TauriScheduler, WebNotifier } from './platform';
 import { installExternalLinks } from './platform/external-links';
 import { createTauriOAuthDriver } from './platform/oauth-driver';
@@ -78,7 +79,7 @@ if (window.location.hash === '#glow') {
   const syncApiBaseUrl = import.meta.env.VITE_SYNC_API_BASE_URL;
   let syncController: SyncController | null = null;
   let notionHost: NotionHost | undefined;
-  let resendApi: ResendInboxApi | undefined;
+  let resendHost: ResendInboxHost | undefined;
   if (syncApiBaseUrl) {
     // E4: construct the controller WITH the engine — DirectSyncController wires its own
     // trampoline callbacks into createSyncEngine, so it (not main.tsx) owns onStatus/etc.
@@ -110,13 +111,20 @@ if (window.location.hash === '#glow') {
         fetchFn: inTauri ? tauriFetch : undefined,
       });
     }
-    resendApi = createSessionApiClient({
-      baseUrl: syncApiBaseUrl,
-      keyStore: storage,
-      fetchFn: inTauri ? tauriFetch : undefined,
-    });
+    resendHost = {
+      api: createSessionApiClient({
+        baseUrl: syncApiBaseUrl,
+        keyStore: storage,
+        fetchFn: inTauri ? tauriFetch : undefined,
+      }),
+      ...createTauriConsentWindow(
+        RESEND_RETURN_URI,
+        createTauriOAuthDriver(RESEND_RETURN_URI),
+        'Resend'
+      ),
+    };
     // Window focus is the only presence signal the webview has.
-    const resendSource = createResendInboxSource(resendApi);
+    const resendSource = createResendInboxSource(resendHost.api);
     const watch = startInboxWatch({
       sources: [resendSource],
       scheduler,
@@ -139,7 +147,11 @@ if (window.location.hash === '#glow') {
     <React.StrictMode>
       <PomodoroPipProvider>
         {inTauri ? <TrayStatusBridge /> : null}
-        <AppWrapper syncController={syncController} notionHost={notionHost} resendApi={resendApi} />
+        <AppWrapper
+          syncController={syncController}
+          notionHost={notionHost}
+          resendHost={resendHost}
+        />
       </PomodoroPipProvider>
     </React.StrictMode>
   );

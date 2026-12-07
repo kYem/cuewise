@@ -2,8 +2,9 @@ import { logger } from '@cuewise/shared';
 import { D1SyncStore, TOMBSTONE_RETENTION_MS } from './d1-store';
 import type { Env } from './env';
 import app from './index';
+import { oauthProviders } from './integrations';
 import { createNotionClient } from './notion-client';
-import { revokeExpiredParkedGrants } from './routes/notion';
+import { revokeExpiredParkedGrants } from './oauth/grant-lifecycle';
 
 // Deployment entry: the Hono app's fetch handler plus the daily purges (see `triggers.crons` in
 // wrangler.jsonc). `index.ts` stays the app so tests drive it directly.
@@ -37,16 +38,15 @@ export default {
       return `scheduled purge removed ${purged} expired sign-in codes`;
     });
     await run('parked-grant purge', async () => {
-      const sweep = await revokeExpiredParkedGrants(
-        store,
-        createNotionClient(env),
-        env,
-        Date.now()
-      );
+      const providers = oauthProviders({
+        notionClientFactory: (e) => createNotionClient(e),
+        resendFetch: (url, init) => fetch(url, init),
+      });
+      const sweep = await revokeExpiredParkedGrants(store, providers, env, Date.now());
       if (sweep.halted) {
         throw new Error('parked-grant sweep halted: grants would not decrypt');
       }
-      return `scheduled purge swept ${sweep.swept} unclaimed notion grants: ${sweep.revoked} revoked, ${sweep.failed} left to retry, ${sweep.abandoned} abandoned`;
+      return `scheduled purge swept ${sweep.swept} unclaimed OAuth grants: ${sweep.revoked} revoked, ${sweep.failed} left to retry, ${sweep.abandoned} abandoned`;
     });
     // After every job has run, so one failing purge cannot starve the others; the throw still
     // marks the cron failed in Cloudflare.

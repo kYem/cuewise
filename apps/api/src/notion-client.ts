@@ -12,6 +12,12 @@ import {
   plainText,
   rowTitle,
 } from './notion-schema';
+import {
+  ProviderAuthError,
+  ProviderConfigError,
+  ProviderUnavailableError,
+  retryAfterOf,
+} from './oauth/provider-errors';
 
 // Must stay >= 2025-09-03, the release that split a database into a container plus data
 // sources; this code assumes that model.
@@ -22,31 +28,14 @@ const PAGE_SIZE = 100;
 // Bounded so a 50k-row table cannot hold a Worker invocation open; 500 rows is past any task list.
 export const MAX_QUERY_PAGES = 5;
 
-// Each sets `name` so a log line can tell them apart; `extends Error {}` alone reports "Error".
-/** The user's grant is unusable — revoked, expired, or never valid. */
-export class NotionAuthError extends Error {
+export class NotionAuthError extends ProviderAuthError {
   override readonly name = 'NotionAuthError';
 }
-/** Our client id, secret or request shape is wrong. Loud: no action by the user can fix it. */
-export class NotionConfigError extends Error {
+export class NotionConfigError extends ProviderConfigError {
   override readonly name = 'NotionConfigError';
 }
-/** Notion is down, rate-limiting, unreadable, or the row changed under a write. Retryable. */
-export class NotionUnavailableError extends Error {
+export class NotionUnavailableError extends ProviderUnavailableError {
   override readonly name = 'NotionUnavailableError';
-  /** Notion's status, or 200 for a readable answer we could not use; null for a transport fault. */
-  readonly status: number | null;
-  /** Seconds from the response's Retry-After, clamped; null unless a positive integer. */
-  readonly retryAfter: number | null;
-
-  constructor(
-    message: string,
-    details: { status?: number | null; retryAfter?: number | null } = {}
-  ) {
-    super(message);
-    this.status = details.status ?? null;
-    this.retryAfter = details.retryAfter ?? null;
-  }
 }
 /** The table or page is gone, or the token lacks permission on it. Not retryable. */
 export class NotionResourceError extends Error {
@@ -151,17 +140,6 @@ function classify(
     return new NotionConfigError(`notion rejected our request (${status}, ${code})`);
   }
   return new NotionUnavailableError(`notion answered ${status} (${code})`, { status, retryAfter });
-}
-
-// Clamped so an upstream value can never tell the client to back off for days.
-const MAX_RETRY_AFTER_SECONDS = 3600;
-
-function retryAfterOf(response: Response): number | null {
-  const seconds = Number(response.headers.get('Retry-After'));
-  if (!Number.isInteger(seconds) || seconds <= 0) {
-    return null;
-  }
-  return Math.min(seconds, MAX_RETRY_AFTER_SECONDS);
 }
 
 function isSuccess(status: number | null): boolean {

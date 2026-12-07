@@ -8,3 +8,6 @@ PROVIDER_TOKEN_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 # Pair for the Notion integration; create one at https://app.notion.com/developers/connections
 NOTION_CLIENT_ID=
 NOTION_CLIENT_SECRET=
+# Pair for the Resend integration; the secret is in the keychain as app.cuewise.api / RESEND_CLIENT_SECRET
+RESEND_CLIENT_ID=60bd2af0-cf19-4fa3-8f2c-1df870dad058
+RESEND_CLIENT_SECRET=

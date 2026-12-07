@@ -74,8 +74,11 @@ export interface SealedGrant {
   tokenFingerprint: string;
 }
 
-/** The access pair a (re)connect displaced: enough to revoke it, nothing more. */
-export type ReplacedGrant = Pick<SealedGrant, 'ciphertext' | 'iv' | 'tokenFingerprint'>;
+/** The tokens a (re)connect displaced: enough to revoke the grant, whichever token ends it. */
+export type ReplacedGrant = Pick<
+  SealedGrant,
+  'ciphertext' | 'iv' | 'refreshCiphertext' | 'refreshIv' | 'tokenFingerprint'
+>;
 
 /** A stored token named by its fingerprint, which is what every compare-and-set keys on. */
 export interface FingerprintedToken {
@@ -175,7 +178,7 @@ export interface SyncStore {
   ): Promise<{ records: SyncRecord[]; cursor: number }>;
   // Without the envelopes an export is undecryptable even by a user holding their recovery code.
   exportUser(userId: string): Promise<{ records: SyncRecord[]; keyEnvelopes: KeyEnvelopeExport[] }>;
-  // Returns the provider grants it removed: whoever calls it owes Notion their revocation.
+  // Returns the provider grants it removed: whoever calls it owes each provider their revocation.
   deleteUser(userId: string): Promise<ProviderConnection[]>;
   // Deletes tombstones older than retentionMs (a maintenance sweep across all users); returns the count.
   purgeTombstones(retentionMs: number): Promise<number>;
@@ -201,8 +204,8 @@ export interface SyncStore {
     provider: string,
     used: FingerprintedToken
   ): Promise<boolean>;
-  // One renewal per grant at a time, keyed on the token the caller opened: Notion issues a new
-  // refresh token per renewal, so a second refresh with the same one reads invalid_grant.
+  // One renewal per grant at a time, keyed on the token the caller opened: a provider that rotates
+  // refresh tokens answers a second refresh with the same one invalid_grant.
   claimProviderRenewal(
     userId: string,
     provider: string,
@@ -212,16 +215,15 @@ export interface SyncStore {
   // Keyed on the stamp, so a crashed renewal's late release cannot free the claim that took over.
   releaseProviderRenewal(userId: string, provider: string, claim: RenewalClaim): Promise<void>;
   // A (re)connect: replaces the grant but keeps a table chosen on the same workspace, in SQL, so no
-  // read-then-write window can revert a selection that lands in between. Answers the access pair
-  // it displaced, read in the same transaction, so the caller can revoke a grant Notion still
-  // honours — re-authorising does not invalidate the previous one.
+  // read-then-write window can revert a selection that lands in between. Answers the tokens it
+  // displaced, read in the same transaction: re-authorising does not end the previous grant.
   putProviderGrant(
     userId: string,
     provider: string,
     grant: SealedGrant
   ): Promise<ReplacedGrant | null>;
   // Writes only while the row still holds the token the renewal started from, and releases the
-  // claim with it. A null refresh clears the stored pair: Notion has spent it. False on no match.
+  // claim with it. Writes the refresh pair as given. False on no match.
   updateProviderTokens(
     userId: string,
     provider: string,

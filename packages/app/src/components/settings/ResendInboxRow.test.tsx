@@ -1,14 +1,18 @@
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { inboxNeedsReauth, markInboxReauth } from '../../inbox/inbox-watcher';
+import { computeCodeChallenge } from '../../utils/pkce';
 import {
   apiProblem,
-  fakeResendApi,
+  cancellableResendHost,
+  fakeResendHost,
+  RESEND_RETURN_URI,
   renderResendInboxRow,
   resendNotice,
+  returnedWith,
 } from './__fixtures__/resend-inbox-settings.fixtures';
 
 beforeEach(() => {
@@ -18,44 +22,123 @@ beforeEach(() => {
 
 describe('Resend row in Settings › Inbox', () => {
   it('asks for Cloud Sync, and reads nothing, while signed out', () => {
-    const api = fakeResendApi();
+    const host = fakeResendHost();
 
-    renderResendInboxRow(api, 'off');
+    renderResendInboxRow(host, 'off');
 
     expect(screen.getByText('Turn on Cloud Sync to connect Resend.')).toBeInTheDocument();
-    expect(api.listResendEmails).not.toHaveBeenCalled();
+    expect(host.api.listResendEmails).not.toHaveBeenCalled();
   });
 
-  it('connects with the pasted key, trimmed', async () => {
-    const api = fakeResendApi();
-    renderResendInboxRow(api);
+  it('says Resend will ask for full access before connecting', async () => {
+    renderResendInboxRow(fakeResendHost());
 
-    await userEvent.type(await screen.findByLabelText('Resend API key'), '  re_key ');
-    await userEvent.click(screen.getByRole('button', { name: 'Connect Resend' }));
+    expect(await screen.findByText(/Resend asks for full access/)).toBeInTheDocument();
+  });
 
-    expect(api.connectResend).toHaveBeenCalledWith('re_key');
-    expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toBeInTheDocument();
+  it('claims with the verifier whose challenge it started with', async () => {
+    const host = fakeResendHost();
+    renderResendInboxRow(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    const [[, returnUri, challenge]] = host.api.startIntegration.mock.calls;
+    const [[, code, verifier]] = host.api.claimIntegration.mock.calls;
+    expect(returnUri).toBe(RESEND_RETURN_URI);
+    expect(code).toBe('one-time-code');
+    expect(await computeCodeChallenge(verifier)).toBe(challenge);
   });
 
   it('moves focus to Disconnect once connected', async () => {
-    renderResendInboxRow(fakeResendApi());
+    renderResendInboxRow(fakeResendHost());
 
-    await userEvent.type(await screen.findByLabelText('Resend API key'), 're_key{Enter}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
 
     expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toHaveFocus();
   });
 
-  it('says why Resend refused the key', async () => {
-    renderResendInboxRow(fakeResendApi(null, false));
+  it('stays quiet when the user declines consent', async () => {
+    const host = fakeResendHost(null, returnedWith({ error: 'access_denied' }));
+    renderResendInboxRow(host);
 
-    await userEvent.type(await screen.findByLabelText('Resend API key'), 're_bad');
-    await userEvent.click(screen.getByRole('button', { name: 'Connect Resend' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
 
-    expect(await screen.findByText(/Resend refused that key/)).toBeInTheDocument();
+    expect(host.api.claimIntegration).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('asks for full access when the user granted sending only', async () => {
+    renderResendInboxRow(fakeResendHost(null, returnedWith({ error: 'insufficient_scope' })));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Choose Full access/);
+  });
+
+  it('says the connect failed when the claim does', async () => {
+    const host = fakeResendHost();
+    host.api.claimIntegration.mockRejectedValueOnce(apiProblem('provider_claim_invalid'));
+    renderResendInboxRow(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't connect Resend/);
+    expect(screen.getByRole('button', { name: 'Connect Resend' })).toBeEnabled();
+  });
+
+  it('says the connect failed when consent comes back without a code', async () => {
+    const host = fakeResendHost(null, returnedWith({ error: 'connect_failed' }));
+    renderResendInboxRow(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't connect Resend/);
+    expect(host.api.claimIntegration).not.toHaveBeenCalled();
+  });
+
+  it('offers Cancel while consent is open, if the host can abandon it', async () => {
+    renderResendInboxRow(cancellableResendHost());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    expect(screen.getByRole('button', { name: 'Connect Resend' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+  });
+
+  it('offers no Cancel while connecting when the host cannot abandon consent', async () => {
+    const host = fakeResendHost();
+    host.authorize.mockImplementation(() => new Promise(() => undefined));
+    renderResendInboxRow(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+  });
+
+  it('cancels a connect quietly', async () => {
+    const host = cancellableResendHost();
+    renderResendInboxRow(host);
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(host.cancel).toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Connect Resend' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('abandons a pending connect when the row closes', async () => {
+    const host = cancellableResendHost();
+    const { unmount } = renderResendInboxRow(host);
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
+    unmount();
+
+    expect(host.cancel).toHaveBeenCalled();
   });
 
   it('links the most recent emails into Resend once connected', async () => {
-    renderResendInboxRow(fakeResendApi([resendNotice('em_1')]));
+    renderResendInboxRow(fakeResendHost([resendNotice('em_1')]));
 
     const link = await screen.findByRole('link', { name: /em_1@example.com/ });
 
@@ -63,47 +146,57 @@ describe('Resend row in Settings › Inbox', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
-  it('asks for a new key after Resend stopped accepting the old one', async () => {
-    const api = fakeResendApi();
-    api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+  it('offers Reconnect after Resend stopped accepting the grant', async () => {
+    const host = fakeResendHost();
+    host.api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
 
-    renderResendInboxRow(api);
+    renderResendInboxRow(host);
 
-    expect(await screen.findByText(/Resend stopped accepting your key/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Resend API key')).toBeInTheDocument();
+    expect(await screen.findByText(/Resend stopped accepting/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
   });
 
-  it('still asks for a new key once the API has dropped the refused one', async () => {
+  it('still offers Reconnect once the API has dropped the refused grant', async () => {
     await markInboxReauth('resend');
 
-    renderResendInboxRow(fakeResendApi(null));
+    renderResendInboxRow(fakeResendHost(null));
 
-    expect(await screen.findByText(/Resend stopped accepting your key/)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
   });
 
-  it('remembers a refused key it was told about, so the notification is not repeated', async () => {
-    const api = fakeResendApi();
-    api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+  it('still offers Reconnect when the refused grant cannot be remembered', async () => {
+    const host = fakeResendHost();
+    host.api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+    vi.spyOn(getStorage(), 'set').mockRejectedValueOnce(new Error('storage full'));
 
-    renderResendInboxRow(api);
-    await screen.findByText(/Resend stopped accepting your key/);
+    renderResendInboxRow(host);
+
+    expect(await screen.findByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
+  });
+
+  it('remembers a refused grant it was told about, so the notification is not repeated', async () => {
+    const host = fakeResendHost();
+    host.api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+
+    renderResendInboxRow(host);
+    await screen.findByText(/Resend stopped accepting/);
 
     expect(await inboxNeedsReauth('resend')).toBe(true);
   });
 
   it('sends the user to Cloud Sync when the Cuewise sign-in expired', async () => {
-    const api = fakeResendApi();
-    api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
+    const host = fakeResendHost();
+    host.api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
 
-    renderResendInboxRow(api);
+    renderResendInboxRow(host);
 
     expect(await screen.findByText(/Your Cuewise sign-in has expired/)).toBeInTheDocument();
   });
 
   it('retries a failed check', async () => {
-    const api = fakeResendApi([]);
-    api.listResendEmails.mockRejectedValueOnce(new Error('offline'));
-    renderResendInboxRow(api);
+    const host = fakeResendHost([]);
+    host.api.listResendEmails.mockRejectedValueOnce(new Error('offline'));
+    renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 
@@ -111,9 +204,9 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('keeps Disconnect available after it fails', async () => {
-    const api = fakeResendApi([]);
-    api.disconnectResend.mockRejectedValueOnce(new Error('offline'));
-    renderResendInboxRow(api);
+    const host = fakeResendHost([]);
+    host.api.disconnectIntegration.mockRejectedValueOnce(new Error('offline'));
+    renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tap again to disconnect Resend' }));
@@ -122,23 +215,23 @@ describe('Resend row in Settings › Inbox', () => {
     expect(screen.getByRole('button', { name: 'Disconnect Resend' })).toBeEnabled();
   });
 
-  it('asks for a second tap before forgetting the key', async () => {
-    const api = fakeResendApi([]);
-    renderResendInboxRow(api);
+  it('asks for a second tap before disconnecting', async () => {
+    const host = fakeResendHost([]);
+    renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
 
-    expect(api.disconnectResend).not.toHaveBeenCalled();
+    expect(host.api.disconnectIntegration).not.toHaveBeenCalled();
   });
 
-  it('forgets the key on the second tap', async () => {
-    const api = fakeResendApi([]);
-    renderResendInboxRow(api);
+  it('disconnects on the second tap', async () => {
+    const host = fakeResendHost([]);
+    renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
     await userEvent.click(screen.getByRole('button', { name: 'Tap again to disconnect Resend' }));
 
-    expect(api.disconnectResend).toHaveBeenCalledOnce();
-    expect(await screen.findByLabelText('Resend API key')).toBeInTheDocument();
+    expect(host.api.disconnectIntegration).toHaveBeenCalledWith('resend');
+    expect(await screen.findByRole('button', { name: 'Connect Resend' })).toBeInTheDocument();
   });
 });
