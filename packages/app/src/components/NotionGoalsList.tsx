@@ -1,4 +1,4 @@
-import type { GoalViewMode, NotionItem } from '@cuewise/shared';
+import { type GoalViewMode, logger, type NotionItem } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
@@ -172,7 +172,10 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     if (shown.status === 'ready' && shown.tableId === connectedId) {
       return;
     }
-    void useNotionItemsStore.getState().load(host, connectedId);
+    useNotionItemsStore
+      .getState()
+      .load(host, connectedId)
+      .catch((error: unknown) => logger.error('Could not load the Notion tasks', error));
   }, [host, connectedId]);
 
   const readyFor = list.status === 'ready' && list.tableId === connectedId ? list : null;
@@ -193,10 +196,18 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
           className={onImage ? ON_IMAGE_BUTTON : BUTTON}
           onClick={() => {
             if (connectedId === null) {
-              void useNotionStore.getState().load(host);
+              useNotionStore
+                .getState()
+                .load(host)
+                .catch((error: unknown) =>
+                  logger.error('Could not load the Notion connection', error)
+                );
               return;
             }
-            void useNotionItemsStore.getState().load(host, connectedId);
+            useNotionItemsStore
+              .getState()
+              .load(host, connectedId)
+              .catch((error: unknown) => logger.error('Could not load the Notion tasks', error));
           }}
         >
           Try again
@@ -229,8 +240,12 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
 
   const open = readyFor.items.filter((item) => !item.done);
   const done = readyFor.items.filter((item) => item.done);
-  const toggle = (item: NotionItem) => () =>
-    void useNotionItemsStore.getState().setDone(host, item.pageId, !item.done);
+  const toggle = (item: NotionItem) => () => {
+    useNotionItemsStore
+      .getState()
+      .setDone(host, item.pageId, !item.done)
+      .catch((error: unknown) => logger.error('Could not save a Notion task', error));
+  };
 
   if (onImage) {
     const next = open[0];

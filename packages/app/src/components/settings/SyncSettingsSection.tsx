@@ -361,10 +361,13 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
         polling = false;
       }
     };
-    void poll();
-    const timer = setInterval(() => {
-      void poll();
-    }, POLL_INTERVAL_MS);
+    const pollLogged = () => {
+      poll().catch((error: unknown) =>
+        logger.error(`Cloud sync pairing requests poll failed: ${describeThrown(error)}`, error)
+      );
+    };
+    pollLogged();
+    const timer = setInterval(pollLogged, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -833,7 +836,9 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   };
 
   const handlePairingComplete = () => {
-    void finishPairedEnroll();
+    finishPairedEnroll().catch((error: unknown) =>
+      logger.error('Cloud sync paired enroll failed', error)
+    );
   };
 
   const handleToggle = (checked: boolean) => {

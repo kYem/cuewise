@@ -126,7 +126,7 @@ if (syncApiBaseUrl) {
     scheduler,
     onStatus: (status) => {
       if (status === 'signed_out' || status === 'disabled') {
-        void resetInboxWatch('resend').catch((error: unknown) =>
+        resetInboxWatch('resend').catch((error: unknown) =>
           logger.warn('Could not forget Resend mail after signing out', { error })
         );
       }
@@ -145,7 +145,9 @@ if (syncApiBaseUrl) {
   });
   scheduler.onFire((id) => {
     if (id === SYNC_PULL_WAKE_ID) {
-      syncEngine.handlePullWake();
+      syncEngine
+        .handlePullWake()
+        .catch((error: unknown) => logger.error('Sync pull wake failed', error));
     }
   });
   // start() checks the data key and runs the first pull, so it's the one call that must not
@@ -205,7 +207,9 @@ if (syncApiBaseUrl) {
 
 const inboxSources = extensionInboxSources(extensionInboxHosts(syncApiBaseUrl));
 if (inboxSources.length > 0) {
-  watchInboxBadge(inboxSources);
+  watchInboxBadge(inboxSources).catch((error: unknown) =>
+    logger.warn('Could not start the new-mail badge', { error })
+  );
   const watch = startInboxWatch({
     sources: inboxSources,
     scheduler,
@@ -214,8 +218,17 @@ if (inboxSources.length > 0) {
     chime: playInboxChime,
     holdUntil: inboxHoldUntil,
   });
-  chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
-  void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));
+  chrome.idle.onStateChanged.addListener((state) => {
+    if (state === 'active') {
+      watch
+        .userActive()
+        .catch((error: unknown) => logger.debug('Inbox check on return failed', { error }));
+    }
+  });
+  chrome.alarms
+    .get(INBOX_WAKE_ID)
+    .then((armed) => watch.resume(armed?.scheduledTime ?? null))
+    .catch((error: unknown) => logger.warn('Could not resume the inbox watch', { error }));
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!isInboxCheckMessage(msg)) {
       return false;

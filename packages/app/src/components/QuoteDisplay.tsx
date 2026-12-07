@@ -1,4 +1,9 @@
-import { ALL_QUOTE_CATEGORIES, CATEGORY_COLORS, deriveQuickLinkTitle } from '@cuewise/shared';
+import {
+  ALL_QUOTE_CATEGORIES,
+  CATEGORY_COLORS,
+  deriveQuickLinkTitle,
+  logger,
+} from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
   ChevronLeft,
@@ -131,7 +136,9 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
         return;
       }
       e.preventDefault();
-      handleRefreshClick();
+      handleRefreshClick().catch((error: unknown) =>
+        logger.error('Could not refresh the quote', error)
+      );
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);

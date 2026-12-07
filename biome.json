@@ -36,8 +36,14 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noVoid": "error"
+      },
       "correctness": {
         "noUnusedVariables": "warn"
+      },
+      "nursery": {
+        "noFloatingPromises": "error"
       },
       "style": {
         "useBlockStatements": "error",

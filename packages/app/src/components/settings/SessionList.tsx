@@ -29,6 +29,10 @@ function revokedLabel(revoked: number): string {
 // and every user meets it on their own row, since listing slides last_used_at forward.
 const ACTIVE_NOW_MS = 60_000;
 
+function logListFailure(error: unknown): void {
+  logger.error('Cloud sync list devices failed', error);
+}
+
 // Always rendered: it is what tells two same-named sessions apart (see SyncSession).
 function lastActiveLabel(session: SyncSession): string {
   if (session.lastUsedAt === null) {
@@ -84,7 +88,9 @@ const SessionRow: React.FC<SessionRowProps> = ({ session, onRename, onRevoke }) 
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
-                  void commit();
+                  commit().catch((error: unknown) =>
+                    logger.error('Cloud sync rename device failed', error)
+                  );
                 }
                 if (e.key === 'Escape') {
                   setIsEditing(false);
@@ -203,7 +209,7 @@ export const SessionList: React.FC<SessionListProps> = ({
     if (status !== 'active' && status !== 'syncing') {
       return;
     }
-    void refresh();
+    refresh().catch(logListFailure);
   }, [refresh, status]);
 
   const handleRename = async (id: string, deviceName: string) => {
@@ -277,7 +283,13 @@ export const SessionList: React.FC<SessionListProps> = ({
     return (
       <div data-testid="session-list-unavailable" className="flex items-center gap-2">
         <span className={META}>Couldn't load your signed-in devices.</span>
-        <button type="button" className={GHOST_BUTTON} onClick={() => void refresh()}>
+        <button
+          type="button"
+          className={GHOST_BUTTON}
+          onClick={() => {
+            refresh().catch(logListFailure);
+          }}
+        >
           Try again
         </button>
       </div>

@@ -141,7 +141,7 @@ describe('createStorageObserver', () => {
     const fake = fakeObservableStore(options);
     configurePlatform({ storage: fake.store });
     const observer = createStorageObserver('goals', ['goals'], refresh);
-    observer.reconcile();
+    await observer.reconcile();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     return { fake, observer };
   }
@@ -153,7 +153,7 @@ describe('createStorageObserver', () => {
     configurePlatform({ storage: fake.store });
     const refresh = vi.fn().mockResolvedValue(undefined);
 
-    createStorageObserver('goals', ['goals'], refresh).reconcile();
+    await createStorageObserver('goals', ['goals'], refresh).reconcile();
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   });
@@ -214,7 +214,7 @@ describe('createStorageObserver', () => {
     const fake = fakeObservableStore();
     configurePlatform({ storage: fake.store });
     const refresh = vi.fn().mockRejectedValue(new Error('storage unreachable'));
-    createStorageObserver('goals', ['goals'], refresh).reconcile();
+    await createStorageObserver('goals', ['goals'], refresh).reconcile();
 
     fake.emit(['goals']);
 
@@ -234,7 +234,7 @@ describe('createStorageObserver', () => {
     const refresh = vi.fn(() => {
       throw new Error('read threw synchronously');
     });
-    createStorageObserver('goals', ['goals'], refresh).reconcile();
+    await createStorageObserver('goals', ['goals'], refresh).reconcile();
 
     expect(() => fake.emit(['goals'])).not.toThrow();
     await vi.waitFor(() =>
@@ -249,7 +249,7 @@ describe('createStorageObserver', () => {
     const refresh = vi.fn().mockResolvedValue(undefined);
     const { fake, observer } = await observing(refresh);
 
-    observer.reconcile();
+    await observer.reconcile();
 
     expect(fake.subscriberCount).toBe(1);
   });
@@ -260,7 +260,7 @@ describe('createStorageObserver', () => {
     const second = fakeObservableStore();
     configurePlatform({ storage: second.store });
 
-    observer.reconcile();
+    await observer.reconcile();
 
     expect(first.subscriberCount).toBe(0);
     expect(second.subscriberCount).toBe(1);

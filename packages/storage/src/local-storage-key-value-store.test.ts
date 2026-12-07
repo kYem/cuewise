@@ -327,17 +327,19 @@ describe('LocalStorageKeyValueStore.onChanged', () => {
     const store = new LocalStorageKeyValueStore();
     const seen: string[][] = [];
     let reentered = false;
+    let nested: Promise<unknown> = Promise.resolve();
     store.onChanged((keys) => {
       seen.push(keys);
       if (!reentered) {
         reentered = true;
-        void store.set('c', 3, 'local');
+        nested = store.set('c', 3, 'local');
       }
     });
 
     await store.setMany({ a: 1, b: 2 }, 'local');
 
     expect(seen).toEqual([['a', 'b'], ['c']]);
+    await nested;
   });
 
   it('announces each concurrent batch under its own keys', async () => {
@@ -508,21 +510,23 @@ describe('LocalStorageKeyValueStore.onChanged', () => {
       const onUnhandled = (reason: unknown) => unhandled.push(reason);
       process.on('unhandledRejection', onUnhandled);
 
-      void store.withLock('list', async () => {
+      const ignored = store.withLock('list', async () => {
         throw new Error('boom');
       });
       await new Promise((resolve) => setTimeout(resolve, 20));
       process.off('unhandledRejection', onUnhandled);
 
       expect(unhandled).toEqual([]);
+      await expect(ignored).rejects.toThrow('boom');
     });
 
     it('does not serialise unrelated names', async () => {
       const store = new LocalStorageKeyValueStore();
       const order: string[] = [];
       let releaseFirst: () => void = () => {};
+      let first: Promise<void> = Promise.resolve();
       const held = new Promise<void>((ready) => {
-        void store.withLock(
+        first = store.withLock(
           'a',
           () =>
             new Promise<void>((resolve) => {
@@ -540,6 +544,7 @@ describe('LocalStorageKeyValueStore.onChanged', () => {
         order.push('b');
       });
       releaseFirst();
+      await first;
 
       // 'b' completed while 'a' was still held: one global lock would have deadlocked here.
       expect(order).toEqual(['b', 'a']);

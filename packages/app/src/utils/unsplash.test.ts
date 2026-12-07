@@ -175,9 +175,10 @@ describe('loadImageWithFallback', () => {
     vi.useFakeTimers();
     let settled = false;
     const promise = loadImageWithFallback('nature');
-    promise.then(() => {
+    const markSettled = () => {
       settled = true;
-    });
+    };
+    promise.then(markSettled, markSettled);
     await vi.advanceTimersByTimeAsync(20_000);
 
     expect(settled).toBe(false);

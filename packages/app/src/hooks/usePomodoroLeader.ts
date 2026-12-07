@@ -109,7 +109,9 @@ export function usePomodoroLeader() {
       }
     };
 
-    requestLeadership();
+    requestLeadership().catch((error: unknown) =>
+      logger.error('Timer leader election failed', error)
+    );
 
     // Don't abort the lock request - let it complete
     // Just mark that this effect is no longer active

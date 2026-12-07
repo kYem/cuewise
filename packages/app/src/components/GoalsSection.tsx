@@ -4,6 +4,7 @@ import {
   type GoalViewMode,
   getRecentIncompleteTasks,
   getUpcomingTasks,
+  logger,
 } from '@cuewise/shared';
 import { getStorageUsage, type StorageUsageInfo } from '@cuewise/storage';
 import { cn, Popover, PopoverContent, PopoverTrigger } from '@cuewise/ui';
@@ -193,12 +194,17 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
 
   useEffect(() => {
     initialize();
-    loadStorageInfo();
+    loadStorageInfo().catch((error: unknown) =>
+      logger.warn('Could not read storage usage', { error })
+    );
   }, [initialize]);
 
   useEffect(() => {
     if (notionHost !== undefined && signedIn && !useNotionStore.getState().busy) {
-      void useNotionStore.getState().load(notionHost);
+      useNotionStore
+        .getState()
+        .load(notionHost)
+        .catch((error: unknown) => logger.error('Could not load the Notion connection', error));
     }
   }, [notionHost, signedIn]);
 

@@ -59,4 +59,4 @@ async function packageExtension() {
   }
 }
 
-packageExtension();
+await packageExtension();

@@ -208,10 +208,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
     scheduleDraftWrite(next);
   };
 
+  const submit = () => {
+    save().catch((error: unknown) => logger.error('Could not save the capture', { error }));
+  };
+
   const saveOnEnter = (event: React.KeyboardEvent) => {
     if (isPlainEnter(event)) {
       event.preventDefault();
-      void save();
+      submit();
     }
   };
 
@@ -221,14 +225,14 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
     }
     event.preventDefault();
     if (!event.shiftKey) {
-      void save();
+      submit();
     }
   };
 
   const saveOnModEnter = (event: React.KeyboardEvent) => {
     if (isModEnter(event)) {
       event.preventDefault();
-      void save();
+      submit();
     }
   };
 
@@ -332,7 +336,7 @@ export const CapturePopup: React.FC<CapturePopupProps> = ({
           status === 'saved' ? SAVED_CLASS : onGlass && SAVE_ON_FLAT_GLASS_CLASS
         )}
         disabled={busy}
-        onClick={() => void save()}
+        onClick={submit}
       >
         {status === 'saved' ? (
           <>

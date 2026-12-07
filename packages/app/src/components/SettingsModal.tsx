@@ -1,4 +1,4 @@
-import type { Settings } from '@cuewise/shared';
+import { logger, type Settings } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { ArrowRight, Check, Search, X } from 'lucide-react';
 import type React from 'react';
@@ -183,7 +183,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const set = useCallback(
     (patch: Partial<Settings>) => {
-      void apply(patch);
+      apply(patch).catch((error: unknown) =>
+        logger.error('Could not apply the settings change', error)
+      );
     },
     [apply]
   );
