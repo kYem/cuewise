@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-New mail is checked within a minute of the network coming back.
+Mail, weather, Notion goals and the calendar catch up as soon as the network comes back.

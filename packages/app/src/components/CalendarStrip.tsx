@@ -121,7 +121,7 @@ export const CalendarStrip: React.FC<CalendarStripProps> = ({
     if (!connected) {
       return;
     }
-    const onVisible = () => {
+    const refreshIfStale = () => {
       if (document.visibilityState !== 'visible') {
         return;
       }
@@ -141,8 +141,13 @@ export const CalendarStrip: React.FC<CalendarStripProps> = ({
         refresh({ silent: true });
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    document.addEventListener('visibilitychange', refreshIfStale);
+    // A fetch that failed while the page stayed in view is otherwise never retried.
+    window.addEventListener('online', refreshIfStale);
+    return () => {
+      document.removeEventListener('visibilitychange', refreshIfStale);
+      window.removeEventListener('online', refreshIfStale);
+    };
   }, [connected, refresh]);
 
   const t = variant === 'surface' ? SURFACE_TOKENS : OVERLAY_TOKENS;

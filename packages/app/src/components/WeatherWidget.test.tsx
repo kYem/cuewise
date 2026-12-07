@@ -159,6 +159,35 @@ describe('the chip', () => {
   });
 });
 
+describe('reconnecting', () => {
+  function reconnect(): void {
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+  }
+
+  it('refreshes a stale reading when the network comes back', () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore({ lastFetch: staleReading() });
+    render(<WeatherWidget />);
+    expect(store.refresh).not.toHaveBeenCalled();
+
+    reconnect();
+
+    expect(store.refresh).toHaveBeenCalledWith({ silent: true, unitsPreference: 'metric' });
+  });
+
+  it('leaves a fresh reading alone when the network comes back', () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore();
+    render(<WeatherWidget />);
+
+    reconnect();
+
+    expect(store.refresh).not.toHaveBeenCalled();
+  });
+});
+
 describe('the popover', () => {
   function open(): void {
     fireEvent.click(screen.getByRole('button', { name: /weather in london/i }));

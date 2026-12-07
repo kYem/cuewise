@@ -269,6 +269,20 @@ describe('CalendarStrip - full mode (past + now-line)', () => {
     expect(store.refresh).toHaveBeenCalledWith({ silent: true });
   });
 
+  it('refetches when the network comes back after a stale gap', () => {
+    const store = createCalendarStore({
+      lastSync: new Date('2026-06-14T11:00:00').toISOString(),
+    });
+    mountWith(store);
+
+    render(<CalendarStrip />);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    expect(store.refresh).toHaveBeenCalledWith({ silent: true });
+  });
+
   it('does not refetch on foreground when the last sync is recent', () => {
     const store = createCalendarStore({
       lastSync: new Date('2026-06-14T11:59:30').toISOString(), // 30s before "now"

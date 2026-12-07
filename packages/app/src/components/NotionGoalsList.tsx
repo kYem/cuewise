@@ -3,6 +3,7 @@ import { cn } from '@cuewise/ui';
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useOnReconnect } from '../hooks/useOnReconnect';
 import { useStaleRefresh } from '../hooks/useStaleRefresh';
 import type { NotionHost } from '../notion/notion-host';
 import { type NotionListBlock, useNotionItemsStore } from '../stores/notion-items-store';
@@ -182,23 +183,26 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     }
   });
 
+  const retry = () => {
+    if (connectedId === null) {
+      void useNotionStore.getState().load(host);
+      return;
+    }
+    void useNotionItemsStore.getState().load(host, connectedId);
+  };
+  useOnReconnect(() => {
+    if (connectedId !== null || view.status === 'failed') {
+      retry();
+    }
+  });
+
   const card = (reason: NotionListBlock) => (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
       <p className={cn('text-sm', onImage ? cn('text-white', ON_IMAGE_SHADOW) : 'text-secondary')}>
         {BLOCKED_COPY[reason]}
       </p>
       {reason === 'failed' ? (
-        <button
-          type="button"
-          className={onImage ? ON_IMAGE_BUTTON : BUTTON}
-          onClick={() => {
-            if (connectedId === null) {
-              void useNotionStore.getState().load(host);
-              return;
-            }
-            void useNotionItemsStore.getState().load(host, connectedId);
-          }}
-        >
+        <button type="button" className={onImage ? ON_IMAGE_BUTTON : BUTTON} onClick={retry}>
           Try again
         </button>
       ) : (

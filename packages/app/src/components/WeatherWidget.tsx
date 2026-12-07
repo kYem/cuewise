@@ -12,6 +12,7 @@ import {
   type WeatherConditionKind,
   type WeatherSnapshot,
   type WeatherUnits,
+  weatherAgeMs,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
@@ -31,6 +32,7 @@ import {
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
+import { useOnReconnect } from '../hooks/useOnReconnect';
 import { useStaleRefresh } from '../hooks/useStaleRefresh';
 import { useSettingsStore } from '../stores/settings-store';
 import { useWeatherStore } from '../stores/weather-store';
@@ -261,6 +263,18 @@ export const WeatherWidget: React.FC = () => {
   // Through the store, so this timer and the mount refresh spend one budget that outlives the
   // route changes remounting this widget.
   useStaleRefresh(readingToAge, WEATHER_STALE_MS, () => refreshIfDue(unitsPreference));
+  // Straight to refresh: the shared retry budget would hold a failed fetch for the full window.
+  useOnReconnect(() => {
+    const age = weatherAgeMs(lastFetch);
+    if (
+      showWeather &&
+      location !== null &&
+      !isFetching &&
+      (age === null || age > WEATHER_STALE_MS)
+    ) {
+      void refresh({ silent: true, unitsPreference });
+    }
+  });
 
   // Reads the preference off a ref so changing units doesn't re-run the storage load;
   // the effect below owns that case.

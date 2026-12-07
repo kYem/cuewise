@@ -230,6 +230,18 @@ describe('GoalsSection - Notion source', () => {
     expect(await screen.findByText('Write the brief')).toBeInTheDocument();
   });
 
+  it('retries a failed read when the network comes back', async () => {
+    mockStores({ goalsSource: 'notion' });
+    const host = connectedHost();
+    host.api.listNotionItems.mockRejectedValueOnce(problem('internal'));
+
+    renderGoalsWithNotion(host);
+    await screen.findByRole('button', { name: 'Try again' });
+    window.dispatchEvent(new Event('online'));
+
+    expect(await screen.findByText('Write the brief')).toBeInTheDocument();
+  });
+
   it('says when only the first rows are shown', async () => {
     mockStores({ goalsSource: 'notion' });
 
