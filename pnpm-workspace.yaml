@@ -30,7 +30,9 @@ overrides:
   source-map-js@1: 1.2.2
   brace-expansion@5: 5.0.12
   launch-editor@2: 2.14.2
-  minimatch@10: 11.0.1
+  minimatch@10: 11.0.8
+  ws@8: 8.23.0
+  terser@5: 5.51.3
   # rolldown's wasm binding drags in emnapi 2.0 betas, which pair with 1.x cores and crash astro check.
   '@emnapi/core': 1.11.3
   '@emnapi/runtime': 1.11.3
