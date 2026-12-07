@@ -2,7 +2,6 @@ import { CATEGORY_COLORS, QUOTE_CATEGORIES, type Quote } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Check, Edit2, Eye, EyeOff, FolderPlus, Heart, Trash2 } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
 import { useQuoteStore } from '../stores/quote-store';
 import { CollectionPicker } from './CollectionPicker';
 
@@ -76,7 +75,6 @@ export const QuoteRow: React.FC<QuoteRowProps> = ({
   selectionActive = false,
 }) => {
   const collections = useQuoteStore((state) => state.collections);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const collectionCount = quote.collectionIds?.length ?? 0;
   const collectionLabel =
     collectionCount > 0
@@ -170,38 +168,17 @@ export const QuoteRow: React.FC<QuoteRowProps> = ({
             </button>
           )}
 
-          {quote.isCustom &&
-            (showDeleteConfirm ? (
-              <span className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDelete(quote.id);
-                    setShowDeleteConfirm(false);
-                  }}
-                  className="rounded-md bg-error px-2 py-1 text-xs font-medium text-white"
-                >
-                  Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm(false)}
-                  className="rounded-md px-2 py-1 text-xs text-secondary hover:bg-surface-variant"
-                >
-                  Cancel
-                </button>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(true)}
-                className={cn(iconButton, 'hover:text-error')}
-                aria-label="Delete quote"
-                title="Delete quote"
-              >
-                <Trash2 className="size-4" />
-              </button>
-            ))}
+          {quote.isCustom && (
+            <button
+              type="button"
+              onClick={() => onDelete(quote.id)}
+              className={cn(iconButton, 'hover:text-error')}
+              aria-label="Delete quote"
+              title="Delete quote"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          )}
         </div>
 
         <button

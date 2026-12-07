@@ -1,21 +1,19 @@
 import { cn } from '@cuewise/ui';
-import { FileSpreadsheet, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react';
+import { FileSpreadsheet, MoreHorizontal, RotateCcw } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
 
-interface QuoteRestorationMenuProps {
+interface QuoteActionsMenuProps {
   missingSeedQuoteCount: number;
   onRestoreMissing: () => Promise<void>;
-  onResetAll: () => void;
   onImportCSV: () => void;
   isLoading?: boolean;
 }
 
-export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
+export const QuoteActionsMenu: React.FC<QuoteActionsMenuProps> = ({
   missingSeedQuoteCount,
   onRestoreMissing,
-  onResetAll,
   onImportCSV,
   isLoading = false,
 }) => {
@@ -39,11 +37,6 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
 
   const handleRestoreMissing = async () => {
     await onRestoreMissing();
-    setIsOpen(false);
-  };
-
-  const handleResetAll = () => {
-    onResetAll();
     setIsOpen(false);
   };
 
@@ -110,25 +103,6 @@ export const QuoteRestorationMenu: React.FC<QuoteRestorationMenuProps> = ({
                 {missingSeedQuoteCount > 0
                   ? `Add back ${missingSeedQuoteCount} deleted default ${missingSeedQuoteCount === 1 ? 'quote' : 'quotes'}`
                   : 'All default quotes are present'}
-              </div>
-            </div>
-          </button>
-
-          <div className="h-px bg-border" />
-
-          <button
-            type="button"
-            role="menuitem"
-            aria-label="Reset all quotes to factory defaults"
-            onClick={handleResetAll}
-            disabled={isLoading}
-            className="w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-red-50 text-red-600 transition-colors"
-          >
-            <Trash2 className="w-5 h-5 mt-0.5 shrink-0" />
-            <div>
-              <div className="font-medium">Reset all quotes</div>
-              <div className="text-xs text-red-500 mt-0.5">
-                Delete all quotes and restore defaults
               </div>
             </div>
           </button>

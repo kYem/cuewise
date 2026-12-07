@@ -1,0 +1,56 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToastStore } from '../stores/toast-store';
+import { UNDO_WINDOW_MS, useUndoableDelete } from './useUndoableDelete';
+
+function undoFromToast(): void {
+  const action = useToastStore.getState().toasts.at(-1)?.action;
+  expect(action?.label).toBe('Undo');
+  act(() => action?.onClick());
+}
+
+describe('useUndoableDelete', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useToastStore.setState({ toasts: [] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('hides the quotes at once and deletes them when the undo window ends', () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a', 'b'], 'Deleting 2 quotes'));
+    expect(result.current.pendingIds).toEqual(new Set(['a', 'b']));
+    expect(commit).not.toHaveBeenCalled();
+
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+    expect(commit).toHaveBeenCalledWith(['a', 'b']);
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('never deletes once the user undoes', () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+
+    expect(commit).not.toHaveBeenCalled();
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('deletes at once when the page closes inside the window', () => {
+    const commit = vi.fn(async () => true);
+    const { result, unmount } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    unmount();
+
+    expect(commit).toHaveBeenCalledWith(['a']);
+  });
+});

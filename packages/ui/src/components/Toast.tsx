@@ -14,6 +14,7 @@ export interface Toast {
   repeatedAt?: number;
   /** How many repeats have been collapsed into this toast — 1 after the first. */
   repeats?: number;
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastItemProps {
@@ -105,6 +106,18 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
         {getIcon()}
       </div>
       <p className="flex-1 text-sm font-medium">{toast.message}</p>
+      {toast.action && (
+        <button
+          type="button"
+          onClick={() => {
+            toast.action?.onClick();
+            handleClose();
+          }}
+          className="flex-shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold underline-offset-2 hover:underline"
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button
         type="button"
         onClick={handleClose}

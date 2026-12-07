@@ -11,17 +11,18 @@ import { FolderOpen, Plus, Search } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuoteSelection } from '../hooks/useQuoteSelection';
+import { useUndoableDelete } from '../hooks/useUndoableDelete';
 import { useQuoteStore } from '../stores/quote-store';
+import { useToastStore } from '../stores/toast-store';
 import { AddQuoteForm } from './AddQuoteForm';
 import { BulkActionsToolbar } from './BulkActionsToolbar';
 import { CollectionList } from './CollectionList';
-import { ConfirmationDialog } from './ConfirmationDialog';
 import { CSVImportModal } from './CSVImportModal';
 import { EditQuoteModal } from './EditQuoteModal';
 import { ErrorFallback } from './ErrorFallback';
 import { PageHeader } from './PageHeader';
 
-import { QuoteRestorationMenu } from './QuoteRestorationMenu';
+import { QuoteActionsMenu } from './QuoteActionsMenu';
 import { QuoteRow, SelectBox } from './QuoteRow';
 
 type FilterType = 'all' | 'favorites' | 'mine' | 'hidden';
@@ -34,6 +35,10 @@ const FILTERS: ReadonlyArray<{ type: FilterType; label: string; matches: (q: Quo
     { type: 'hidden', label: 'Hidden', matches: (q) => q.isHidden },
   ];
 type TabType = 'quotes' | 'collections';
+
+function offerUndo(message: string, undo: () => Promise<unknown>): void {
+  useToastStore.getState().info(message, { action: { label: 'Undo', onClick: () => void undo() } });
+}
 
 export const QuoteManagementPage: React.FC = () => {
   const {
@@ -49,12 +54,10 @@ export const QuoteManagementPage: React.FC = () => {
     hideQuote,
     unhideQuote,
     editQuote,
-    deleteQuote,
     bulkDelete,
     bulkToggleFavorite,
     bulkToggleHidden,
     restoreMissingQuotes,
-    resetAllQuotes,
     getMissingSeedQuoteCount,
   } = useQuoteStore();
 
@@ -67,13 +70,17 @@ export const QuoteManagementPage: React.FC = () => {
   const [showCSVImport, setShowCSVImport] = useState(false);
 
   // Confirmation dialogs
-  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
-  const [showResetAllConfirm, setShowResetAllConfirm] = useState(false);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
+
+  const { pendingIds: pendingDeleteIds, remove: removeWithUndo } = useUndoableDelete(bulkDelete);
+  const visibleQuotes = useMemo(
+    () => quotes.filter((q) => !pendingDeleteIds.has(q.id)),
+    [quotes, pendingDeleteIds]
+  );
 
   const filteredQuotes = useMemo(() => {
     const matches = FILTERS.find((f) => f.type === filterType)?.matches ?? FILTERS[0].matches;
-    let result = quotes.filter(matches);
+    let result = visibleQuotes.filter(matches);
 
     // Apply category filter
     if (selectedCategory !== 'all') {
@@ -102,7 +109,7 @@ export const QuoteManagementPage: React.FC = () => {
     });
 
     return result;
-  }, [quotes, searchQuery, filterType, selectedCategory]);
+  }, [visibleQuotes, searchQuery, filterType, selectedCategory]);
 
   // Selection state and handlers
   const {
@@ -134,20 +141,10 @@ export const QuoteManagementPage: React.FC = () => {
   const missingSeedQuoteCount = getMissingSeedQuoteCount();
 
   // Bulk action handlers
-  const handleBulkDelete = async () => {
-    setIsBulkLoading(true);
-    try {
-      // Both gated on the write: a vanished dialog is the loudest signal in the frame, and a
-      // cleared selection leaves the user re-picking every quote to retry.
-      if (await bulkDelete(Array.from(selectedQuoteIds))) {
-        clearSelection();
-        setShowBulkDeleteConfirm(false);
-      }
-    } catch (err) {
-      logger.error('Bulk delete operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
+  const handleBulkDelete = () => {
+    const ids = Array.from(selectedQuoteIds);
+    clearSelection();
+    removeWithUndo(ids, `Deleting ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'}`);
   };
 
   const handleBulkFavorite = async () => {
@@ -175,8 +172,12 @@ export const QuoteManagementPage: React.FC = () => {
   const handleBulkHide = async () => {
     setIsBulkLoading(true);
     try {
-      if (await bulkToggleHidden(Array.from(selectedQuoteIds), true)) {
+      const ids = Array.from(selectedQuoteIds);
+      if (await bulkToggleHidden(ids, true)) {
         clearSelection();
+        offerUndo(`Hid ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'} from new tabs`, () =>
+          bulkToggleHidden(ids, false)
+        );
       }
     } catch (err) {
       logger.error('Bulk hide operation failed', err);
@@ -208,20 +209,6 @@ export const QuoteManagementPage: React.FC = () => {
     }
   };
 
-  const handleResetAll = async () => {
-    setIsBulkLoading(true);
-    try {
-      await resetAllQuotes();
-      clearSelection();
-      setShowResetAllConfirm(false);
-    } catch (err) {
-      // Left open: a vanished dialog reads as a completed reset, and the store already toasted.
-      logger.error('Reset all quotes operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
   const handleBulkAddToCollection = async (collectionId: string) => {
     setIsBulkLoading(true);
     try {
@@ -243,13 +230,16 @@ export const QuoteManagementPage: React.FC = () => {
     const quote = quotes.find((q) => q.id === quoteId);
     if (quote?.isHidden) {
       await unhideQuote(quoteId);
-    } else {
-      await hideQuote(quoteId);
+      return;
+    }
+    await hideQuote(quoteId);
+    if (useQuoteStore.getState().quotes.find((q) => q.id === quoteId)?.isHidden) {
+      offerUndo('Hidden from new tabs', () => unhideQuote(quoteId));
     }
   };
 
-  const handleDelete = async (quoteId: string) => {
-    await deleteQuote(quoteId);
+  const handleDelete = (quoteId: string) => {
+    removeWithUndo([quoteId], 'Deleting quote');
   };
 
   const handleEdit = (quote: Quote) => {
@@ -356,10 +346,9 @@ export const QuoteManagementPage: React.FC = () => {
                 ]}
                 aria-label="Filter by category"
               />
-              <QuoteRestorationMenu
+              <QuoteActionsMenu
                 missingSeedQuoteCount={missingSeedQuoteCount}
                 onRestoreMissing={handleRestoreMissing}
-                onResetAll={() => setShowResetAllConfirm(true)}
                 onImportCSV={() => setShowCSVImport(true)}
                 isLoading={isBulkLoading}
               />
@@ -390,7 +379,7 @@ export const QuoteManagementPage: React.FC = () => {
                 >
                   {filter.label}
                   <span className="text-xs tabular-nums text-secondary">
-                    {quotes.filter(filter.matches).length}
+                    {visibleQuotes.filter(filter.matches).length}
                   </span>
                 </button>
               ))}
@@ -482,7 +471,7 @@ export const QuoteManagementPage: React.FC = () => {
               onBulkUnfavorite={handleBulkUnfavorite}
               onBulkHide={handleBulkHide}
               onBulkUnhide={handleBulkUnhide}
-              onBulkDelete={() => setShowBulkDeleteConfirm(true)}
+              onBulkDelete={handleBulkDelete}
               onBulkAddToCollection={handleBulkAddToCollection}
               collections={collections}
               hasSelectedFavorites={hasSelectedFavorites}
@@ -502,28 +491,6 @@ export const QuoteManagementPage: React.FC = () => {
           onSave={handleSaveEdit}
         />
       )}
-
-      <ConfirmationDialog
-        isOpen={showBulkDeleteConfirm}
-        onClose={() => setShowBulkDeleteConfirm(false)}
-        onConfirm={handleBulkDelete}
-        title="Delete quotes"
-        message={`Delete ${selectedQuoteIds.size} ${selectedQuoteIds.size === 1 ? 'quote' : 'quotes'}? This can't be undone.`}
-        confirmText="Delete"
-        variant="danger"
-        isLoading={isBulkLoading}
-      />
-
-      <ConfirmationDialog
-        isOpen={showResetAllConfirm}
-        onClose={() => setShowResetAllConfirm(false)}
-        onConfirm={handleResetAll}
-        title="Reset all quotes"
-        message="This deletes every quote, including your own, and restores the defaults."
-        confirmText="Reset all"
-        variant="danger"
-        isLoading={isBulkLoading}
-      />
 
       {showCSVImport && <CSVImportModal onClose={() => setShowCSVImport(false)} />}
     </div>

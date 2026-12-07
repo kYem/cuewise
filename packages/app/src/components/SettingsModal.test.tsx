@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
+import { useQuoteStore } from '../stores/quote-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
@@ -66,6 +67,20 @@ describe('SettingsModal', () => {
     await user.type(searchBox(), 'move incomplete tasks');
 
     expect(screen.getByRole('checkbox', { name: 'Auto-roll due tasks' })).toBeEnabled();
+  });
+
+  it('resets quotes only on the second tap', async () => {
+    const resetAllQuotes = vi.fn(async () => undefined);
+    useQuoteStore.setState({ resetAllQuotes });
+    const user = userEvent.setup();
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    await user.type(searchBox(), 'reset quotes');
+
+    await user.click(screen.getByRole('button', { name: 'Reset quotes' }));
+    expect(resetAllQuotes).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Tap again to confirm' }));
+
+    expect(resetAllQuotes).toHaveBeenCalledTimes(1);
   });
 
   it('finds the reset button by "reset defaults"', async () => {

@@ -7,11 +7,13 @@ import {
 import { ArrowLeft, Copy, Edit2, FolderOpen, ListPlus, Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
+import { useUndoableDelete } from '../hooks/useUndoableDelete';
 import { useQuoteStore } from '../stores/quote-store';
 import { useToastStore } from '../stores/toast-store';
 import { AddQuotesToCollectionModal } from './AddQuotesToCollectionModal';
 import { CollectionForm } from './CollectionForm';
 import { ConfirmationDialog } from './ConfirmationDialog';
+import { EditQuoteModal } from './EditQuoteModal';
 import { QuoteRow } from './QuoteRow';
 
 export const CollectionList: React.FC = () => {
@@ -22,16 +24,17 @@ export const CollectionList: React.FC = () => {
     toggleFavorite,
     hideQuote,
     unhideQuote,
-    deleteQuote,
+    bulkDelete,
+    editQuote,
   } = useQuoteStore();
+  const { pendingIds, remove: removeWithUndo } = useUndoableDelete(bulkDelete);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingCollection, setEditingCollection] = useState<QuoteCollection | null>(null);
   const [deletingCollection, setDeletingCollection] = useState<QuoteCollection | null>(null);
   const [addingToCollection, setAddingToCollection] = useState<QuoteCollection | null>(null);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
-  // TODO: Add quote editing UI within collection view
-  const [_editingQuote, setEditingQuote] = useState<Quote | null>(null);
+  const [editingQuote, setEditingQuote] = useState<Quote | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleToggleHidden = async (quoteId: string) => {
@@ -46,11 +49,12 @@ export const CollectionList: React.FC = () => {
   };
 
   const getQuoteCount = (collectionId: string) => {
-    return quotes.filter((q) => q.collectionIds?.includes(collectionId)).length;
+    return quotes.filter((q) => !pendingIds.has(q.id) && q.collectionIds?.includes(collectionId))
+      .length;
   };
 
   const getQuotesInCollection = (collectionId: string) => {
-    return quotes.filter((q) => !q.isHidden && q.collectionIds?.includes(collectionId));
+    return quotes.filter((q) => !pendingIds.has(q.id) && q.collectionIds?.includes(collectionId));
   };
 
   const selectedCollection = selectedCollectionId
@@ -199,12 +203,20 @@ Please generate the CSV data now:`;
                 key={quote.id}
                 quote={quote}
                 onEdit={setEditingQuote}
-                onDelete={deleteQuote}
+                onDelete={(id) => removeWithUndo([id], 'Deleting quote')}
                 onToggleFavorite={toggleFavorite}
                 onToggleHidden={handleToggleHidden}
               />
             ))}
           </ul>
+        )}
+
+        {editingQuote && (
+          <EditQuoteModal
+            quote={editingQuote}
+            onClose={() => setEditingQuote(null)}
+            onSave={editQuote}
+          />
         )}
 
         {addingToCollection && (

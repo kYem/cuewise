@@ -6,6 +6,7 @@ import { create } from 'zustand';
 export interface ToastOptions {
   duration?: number;
   collapseRepeats?: boolean;
+  action?: Toast['action'];
 }
 
 interface ToastStore {
@@ -30,7 +31,7 @@ export const useToastStore = create<ToastStore>((set) => ({
   addToast: (type: ToastType, message: string, options: ToastOptions = {}) => {
     const duration = options.duration ?? DEFAULT_DURATION;
     const id = `toast-${Date.now()}-${Math.random()}`;
-    const toast: Toast = { id, type, message, duration };
+    const toast: Toast = { id, type, message, duration, action: options.action };
 
     set((state) => {
       if (options.collapseRepeats !== true) {
