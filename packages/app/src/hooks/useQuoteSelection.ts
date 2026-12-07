@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 export interface QuoteSelectionState {
   selectedQuoteIds: Set<string>;
-  selectedQuotes: Quote[];
   hasSelectedFavorites: boolean;
   hasSelectedUnfavorited: boolean;
   hasSelectedHidden: boolean;
@@ -74,7 +73,6 @@ export function useQuoteSelection({
   return {
     // State
     selectedQuoteIds,
-    selectedQuotes,
     hasSelectedFavorites,
     hasSelectedUnfavorited,
     hasSelectedHidden,

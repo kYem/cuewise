@@ -69,7 +69,6 @@ export const QuoteManagementPage: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showCSVImport, setShowCSVImport] = useState(false);
 
-  // Confirmation dialogs
   const [isBulkLoading, setIsBulkLoading] = useState(false);
 
   const { pendingIds: pendingDeleteIds, remove: removeWithUndo } = useUndoableDelete(bulkDelete);
@@ -82,19 +81,16 @@ export const QuoteManagementPage: React.FC = () => {
     const matches = FILTERS.find((f) => f.type === filterType)?.matches ?? FILTERS[0].matches;
     let result = visibleQuotes.filter(matches);
 
-    // Apply category filter
     if (selectedCategory !== 'all') {
       result = result.filter((q) => q.category === selectedCategory);
     }
 
-    // Apply search query
     if (searchQuery.trim()) {
       result = result.filter((q) =>
         matchesSearchQuery([q.text, q.author, q.source, q.notes], searchQuery)
       );
     }
 
-    // Sort: favorites first, then by view count, then by custom
     result.sort((a, b) => {
       if (a.isFavorite !== b.isFavorite) {
         return a.isFavorite ? -1 : 1;
@@ -111,7 +107,6 @@ export const QuoteManagementPage: React.FC = () => {
     return result;
   }, [visibleQuotes, searchQuery, filterType, selectedCategory]);
 
-  // Selection state and handlers
   const {
     selectedQuoteIds,
     hasSelectedFavorites,
@@ -137,94 +132,34 @@ export const QuoteManagementPage: React.FC = () => {
     initialize();
   }, [quotes.length, initialize]);
 
-  // Get missing seed quote count
   const missingSeedQuoteCount = getMissingSeedQuoteCount();
 
-  // Bulk action handlers
   const handleBulkDelete = () => {
     const ids = Array.from(selectedQuoteIds);
     clearSelection();
     removeWithUndo(ids, `Deleting ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'}`);
   };
 
-  const handleBulkFavorite = async () => {
+  const runBulk = async (label: string, action: (ids: string[]) => Promise<unknown>) => {
     setIsBulkLoading(true);
     try {
-      await bulkToggleFavorite(Array.from(selectedQuoteIds), true);
+      await action(Array.from(selectedQuoteIds));
     } catch (err) {
-      logger.error('Bulk favorite operation failed', err);
+      logger.error(`${label} failed`, err);
     } finally {
       setIsBulkLoading(false);
     }
   };
 
-  const handleBulkUnfavorite = async () => {
-    setIsBulkLoading(true);
-    try {
-      await bulkToggleFavorite(Array.from(selectedQuoteIds), false);
-    } catch (err) {
-      logger.error('Bulk unfavorite operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
-  const handleBulkHide = async () => {
-    setIsBulkLoading(true);
-    try {
-      const ids = Array.from(selectedQuoteIds);
+  const handleBulkHide = () =>
+    runBulk('Bulk hide', async (ids) => {
       if (await bulkToggleHidden(ids, true)) {
         clearSelection();
         offerUndo(`Hid ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'} from new tabs`, () =>
           bulkToggleHidden(ids, false)
         );
       }
-    } catch (err) {
-      logger.error('Bulk hide operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
-  const handleBulkUnhide = async () => {
-    setIsBulkLoading(true);
-    try {
-      await bulkToggleHidden(Array.from(selectedQuoteIds), false);
-    } catch (err) {
-      logger.error('Bulk unhide operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
-  // Restoration handlers
-  const handleRestoreMissing = async () => {
-    setIsBulkLoading(true);
-    try {
-      await restoreMissingQuotes();
-    } catch (err) {
-      logger.error('Restore missing quotes operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
-  const handleBulkAddToCollection = async (collectionId: string) => {
-    setIsBulkLoading(true);
-    try {
-      // Kept like every bulk action except delete and hide: the quotes stay on screen, and
-      // adding the same selection to a second collection is the normal next move.
-      await addQuotesToCollection(Array.from(selectedQuoteIds), collectionId);
-    } catch (err) {
-      logger.error('Bulk add to collection operation failed', err);
-    } finally {
-      setIsBulkLoading(false);
-    }
-  };
-
-  const handleToggleFavorite = async (quoteId: string) => {
-    await toggleFavorite(quoteId);
-  };
+    });
 
   const handleToggleHidden = async (quoteId: string) => {
     const quote = quotes.find((q) => q.id === quoteId);
@@ -237,25 +172,6 @@ export const QuoteManagementPage: React.FC = () => {
       offerUndo('Hidden from new tabs', () => unhideQuote(quoteId));
     }
   };
-
-  const handleDelete = (quoteId: string) => {
-    removeWithUndo([quoteId], 'Deleting quote');
-  };
-
-  const handleEdit = (quote: Quote) => {
-    setEditingQuote(quote);
-  };
-
-  const handleSaveEdit = async (
-    quoteId: string,
-    updates: {
-      text?: string;
-      author?: string;
-      category?: QuoteCategory;
-      source?: string;
-      notes?: string;
-    }
-  ) => editQuote(quoteId, updates);
 
   if (isLoading) {
     return (
@@ -279,10 +195,11 @@ export const QuoteManagementPage: React.FC = () => {
     .join(', ');
 
   const allSelected = filteredQuotes.length > 0 && selectedQuoteIds.size === filteredQuotes.length;
-  const tabs: ReadonlyArray<{ id: TabType; label: string; count: number }> = [
-    { id: 'quotes', label: 'Quotes', count: quotes.length },
-    { id: 'collections', label: 'Collections', count: collections.length },
+  const tabs: ReadonlyArray<{ id: TabType; label: string }> = [
+    { id: 'quotes', label: 'Quotes' },
+    { id: 'collections', label: 'Collections' },
   ];
+  const isNarrowed = searchQuery.trim() !== '' || selectedCategory !== 'all';
 
   return (
     <div className="min-h-screen bg-background">
@@ -309,7 +226,6 @@ export const QuoteManagementPage: React.FC = () => {
               )}
             >
               {tab.label}
-              <span className="text-xs tabular-nums text-secondary">{tab.count}</span>
             </button>
           ))}
         </div>
@@ -348,7 +264,9 @@ export const QuoteManagementPage: React.FC = () => {
               />
               <QuoteActionsMenu
                 missingSeedQuoteCount={missingSeedQuoteCount}
-                onRestoreMissing={handleRestoreMissing}
+                onRestoreMissing={() =>
+                  runBulk('Restore missing quotes', () => restoreMissingQuotes())
+                }
                 onImportCSV={() => setShowCSVImport(true)}
                 isLoading={isBulkLoading}
               />
@@ -423,7 +341,9 @@ export const QuoteManagementPage: React.FC = () => {
                   label="Select all shown quotes"
                 />
                 <span className="tabular-nums">
-                  {filteredQuotes.length} {filteredQuotes.length === 1 ? 'quote' : 'quotes'}
+                  {isNarrowed
+                    ? `${filteredQuotes.length} ${filteredQuotes.length === 1 ? 'match' : 'matches'}`
+                    : 'Select all'}
                 </span>
                 <span className="ml-auto">Favorites first</span>
               </div>
@@ -449,9 +369,9 @@ export const QuoteManagementPage: React.FC = () => {
                     <QuoteRow
                       key={quote.id}
                       quote={quote}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                      onToggleFavorite={handleToggleFavorite}
+                      onEdit={setEditingQuote}
+                      onDelete={(id) => removeWithUndo([id], 'Deleting quote')}
+                      onToggleFavorite={toggleFavorite}
                       onToggleHidden={handleToggleHidden}
                       isSelected={selectedQuoteIds.has(quote.id)}
                       onSelectChange={handleSelectQuote}
@@ -467,12 +387,18 @@ export const QuoteManagementPage: React.FC = () => {
               totalCount={filteredQuotes.length}
               onSelectAll={handleSelectAll}
               onClearSelection={clearSelection}
-              onBulkFavorite={handleBulkFavorite}
-              onBulkUnfavorite={handleBulkUnfavorite}
+              onBulkFavorite={() =>
+                runBulk('Bulk favorite', (ids) => bulkToggleFavorite(ids, true))
+              }
+              onBulkUnfavorite={() =>
+                runBulk('Bulk unfavorite', (ids) => bulkToggleFavorite(ids, false))
+              }
               onBulkHide={handleBulkHide}
-              onBulkUnhide={handleBulkUnhide}
+              onBulkUnhide={() => runBulk('Bulk unhide', (ids) => bulkToggleHidden(ids, false))}
               onBulkDelete={handleBulkDelete}
-              onBulkAddToCollection={handleBulkAddToCollection}
+              onBulkAddToCollection={(collectionId) =>
+                runBulk('Bulk add to collection', (ids) => addQuotesToCollection(ids, collectionId))
+              }
               collections={collections}
               hasSelectedFavorites={hasSelectedFavorites}
               hasSelectedUnfavorited={hasSelectedUnfavorited}
@@ -488,7 +414,7 @@ export const QuoteManagementPage: React.FC = () => {
         <EditQuoteModal
           quote={editingQuote}
           onClose={() => setEditingQuote(null)}
-          onSave={handleSaveEdit}
+          onSave={editQuote}
         />
       )}
 
