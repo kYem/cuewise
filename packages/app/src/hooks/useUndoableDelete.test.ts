@@ -44,12 +44,25 @@ describe('useUndoableDelete', () => {
     expect(result.current.pendingIds.size).toBe(0);
   });
 
-  it('deletes at once when the page closes inside the window', () => {
+  it('keeps Undo working after the page that started the delete is gone', () => {
     const commit = vi.fn(async () => true);
     const { result, unmount } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
     unmount();
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('still deletes after the page is gone when nobody undoes', () => {
+    const commit = vi.fn(async () => true);
+    const { result, unmount } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    unmount();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
 
     expect(commit).toHaveBeenCalledWith(['a']);
   });

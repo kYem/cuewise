@@ -89,10 +89,10 @@ describe('QuoteManagementPage bulk selection', () => {
       { isFavorite: true } as Partial<Quote>,
       [['mine'], false],
     ],
-    ['Hide quotes', 'bulkToggleHidden' as const, {} as Partial<Quote>, [['mine'], true]],
+    ['Hide from new tabs', 'bulkToggleHidden' as const, {} as Partial<Quote>, [['mine'], true]],
     // Hidden quotes sit behind the Hidden filter, so this row switches to it first.
     [
-      'Unhide quotes',
+      'Show on new tabs',
       'bulkToggleHidden' as const,
       { isHidden: true } as Partial<Quote>,
       [['mine'], false],
@@ -128,7 +128,7 @@ describe('QuoteManagementPage bulk selection', () => {
     const bulkToggleHidden = vi.fn(async () => landed);
     renderWith(bulkToggleHidden);
     await selectOneQuote();
-    fireEvent.click(within(bulkToolbar()).getByTitle('Hide quotes'));
+    fireEvent.click(within(bulkToolbar()).getByTitle('Hide from new tabs'));
 
     await waitFor(() => expect(bulkToggleHidden).toHaveBeenCalledWith(['mine'], true));
     if (stillSelected === null) {
@@ -136,6 +136,32 @@ describe('QuoteManagementPage bulk selection', () => {
     } else {
       await waitFor(() => expect(screen.getByText(stillSelected)).toBeInTheDocument());
     }
+  });
+});
+
+describe('QuoteManagementPage selection across writes', () => {
+  it('keeps the selection after a bulk favorite rewrites the list', async () => {
+    const quote = quoteFactory.build({ id: 'mine', isFavorite: false, isHidden: false });
+    const bulkToggleFavorite = vi.fn(async () => {
+      useQuoteStore.setState({ quotes: [{ ...quote, isFavorite: true }] });
+      return true;
+    });
+    useQuoteStore.setState({
+      quotes: [quote],
+      isLoading: false,
+      error: null,
+      initialize: vi.fn(async () => undefined),
+      bulkToggleFavorite,
+    });
+    render(<QuoteManagementPage />);
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all shown quotes' }));
+    fireEvent.click(
+      within(screen.getByRole('toolbar', { name: 'Bulk actions' })).getByTitle('Add to favorites')
+    );
+
+    await waitFor(() => expect(bulkToggleFavorite).toHaveBeenCalled());
+    expect(await screen.findByText('1 selected')).toBeInTheDocument();
   });
 });
 

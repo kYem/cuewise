@@ -20,7 +20,7 @@ const REVEAL =
   'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 
 const iconButton =
-  'p-1.5 rounded-md text-secondary hover:text-primary hover:bg-surface-variant transition-colors focus-visible:outline-2 focus-visible:outline-primary-500';
+  'p-1.5 [@media(pointer:coarse)]:p-2.5 rounded-md text-secondary hover:text-primary hover:bg-surface-variant transition-colors focus-visible:outline-2 focus-visible:outline-primary-500';
 
 function excerpt(text: string): string {
   return text.length > 40 ? `${text.slice(0, 40)}…` : text;
@@ -41,7 +41,13 @@ export const SelectBox: React.FC<SelectBoxProps> = ({
   disabled = false,
   className,
 }) => (
-  <label className={cn('shrink-0 cursor-pointer', disabled && 'cursor-default', className)}>
+  <label
+    className={cn(
+      '-m-2 shrink-0 cursor-pointer p-2 [@media(pointer:coarse)]:-m-3 [@media(pointer:coarse)]:p-3',
+      disabled && 'cursor-default',
+      className
+    )}
+  >
     <input
       type="checkbox"
       checked={checked}
@@ -94,12 +100,12 @@ export const QuoteRow: React.FC<QuoteRowProps> = ({
           checked={isSelected}
           onChange={() => onSelectChange(quote.id, !isSelected)}
           label={`Select “${excerpt(quote.text)}”`}
-          className={cn('mt-1', !selectionActive && !isSelected && REVEAL)}
+          className={cn('-mt-1', !selectionActive && !isSelected && REVEAL)}
         />
       )}
 
       <blockquote className={cn('min-w-0 flex-1', quote.isHidden && 'opacity-60')}>
-        <p className="font-display text-base text-primary leading-snug text-pretty line-clamp-2">
+        <p className="max-w-[68ch] font-display text-lg leading-snug text-primary text-pretty break-words line-clamp-2">
           “{quote.text}”
         </p>
         <footer className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-secondary">

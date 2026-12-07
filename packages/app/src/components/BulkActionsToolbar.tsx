@@ -100,7 +100,7 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
             onClick={onBulkHide}
             disabled={isLoading}
             className={action}
-            title="Hide quotes"
+            title="Hide from new tabs"
           >
             <EyeOff className="size-4" />
             Hide
@@ -112,10 +112,10 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
             onClick={onBulkUnhide}
             disabled={isLoading}
             className={action}
-            title="Unhide quotes"
+            title="Show on new tabs"
           >
             <Eye className="size-4" />
-            Unhide
+            Show
           </button>
         )}
 

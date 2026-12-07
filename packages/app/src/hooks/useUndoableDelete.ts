@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useToastStore } from '../stores/toast-store';
 
 export const UNDO_WINDOW_MS = 5000;
@@ -9,8 +9,9 @@ interface Batch {
 }
 
 /**
- * Holds a delete on screen for the undo window before committing it. The store write sends sync
- * tombstones, so undo has to happen before the write rather than by re-creating the quotes.
+ * Holds a delete back for the undo window before committing it. The store write sends sync
+ * tombstones, so undo has to land before the write rather than by re-creating the quotes.
+ * Timers outlive the page on purpose: the toast, and its Undo, stay on screen after navigating.
  */
 export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -53,17 +54,6 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
       });
     },
     [settle]
-  );
-
-  useEffect(
-    () => () => {
-      for (const batch of batches.current.values()) {
-        clearTimeout(batch.timer);
-        void commitRef.current(batch.ids);
-      }
-      batches.current.clear();
-    },
-    []
   );
 
   return { pendingIds, remove };

@@ -32,9 +32,14 @@ export function useQuoteSelection({
 }: UseQuoteSelectionOptions): UseQuoteSelectionReturn {
   const [selectedQuoteIds, setSelectedQuoteIds] = useState<Set<string>>(new Set());
 
-  // Clear selection when filters change (detected by filteredQuotes length/content)
+  // Pruned, not cleared: a bulk favorite rewrites the quote list, and the selection has to
+  // survive it so the same quotes can go on to a second action.
   useEffect(() => {
-    setSelectedQuoteIds(new Set());
+    const shown = new Set(filteredQuotes.map((q) => q.id));
+    setSelectedQuoteIds((prev) => {
+      const kept = new Set([...prev].filter((id) => shown.has(id)));
+      return kept.size === prev.size ? prev : kept;
+    });
   }, [filteredQuotes]);
 
   // Get selected quotes for state calculations

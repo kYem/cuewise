@@ -27,13 +27,43 @@ import { QuoteRow, SelectBox } from './QuoteRow';
 
 type FilterType = 'all' | 'favorites' | 'mine' | 'hidden';
 
-const FILTERS: ReadonlyArray<{ type: FilterType; label: string; matches: (q: Quote) => boolean }> =
-  [
-    { type: 'all', label: 'All', matches: (q) => !q.isHidden },
-    { type: 'favorites', label: 'Favorites', matches: (q) => q.isFavorite && !q.isHidden },
-    { type: 'mine', label: 'Mine', matches: (q) => q.isCustom && !q.isHidden },
-    { type: 'hidden', label: 'Hidden', matches: (q) => q.isHidden },
-  ];
+interface QuoteFilter {
+  type: FilterType;
+  label: string;
+  matches: (q: Quote) => boolean;
+  empty: { title: string; hint: string };
+}
+
+const FILTERS: ReadonlyArray<QuoteFilter> = [
+  {
+    type: 'all',
+    label: 'All',
+    matches: (q) => !q.isHidden,
+    empty: { title: 'No quotes yet', hint: 'Add one, or restore the defaults from the ⋯ menu.' },
+  },
+  {
+    type: 'favorites',
+    label: 'Favorites',
+    matches: (q) => q.isFavorite && !q.isHidden,
+    empty: { title: 'No favorites yet', hint: 'Tap the heart on a quote to keep it here.' },
+  },
+  {
+    type: 'mine',
+    label: 'Mine',
+    matches: (q) => q.isCustom && !q.isHidden,
+    empty: {
+      title: 'No quotes of your own yet',
+      hint: 'Use Add quote to save one that moves you.',
+    },
+  },
+  {
+    type: 'hidden',
+    label: 'Hidden',
+    matches: (q) => q.isHidden,
+    empty: { title: 'Nothing hidden', hint: 'Quotes you hide never appear on new tabs.' },
+  },
+];
+
 type TabType = 'quotes' | 'collections';
 
 function offerUndo(message: string, undo: () => Promise<unknown>): void {
@@ -77,9 +107,10 @@ export const QuoteManagementPage: React.FC = () => {
     [quotes, pendingDeleteIds]
   );
 
+  const activeFilter = FILTERS.find((f) => f.type === filterType) ?? FILTERS[0];
+
   const filteredQuotes = useMemo(() => {
-    const matches = FILTERS.find((f) => f.type === filterType)?.matches ?? FILTERS[0].matches;
-    let result = visibleQuotes.filter(matches);
+    let result = visibleQuotes.filter(activeFilter.matches);
 
     if (selectedCategory !== 'all') {
       result = result.filter((q) => q.category === selectedCategory);
@@ -105,7 +136,7 @@ export const QuoteManagementPage: React.FC = () => {
     });
 
     return result;
-  }, [visibleQuotes, searchQuery, filterType, selectedCategory]);
+  }, [visibleQuotes, searchQuery, activeFilter, selectedCategory]);
 
   const {
     selectedQuoteIds,
@@ -209,7 +240,7 @@ export const QuoteManagementPage: React.FC = () => {
         <div
           role="tablist"
           aria-label="Quotes and collections"
-          className="mb-4 inline-flex rounded-lg border border-border bg-surface p-1 backdrop-blur-md"
+          className="mb-6 inline-flex rounded-lg border border-border bg-surface p-1 backdrop-blur-md"
         >
           {tabs.map((tab) => (
             <button
@@ -281,7 +312,7 @@ export const QuoteManagementPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="-mx-4 mt-2 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               {FILTERS.map((filter) => (
                 <button
                   key={filter.type}
@@ -331,7 +362,7 @@ export const QuoteManagementPage: React.FC = () => {
 
             <section
               aria-label="Quotes"
-              className="mt-4 overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md"
+              className="mt-5 overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md"
             >
               <div className="flex items-center gap-3 border-b border-divider px-4 py-2 text-xs text-secondary">
                 <SelectBox
@@ -350,18 +381,28 @@ export const QuoteManagementPage: React.FC = () => {
 
               {filteredQuotes.length === 0 ? (
                 <div className="px-4 py-12 text-center">
-                  <p className="text-primary">No quotes match</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setFilterType('all');
-                      setSelectedCategory('all');
-                    }}
-                    className="mt-2 text-sm font-medium text-primary-600 hover:text-primary"
-                  >
-                    Clear search and filters
-                  </button>
+                  {isNarrowed ? (
+                    <>
+                      <p className="text-base font-medium text-primary">No quotes match</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSelectedCategory('all');
+                        }}
+                        className="mt-2 text-sm font-medium text-primary-600 hover:text-primary"
+                      >
+                        Clear search and category
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-base font-medium text-primary">
+                        {activeFilter.empty.title}
+                      </p>
+                      <p className="mt-1 text-sm text-secondary">{activeFilter.empty.hint}</p>
+                    </>
+                  )}
                 </div>
               ) : (
                 <ul className="divide-y divide-divider">
