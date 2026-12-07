@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { addDays, addMinutes, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import {
   CONCEPT_EASE_DEFAULT,
   CONCEPT_EASE_MIN,
@@ -6,6 +6,7 @@ import {
   CONCEPT_NUDGE_AFTER_QUOTE_VIEWS,
   CONCEPT_NUDGE_GAP_DAYS,
   CONCEPT_NUDGE_MAX_SHOWS,
+  CONCEPT_RELEARN_MINUTES,
 } from './constants';
 import type { NudgeShowState } from './review-prompt';
 import type {
@@ -107,13 +108,16 @@ export function reviewConceptCard(
   grade: ConceptGrade,
   today: Date
 ): ConceptCard {
-  const { schedule } = card;
+  const { relearnAt: _previousRelearnAt, ...schedule } = card.schedule;
   const interval = Math.min(projectConceptInterval(schedule, grade), CONCEPT_INTERVAL_MAX);
 
   return {
     ...card,
     schedule: {
       ...schedule,
+      ...(grade === 'again' && {
+        relearnAt: addMinutes(today, CONCEPT_RELEARN_MINUTES).toISOString(),
+      }),
       interval,
       dueDate: format(addDays(today, interval), 'yyyy-MM-dd'),
       repetitions: grade === 'again' ? 0 : schedule.repetitions + 1,
@@ -125,14 +129,22 @@ export function reviewConceptCard(
 }
 
 /**
- * Cards due for review (dueDate ≤ today), ordered for surfacing: most-overdue
- * first, then least-recently-seen, so a just-"again"-graded card sorts behind
- * cards not yet reviewed today.
+ * Milliseconds until a card's relearn wait ends, else null. An unreadable or farther-out
+ * `relearnAt` counts as no wait, so a skewed clock or a bad import cannot hide a card.
  */
-export function getDueConceptCards(cards: ConceptCard[], today: Date): ConceptCard[] {
-  const todayStr = format(today, 'yyyy-MM-dd');
+export function conceptRelearnWaitMs(card: ConceptCard, now: Date): number | null {
+  const wait = Date.parse(card.schedule.relearnAt ?? '') - now.getTime();
+  return wait > 0 && wait <= CONCEPT_RELEARN_MINUTES * 60_000 ? wait : null;
+}
+
+/**
+ * Cards due for review (dueDate ≤ today, and any relearn wait over), ordered for surfacing:
+ * most-overdue first, then least-recently-seen.
+ */
+export function getDueConceptCards(cards: ConceptCard[], now: Date): ConceptCard[] {
+  const todayStr = format(now, 'yyyy-MM-dd');
   return cards
-    .filter((card) => card.schedule.dueDate <= todayStr)
+    .filter((card) => card.schedule.dueDate <= todayStr && conceptRelearnWaitMs(card, now) === null)
     .sort((a, b) => {
       if (a.schedule.dueDate !== b.schedule.dueDate) {
         return a.schedule.dueDate < b.schedule.dueDate ? -1 : 1;

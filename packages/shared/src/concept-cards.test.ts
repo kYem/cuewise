@@ -119,6 +119,23 @@ describe('Concept card spaced repetition', () => {
       expect(result.schedule.easeFactor).toBe(1.3);
     });
 
+    it('sets relearnAt ten minutes out on again', () => {
+      const result = reviewConceptCard(card(), 'again', TODAY);
+      expect(result.schedule.relearnAt).toBe('2026-06-16T09:10:00.000Z');
+    });
+
+    it('clears relearnAt on good', () => {
+      const relearning = card({ schedule: schedule({ relearnAt: '2026-06-16T09:10:00.000Z' }) });
+      const result = reviewConceptCard(relearning, 'good', TODAY);
+      expect(result.schedule).not.toHaveProperty('relearnAt');
+    });
+
+    it('clears relearnAt on easy', () => {
+      const relearning = card({ schedule: schedule({ relearnAt: '2026-06-16T09:10:00.000Z' }) });
+      const result = reviewConceptCard(relearning, 'easy', TODAY);
+      expect(result.schedule).not.toHaveProperty('relearnAt');
+    });
+
     it('caps the interval at one year', () => {
       const result = reviewConceptCard(
         card({ schedule: schedule({ repetitions: 9, interval: 320, easeFactor: 2.6 }) }),
@@ -153,6 +170,38 @@ describe('Concept card spaced repetition', () => {
       const due = getDueConceptCards([seenLater, seenEarlier], TODAY);
 
       expect(due.map((c) => c.id)).toEqual(['earlier', 'later']);
+    });
+
+    it('holds back a card until relearnAt passes', () => {
+      const relearning = card({ schedule: schedule({ relearnAt: '2026-06-16T09:10:00.000Z' }) });
+
+      expect(getDueConceptCards([relearning], new Date('2026-06-16T09:09:59.000Z'))).toEqual([]);
+      expect(getDueConceptCards([relearning], new Date('2026-06-16T09:10:00.000Z'))).toEqual([
+        relearning,
+      ]);
+    });
+
+    it('treats a relearnAt further out than the relearn wait as due', () => {
+      const skewed = card({ schedule: schedule({ relearnAt: '2026-07-16T09:00:00.000Z' }) });
+
+      expect(getDueConceptCards([skewed], TODAY)).toEqual([skewed]);
+    });
+
+    it('treats an unreadable relearnAt as due', () => {
+      const garbled = card({ schedule: schedule({ relearnAt: 'not a date' }) });
+
+      expect(getDueConceptCards([garbled], TODAY)).toEqual([garbled]);
+    });
+
+    it('returns a card whose relearnAt passed after midnight', () => {
+      const lateNight = card({
+        schedule: schedule({
+          dueDate: '2026-06-16',
+          relearnAt: new Date(2026, 5, 17, 0, 5).toISOString(),
+        }),
+      });
+
+      expect(getDueConceptCards([lateNight], new Date(2026, 5, 17, 0, 6))).toEqual([lateNight]);
     });
   });
 

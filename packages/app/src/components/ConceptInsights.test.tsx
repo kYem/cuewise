@@ -52,6 +52,26 @@ describe('ConceptInsights', () => {
     expect(screen.getByText('2.60')).toBeInTheDocument(); // avg ease over the one reviewed card
   });
 
+  it('labels the share of reviewed cards never lapsed "Never forgotten"', () => {
+    setup([
+      conceptCardFactory.build({
+        schedule: {
+          dueDate: '2099-01-01',
+          interval: 40,
+          easeFactor: 2.6,
+          repetitions: 5,
+          lapses: 0,
+          lastReviewedAt: '2026-06-10T00:00:00.000Z',
+        },
+      }),
+    ]);
+
+    render(<ConceptInsights />);
+
+    expect(screen.getByText('Never forgotten')).toBeInTheDocument();
+    expect(screen.queryByText('Retention')).not.toBeInTheDocument();
+  });
+
   it('shows an em dash for retention and ease when nothing is reviewed', () => {
     setup([
       conceptCardFactory.build({

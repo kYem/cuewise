@@ -101,6 +101,7 @@ const conceptScheduleSchema = z.object({
   repetitions: z.number(),
   lapses: z.number(),
   lastReviewedAt: z.optional(z.string()),
+  relearnAt: z.optional(z.string()),
 });
 
 export const conceptCardSchema = z.object({
