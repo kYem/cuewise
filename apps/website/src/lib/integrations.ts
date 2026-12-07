@@ -89,7 +89,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     slug: 'notion',
     name: 'Notion',
     title: 'Notion tasks on your new tab — Cuewise',
-    status: 'soon',
+    status: 'live',
     summary: 'Bring the tasks from one Notion table into your new tab.',
     intro:
       "Connect a Notion table and its open tasks show where your goals are, so the list you already keep in Notion is the first thing you see. Tick a task off and it's marked done in Notion too.",
@@ -102,8 +102,8 @@ export const INTEGRATIONS: readonly Integration[] = [
       "Notion connects through Cuewise's server, which keeps your Notion access token encrypted and calls Notion for you. Cuewise can see only what you share with it in Notion, and reads tasks only from the table you pick. Disconnecting, or deleting your Cuewise account, removes the connection.",
     faqs: [
       {
-        q: 'When will Notion be available?',
-        a: "There's no date yet. It will arrive in a normal extension update.",
+        q: 'Can Cuewise change my Notion pages?',
+        a: 'Only to mark a task in your chosen table done or not done when you tick it. It never creates, renames or deletes anything.',
       },
       {
         q: 'Which tables work?',
@@ -113,6 +113,11 @@ export const INTEGRATIONS: readonly Integration[] = [
         q: 'Do I need an account?',
         a: 'Yes, the optional Cuewise sign-in that also turns on sync. Everything else in Cuewise works without one.',
       },
+      {
+        q: 'How do I disconnect?',
+        a: 'Open Settings, then Integrations, and click Disconnect next to Notion.',
+      },
     ],
+    shotAlt: "Cuewise new tab with the Today's Focus card listing open tasks from a Notion table",
   },
 ];
