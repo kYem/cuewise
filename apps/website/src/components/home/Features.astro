@@ -1,13 +1,15 @@
 ---
 import { getImage } from 'astro:assets';
 import capture from '../../assets/demo/capture.webp';
+import inbox from '../../assets/demo/inbox.webp';
 import recall from '../../assets/demo/recall.webp';
-import { ALSO_INSIDE, CAPTURE, HERO } from '../../lib/home-content';
+import { ALSO_INSIDE, CAPTURE, HERO, INBOX } from '../../lib/home-content';
 import { SITE } from '../../lib/site';
 import Icon from './Icon.astro';
 
 const recallShot = await getImage({ src: recall, format: 'webp', width: 1440 });
 const captureShot = await getImage({ src: capture, format: 'webp', width: 720 });
+const inboxShot = await getImage({ src: inbox, format: 'webp', width: 1320 });
 ---
 
 <section class="feature" id="features" aria-labelledby="features-title">
@@ -37,6 +39,17 @@ const captureShot = await getImage({ src: capture, format: 'webp', width: 720 })
       </div>
       <img class="capture-popup" src={captureShot.src} alt={CAPTURE.captureAlt} width={captureShot.attributes.width} height={captureShot.attributes.height} loading="lazy" decoding="async" />
     </div>
+  </div>
+</section>
+
+<section class="feature inbox-feature" aria-labelledby="inbox-title">
+  <div class="home-wrap feature-grid">
+    <div class="feature-text">
+      <h2 id="inbox-title">{INBOX.title}</h2>
+      <p class="feature-lead">{INBOX.text}</p>
+      <p class="inbox-more">{INBOX.more} <a href="/integrations/">{INBOX.link}</a></p>
+    </div>
+    <img class="inbox-shot" src={inboxShot.src} alt={INBOX.alt} width={inboxShot.attributes.width} height={inboxShot.attributes.height} loading="lazy" decoding="async" />
   </div>
 </section>
 
