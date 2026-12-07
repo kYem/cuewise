@@ -34,6 +34,7 @@ export {
   INBOX_WAKE_ID,
   inboxNotificationUrl,
   isInboxNotification,
+  resetInboxWatch,
   startInboxWatch,
 } from './inbox/inbox-watcher';
 export { offerInboxWidget } from './inbox/inbox-widget';

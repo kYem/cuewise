@@ -19,6 +19,7 @@ export {
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxWidgetSources,
+  isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
   newMailLabel,

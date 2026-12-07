@@ -413,6 +413,26 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 60_000);
   });
 
+  it('runs one poll for checks that overlap', async () => {
+    const { watch, source } = watchHarness();
+    await watch.checkNow();
+
+    await Promise.all([watch.checkNow(), watch.checkNow()]);
+
+    expect(source.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('still plans a wake for a check that arrives while a poll is stalled', async () => {
+    const { fire, source, scheduler } = watchHarness();
+    source.list.mockReturnValue(new Promise(() => {}));
+
+    void fire(INBOX_WAKE_ID);
+    void fire(INBOX_WAKE_ID);
+
+    await vi.waitFor(() => expect(scheduler.scheduleAt).toHaveBeenCalledTimes(2));
+    expect(source.list).toHaveBeenCalledOnce();
+  });
+
   it('retries a minute after a first failed poll', async () => {
     const { fire, source, lastWake } = watchHarness();
     source.list.mockRejectedValueOnce(new Error('offline'));

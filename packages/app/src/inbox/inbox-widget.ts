@@ -38,6 +38,8 @@ export type InboxWidgetEntry =
       emails: InboxNotice[];
       /** Saved before the watcher kept emails, so its next poll fills them in. */
       checking: boolean;
+      /** Mail received up to this time was already there when the inbox was connected. */
+      baselineAt?: number;
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
@@ -58,6 +60,7 @@ export async function readInboxWidget(
           status: 'watching',
           emails: state.recent ?? [],
           checking: state.recent === undefined,
+          baselineAt: state.baselineAt,
         };
       }
       return { source, status: 'not-connected', reauth: state?.reauth === true };
@@ -98,6 +101,14 @@ export function newMailLabel({ count, more }: { count: number; more: boolean }):
   return `${count}${more ? '+' : ''} new`;
 }
 
+export function isUnseenEmail(
+  entry: WatchingInboxEntry,
+  email: InboxNotice,
+  seenAt: number
+): boolean {
+  return email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0);
+}
+
 /** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
 export function countNewMail(
   entries: InboxWidgetEntry[],
@@ -105,7 +116,7 @@ export function countNewMail(
 ): { count: number; more: boolean } {
   const perInbox = entries.flatMap((entry) =>
     entry.status === 'watching'
-      ? [entry.emails.filter((email) => email.receivedAt > seenAt).length]
+      ? [entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).length]
       : []
   );
   return {

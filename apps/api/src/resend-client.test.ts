@@ -6,6 +6,7 @@ import {
   resendRoutes,
   resendThread,
 } from './__fixtures__/resend.fixtures';
+import { ProviderUnavailableError } from './oauth/provider-errors';
 import { listReceivedEmails, ResendAuthError } from './resend-client';
 
 describe('listReceivedEmails', () => {
@@ -148,10 +149,33 @@ describe('listReceivedEmails with Resend inboxes', () => {
     expect(email?.id).toBe('em_1');
   });
 
-  it('falls back to the received list when a thread list fails', async () => {
+  it('reports a failing thread list as an outage', async () => {
     const fetchFn = resendRoutes({
       ...inboxes,
       [INBOX]: { status: 500, body: 'down' },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    await expect(listReceivedEmails(fetchFn, 're_key')).rejects.toBeInstanceOf(
+      ProviderUnavailableError
+    );
+  });
+
+  it('reports a rate-limited inbox list as an outage', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { status: 429, body: { name: 'rate_limit_exceeded' } },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    await expect(listReceivedEmails(fetchFn, 're_key')).rejects.toBeInstanceOf(
+      ProviderUnavailableError
+    );
+  });
+
+  it('falls back to the received list when a thread list is refused', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: { status: 404, body: { name: 'not_found' } },
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 

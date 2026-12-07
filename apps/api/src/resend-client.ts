@@ -118,6 +118,17 @@ async function dataOf(res: Response): Promise<unknown[] | null> {
   return Array.isArray(body?.data) ? body.data : null;
 }
 
+function unlessUnavailable(res: Response): Response {
+  if (res.status === 429 || res.status >= 500) {
+    throw new ProviderUnavailableError(`Resend answered ${res.status}`, {
+      status: res.status,
+      retryAfter: retryAfterOf(res),
+    });
+  }
+  return res;
+}
+
+// An outage throws: the received list uses other ids, so switching to it would re-announce mail.
 // Null falls back to the received list. Only that list judges the token, since a refusal deletes
 // the grant and an inbox endpoint may refuse for other reasons.
 async function listInboxThreads(
@@ -125,7 +136,9 @@ async function listInboxThreads(
   token: string,
   limit: number
 ): Promise<ResendNotice[] | null> {
-  const inboxes = await dataOf(await getResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`));
+  const inboxes = await dataOf(
+    unlessUnavailable(await getResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
+  );
   const addresses = (inboxes ?? []).flatMap((inbox) => {
     const address = (inbox as { email_address?: unknown } | null)?.email_address;
     return typeof address === 'string' && address !== '' ? [address] : [];
@@ -137,7 +150,7 @@ async function listInboxThreads(
   // One inbox at a time, so a burst never trips Resend's per-second limit.
   for (const address of addresses) {
     const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
-    const threads = await dataOf(await getResend(fetchFn, token, path));
+    const threads = await dataOf(unlessUnavailable(await getResend(fetchFn, token, path)));
     if (threads === null) {
       return null;
     }

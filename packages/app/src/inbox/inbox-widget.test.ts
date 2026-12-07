@@ -6,6 +6,7 @@ import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher
 import {
   countNewMail,
   type InboxWidgetEntry,
+  isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
   offerInboxWidget,
@@ -157,5 +158,41 @@ describe('readInboxSeen', () => {
     vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
 
     await expect(readInboxSeen()).rejects.toThrow('last seen');
+  });
+});
+
+describe('new mail after connecting', () => {
+  const seenAt = NOW - 60 * 60_000;
+  const old = notice('old', { receivedAt: NOW - 5 * 60_000 });
+
+  async function connectThenReceive(): Promise<InboxWidgetEntry[]> {
+    await pollInboxes(poller([fakeSource([old])]).deps);
+    const source = fakeSource([notice('new', { receivedAt: NOW }), old]);
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+    return readInboxWidget();
+  }
+
+  it('does not count the mail an inbox already held when it was connected', async () => {
+    const source = fakeSource([old]);
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+
+    expect(countNewMail(await readInboxWidget(), seenAt)).toEqual({ count: 0, more: false });
+  });
+
+  it('counts mail that arrives after connecting', async () => {
+    expect(countNewMail(await connectThenReceive(), seenAt)).toEqual({ count: 1, more: false });
+  });
+
+  it('marks only mail that arrived after connecting as unseen', async () => {
+    const [entry] = await connectThenReceive();
+    if (entry?.status !== 'watching') {
+      throw new Error('expected a watched inbox');
+    }
+
+    expect(
+      entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).map((email) => email.id)
+    ).toEqual(['new']);
   });
 });
