@@ -19,14 +19,12 @@ import { resendEmail } from '../__fixtures__/resend.fixtures';
 import { encryptSecret, sha256Base64Url, sha256Hex } from '../crypto-utils';
 import { D1SyncStore } from '../d1-store';
 
-const RESEND = RESEND_CASE;
-
 describe('Resend connect', () => {
   it('asks for full access with an S256 challenge of its own', async () => {
     const app = appFor(new FakeAuthorizationServer('resend'));
     const { token } = await signedInToken();
 
-    const authorize = await start(app, RESEND, token);
+    const authorize = await start(app, RESEND_CASE, token);
 
     expect(authorize.origin + authorize.pathname).toBe('https://api.resend.com/oauth/authorize');
     expect(authorize.searchParams.get('scope')).toBe('full_access');
@@ -44,7 +42,7 @@ describe('Resend connect', () => {
     const app = appFor(server);
     const { token } = await signedInToken();
 
-    const returned = await consent(app, server, RESEND, token, extra);
+    const returned = await consent(app, server, RESEND_CASE, token, extra);
 
     expect(returned.searchParams.get('error')).toBe('server_error');
     expect(server.liveRefreshTokens()).toEqual([]);
@@ -55,7 +53,7 @@ describe('Resend connect', () => {
     const app = appFor(server);
     const { token } = await signedInToken();
 
-    const returned = await consent(app, server, RESEND, token);
+    const returned = await consent(app, server, RESEND_CASE, token);
 
     expect(returned.searchParams.get('error')).toBe('insufficient_scope');
     expect(server.liveRefreshTokens()).toEqual([]);
@@ -95,9 +93,9 @@ describe('Resend connect', () => {
 describe('GET /v1/integrations/resend/emails', () => {
   it('lists the received emails', async () => {
     const server = new FakeAuthorizationServer('resend', { received: [resendEmail('em_1')] });
-    const { app, token } = await connected(RESEND, server);
+    const { app, token } = await connected(RESEND_CASE, server);
 
-    const res = await read(app, RESEND, token);
+    const res = await read(app, RESEND_CASE, token);
 
     const body = await res.json<{ emails: { id: string }[] }>();
     expect(body.emails.map((email) => email.id)).toEqual(['em_1']);
@@ -105,10 +103,10 @@ describe('GET /v1/integrations/resend/emails', () => {
 
   it('renews a token about to expire before reading with it', async () => {
     const server = new FakeAuthorizationServer('resend', { accessTtlSeconds: 30 });
-    const { app, token } = await connected(RESEND, server);
+    const { app, token } = await connected(RESEND_CASE, server);
     const [first] = server.liveRefreshTokens();
 
-    await read(app, RESEND, token);
+    await read(app, RESEND_CASE, token);
 
     expect(server.refreshCalls).toEqual([first]);
     expect(server.dataCalls).not.toContain(server.issuedAccessTokens[0]);
@@ -116,13 +114,13 @@ describe('GET /v1/integrations/resend/emails', () => {
 
   it('keeps the grant through a Resend outage', async () => {
     const server = new FakeAuthorizationServer('resend');
-    const { app, token, userId } = await connected(RESEND, server);
+    const { app, token, userId } = await connected(RESEND_CASE, server);
     server.options = { readStatus: 502 };
 
-    const res = await read(app, RESEND, token);
+    const res = await read(app, RESEND_CASE, token);
 
     expect(res.status).toBe(503);
-    expect(await storedGrant(userId, RESEND)).not.toBeNull();
+    expect(await storedGrant(userId, RESEND_CASE)).not.toBeNull();
   });
 
   it('drops a pasted key from before OAuth and asks to reconnect', async () => {
@@ -138,17 +136,17 @@ describe('GET /v1/integrations/resend/emails', () => {
       tokenFingerprint: await sha256Hex('re_legacy_key'),
     });
 
-    const res = await read(appFor(server), RESEND, token);
+    const res = await read(appFor(server), RESEND_CASE, token);
 
     expect((await res.json<{ code: string }>()).code).toBe('provider_reauth_required');
     expect(server.dataCalls).toEqual([]);
-    expect(await storedGrant(userId, RESEND)).toBeNull();
+    expect(await storedGrant(userId, RESEND_CASE)).toBeNull();
   });
 
   it('answers not connected without a grant', async () => {
     const { token } = await signedInToken();
 
-    const res = await read(appFor(new FakeAuthorizationServer('resend')), RESEND, token);
+    const res = await read(appFor(new FakeAuthorizationServer('resend')), RESEND_CASE, token);
 
     expect((await res.json<{ code: string }>()).code).toBe('provider_not_connected');
   });

@@ -21,15 +21,11 @@ export interface ServerOptions {
   grantedScope?: string;
   /** A status every read answers with a live token, as an upstream outage would. */
   readStatus?: number;
-  /** What a Resend read lists, as its received-email endpoint answers it. */
   received?: unknown[];
 }
 
-/**
- * One authorization server and resource API, speaking a provider's real wire format: Resend's
- * form-encoded RFC 6749 endpoints, or Notion's JSON ones. It rotates refresh tokens, refuses
- * revoked or rotated-away grants, and records what each test needs to assert on.
- */
+/** An authorization server and resource API in a provider's real wire format, rotating refresh
+ * tokens and refusing revoked or rotated-away grants as the real one does. */
 export class FakeAuthorizationServer {
   private serial = 0;
   private readonly codes = new Map<string, { challenge: string | null }>();
@@ -38,7 +34,6 @@ export class FakeAuthorizationServer {
   readonly revoked: string[] = [];
   readonly refreshCalls: string[] = [];
   readonly dataCalls: string[] = [];
-  /** Access tokens in the order they were minted. */
   readonly issuedAccessTokens: string[] = [];
   options: ServerOptions;
 
@@ -56,16 +51,20 @@ export class FakeAuthorizationServer {
     return code;
   }
 
-  /** Every token minted so far that is still live. */
   liveRefreshTokens(): string[] {
     return [...this.refresh.keys()];
   }
 
-  /** Makes every access token minted so far fail, as an expiry or revocation would. */
   expireAccessTokens(): void {
     for (const [token, entry] of this.access) {
       this.access.set(token, { ...entry, expiresAt: 0 });
     }
+  }
+
+  /** Ends every grant at the provider, as the user removing the app there would. */
+  revokeEveryGrant(): void {
+    this.refresh.clear();
+    this.expireAccessTokens();
   }
 
   private mintAccess(refreshToken: string | null): string {
@@ -212,7 +211,6 @@ export function oauthEnv(overrides: Partial<typeof env> = {}): typeof env {
   };
 }
 
-/** The app with both OAuth providers pointed at `server`. */
 export function appFor(server: FakeAuthorizationServer) {
   return createApp({
     resendFetch: server.fetch,

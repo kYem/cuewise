@@ -16,6 +16,8 @@ import {
   GRANT_WITHOUT_REFRESH,
   mintParkedGrant,
   notionEnv,
+  revokeDisplacedGrant,
+  revokeExpiredParkedGrants,
   signedInWithoutNotion,
   statusCompletion,
   statusSchema,
@@ -41,7 +43,6 @@ import {
   NotionResourceError,
   NotionUnavailableError,
 } from '../notion-client';
-import { revokeDisplacedGrant, revokeExpiredParkedGrants } from './notion';
 
 async function parkGrant(store: D1SyncStore): Promise<void> {
   const res = await createApp({

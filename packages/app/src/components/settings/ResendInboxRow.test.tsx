@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inboxNeedsReauth, markInboxReauth } from '../../inbox/inbox-watcher';
+import { computeCodeChallenge } from '../../utils/pkce';
 import {
   apiProblem,
   fakeResendHost,
@@ -34,22 +35,24 @@ describe('Resend row in Settings › Inbox', () => {
     expect(await screen.findByText(/Resend asks for full access/)).toBeInTheDocument();
   });
 
-  it('connects through consent, claiming with the verifier whose challenge it started with', async () => {
+  it('claims with the verifier whose challenge it started with', async () => {
     const host = fakeResendHost();
     renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
 
-    expect(host.api.startIntegration).toHaveBeenCalledWith(
-      'resend',
-      RESEND_RETURN_URI,
-      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/)
-    );
-    expect(host.api.claimIntegration).toHaveBeenCalledWith(
-      'resend',
-      'one-time-code',
-      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/)
-    );
+    const [[, returnUri, challenge]] = host.api.startIntegration.mock.calls;
+    const [[, code, verifier]] = host.api.claimIntegration.mock.calls;
+    expect(returnUri).toBe(RESEND_RETURN_URI);
+    expect(code).toBe('one-time-code');
+    expect(await computeCodeChallenge(verifier)).toBe(challenge);
+  });
+
+  it('moves focus to Disconnect once connected', async () => {
+    renderResendInboxRow(fakeResendHost());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+
     expect(await screen.findByRole('button', { name: 'Disconnect Resend' })).toHaveFocus();
   });
 

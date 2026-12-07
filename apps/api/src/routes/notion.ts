@@ -14,17 +14,10 @@ import {
   parseCompletionProperty,
 } from '../notion-schema';
 import { registerOAuthConnectRoutes } from '../oauth/connect-routes';
-import {
-  type OpenGrant,
-  openGrant,
-  type ParkedGrantSweep,
-  revokeDisplacedGrant as revokeDisplaced,
-  revokeExpiredParkedGrants as sweepParkedGrants,
-  withFreshToken,
-} from '../oauth/grant-lifecycle';
-import { callbackPath, eraseClient, type OAuthProvider } from '../oauth/provider';
+import { type OpenGrant, openGrant, withFreshToken } from '../oauth/grant-lifecycle';
+import { callbackPath, type OAuthProvider } from '../oauth/provider';
 import { problem } from '../problem-details';
-import type { ProviderConnection, ReplacedGrant, SyncStore } from '../store';
+import type { ProviderConnection } from '../store';
 
 const PROVIDER = 'notion';
 // A display label only: a longer title is cut, never refused, since Notion does not cap it.
@@ -73,33 +66,6 @@ export function notionProvider(
       return problem('provider_table_unavailable');
     },
   };
-}
-
-export function revokeDisplacedGrant(
-  client: NotionClient,
-  replaced: ReplacedGrant,
-  stored: ReplacedGrant,
-  env: Env,
-  userId: string
-): Promise<boolean> {
-  return revokeDisplaced(
-    notionProvider(() => client),
-    client,
-    replaced,
-    stored,
-    env,
-    userId
-  );
-}
-
-/** For the daily cron, Notion alone; the worker sweeps every provider through `oauth/`. */
-export function revokeExpiredParkedGrants(
-  store: SyncStore,
-  client: NotionClient,
-  env: Env,
-  now: number
-): Promise<ParkedGrantSweep> {
-  return sweepParkedGrants(store, [eraseClient(notionProvider(() => client))], env, now);
 }
 
 // Notion ids are UUIDs, dashed or not. Anything else is not an id, and would ride into an

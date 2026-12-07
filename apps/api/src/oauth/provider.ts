@@ -42,12 +42,8 @@ export interface OAuthProvider<C> {
     env: Env,
     params: { redirectUri: string; state: string; codeChallenge: string | null }
   ): URL;
-  /**
-   * The authorization server's issuer, for providers that send `iss` on the callback (RFC 9207).
-   * Checked so a code minted by one provider can never be redeemed as another's.
-   */
+  /** Checked against the callback's `iss` (RFC 9207), so one provider's code is never redeemed as another's. */
   readonly issuer?: string;
-  /** True when the provider requires S256 PKCE between our server and its token endpoint. */
   readonly upstreamPkce: boolean;
   /** A reason to refuse a grant the user narrowed at consent, or null to accept it. */
   refuseGrant?(grant: ProviderGrant): string | null;

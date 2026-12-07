@@ -75,16 +75,7 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
 
   it('asks for a reconnect when the provider refuses the refresh', async () => {
     const { app, server, token, userId } = await connected(p);
-    server.expireAccessTokens();
-    for (const live of server.liveRefreshTokens()) {
-      await server.fetch('https://api.example.test/v1/oauth/revoke', {
-        method: 'POST',
-        body:
-          p.id === 'resend'
-            ? new URLSearchParams({ token: live }).toString()
-            : JSON.stringify({ token: live }),
-      });
-    }
+    server.revokeEveryGrant();
 
     const res = await read(app, p, token);
 
@@ -106,6 +97,7 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
   it('revokes the grant upstream on disconnect, with the token that ends it', async () => {
     const { app, server, token } = await connected(p);
     const [refreshToken] = server.liveRefreshTokens();
+    const [accessToken] = server.issuedAccessTokens;
 
     const res = await app.request(
       `/v1/integrations/${p.id}`,
@@ -115,11 +107,7 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
 
     expect(res.status).toBe(204);
     expect(server.liveRefreshTokens()).toEqual([]);
-    if (p.revokesWith === 'refresh') {
-      expect(server.revoked).toEqual([refreshToken]);
-    } else {
-      expect(server.revoked).not.toContain(refreshToken);
-    }
+    expect(server.revoked).toEqual([p.revokesWith === 'refresh' ? refreshToken : accessToken]);
   });
 
   it('revokes the grant a reconnect displaced', async () => {

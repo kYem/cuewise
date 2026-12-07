@@ -373,11 +373,8 @@ function expiresSoon<C>(open: OpenGrant<C>, now: number): boolean {
   return expiry !== null && expiry - EXPIRY_SKEW_MS <= now;
 }
 
-/**
- * Runs one provider call with a usable token: renewed first when it is known to expire soon, else
- * renewed once on an auth fault when a refresh token is held. Every provider failure is answered
- * here; anything else propagates to onError as a 500.
- */
+/** Renews before the call when the token is about to expire, else once on an auth fault. Provider
+ * failures are answered here; anything else reaches onError as a 500. */
 export async function withFreshToken<C, T>(
   open: OpenGrant<C>,
   attempt: (accessToken: string) => Promise<T>,

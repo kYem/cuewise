@@ -28,15 +28,12 @@ const PAGE_SIZE = 100;
 // Bounded so a 50k-row table cannot hold a Worker invocation open; 500 rows is past any task list.
 export const MAX_QUERY_PAGES = 5;
 
-/** The user's Notion grant is unusable: revoked, expired, or never valid. */
 export class NotionAuthError extends ProviderAuthError {
   override readonly name = 'NotionAuthError';
 }
-/** Our Notion client id, secret or request shape is wrong. */
 export class NotionConfigError extends ProviderConfigError {
   override readonly name = 'NotionConfigError';
 }
-/** Notion is down, rate-limiting, unreadable, or the row changed under a write. Retryable. */
 export class NotionUnavailableError extends ProviderUnavailableError {
   override readonly name = 'NotionUnavailableError';
 }

@@ -5,6 +5,13 @@ import { D1SyncStore } from '../d1-store';
 import type { Env } from '../env';
 import { type NotionClient, type NotionGrant, NotionUnavailableError } from '../notion-client';
 import type { CompletionProperty, PropertySchemas } from '../notion-schema';
+import {
+  type ParkedGrantSweep,
+  revokeDisplacedGrant as revokeDisplaced,
+  revokeExpiredParkedGrants as sweepParkedGrants,
+} from '../oauth/grant-lifecycle';
+import { eraseClient } from '../oauth/provider';
+import { notionProvider } from '../routes/notion';
 import type {
   FingerprintedToken,
   ProviderConnection,
@@ -376,4 +383,30 @@ export async function mintParkedGrant(
     },
     'c1'
   );
+}
+
+export function revokeDisplacedGrant(
+  client: NotionClient,
+  replaced: ReplacedGrant,
+  stored: ReplacedGrant,
+  env: Env,
+  userId: string
+): Promise<boolean> {
+  return revokeDisplaced(
+    notionProvider(() => client),
+    client,
+    replaced,
+    stored,
+    env,
+    userId
+  );
+}
+
+export function revokeExpiredParkedGrants(
+  store: SyncStore,
+  client: NotionClient,
+  env: Env,
+  now: number
+): Promise<ParkedGrantSweep> {
+  return sweepParkedGrants(store, [eraseClient(notionProvider(() => client))], env, now);
 }

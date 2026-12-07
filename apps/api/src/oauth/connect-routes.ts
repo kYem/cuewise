@@ -86,10 +86,8 @@ function returnWithError(label: string, returnUri: string, outcome: ConnectOutco
   );
 }
 
-/**
- * The verifier for providers that take PKCE at their token endpoint. Derived from the state's
- * nonce under our signing key, so it is never stored and never rides in a URL the way the state does.
- */
+// Derived from the state's nonce under our signing key, so the upstream verifier is never stored
+// and never rides in a URL the way the state does.
 function upstreamVerifier(providerId: string, nonce: string, signingKey: string): Promise<string> {
   return hmacBase64Url(`${providerId}:pkce:${nonce}`, signingKey);
 }

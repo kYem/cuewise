@@ -118,11 +118,8 @@ async function dataOf(res: Response): Promise<unknown[] | null> {
   return Array.isArray(body?.data) ? body.data : null;
 }
 
-/**
- * Threads across the account's inboxes, or null to fall back to the received list: the account has no
- * inboxes, or the inbox endpoints answered with an error. Only the received list judges the token,
- * since a refusal deletes it and an inbox endpoint may refuse for other reasons.
- */
+// Null falls back to the received list. Only that list judges the token, since a refusal deletes
+// the grant and an inbox endpoint may refuse for other reasons.
 async function listInboxThreads(
   fetchFn: ResendFetch,
   token: string,
@@ -153,11 +150,7 @@ async function listInboxThreads(
   return notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit);
 }
 
-/**
- * The newest received emails in the grant's Resend account, newest first: one per inbox thread
- * when the account has inboxes, else the plain received list. Throws ResendAuthError for a
- * refused token and ProviderUnavailableError for an outage.
- */
+/** Newest first: one per inbox thread when the account has inboxes, else the plain received list. */
 export async function listReceivedEmails(
   fetchFn: ResendFetch,
   token: string,
