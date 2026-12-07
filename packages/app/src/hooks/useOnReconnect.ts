@@ -10,12 +10,31 @@ export function useOnReconnect(onReconnect: () => unknown): void {
   callbackRef.current = onReconnect;
 
   useEffect(() => {
-    const handle = () => {
+    let pending = false;
+    const run = () => {
       Promise.resolve()
         .then(() => callbackRef.current())
         .catch((error: unknown) => logger.warn('Refresh after reconnecting failed', { error }));
     };
-    window.addEventListener('online', handle);
-    return () => window.removeEventListener('online', handle);
+    // Every open tab hears `online`; only the one in view fetches, the rest once shown.
+    const onOnline = () => {
+      if (document.hidden) {
+        pending = true;
+        return;
+      }
+      run();
+    };
+    const onVisible = () => {
+      if (pending && !document.hidden) {
+        pending = false;
+        run();
+      }
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 }

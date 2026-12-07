@@ -2,8 +2,9 @@ import type { CalendarEvent } from '@cuewise/shared';
 import { cn, Popover, PopoverContent, PopoverTrigger, Tooltip } from '@cuewise/ui';
 import { Calendar, MoreHorizontal, RefreshCw, Unplug } from 'lucide-react';
 import type React from 'react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useOnReconnect } from '../hooks/useOnReconnect';
 import { useCalendarStore } from '../stores/calendar-store';
 import { useSettingsStore } from '../stores/settings-store';
 import type { ChromeVariant } from '../utils/chrome-variant';
@@ -117,38 +118,32 @@ export const CalendarStrip: React.FC<CalendarStripProps> = ({
   // A backgrounded new tab can sit untouched for hours; refetch when it returns
   // to the foreground so the agenda isn't stale — but only when the last sync is
   // old enough to be worth a round-trip, so quick tab switches don't spam.
-  useEffect(() => {
-    if (!connected) {
+  const refreshIfStale = useCallback(() => {
+    if (!connected || document.visibilityState !== 'visible') {
       return;
     }
-    const refreshIfStale = () => {
-      if (document.visibilityState !== 'visible') {
-        return;
-      }
-      // The clock drifts while the tab is hidden; resync immediately so the
-      // now-line and past styling are right on the first frame back, not a
-      // minute later when the interval next fires.
-      setNow(new Date());
-      const { lastSync, isLoading: loading } = useCalendarStore.getState();
-      if (loading) {
-        return;
-      }
-      // A stamp we cannot read, or one from the future, leaves the comparison below false
-      // forever — the agenda would pin to whatever it last loaded. Both count as stale.
-      const syncedAt = lastSync === null ? Number.NaN : Date.parse(lastSync);
-      const age = Number.isNaN(syncedAt) ? Number.POSITIVE_INFINITY : Date.now() - syncedAt;
-      if (age < 0 || age > CALENDAR_STALE_MS) {
-        refresh({ silent: true });
-      }
-    };
-    document.addEventListener('visibilitychange', refreshIfStale);
-    // A fetch that failed while the page stayed in view otherwise waits for midnight.
-    window.addEventListener('online', refreshIfStale);
-    return () => {
-      document.removeEventListener('visibilitychange', refreshIfStale);
-      window.removeEventListener('online', refreshIfStale);
-    };
+    // The clock drifts while the tab is hidden; resync immediately so the
+    // now-line and past styling are right on the first frame back, not a
+    // minute later when the interval next fires.
+    setNow(new Date());
+    const { lastSync, isLoading: loading } = useCalendarStore.getState();
+    if (loading) {
+      return;
+    }
+    // A stamp we cannot read, or one from the future, leaves the comparison below false
+    // forever — the agenda would pin to whatever it last loaded. Both count as stale.
+    const syncedAt = lastSync === null ? Number.NaN : Date.parse(lastSync);
+    const age = Number.isNaN(syncedAt) ? Number.POSITIVE_INFINITY : Date.now() - syncedAt;
+    if (age < 0 || age > CALENDAR_STALE_MS) {
+      refresh({ silent: true });
+    }
   }, [connected, refresh]);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', refreshIfStale);
+    return () => document.removeEventListener('visibilitychange', refreshIfStale);
+  }, [refreshIfStale]);
+  // A fetch that failed while the page stayed in view otherwise waits for midnight.
+  useOnReconnect(refreshIfStale);
 
   const t = variant === 'surface' ? SURFACE_TOKENS : OVERLAY_TOKENS;
   const cardClass = cn(WIDTHS[width], 'mx-auto rounded-2xl border p-density-md shadow-lg', t.card);

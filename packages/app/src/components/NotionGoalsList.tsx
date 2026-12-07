@@ -191,7 +191,9 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     reload().catch((error: unknown) => logger.warn('Could not reload Notion goals', { error }));
   };
   useOnReconnect(() => {
-    if (connectedId !== null || view.status === 'failed') {
+    const age = readyFor === null ? Number.NaN : Date.now() - Date.parse(readyFor.fetchedAt);
+    const fresh = age <= NOTION_STALE_MS;
+    if (view.status === 'failed' || (connectedId !== null && !fresh)) {
       return reload();
     }
   });

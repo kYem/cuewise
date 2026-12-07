@@ -1,7 +1,7 @@
 import type { Settings } from '@cuewise/shared';
 import { createSelectorMock, createSettingsStoreMock } from '@cuewise/test-utils';
 import { goalFactory, notionItemFactory } from '@cuewise/test-utils/factories';
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -16,6 +16,7 @@ import { useNotionItemsStore } from '../stores/notion-items-store';
 import { useNotionStore } from '../stores/notion-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { renderGoalsWithNotion } from './__fixtures__/goals-notion.fixtures';
+import { goOnline } from './__fixtures__/network.fixtures';
 
 vi.mock('../stores/goal-store', () => ({ useGoalStore: vi.fn() }));
 vi.mock('../stores/settings-store', () => ({ useSettingsStore: vi.fn() }));
@@ -56,12 +57,6 @@ function connectedHost(items = [brief, shipped], truncated = false) {
   host.api.getNotionConnection.mockResolvedValue(connectedWithTable);
   host.api.listNotionItems.mockResolvedValue(itemsOf(items, truncated));
   return host;
-}
-
-async function reconnect(): Promise<void> {
-  await act(async () => {
-    window.dispatchEvent(new Event('online'));
-  });
 }
 
 beforeEach(() => {
@@ -243,7 +238,7 @@ describe('GoalsSection - Notion source', () => {
 
     renderGoalsWithNotion(host);
     await screen.findByRole('button', { name: 'Try again' });
-    await reconnect();
+    await goOnline();
 
     expect(await screen.findByText('Write the brief')).toBeInTheDocument();
   });
@@ -255,9 +250,20 @@ describe('GoalsSection - Notion source', () => {
 
     renderGoalsWithNotion(host);
     await screen.findByRole('button', { name: 'Try again' });
-    await reconnect();
+    await goOnline();
 
     expect(await screen.findByText('Write the brief')).toBeInTheDocument();
+  });
+
+  it('leaves a freshly loaded list alone when the network comes back', async () => {
+    mockStores({ goalsSource: 'notion' });
+    const host = connectedHost();
+    renderGoalsWithNotion(host);
+    await screen.findByText('Write the brief');
+
+    await goOnline();
+
+    expect(host.api.listNotionItems).toHaveBeenCalledOnce();
   });
 
   it('leaves a disconnected Notion alone when the network comes back', async () => {
@@ -266,7 +272,7 @@ describe('GoalsSection - Notion source', () => {
     renderGoalsWithNotion(host);
     await waitFor(() => expect(host.api.getNotionConnection).toHaveBeenCalledOnce());
 
-    await reconnect();
+    await goOnline();
 
     expect(host.api.getNotionConnection).toHaveBeenCalledOnce();
   });

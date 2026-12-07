@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { days, hours, LONDON, snapshot } from '../stores/__fixtures__/weather-store.fixtures';
+import { goOnline } from './__fixtures__/network.fixtures';
 import {
   futureStampedReading,
   mockSettings,
@@ -160,19 +161,13 @@ describe('the chip', () => {
 });
 
 describe('reconnecting', () => {
-  async function reconnect(): Promise<void> {
-    await act(async () => {
-      window.dispatchEvent(new Event('online'));
-    });
-  }
-
   it('refreshes a stale reading when the network comes back', async () => {
     mockSettings({ weatherUnits: 'metric' });
     const store = mockWeatherStore({ lastFetch: staleReading() });
     render(<WeatherWidget />);
     expect(store.refresh).not.toHaveBeenCalled();
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).toHaveBeenCalledWith({ silent: true, unitsPreference: 'metric' });
   });
@@ -182,7 +177,7 @@ describe('reconnecting', () => {
     const store = mockWeatherStore({ snapshot: null, lastFetch: null });
     render(<WeatherWidget />);
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).toHaveBeenCalledWith({ silent: true, unitsPreference: 'metric' });
   });
@@ -192,9 +187,25 @@ describe('reconnecting', () => {
     const store = mockWeatherStore();
     render(<WeatherWidget />);
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).not.toHaveBeenCalled();
+  });
+
+  it('waits until a hidden tab is shown before fetching', async () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore({ lastFetch: staleReading() });
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    render(<WeatherWidget />);
+    await goOnline();
+    expect(store.refresh).not.toHaveBeenCalled();
+
+    hidden.mockReturnValue(false);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(store.refresh).toHaveBeenCalledOnce();
   });
 
   it('does not fetch again when the network comes back mid-fetch', async () => {
@@ -202,7 +213,7 @@ describe('reconnecting', () => {
     const store = mockWeatherStore({ isFetching: true, lastFetch: staleReading() });
     render(<WeatherWidget />);
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).not.toHaveBeenCalled();
   });
@@ -213,7 +224,7 @@ describe('reconnecting', () => {
     const { unmount } = render(<WeatherWidget />);
     unmount();
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).not.toHaveBeenCalled();
   });
@@ -223,7 +234,7 @@ describe('reconnecting', () => {
     const store = mockWeatherStore({ lastFetch: staleReading() });
     render(<WeatherWidget />);
 
-    await reconnect();
+    await goOnline();
 
     expect(store.refresh).not.toHaveBeenCalled();
   });
