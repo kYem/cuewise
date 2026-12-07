@@ -15,6 +15,7 @@ import {
   requestInboxCheck,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
+import { InboxProviderLogo } from './InboxProviderLogo';
 
 const REFRESH_MS = 60_000;
 const SHOWN_ALONE = 4;
@@ -270,6 +271,12 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
       >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="flex min-w-0 items-baseline gap-1.5">
+            {solo && (
+              <InboxProviderLogo
+                provider={solo.source.id}
+                className="h-3.5 w-3.5 flex-none self-center text-secondary"
+              />
+            )}
             <span className="flex-none text-sm font-medium text-primary">
               {solo?.source.label ?? 'Inbox'}
             </span>
@@ -357,6 +364,10 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                         title={all.length > 1 ? all.join(', ') : undefined}
                         className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
                       >
+                        <InboxProviderLogo
+                          provider={entry.source.id}
+                          className="h-3 w-3 flex-none self-center text-secondary"
+                        />
                         <span className="flex-none font-medium text-primary">
                           {entry.source.label}
                         </span>

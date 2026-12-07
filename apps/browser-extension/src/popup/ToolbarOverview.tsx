@@ -4,6 +4,7 @@ import {
   EmailRow,
   formatReminderClock,
   INBOX_SECTION_ID,
+  InboxProviderLogo,
   type InboxWidgetEntry,
   inboxAddressLabel,
   inboxStateKey,
@@ -284,6 +285,10 @@ export const ToolbarOverview: React.FC<{
             id={`inbox-${entry.source.id}`}
             className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
           >
+            <InboxProviderLogo
+              provider={entry.source.id}
+              className="h-3 w-3 flex-none self-center text-secondary"
+            />
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
             <span
               className="min-w-0 flex-1 truncate text-secondary"
