@@ -219,7 +219,7 @@ describe('pollInboxes', () => {
 
     await expect(
       pollInboxes({ ...deps, chime: async () => Promise.reject(new Error('no audio')) })
-    ).resolves.toBe(true);
+    ).resolves.toBe('read');
 
     expect(notifier.notify).toHaveBeenCalledOnce();
   });
@@ -413,8 +413,56 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 60_000);
   });
 
-  it('waits fifteen minutes after a failed poll, even with the user present', async () => {
+  it('retries a minute after a first failed poll', async () => {
     const { fire, source, lastWake } = watchHarness();
+    source.list.mockRejectedValueOnce(new Error('offline'));
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('doubles the wait after each failed poll, up to fifteen minutes', async () => {
+    const { fire, source, lastWake } = watchHarness();
+    source.list.mockRejectedValue(new Error('offline'));
+    const waits: number[] = [];
+
+    for (let poll = 0; poll < 6; poll += 1) {
+      await fire(INBOX_WAKE_ID);
+      waits.push((lastWake() ?? 0) - NOW);
+    }
+
+    expect(waits).toEqual([1, 2, 4, 8, 15, 15].map((minutes) => minutes * 60_000));
+  });
+
+  it('keeps the doubled wait across a service worker restart', async () => {
+    const first = watchHarness();
+    first.source.list.mockRejectedValue(new Error('offline'));
+    await first.fire(INBOX_WAKE_ID);
+    const restarted = watchHarness();
+    restarted.source.list.mockRejectedValue(new Error('offline'));
+
+    await restarted.fire(INBOX_WAKE_ID);
+
+    expect(restarted.lastWake()).toBe(NOW + 2 * 60_000);
+  });
+
+  it('goes back to a minute once a poll reads again', async () => {
+    const { fire, source, lastWake } = watchHarness();
+    source.list.mockRejectedValueOnce(new Error('offline'));
+    source.list.mockRejectedValueOnce(new Error('offline'));
+    await fire(INBOX_WAKE_ID);
+    await fire(INBOX_WAKE_ID);
+    await fire(INBOX_WAKE_ID);
+    source.list.mockRejectedValueOnce(new Error('offline'));
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('keeps the away cadence after a failed poll while the user is away', async () => {
+    const { fire, source, lastWake } = watchHarness({ isActive: () => false });
     source.list.mockRejectedValueOnce(new Error('offline'));
 
     await fire(INBOX_WAKE_ID);
