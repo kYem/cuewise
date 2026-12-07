@@ -8,7 +8,7 @@
     "dev": "astro dev",
     "build": "node scripts/fetch-demo.mts --pages-only && astro build",
     "preview": "astro preview",
-    "type-check": "astro check",
+    "type-check": "astro sync && tsc --noEmit --runExternalCode",
     "clean": "rm -rf dist .astro",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -26,12 +26,12 @@
     "@astrojs/sitemap": "catalog:"
   },
   "devDependencies": {
-    "@astrojs/check": "catalog:",
+    "@astrojs/ts-content-mapper": "0.2.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "@playwright/test": "catalog:",
     "sharp": "catalog:",
-    "typescript": "catalog:astro-ts6",
+    "typescript": "7.1.1-rc",
     "vitest": "catalog:"
   }
 }
