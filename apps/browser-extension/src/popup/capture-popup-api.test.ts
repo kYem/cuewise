@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildDraft,
   type CaptureChromeMock,
@@ -8,12 +8,17 @@ import {
   seedDraft,
   storedDraft,
 } from '../capture/__fixtures__/capture.fixtures';
+import { SELECTION_TIMEOUT_MS } from '../capture/page-selection';
 import { chromeCapturePopupApi } from './capture-popup-api';
 
 let chromeMock: CaptureChromeMock;
 
 beforeEach(() => {
   chromeMock = installCaptureChromeMock();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('chromeCapturePopupApi.loadDraft', () => {
@@ -77,6 +82,24 @@ describe('chromeCapturePopupApi.loadDraft', () => {
     );
 
     expect(await chromeCapturePopupApi.loadDraft()).toMatchObject({ text: '' });
+  });
+
+  it('reads the selection without waiting for the page to finish loading', async () => {
+    await chromeCapturePopupApi.loadDraft();
+
+    expect(chromeMock.scripting.executeScript).toHaveBeenCalledWith(
+      expect.objectContaining({ injectImmediately: true })
+    );
+  });
+
+  it('drafts empty text when the page is too busy to answer', async () => {
+    vi.useFakeTimers();
+    chromeMock.scripting.executeScript.mockReturnValue(new Promise(() => {}));
+
+    const draft = chromeCapturePopupApi.loadDraft();
+    await vi.advanceTimersByTimeAsync(SELECTION_TIMEOUT_MS);
+
+    await expect(draft).resolves.toMatchObject({ text: '' });
   });
 
   it('ignores a stored draft of the wrong shape', async () => {
