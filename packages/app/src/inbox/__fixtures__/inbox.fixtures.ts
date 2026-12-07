@@ -44,6 +44,7 @@ export function fakeSource(
     list: vi.fn<InboxSource['list']>(async () =>
       feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
     ),
+    act: vi.fn<NonNullable<InboxSource['act']>>(async () => {}),
   };
 }
 

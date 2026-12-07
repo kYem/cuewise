@@ -10,6 +10,7 @@ import {
   watchHarness,
 } from './__fixtures__/inbox.fixtures';
 import {
+  actOnInboxEmail,
   INBOX_WAKE_ID,
   inboxNeedsReauth,
   inboxNotificationUrl,
@@ -92,6 +93,28 @@ describe('pollInboxes', () => {
     await pollInboxes(poller([source]).deps);
 
     expect(await inboxRecentIds('resend')).toEqual([]);
+  });
+
+  it('drops an email acted on from the inbox list', async () => {
+    const source = fakeSource([notice('em_2'), notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+
+    await actOnInboxEmail(source, 'em_2', 'read');
+
+    expect(source.act).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'em_2' }),
+      'read'
+    );
+    expect(await inboxRecentIds('resend')).toEqual(['em_1']);
+  });
+
+  it('keeps the email listed when the action fails', async () => {
+    const source = fakeSource([notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+    source.act.mockRejectedValue(new Error('offline'));
+
+    await expect(actOnInboxEmail(source, 'em_1', 'trash')).rejects.toThrow('offline');
+    expect(await inboxRecentIds('resend')).toEqual(['em_1']);
   });
 
   it('keeps polling the other inboxes when one fails', async () => {

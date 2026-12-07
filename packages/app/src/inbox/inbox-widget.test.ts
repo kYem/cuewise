@@ -6,6 +6,7 @@ import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher
 import {
   countNewMail,
   type InboxWidgetEntry,
+  inboxEmailAction,
   isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
@@ -194,5 +195,45 @@ describe('new mail after connecting', () => {
     expect(
       entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).map((email) => email.id)
     ).toEqual(['new']);
+  });
+});
+
+describe('inboxEmailAction', () => {
+  const thread = notice('th_1:1', { threadId: 'th_1' });
+
+  it('offers actions on a thread from an inbox that can act', () => {
+    const source = fakeSource([]);
+    const entry: InboxWidgetEntry = {
+      source,
+      status: 'watching',
+      checking: false,
+      emails: [thread],
+    };
+
+    expect(inboxEmailAction(entry, thread)).toBeTypeOf('function');
+  });
+
+  it('offers none on an email outside a thread', () => {
+    const loose = notice('em_1');
+    const entry: InboxWidgetEntry = {
+      source: fakeSource([]),
+      status: 'watching',
+      checking: false,
+      emails: [loose],
+    };
+
+    expect(inboxEmailAction(entry, loose)).toBeUndefined();
+  });
+
+  it('offers none from an inbox that cannot act', () => {
+    const { act: _act, ...readOnly } = fakeSource([]);
+    const entry: InboxWidgetEntry = {
+      source: readOnly,
+      status: 'watching',
+      checking: false,
+      emails: [thread],
+    };
+
+    expect(inboxEmailAction(entry, thread)).toBeUndefined();
   });
 });

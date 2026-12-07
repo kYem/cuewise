@@ -18,6 +18,7 @@ export {
   countNewMail,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
+  inboxEmailAction,
   inboxWidgetSources,
   isUnseenEmail,
   markInboxSeen,

@@ -38,6 +38,7 @@ export function fakeResendHost(
       current = null;
     }),
     listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => current),
+    actOnResendThread: vi.fn<ResendInboxApi['actOnResendThread']>(async () => {}),
   };
   return {
     api,

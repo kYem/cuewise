@@ -12,7 +12,12 @@ export interface InboxNotice {
   url: string;
   /** The inbox address it was sent to; absent from a server older than this field. */
   to?: string;
+  /** The provider's thread, for actions on it; absent when the provider has none. */
+  threadId?: string;
 }
+
+/** `trash` moves mail to the provider's trash, which it empties on its own schedule. */
+export type InboxAction = 'read' | 'trash';
 
 export type InboxFeed =
   | { kind: 'emails'; emails: InboxNotice[] }
@@ -30,4 +35,6 @@ export interface InboxSource {
   /** Opened by the "connect again" notification; null leaves it to the host's own settings. */
   readonly reauthUrl: string | null;
   readonly reauthMessage: { title: string; body: string };
+  /** Absent where the provider's mail can only be read. */
+  act?(email: InboxNotice, action: InboxAction): Promise<void>;
 }

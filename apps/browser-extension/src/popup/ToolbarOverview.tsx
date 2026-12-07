@@ -7,6 +7,7 @@ import {
   InboxProviderLogo,
   type InboxWidgetEntry,
   inboxAddressLabel,
+  inboxEmailAction,
   inboxStateKey,
   inboxWidgetSources,
   isUnseenEmail,
@@ -21,7 +22,7 @@ import {
   requestInboxCheck,
   useReminderPromptStore,
 } from '@cuewise/app/toolbar-overview';
-import { logger, type Reminder } from '@cuewise/shared';
+import { type InboxAction, logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
 import { AlarmClock, CircleCheck, Plus, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
@@ -82,6 +83,14 @@ export const ToolbarOverview: React.FC<{
       })
       .catch((cause: unknown) => logger.warn('Could not reload the inboxes', { cause }));
   };
+
+  const withReload = (act: ((action: InboxAction) => Promise<void>) | undefined) =>
+    act === undefined
+      ? undefined
+      : async (action: InboxAction) => {
+          await act(action);
+          reloadInbox();
+        };
 
   const checkNow = () => {
     setChecking(true);
@@ -307,6 +316,7 @@ export const ToolbarOverview: React.FC<{
                 key={email.id}
                 email={email}
                 unseen={isUnseenEmail(entry, email, seenAt)}
+                onAction={withReload(inboxEmailAction(entry, email))}
                 now={now}
               />
             ))}

@@ -1,7 +1,8 @@
-import { logger } from '@cuewise/shared';
+import { logger, type ResendThreadAct } from '@cuewise/shared';
 import type { Hono } from 'hono';
 import type { AuthVars } from '../auth-middleware';
 import type { Env } from '../env';
+import { parseJsonBody } from '../http';
 import type { AppDepsResolved } from '../index';
 import { registerOAuthConnectRoutes } from '../oauth/connect-routes';
 import { openGrant, withFreshToken } from '../oauth/grant-lifecycle';
@@ -9,7 +10,7 @@ import { jwtExpiry } from '../oauth/jwt-expiry';
 import { callbackUrl, type OAuthProvider, type OAuthTokenClient } from '../oauth/provider';
 import { createStandardTokenClient } from '../oauth/token-client';
 import { problem } from '../problem-details';
-import { listReceivedEmails, type ResendFetch } from '../resend-client';
+import { actOnThread, listReceivedEmails, type ResendFetch } from '../resend-client';
 
 const PROVIDER = 'resend';
 const RESEND_ISSUER = 'https://api.resend.com';
@@ -95,4 +96,39 @@ export function registerResendRoutes(
     );
     return emails instanceof Response ? emails : c.json({ emails });
   });
+
+  app.post('/v1/integrations/resend/threads/act', async (c) => {
+    const raw = await parseJsonBody(c);
+    if (raw instanceof Response) {
+      return raw;
+    }
+    const request = threadActOf(raw);
+    if (request === null) {
+      return problem('invalid_request');
+    }
+    const store = deps.storeFactory(c.env.DB);
+    const grant = await openGrant(provider, store, c, c.get('userId'));
+    if (grant instanceof Response) {
+      return grant;
+    }
+    const done = await withFreshToken(grant, (token) =>
+      actOnThread(grant.client.fetch, token, request)
+    );
+    return done instanceof Response ? done : c.body(null, 204);
+  });
+}
+
+const MAX_ID_LENGTH = 320;
+
+function threadActOf(raw: unknown): ResendThreadAct | null {
+  if (typeof raw !== 'object' || raw === null) {
+    return null;
+  }
+  const { inbox, threadId, action } = raw as Record<string, unknown>;
+  const valid = (value: unknown): value is string =>
+    typeof value === 'string' && value !== '' && value.length <= MAX_ID_LENGTH;
+  if (!valid(inbox) || !valid(threadId) || (action !== 'read' && action !== 'trash')) {
+    return null;
+  }
+  return { inbox, threadId, action };
 }

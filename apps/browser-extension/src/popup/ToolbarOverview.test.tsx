@@ -326,3 +326,52 @@ describe('ToolbarOverview', () => {
     expect(screen.queryByRole('button', { name: 'Reload extension' })).not.toBeInTheDocument();
   });
 });
+
+describe('ToolbarOverview email actions', () => {
+  function actingResend() {
+    const act = vi.fn(async () => {});
+    offerInboxWidget([{ ...RESEND, act }]);
+    return act;
+  }
+
+  it('marks a Resend thread read from its row and drops the row', async () => {
+    const act = actingResend();
+    await seedInbox('resend', [
+      email('r1', 1, { threadId: 'th_r1' }),
+      email('r2', 2, { threadId: 'th_r2' }),
+    ]);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+    const row = (await screen.findByRole('link', { name: /Subject r1/ })).closest('li');
+    if (row === null) {
+      throw new Error('expected a list row');
+    }
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Mark read' }));
+
+    expect(act).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'r1' }), 'read');
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('link', { name: /Subject r1/ })).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole('link', { name: /Subject r2/ })).toBeInTheDocument();
+  });
+
+  it('deletes a Resend thread from its row', async () => {
+    const act = actingResend();
+    await seedInbox('resend', [email('r1', 1, { threadId: 'th_r1' })]);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    expect(act).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'r1' }), 'trash');
+  });
+
+  it('shows no actions on mail outside a thread', async () => {
+    actingResend();
+    await seedInbox('resend', [email('r1', 1)]);
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    await screen.findByRole('link', { name: /Subject r1/ });
+
+    expect(screen.queryByRole('button', { name: 'Mark read' })).not.toBeInTheDocument();
+  });
+});

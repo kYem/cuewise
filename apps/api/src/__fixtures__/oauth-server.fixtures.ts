@@ -38,6 +38,7 @@ export class FakeAuthorizationServer {
   readonly revoked: string[] = [];
   readonly refreshCalls: string[] = [];
   readonly dataCalls: string[] = [];
+  readonly writes: { method: string; path: string; body: unknown }[] = [];
   readonly issuedAccessTokens: string[] = [];
   options: ServerOptions;
 
@@ -181,6 +182,12 @@ export class FakeAuthorizationServer {
     }
     if (this.dialect === 'notion') {
       return this.json({ results: [], has_more: false });
+    }
+    const method = init?.method ?? 'GET';
+    if (method !== 'GET') {
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+      this.writes.push({ method, path: url.pathname, body });
+      return this.json({ object: 'thread', id: url.pathname.split('/').at(-1) });
     }
     return this.json({
       data: url.pathname === '/emails/receiving' ? (this.options.received ?? []) : [],
