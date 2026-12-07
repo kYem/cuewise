@@ -2,7 +2,7 @@ import { createSelectorMock } from '@cuewise/test-utils';
 import { conceptCardFactory } from '@cuewise/test-utils/factories';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   liveIds,
   RunButton,
@@ -71,6 +71,10 @@ describe('ConceptRotation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.location.hash = '';
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('offers the due concept to the palette while a quote shows', () => {
@@ -295,6 +299,35 @@ describe('ConceptRotation', () => {
     });
 
     expect(screen.getByText('QUOTE')).toBeInTheDocument();
+  });
+
+  it('keeps a card graded again in the queue', async () => {
+    setup({ framing: 'queue', cards: [dueCard] });
+
+    render(<ConceptRotation fallback={<div>QUOTE</div>} />);
+    fireEvent.click(screen.getByRole('button', { name: /reveal answer/i }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /again/i }));
+    });
+
+    expect(screen.queryByText('QUOTE')).not.toBeInTheDocument();
+  });
+
+  it('brings a relearning card back once its wait passes', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-16T09:00:00.000Z') });
+    const relearning = conceptCardFactory.build({
+      term: 'Saga pattern',
+      schedule: { ...dueCard.schedule, relearnAt: '2026-06-16T09:10:00.000Z' },
+    });
+    setup({ framing: 'queue', cards: [relearning] });
+
+    render(<ConceptRotation fallback={<div>QUOTE</div>} />);
+    expect(screen.getByText('QUOTE')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(10 * 60_000);
+    });
+
+    expect(screen.getByText('Saga pattern')).toBeInTheDocument();
   });
 
   it('surfaces a due card when the shortcut is pressed on a quote', () => {

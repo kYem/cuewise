@@ -93,9 +93,8 @@ interface ConceptRotationProps {
  * Blends due concept cards into the quote slot. Decides once per tab (in an
  * effect, so render stays pure) whether to surface concepts: ambient framing
  * yields back to quotes after one card, while queue framing clears the due pile
- * front-to-back. A graded card leaves the deck for the rest of the tab (so a
- * lapsing "Again" card never loops back immediately); the toolbar's prev/next
- * browse what remains.
+ * front-to-back. A card graded Good or Easy leaves the deck for the rest of the tab; an "Again"
+ * card stays and returns once its relearn wait passes. The toolbar's prev/next browse what remains.
  */
 export const ConceptRotation: React.FC<ConceptRotationProps> = ({
   fallback,
@@ -120,6 +119,7 @@ export const ConceptRotation: React.FC<ConceptRotationProps> = ({
   // The card on screen, so a deck change from another realm cannot move the reader off it.
   const [anchorId, setAnchorId] = useState<string | null>(null);
   const [slot, setSlot] = useState<SlotOverride>('auto');
+  const [relearnWake, setRelearnWake] = useState(0);
 
   // NewTabPage loads the deck: it is the only host, and it reads the cards itself whether or not
   // this renders. Initializing here too cost every new tab a second read and reconcile.
@@ -139,7 +139,20 @@ export const ConceptRotation: React.FC<ConceptRotationProps> = ({
       return [];
     }
     return getDueConceptCards(cards, new Date()).filter((card) => !handledIds.includes(card.id));
-  }, [enabled, isLoading, cards, handledIds]);
+  }, [enabled, isLoading, cards, handledIds, relearnWake]);
+
+  useEffect(() => {
+    const nextRelearnMs = Math.min(
+      ...cards
+        .map((card) => Date.parse(card.schedule.relearnAt ?? ''))
+        .filter((ms) => ms > Date.now())
+    );
+    if (!Number.isFinite(nextRelearnMs)) {
+      return;
+    }
+    const timer = setTimeout(() => setRelearnWake((wake) => wake + 1), nextRelearnMs - Date.now());
+    return () => clearTimeout(timer);
+  }, [cards, relearnWake]);
 
   // The cadence coin-flip lives here (not in render) to keep the render pure.
   useEffect(() => {
@@ -230,7 +243,9 @@ export const ConceptRotation: React.FC<ConceptRotationProps> = ({
     if (!ok) {
       return;
     }
-    setHandledIds((ids) => [...ids, surfaced.id]);
+    if (grade !== 'again') {
+      setHandledIds((ids) => [...ids, surfaced.id]);
+    }
     // Ambient: one moment of recall, then back to the calm quote rotation.
     if (framing === 'ambient') {
       yieldToQuotes();
