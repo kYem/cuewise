@@ -1,7 +1,10 @@
 import { logger } from '@cuewise/shared';
 import { useEffect, useRef } from 'react';
 
-/** Timed refreshes wait out their window or stand down after a failure, so an outage can pin an error. */
+/**
+ * Timed refreshes wait out their window or stand down after a failure, so an outage can
+ * pin an error.
+ */
 export function useOnReconnect(onReconnect: () => unknown): void {
   const callbackRef = useRef(onReconnect);
   callbackRef.current = onReconnect;

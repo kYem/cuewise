@@ -197,6 +197,27 @@ describe('reconnecting', () => {
     expect(store.refresh).not.toHaveBeenCalled();
   });
 
+  it('does not fetch again when the network comes back mid-fetch', async () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore({ isFetching: true, lastFetch: staleReading() });
+    render(<WeatherWidget />);
+
+    await reconnect();
+
+    expect(store.refresh).not.toHaveBeenCalled();
+  });
+
+  it('stops listening for the network once unmounted', async () => {
+    mockSettings({ weatherUnits: 'metric' });
+    const store = mockWeatherStore({ lastFetch: staleReading() });
+    const { unmount } = render(<WeatherWidget />);
+    unmount();
+
+    await reconnect();
+
+    expect(store.refresh).not.toHaveBeenCalled();
+  });
+
   it('does not fetch when the network comes back while weather is off', async () => {
     mockSettings({ showWeather: false, weatherUnits: 'metric' });
     const store = mockWeatherStore({ lastFetch: staleReading() });

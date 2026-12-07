@@ -241,6 +241,6 @@ test('an open page brings a backed-off inbox check forward when the network retu
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
 
   await expect
-    .poll(async () => ((await nextWakeAt(worker)) ?? 0) - Date.now())
+    .poll(async () => ((await nextWakeAt(worker)) ?? Number.POSITIVE_INFINITY) - Date.now())
     .toBeLessThanOrEqual(60_000);
 });

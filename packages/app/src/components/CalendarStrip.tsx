@@ -142,7 +142,7 @@ export const CalendarStrip: React.FC<CalendarStripProps> = ({
       }
     };
     document.addEventListener('visibilitychange', refreshIfStale);
-    // A fetch that failed while the page stayed in view is otherwise never retried.
+    // A fetch that failed while the page stayed in view otherwise waits for midnight.
     window.addEventListener('online', refreshIfStale);
     return () => {
       document.removeEventListener('visibilitychange', refreshIfStale);

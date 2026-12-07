@@ -224,13 +224,14 @@ if (inboxSources.length > 0) {
       pollSoon();
     }
   });
-  // Failed polls back off up to fifteen minutes, longer than a brief outage lasts. This hears it
-  // only while awake; open pages relay theirs with the poll-soon message.
+  // Failed polls back off up to 15 minutes, longer than a brief outage. The worker hears
+  // `online` only while awake; open pages relay theirs with the poll-soon message.
   globalThis.addEventListener('online', pollSoon);
   void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (isInboxPollSoonMessage(msg)) {
       pollSoon();
+      sendResponse(null);
       return false;
     }
     if (!isInboxCheckMessage(msg)) {
