@@ -190,10 +190,10 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
   const retry = () => {
     reload().catch((error: unknown) => logger.warn('Could not reload Notion goals', { error }));
   };
+  // Only what failed: an aging list is useStaleRefresh's, and a second read would race it.
   useOnReconnect(() => {
-    const age = readyFor === null ? Number.NaN : Date.now() - Date.parse(readyFor.fetchedAt);
-    const fresh = age <= NOTION_STALE_MS;
-    if (view.status === 'failed' || (connectedId !== null && !fresh)) {
+    const listFailed = (list.status === 'blocked' && list.reason === 'failed') || readyFor?.stale;
+    if (view.status === 'failed' || (connectedId !== null && listFailed)) {
       return reload();
     }
   });

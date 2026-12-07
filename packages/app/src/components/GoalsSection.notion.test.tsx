@@ -266,6 +266,34 @@ describe('GoalsSection - Notion source', () => {
     expect(host.api.listNotionItems).toHaveBeenCalledOnce();
   });
 
+  it('rereads a list a failed save left out of date when the network comes back', async () => {
+    const user = userEvent.setup();
+    mockStores({ goalsSource: 'notion' });
+    const host = connectedHost();
+    host.api.setNotionItemDone.mockRejectedValueOnce(problem('network_error'));
+    renderGoalsWithNotion(host);
+    await user.click(
+      await screen.findByRole('button', { name: 'Mark as complete: Write the brief' })
+    );
+    await screen.findByText(/may be out of date/);
+
+    await goOnline();
+
+    await waitFor(() => expect(host.api.listNotionItems).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not read again while the first read is still loading', async () => {
+    mockStores({ goalsSource: 'notion' });
+    const host = connectedHost();
+    host.api.listNotionItems.mockReturnValue(new Promise(() => {}));
+    renderGoalsWithNotion(host);
+    await waitFor(() => expect(host.api.listNotionItems).toHaveBeenCalledOnce());
+
+    await goOnline();
+
+    expect(host.api.listNotionItems).toHaveBeenCalledOnce();
+  });
+
   it('leaves a disconnected Notion alone when the network comes back', async () => {
     mockStores({ goalsSource: 'notion' });
     const host = fakeNotionHost();
