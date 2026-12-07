@@ -1,7 +1,14 @@
 import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSource, NOW, notice, poller, watchHarness } from './__fixtures__/inbox.fixtures';
+import {
+  fakeSource,
+  inboxRecentIds,
+  NOW,
+  notice,
+  poller,
+  watchHarness,
+} from './__fixtures__/inbox.fixtures';
 import {
   INBOX_WAKE_ID,
   inboxNeedsReauth,
@@ -328,6 +335,73 @@ describe('startInboxWatch', () => {
     await watch.resume(NOW + 15 * 60_000);
 
     expect(lastWake()).toBeUndefined();
+  });
+
+  it('skips a wake during a work session and wakes again when it ends', async () => {
+    const { fire, source, lastWake } = watchHarness({ holdUntil: async () => NOW + 20_000 });
+    await pollInboxes(poller([source]).deps);
+    source.list.mockClear();
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(source.list).not.toHaveBeenCalled();
+    expect(lastWake()).toBe(NOW + 20_000);
+  });
+
+  it('keeps its usual cadence while a long work session runs', async () => {
+    const { fire, lastWake } = watchHarness({ holdUntil: async () => NOW + 25 * 60_000 });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('keeps its away cadence while a long work session runs', async () => {
+    const { fire, lastWake } = watchHarness({
+      isActive: () => false,
+      holdUntil: async () => NOW + 25 * 60_000,
+    });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
+  it('keeps its away cadence during a work session while no inbox is connected', async () => {
+    const { fire, source, lastWake } = watchHarness({ holdUntil: async () => NOW + 25 * 60_000 });
+    source.list.mockResolvedValue({ kind: 'not-connected' });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
+  it('still plans the next wake when a just-connected inbox fails during a work session', async () => {
+    const { fire, source, lastWake } = watchHarness({ holdUntil: async () => NOW + 20_000 });
+    source.list.mockRejectedValue(new Error('offline'));
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 20_000);
+  });
+
+  it('records a just-connected inbox during a work session without announcing it', async () => {
+    const { fire, source, notifier } = watchHarness({ holdUntil: async () => NOW + 20_000 });
+    source.list.mockResolvedValue({ kind: 'emails', emails: [notice('em_1')] });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(source.list).toHaveBeenCalledOnce();
+    expect(notifier.notify).not.toHaveBeenCalled();
+    expect(await inboxRecentIds('resend')).toEqual(['em_1']);
+  });
+
+  it('polls on request even during a work session', async () => {
+    const { watch, source } = watchHarness({ holdUntil: async () => NOW + 20_000 });
+
+    await watch.checkNow();
+
+    expect(source.list).toHaveBeenCalledOnce();
   });
 
   it('polls on request and plans the next wake', async () => {

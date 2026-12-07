@@ -5,7 +5,7 @@ import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxApi } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
 import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
-import { SelectControl, SettingDivider, SettingRow } from './SettingControls';
+import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 import { PlayButton, SOUND_OPTIONS } from './sound-controls';
@@ -16,6 +16,12 @@ const soundRow = {
   label: 'Sound for new mail',
   help: 'Plays when a new-email notification appears.',
   keywords: 'sound chime audio alert',
+};
+
+const holdRow = {
+  label: 'Hold new mail during focus sessions',
+  help: 'Notifications and the sound wait until your Pomodoro work session ends.',
+  keywords: 'focus pomodoro quiet do not disturb mute',
 };
 
 /** The inboxes this client can offer; a provider left out is not shown. */
@@ -44,6 +50,13 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
           <PlayButton sound={s.inboxSound} context="start" />
         </div>
       </SettingRow>
+      <SettingRow {...holdRow} filter={filter}>
+        <Switch
+          label={holdRow.label}
+          checked={s.inboxHoldDuringFocus}
+          onChange={(checked) => set({ inboxHoldDuringFocus: checked })}
+        />
+      </SettingRow>
     </>
   );
   return {
@@ -55,8 +68,9 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
       ...(hosts.gmail ? [gmailSearchRow] : []),
       ...(hosts.resend ? [resendSearchRow] : []),
       soundRow,
+      holdRow,
     ],
     terms:
-      'inbox email mail notifications new emails gmail google resend api key received sound chime',
+      'inbox email mail notifications new emails gmail google resend api key received sound chime focus pomodoro',
   };
 }

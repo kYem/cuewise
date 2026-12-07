@@ -6,6 +6,7 @@ import {
   minutesToSeconds,
   type NotificationSoundType,
   type PomodoroSession,
+  STORAGE_KEYS,
 } from '@cuewise/shared';
 import {
   getPomodoroSessions,
@@ -62,7 +63,7 @@ function durationForSession(
   return workDuration;
 }
 
-interface PomodoroStore {
+export interface PomodoroStore {
   // State
   status: TimerStatus;
   sessionType: SessionType;
@@ -645,7 +646,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
     }),
     {
-      name: 'pomodoroState', // Storage key
+      name: STORAGE_KEYS.POMODORO_STATE,
       storage: createJSONStorage(() => chromeLocalStorage),
       partialize: (state) => ({
         // Only persist state data, not functions or loading/error states
@@ -692,7 +693,7 @@ export function usePomodoroStorageSync() {
     }
     // Rehydrate only: completeSession() here double-completes with tick() and skips breaks.
     const unsubscribe = safeSubscribe(store, 'the pomodoro timer', (keys, area) => {
-      if (area !== 'local' || !keys.includes('pomodoroState')) {
+      if (area !== 'local' || !keys.includes(STORAGE_KEYS.POMODORO_STATE)) {
         return;
       }
       // Caught here, not returned: the port's guard logs a rejection without naming what failed.

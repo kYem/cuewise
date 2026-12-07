@@ -5,6 +5,7 @@
 
 import {
   INBOX_WAKE_ID,
+  inboxHoldUntil,
   inboxNotificationUrl,
   isInboxNotification,
   mapSyncStatusToUi,
@@ -205,6 +206,7 @@ if (inboxSources.length > 0) {
     notifier,
     isActive: async () => (await chrome.idle.queryState(60)) === 'active',
     chime: playInboxChime,
+    holdUntil: inboxHoldUntil,
   });
   chrome.idle.onStateChanged.addListener((state) => state === 'active' && void watch.userActive());
   void chrome.alarms.get(INBOX_WAKE_ID).then((armed) => watch.resume(armed?.scheduledTime ?? null));

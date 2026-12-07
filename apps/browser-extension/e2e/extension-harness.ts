@@ -10,9 +10,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const EXTENSION_ROOT = path.resolve(__dirname, '..');
 export const EXTENSION_DIST = path.join(EXTENSION_ROOT, 'dist');
 
-/** `env` reaches the vite build, e.g. VITE_PLAYER_ORIGIN. */
-export function buildExtension(env: NodeJS.ProcessEnv = {}): void {
-  execFileSync('pnpm', ['--filter', '@cuewise/browser-extension', 'build'], {
+/**
+ * `env` reaches the vite build, e.g. VITE_PLAYER_ORIGIN. Development mode lets the manifest reach a
+ * local VITE_SYNC_API_BASE_URL; `outDir` keeps such a build out of dist.
+ */
+export function buildExtension(
+  env: NodeJS.ProcessEnv = {},
+  { mode, outDir }: { mode?: 'development'; outDir?: string } = {}
+): void {
+  const viteArgs = [...(mode ? ['--mode', mode] : []), ...(outDir ? ['--outDir', outDir] : [])];
+  execFileSync('pnpm', ['--filter', '@cuewise/browser-extension', 'build', ...viteArgs], {
     cwd: EXTENSION_ROOT,
     stdio: 'inherit',
     env: { ...process.env, ...env },
@@ -37,7 +44,12 @@ export async function launchExtension(
   const context = await chromium.launchPersistentContext(options.profileDir ?? '', {
     channel: 'chromium',
     headless: true,
-    args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
+    // Headless Chrome still hands notifications to macOS; without this, test mail pops up on the desktop.
+    args: [
+      `--disable-extensions-except=${extensionDir}`,
+      `--load-extension=${extensionDir}`,
+      '--disable-features=SystemNotifications,NativeNotifications',
+    ],
   });
   let [worker] = context.serviceWorkers();
   if (!worker) {
