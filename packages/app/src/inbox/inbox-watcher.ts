@@ -130,7 +130,8 @@ async function pollSource(
     watching.recent !== undefined &&
     newestAt === watching.newestAt &&
     emails.length === Object.keys(watching.links).length &&
-    emails.every((email) => watching.links[email.id] === email.url);
+    emails.every((email) => watching.links[email.id] === email.url) &&
+    watching.recent.every((kept, index) => kept.threadId === emails[index]?.threadId);
   if (!unchanged) {
     const next: InboxWatchState = {
       status: 'watching',

@@ -1,4 +1,4 @@
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -93,6 +93,18 @@ describe('pollInboxes', () => {
     await pollInboxes(poller([source]).deps);
 
     expect(await inboxRecentIds('resend')).toEqual([]);
+  });
+
+  it('saves thread ids a server newer than the saved list adds', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+
+    await pollInboxes(poller([fakeSource([notice('em_1', { threadId: 'th_1' })])]).deps);
+
+    const state = await getStorage().get<{ recent?: { threadId?: string }[] }>(
+      'inboxWatch:resend',
+      'local'
+    );
+    expect(state?.recent?.[0]?.threadId).toBe('th_1');
   });
 
   it('drops an email acted on from the inbox list', async () => {

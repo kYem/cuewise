@@ -196,7 +196,7 @@ export async function listReceivedEmails(
   return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
 }
 
-/** A thread already gone is done; a refused token renews like a read. */
+/** A refused token renews like a read; a missing thread is an error, so a wrong path shows. */
 export async function actOnThread(
   fetchFn: ResendFetch,
   token: string,
@@ -215,7 +215,7 @@ export async function actOnThread(
     const name = error instanceof Error ? error.name : 'unknown';
     throw new ProviderUnavailableError(`resend request did not complete (${name})`);
   }
-  if (res.ok || res.status === 404) {
+  if (res.ok) {
     return;
   }
   if (res.status === 401) {

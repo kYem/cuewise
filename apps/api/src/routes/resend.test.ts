@@ -244,6 +244,15 @@ describe('POST /v1/integrations/resend/threads/act', () => {
     ]);
   });
 
+  it('reports a thread Resend cannot find instead of claiming success', async () => {
+    const { app, server, token } = await connected(RESEND_CASE);
+    server.options = { readStatus: 404 };
+
+    const res = await act(app, token, { inbox: INBOX, threadId: 'th_gone', action: 'trash' });
+
+    expect(res.status).toBe(503);
+  });
+
   it.each([
     ['an unknown action', { inbox: INBOX, threadId: 'th_1', action: 'archive' }],
     ['no inbox', { threadId: 'th_1', action: 'read' }],

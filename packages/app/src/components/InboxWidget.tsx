@@ -164,7 +164,7 @@ export const EmailRow: React.FC<{
         </time>
       </a>
       {onAction !== undefined && (
-        <div className="absolute top-1 right-2 flex gap-0.5 rounded-md bg-surface-variant opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <div className="absolute top-1 right-2 flex gap-0.5 rounded-md bg-surface-variant opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           <RowAction label="Mark read" disabled={busy} onClick={() => run('read')}>
             <MailOpen className="h-3.5 w-3.5" />
           </RowAction>
