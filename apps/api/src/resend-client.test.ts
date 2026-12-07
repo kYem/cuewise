@@ -92,6 +92,19 @@ describe('listReceivedEmails with Resend inboxes', () => {
   const INBOX = '/inboxes/support%40cuewise.app/threads';
   const inboxes = { '/inboxes': { body: { data: [resendInbox('support@cuewise.app')] } } };
 
+  it('leaves out threads already read in Resend', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: {
+        body: { data: [resendThread('th_read', { read: true }), resendThread('th_new')] },
+      },
+    });
+
+    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, async () => {});
+
+    expect(emails.map((email) => email.id.split(':')[0])).toEqual(['th_new']);
+  });
+
   it('links each thread to its conversation in the dashboard', async () => {
     const fetchFn = resendRoutes({
       ...inboxes,

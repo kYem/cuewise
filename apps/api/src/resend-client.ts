@@ -71,6 +71,7 @@ interface InboxThread {
   from?: unknown;
   subject?: unknown;
   received_at?: unknown;
+  read?: unknown;
 }
 
 function threadNotice(address: string, item: unknown): ResendNotice | null {
@@ -78,7 +79,7 @@ function threadNotice(address: string, item: unknown): ResendNotice | null {
     return null;
   }
   const thread = item as InboxThread;
-  if (typeof thread.id !== 'string' || thread.id === '') {
+  if (typeof thread.id !== 'string' || thread.id === '' || thread.read === true) {
     return null;
   }
   const at = receivedAt(thread.received_at);
