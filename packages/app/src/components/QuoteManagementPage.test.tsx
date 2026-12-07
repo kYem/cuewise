@@ -1,4 +1,4 @@
-import type { Quote } from '@cuewise/shared';
+import type { Quote, QuoteCollection } from '@cuewise/shared';
 import { quoteFactory } from '@cuewise/test-utils/factories';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, type Mock, vi } from 'vitest';
@@ -136,5 +136,51 @@ describe('QuoteManagementPage bulk selection', () => {
     } else {
       await waitFor(() => expect(screen.getByText(stillSelected)).toBeInTheDocument());
     }
+  });
+});
+
+describe('QuoteManagementPage new-tab collections', () => {
+  const stoics: QuoteCollection = {
+    id: 'stoics',
+    name: 'Stoics',
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+  const inStoics = quoteFactory.build({
+    id: 'in',
+    text: 'Inside the collection',
+    collectionIds: ['stoics'],
+  });
+  const outside = quoteFactory.build({
+    id: 'out',
+    text: 'Outside the collection',
+    collectionIds: [],
+  });
+
+  function renderWithRotation(setActiveCollectionIds: Mock = vi.fn()): void {
+    useQuoteStore.setState({
+      quotes: [inStoics, outside],
+      collections: [stoics],
+      activeCollectionIds: ['stoics'],
+      setActiveCollectionIds,
+      isLoading: false,
+      error: null,
+      initialize: vi.fn(async () => undefined),
+    });
+    render(<QuoteManagementPage />);
+  }
+
+  it('lists every quote even when new tabs are limited to a collection', () => {
+    renderWithRotation();
+
+    expect(screen.getByText(/Outside the collection/)).toBeInTheDocument();
+  });
+
+  it('clears the new-tab collections only from the button that says so', () => {
+    const setActiveCollectionIds = vi.fn();
+    renderWithRotation(setActiveCollectionIds);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all collections on new tabs' }));
+
+    expect(setActiveCollectionIds).toHaveBeenCalledWith([]);
   });
 });

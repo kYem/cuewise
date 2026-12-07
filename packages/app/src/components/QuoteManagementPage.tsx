@@ -71,17 +71,9 @@ export const QuoteManagementPage: React.FC = () => {
   const [showResetAllConfirm, setShowResetAllConfirm] = useState(false);
   const [isBulkLoading, setIsBulkLoading] = useState(false);
 
-  const collectionQuotes = useMemo(
-    () =>
-      activeCollectionIds.length > 0
-        ? quotes.filter((q) => q.collectionIds?.some((id) => activeCollectionIds.includes(id)))
-        : quotes,
-    [quotes, activeCollectionIds]
-  );
-
   const filteredQuotes = useMemo(() => {
     const matches = FILTERS.find((f) => f.type === filterType)?.matches ?? FILTERS[0].matches;
-    let result = collectionQuotes.filter(matches);
+    let result = quotes.filter(matches);
 
     // Apply category filter
     if (selectedCategory !== 'all') {
@@ -110,7 +102,7 @@ export const QuoteManagementPage: React.FC = () => {
     });
 
     return result;
-  }, [collectionQuotes, searchQuery, filterType, selectedCategory]);
+  }, [quotes, searchQuery, filterType, selectedCategory]);
 
   // Selection state and handlers
   const {
@@ -398,27 +390,27 @@ export const QuoteManagementPage: React.FC = () => {
                 >
                   {filter.label}
                   <span className="text-xs tabular-nums text-secondary">
-                    {collectionQuotes.filter(filter.matches).length}
+                    {quotes.filter(filter.matches).length}
                   </span>
                 </button>
               ))}
             </div>
 
             {activeCollectionIds.length > 0 && (
-              <div className="mt-3 flex items-center justify-between rounded-lg border border-border bg-surface px-3 py-2 text-sm backdrop-blur-md">
-                <span className="flex items-center gap-2 text-secondary">
-                  <FolderOpen className="size-4" />
-                  Filtering by collection{activeCollectionIds.length > 1 ? 's' : ''}:{' '}
-                  <strong className="text-primary">{activeCollectionNames}</strong>
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-secondary">
+                <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  New tabs only show quotes from{' '}
+                  <strong className="text-primary">{activeCollectionNames}</strong>.
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveCollectionIds([])}
                   className="font-medium text-primary-600 hover:text-primary"
                 >
-                  Clear filter
+                  Show all collections on new tabs
                 </button>
-              </div>
+              </p>
             )}
 
             {showAddForm && (
