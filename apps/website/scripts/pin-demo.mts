@@ -29,7 +29,7 @@ async function main() {
   );
   console.log(sha256);
   console.log(
-    'Retake every screenshot from the new build: pnpm demo:shots && pnpm demo:capture-shot && pnpm demo:integration-shot && pnpm e2e'
+    'Retake every screenshot from the new build: pnpm demo:shots && pnpm demo:capture-shot && pnpm demo:integration-shot && pnpm demo:resend-shot && pnpm e2e'
   );
 }
 

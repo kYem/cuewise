@@ -231,12 +231,6 @@ h1.hero-title {
   margin: 0 auto;
   max-width: 16ch;
 }
-.hero-title .accent {
-  background: linear-gradient(120deg, #a78bfa 0%, #c084fc 45%, #f0abfc 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 .hero-sub {
   max-width: 60ch;
   margin: 26px auto 0;
@@ -387,9 +381,6 @@ h2.section-title {
   letter-spacing: -0.02em;
   color: #fff;
   text-wrap: balance;
-}
-.section-title .accent {
-  color: #c084fc;
 }
 .section-desc {
   margin-top: 18px;
@@ -787,6 +778,46 @@ footer {
   color: #fff;
 }
 
+.article .page-hero {
+  text-align: left;
+}
+.article .page-hero .wrap,
+.article .section-pad .wrap {
+  max-width: 720px;
+}
+.article .page-hero .hero-sub {
+  margin-left: 0;
+  margin-right: 0;
+}
+.article .section-pad {
+  padding-top: 48px;
+}
+.article .content-card {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
+  margin-bottom: 44px;
+}
+.article .content-card h2 {
+  font-size: 24px;
+}
+.article .content-card h2 svg {
+  display: none;
+}
+.article .content-card p,
+.article .content-card li {
+  font-size: 17px;
+  line-height: 1.75;
+}
+.article .content-card p + p,
+.article .content-card ul + p,
+.article .content-card p + ul {
+  margin-top: 14px;
+}
+
 /* ---------- FAQ accordions (native details) ---------- */
 .faq-item {
   border-radius: var(--radius-xl);
@@ -930,9 +961,6 @@ footer {
 /* ---------- Home v2 ---------- */
 h1.hero-title-wide {
   max-width: 24ch;
-}
-.hero-title-wide .accent {
-  display: block;
 }
 
 .split-head {

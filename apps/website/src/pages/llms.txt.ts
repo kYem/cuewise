@@ -50,7 +50,7 @@ const body = [
   '',
   link(
     '/blog/resend-inbox-notifications/',
-    "A second inbox that isn't tied to Google",
+    'Resend inbox notifications in Chrome and on your Mac',
     'Notifications for a Resend inbox in Chrome and on macOS'
   ),
   link(
