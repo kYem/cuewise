@@ -191,6 +191,11 @@ export function registerOAuthConnectRoutes<C>(
     if (state === null || !isAllowedReturnUri(state.returnUri, c.env)) {
       return problem('invalid_request', { detail: 'Bad state.' });
     }
+    if (provider.issuer !== undefined && c.req.query('iss') !== provider.issuer) {
+      // RFC 9207 §2.4: a missing or foreign issuer means the response is not this provider's.
+      logger.warn(`${label} callback carried a missing or foreign issuer`);
+      return returnWithError(label, state.returnUri, 'server_error');
+    }
     const denied = c.req.query('error');
     if (denied !== undefined) {
       if (denied === 'access_denied') {

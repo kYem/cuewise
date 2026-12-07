@@ -74,8 +74,9 @@ export interface SealedGrant {
   tokenFingerprint: string;
 }
 
-/** The access pair a (re)connect displaced: enough to revoke it, nothing more. */
-export type ReplacedGrant = Pick<SealedGrant, 'ciphertext' | 'iv' | 'tokenFingerprint'>;
+/** The tokens a (re)connect displaced: enough to revoke the grant, whichever token ends it. */
+export type ReplacedGrant = Pick<SealedGrant, 'ciphertext' | 'iv' | 'tokenFingerprint'> &
+  Partial<Pick<SealedGrant, 'refreshCiphertext' | 'refreshIv'>>;
 
 /** A stored token named by its fingerprint, which is what every compare-and-set keys on. */
 export interface FingerprintedToken {

@@ -38,7 +38,10 @@ export default {
       return `scheduled purge removed ${purged} expired sign-in codes`;
     });
     await run('parked-grant purge', async () => {
-      const providers = oauthProviders({ notionClientFactory: (e) => createNotionClient(e) });
+      const providers = oauthProviders({
+        notionClientFactory: (e) => createNotionClient(e),
+        resendFetch: (url, init) => fetch(url, init),
+      });
       const sweep = await revokeExpiredParkedGrants(store, providers, env, Date.now());
       if (sweep.halted) {
         throw new Error('parked-grant sweep halted: grants would not decrypt');

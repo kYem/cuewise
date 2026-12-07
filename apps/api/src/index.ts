@@ -6,8 +6,10 @@ import { type AuthVars, requireSession } from './auth-middleware';
 import { resolveAllowedOrigin } from './cors';
 import { D1SyncStore } from './d1-store';
 import type { Env } from './env';
+import { OAUTH_INTEGRATION_IDS } from './integrations';
 import { ipRateLimit } from './ip-rate-limit';
 import { createNotionClient, type NotionClient } from './notion-client';
+import { callbackPath } from './oauth/provider';
 import { problem } from './problem-details';
 import { rateLimit } from './rate-limit';
 import type { ResendFetch } from './resend-client';
@@ -21,7 +23,7 @@ import {
   registerGoogleRoutes,
 } from './routes/google';
 import { registerKeysRoutes } from './routes/keys';
-import { NOTION_CALLBACK_PATH, registerNotionRoutes } from './routes/notion';
+import { registerNotionRoutes } from './routes/notion';
 import { registerPairingsRoutes } from './routes/pairings';
 import { registerResendRoutes } from './routes/resend';
 import { registerSessionsRoutes } from './routes/sessions';
@@ -41,12 +43,12 @@ export type AppDeps = {
 
 export type AppDepsResolved = Required<AppDeps>;
 
-type NotionMiddleware = MiddlewareHandler<{ Bindings: Env } & AuthVars>;
+type IntegrationMiddleware = MiddlewareHandler<{ Bindings: Env } & AuthVars>;
 
-/** Applies `inner` to every route under the Notion prefix except the provider's own redirect. */
-function exceptNotionCallback(inner: NotionMiddleware): NotionMiddleware {
+/** Applies `inner` to every route under an integration's prefix except the provider's own redirect. */
+function exceptCallback(providerId: string, inner: IntegrationMiddleware): IntegrationMiddleware {
   return (c, next) => {
-    if (c.req.path === NOTION_CALLBACK_PATH) {
+    if (c.req.path === callbackPath(providerId)) {
       return next();
     }
     return inner(c, next);
@@ -94,10 +96,11 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/export', auth);
   app.use('/v1/account', auth);
   app.use('/v1/auth/logout', auth);
-  // Every Notion route but the callback, which Notion itself redirects to. Enumerating them was
-  // how a new one silently shipped unauthenticated, since Hono skips middleware added after it.
-  app.use('/v1/integrations/notion/*', exceptNotionCallback(auth));
-  app.use('/v1/integrations/resend/*', auth);
+  // Every integration route but its callback, which the provider itself redirects to. Enumerating
+  // them was how a new one silently shipped unauthenticated, since Hono skips middleware added after it.
+  for (const id of OAUTH_INTEGRATION_IDS) {
+    app.use(`/v1/integrations/${id}/*`, exceptCallback(id, auth));
+  }
 
   const perTokenRateLimit = rateLimit((env) => resolved.storeFactory(env.DB), {
     limit: 60,
@@ -109,8 +112,9 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/pairings/*', perTokenRateLimit);
   app.use('/v1/export', perTokenRateLimit);
   app.use('/v1/account', perTokenRateLimit);
-  app.use('/v1/integrations/notion/*', exceptNotionCallback(perTokenRateLimit));
-  app.use('/v1/integrations/resend/*', perTokenRateLimit);
+  for (const id of OAUTH_INTEGRATION_IDS) {
+    app.use(`/v1/integrations/${id}/*`, exceptCallback(id, perTokenRateLimit));
+  }
 
   // Unauthenticated, so only an IP-keyed limiter applies here.
   const authSurfaceRateLimit = ipRateLimit();
@@ -119,7 +123,9 @@ export function createApp(deps: AppDeps = {}): Hono<{ Bindings: Env } & AuthVars
   app.use('/v1/auth/apple/callback', authSurfaceRateLimit);
   app.use('/v1/auth/google/start', authSurfaceRateLimit);
   app.use('/v1/auth/google/callback', authSurfaceRateLimit);
-  app.use('/v1/integrations/notion/callback', authSurfaceRateLimit);
+  for (const id of OAUTH_INTEGRATION_IDS) {
+    app.use(callbackPath(id), authSurfaceRateLimit);
+  }
   // Separate instances, because counters are per-middleware and these three surfaces fail
   // differently: sign-in must never be locked out by weather traffic, and a forecast is
   // fetched at most twice an hour per device while a search fires as the user types. One

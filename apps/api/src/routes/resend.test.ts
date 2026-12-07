@@ -1,116 +1,155 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { signedInToken } from '../__fixtures__/api-test-helpers.fixtures';
+import { TEST_CODE_VERIFIER } from '../__fixtures__/bounce.fixtures';
+import { TEST_PROVIDER_KEY } from '../__fixtures__/notion.fixtures';
 import {
-  putResendKey,
-  resendAnswering,
-  resendApp,
-  resendEmail,
-  resendRequest,
-  TEST_RESEND_KEY,
-} from '../__fixtures__/resend.fixtures';
+  appFor,
+  bearer,
+  connected,
+  consent,
+  FakeAuthorizationServer,
+  oauthEnv,
+  RESEND_CASE,
+  read,
+  start,
+  storedGrant,
+} from '../__fixtures__/oauth-server.fixtures';
+import { resendEmail } from '../__fixtures__/resend.fixtures';
+import { encryptSecret, sha256Base64Url, sha256Hex } from '../crypto-utils';
 import { D1SyncStore } from '../d1-store';
 
-const EMAILS = '/v1/integrations/resend/emails';
-const CONNECTION = '/v1/integrations/resend';
+const RESEND = RESEND_CASE;
 
-async function storedKey(userId: string) {
-  return new D1SyncStore(env.DB).getProviderConnection(userId, 'resend');
-}
-
-describe('PUT /v1/integrations/resend', () => {
-  it('stores a key Resend accepts, sealed', async () => {
-    const { token, userId } = await signedInToken();
-
-    const res = await putResendKey(resendApp(resendAnswering(200)), token);
-
-    expect(res.status).toBe(204);
-    const stored = await storedKey(userId);
-    expect(stored?.ciphertext).toBeTruthy();
-    expect(stored?.ciphertext).not.toContain(TEST_RESEND_KEY);
-  });
-
-  it('refuses a key Resend rejects, storing nothing', async () => {
-    const { token, userId } = await signedInToken();
-
-    const res = await putResendKey(resendApp(resendAnswering(401)), token);
-
-    expect(res.status).toBe(422);
-    expect((await res.json<{ code: string }>()).code).toBe('provider_key_invalid');
-    expect(await storedKey(userId)).toBeNull();
-  });
-
-  it('answers 503 when Resend cannot check the key', async () => {
+describe('Resend connect', () => {
+  it('asks for full access with an S256 challenge of its own', async () => {
+    const app = appFor(new FakeAuthorizationServer('resend'));
     const { token } = await signedInToken();
 
-    const res = await putResendKey(resendApp(resendAnswering(500, 'down')), token);
+    const authorize = await start(app, RESEND, token);
 
-    expect(res.status).toBe(503);
+    expect(authorize.origin + authorize.pathname).toBe('https://api.resend.com/oauth/authorize');
+    expect(authorize.searchParams.get('scope')).toBe('full_access');
+    expect(authorize.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(authorize.searchParams.get('code_challenge')).not.toBe(
+      await sha256Base64Url(TEST_CODE_VERIFIER)
+    );
   });
 
-  it('refuses a body without a key', async () => {
+  it.each([
+    ['a foreign', { iss: 'https://evil.example' }],
+    ['no', { iss: '' }],
+  ])('refuses a callback with %s issuer before exchanging the code', async (_, extra) => {
+    const server = new FakeAuthorizationServer('resend');
+    const app = appFor(server);
     const { token } = await signedInToken();
 
-    const res = await putResendKey(resendApp(resendAnswering(200)), token, { apiKey: '  ' });
+    const returned = await consent(app, server, RESEND, token, extra);
 
-    expect(res.status).toBe(400);
+    expect(returned.searchParams.get('error')).toBe('server_error');
+    expect(server.liveRefreshTokens()).toEqual([]);
   });
-});
 
-describe('DELETE /v1/integrations/resend', () => {
-  it('forgets the stored key', async () => {
-    const { token, userId } = await signedInToken();
-    const app = resendApp(resendAnswering(200));
-    await putResendKey(app, token);
+  it('refuses a grant narrowed to sending access, and revokes it', async () => {
+    const server = new FakeAuthorizationServer('resend', { grantedScope: 'emails:send' });
+    const app = appFor(server);
+    const { token } = await signedInToken();
 
-    const res = await resendRequest(app, token, CONNECTION, 'DELETE');
+    const returned = await consent(app, server, RESEND, token);
 
-    expect(res.status).toBe(204);
-    expect(await storedKey(userId)).toBeNull();
+    expect(returned.searchParams.get('error')).toBe('insufficient_scope');
+    expect(server.liveRefreshTokens()).toEqual([]);
+  });
+
+  it('fails closed while the client id is not provisioned', async () => {
+    const app = appFor(new FakeAuthorizationServer('resend'));
+    const { token } = await signedInToken();
+    const query = new URLSearchParams({
+      return_uri: 'https://ext.chromiumapp.org/oauth',
+      code_challenge: await sha256Base64Url(TEST_CODE_VERIFIER),
+    });
+
+    const res = await app.request(
+      `/v1/integrations/resend/start?${query}`,
+      bearer(token),
+      oauthEnv({ RESEND_CLIENT_ID: '' })
+    );
+
+    expect(res.status).toBe(500);
+  });
+
+  it('no longer takes a pasted API key', async () => {
+    const app = appFor(new FakeAuthorizationServer('resend'));
+    const { token } = await signedInToken();
+
+    const res = await app.request(
+      '/v1/integrations/resend',
+      { ...bearer(token), method: 'PUT', body: JSON.stringify({ apiKey: 're_key' }) },
+      oauthEnv()
+    );
+
+    expect(res.status).toBe(404);
   });
 });
 
 describe('GET /v1/integrations/resend/emails', () => {
-  it('lists received emails read with the stored key', async () => {
-    const { token } = await signedInToken();
-    const fetchFn = resendAnswering(200, { data: [resendEmail('em_1')] });
-    const app = resendApp(fetchFn);
-    await putResendKey(app, token);
+  it('lists the received emails', async () => {
+    const server = new FakeAuthorizationServer('resend', { received: [resendEmail('em_1')] });
+    const { app, token } = await connected(RESEND, server);
 
-    const res = await resendRequest(app, token, EMAILS);
+    const res = await read(app, RESEND, token);
 
     const body = await res.json<{ emails: { id: string }[] }>();
     expect(body.emails.map((email) => email.id)).toEqual(['em_1']);
-    const [, init] = fetchFn.mock.calls.at(-1) ?? [];
-    expect(new Headers(init?.headers).get('Authorization')).toBe(`Bearer ${TEST_RESEND_KEY}`);
   });
 
-  it('answers not connected without a stored key', async () => {
-    const { token } = await signedInToken();
+  it('renews a token about to expire before reading with it', async () => {
+    const server = new FakeAuthorizationServer('resend', { accessTtlSeconds: 30 });
+    const { app, token } = await connected(RESEND, server);
+    const [first] = server.liveRefreshTokens();
 
-    const res = await resendRequest(resendApp(resendAnswering(200)), token, EMAILS);
+    await read(app, RESEND, token);
 
-    expect(res.status).toBe(404);
+    expect(server.refreshCalls).toEqual([first]);
+    expect(server.dataCalls).not.toContain(server.issuedAccessTokens[0]);
   });
 
-  it('drops a key Resend stops accepting and asks to reconnect', async () => {
-    const { token, userId } = await signedInToken();
-    await putResendKey(resendApp(resendAnswering(200)), token);
+  it('keeps the grant through a Resend outage', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { app, token, userId } = await connected(RESEND, server);
+    server.options = { readStatus: 502 };
 
-    const res = await resendRequest(resendApp(resendAnswering(401)), token, EMAILS);
-
-    expect(res.status).toBe(409);
-    expect((await res.json<{ code: string }>()).code).toBe('provider_reauth_required');
-    expect(await storedKey(userId)).toBeNull();
-  });
-
-  it('keeps the key through a Resend outage', async () => {
-    const { token, userId } = await signedInToken();
-    await putResendKey(resendApp(resendAnswering(200)), token);
-
-    const res = await resendRequest(resendApp(resendAnswering(502, 'down')), token, EMAILS);
+    const res = await read(app, RESEND, token);
 
     expect(res.status).toBe(503);
-    expect(await storedKey(userId)).not.toBeNull();
+    expect(await storedGrant(userId, RESEND)).not.toBeNull();
+  });
+
+  it('drops a pasted key from before OAuth and asks to reconnect', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { token, userId } = await signedInToken();
+    const store = new D1SyncStore(env.DB);
+    const sealed = await encryptSecret('re_legacy_key', TEST_PROVIDER_KEY);
+    await store.putProviderGrant(userId, 'resend', {
+      ...sealed,
+      refreshCiphertext: null,
+      refreshIv: null,
+      workspace: null,
+      tokenFingerprint: await sha256Hex('re_legacy_key'),
+    });
+
+    const res = await read(appFor(server), RESEND, token);
+
+    expect((await res.json<{ code: string }>()).code).toBe('provider_reauth_required');
+    expect(server.dataCalls).toEqual([]);
+    expect(await storedGrant(userId, RESEND)).toBeNull();
+  });
+
+  it('answers not connected without a grant', async () => {
+    const { token } = await signedInToken();
+
+    const res = await read(appFor(new FakeAuthorizationServer('resend')), RESEND, token);
+
+    expect((await res.json<{ code: string }>()).code).toBe('provider_not_connected');
   });
 });

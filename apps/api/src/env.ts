@@ -16,6 +16,9 @@ export interface Env {
   // Secret (wrangler secret put); a Notion integration is a confidential client, so the code
   // exchange is server-side.
   NOTION_CLIENT_SECRET: string;
+  RESEND_CLIENT_ID: string;
+  // Secret (wrangler secret put); registered by scripts/resend-oauth-register.sh.
+  RESEND_CLIENT_SECRET: string;
   DEV_FAKE_AUTH?: string;
   // Comma-separated browser origins allowed CORS access (e.g. the future web app).
   // Empty in production by default; localhost is auto-allowed only under DEV_FAKE_AUTH.
