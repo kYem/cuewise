@@ -288,6 +288,14 @@ describe('ApiClient', () => {
     expect(await client.listResendEmails()).toBeNull();
   });
 
+  it('listResendEmails answers null without calling the API when signed out', async () => {
+    const { fetchFn, calls } = stubFetch([]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => null, fetchFn });
+
+    expect(await client.listResendEmails()).toBeNull();
+    expect(calls).toEqual([]);
+  });
+
   it('listResendEmails rejects with the reauth code when Resend dropped the grant', async () => {
     const { fetchFn } = stubFetch([problemResponse('provider_reauth_required', 409)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });

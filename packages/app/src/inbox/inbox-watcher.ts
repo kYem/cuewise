@@ -16,6 +16,7 @@ export type InboxSound = Exclude<NotificationSoundType, 'none'>;
 export const INBOX_WAKE_ID = 'inbox-poll';
 const INBOX_ACTIVE_POLL_MS = 60_000;
 const INBOX_IDLE_POLL_MS = 15 * 60_000;
+const FAILED_POLLS_KEY = 'inboxFailedPolls';
 const NOTIFICATION_PREFIX = 'inbox:';
 // Only a summary across several inboxes; a one-inbox summary is `inbox:<provider>:summary`.
 const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
@@ -185,11 +186,10 @@ async function chimeIfWanted(
   }
 }
 
-/**
- * One poll of every connected inbox, side by side; a failing source never holds up the others.
- * Resolves whether any inbox is connected, counting a failed poll as connected so it retries soon.
- */
-export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
+export type InboxPollOutcome = 'read' | 'failed' | 'not-connected';
+
+/** One poll of every connected inbox, side by side; a failing source never holds up the others. */
+export async function pollInboxes(deps: InboxPollDeps): Promise<InboxPollOutcome> {
   const resolved = {
     notifier: deps.notifier,
     now: deps.now,
@@ -200,10 +200,11 @@ export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
   );
   const fresh: Fresh[] = [];
   let connected = false;
+  let failed = false;
   results.forEach((result, index) => {
     const source = deps.sources[index];
     if (result.status === 'rejected') {
-      connected = true;
+      failed = true;
       logger.debug('Inbox poll failed; the next wake retries', {
         source: source.id,
         error: result.reason,
@@ -219,7 +220,10 @@ export async function pollInboxes(deps: InboxPollDeps): Promise<boolean> {
     await announce(deps.notifier, fresh);
     await chimeIfWanted(deps.chime);
   }
-  return connected;
+  if (connected) {
+    return 'read';
+  }
+  return failed ? 'failed' : 'not-connected';
 }
 
 export interface InboxWatchDeps {
@@ -245,7 +249,7 @@ export interface InboxWatch {
 
 /**
  * A first poll only records what is already there, so it may run while alerts are held.
- * Resolves whether any inbox is connected, counting a failed poll as connected, as pollInboxes does.
+ * Resolves whether any inbox is connected, counting a failed poll as not, as pollInboxes does.
  */
 async function recordMissingBaselines(
   sources: readonly InboxSource[],
@@ -268,7 +272,7 @@ async function recordMissingBaselines(
       });
     }
   });
-  return results.some((result) => result.status === 'rejected' || result.value);
+  return results.some((result) => result.status === 'fulfilled' && result.value);
 }
 
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
@@ -283,19 +287,32 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   // With nothing connected, a minute's cadence would only wake the host to skip every source.
   const cadence = async (connected: boolean): Promise<number> =>
     connected && (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
+  // Stored, not held in memory: the service worker usually restarts between wakes.
+  const retryDelay = async (outcome: InboxPollOutcome): Promise<number> => {
+    const storage = getStorage();
+    const failures =
+      outcome === 'failed' ? ((await storage.get<number>(FAILED_POLLS_KEY, 'local')) ?? 0) + 1 : 0;
+    await storage.set(FAILED_POLLS_KEY, failures, 'local');
+    if (failures === 0) {
+      return cadence(outcome === 'read');
+    }
+    const backoff = Math.min(INBOX_ACTIVE_POLL_MS * 2 ** (failures - 1), INBOX_IDLE_POLL_MS);
+    return (await deps.isActive()) ? backoff : INBOX_IDLE_POLL_MS;
+  };
 
   const checkNow = async (): Promise<void> => {
-    dueAt = null;
-    let connected = true;
+    // A fallback wake first: Chrome can stop the worker mid-poll, and only a planned wake revives it.
+    await arm(INBOX_IDLE_POLL_MS);
+    let outcome: InboxPollOutcome = 'failed';
     try {
-      connected = await pollInboxes({
+      outcome = await pollInboxes({
         sources: deps.sources,
         notifier: deps.notifier,
         now,
         chime: deps.chime,
       });
     } finally {
-      await arm(await cadence(connected));
+      await arm(await retryDelay(outcome));
     }
   };
 
@@ -306,6 +323,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       await checkNow();
       return;
     }
+    await arm(INBOX_IDLE_POLL_MS);
     const connected = await recordMissingBaselines(deps.sources, {
       notifier: deps.notifier,
       now,
