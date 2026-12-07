@@ -45,7 +45,7 @@ const FILTERS: ReadonlyArray<QuoteFilter> = [
     type: 'favorites',
     label: 'Favorites',
     matches: (q) => q.isFavorite && !q.isHidden,
-    empty: { title: 'No favorites yet', hint: 'Tap the heart on a quote to keep it here.' },
+    empty: { title: 'No favorites yet', hint: 'Use the heart on a quote to keep it here.' },
   },
   {
     type: 'mine',
@@ -186,9 +186,6 @@ export const QuoteManagementPage: React.FC = () => {
     runBulk('Bulk hide', async (ids) => {
       if (await bulkToggleHidden(ids, true)) {
         clearSelection();
-        offerUndo(`Hid ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'} from new tabs`, () =>
-          bulkToggleHidden(ids, false)
-        );
       }
     });
 
@@ -312,7 +309,7 @@ export const QuoteManagementPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="-mx-4 mt-2 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <div className="photo-text -mx-4 mt-2 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
               {FILTERS.map((filter) => (
                 <button
                   key={filter.type}

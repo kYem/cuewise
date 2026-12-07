@@ -105,7 +105,7 @@ export const QuoteRow: React.FC<QuoteRowProps> = ({
       )}
 
       <blockquote className={cn('min-w-0 flex-1', quote.isHidden && 'opacity-60')}>
-        <p className="max-w-[68ch] font-display text-lg leading-snug text-primary text-pretty break-words line-clamp-2">
+        <p className="max-w-[60ch] font-display text-lg leading-snug text-primary text-pretty break-words">
           “{quote.text}”
         </p>
         <footer className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-secondary">
