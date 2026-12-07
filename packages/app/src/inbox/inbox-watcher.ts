@@ -243,26 +243,38 @@ export interface InboxWatch {
   resume(scheduledAt: number | null): Promise<void>;
 }
 
-/** A first poll only records what is already there, so it may run while alerts are held. */
-async function recordMissingBaselines(deps: InboxPollDeps): Promise<void> {
-  const storage = deps.storage ?? getStorage();
-  await Promise.allSettled(
-    deps.sources.map(async (source) => {
-      if ((await readState(storage, source.id)) === null) {
-        await pollSource(source, { notifier: deps.notifier, now: deps.now, storage });
+/**
+ * A first poll only records what is already there, so it may run while alerts are held.
+ * Resolves whether any inbox is connected, counting a failed poll as connected, as pollInboxes does.
+ */
+async function recordMissingBaselines(
+  sources: readonly InboxSource[],
+  resolved: Required<Omit<InboxPollDeps, 'sources' | 'chime'>>
+): Promise<boolean> {
+  const results = await Promise.allSettled(
+    sources.map(async (source) => {
+      const state = await readState(resolved.storage, source.id);
+      if (state === null) {
+        return (await pollSource(source, resolved)) !== null;
       }
+      return state.status === 'watching';
     })
   );
+  return results.some((result) => result.status === 'rejected' || result.value);
 }
 
 /** Polls on a one-shot wake that each fire re-arms: every minute while active, else every 15. */
 export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   const now = deps.now ?? Date.now;
   let dueAt: number | null = null;
-  const arm = async (delay: number, from = now()): Promise<void> => {
-    dueAt = from + delay;
-    await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(dueAt));
+  const armAt = async (at: number): Promise<void> => {
+    dueAt = at;
+    await deps.scheduler.scheduleAt(INBOX_WAKE_ID, new Date(at));
   };
+  const arm = (delay: number): Promise<void> => armAt(now() + delay);
+  // With nothing connected, a minute's cadence would only wake the host to skip every source.
+  const cadence = async (connected: boolean): Promise<number> =>
+    connected && (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
 
   const checkNow = async (): Promise<void> => {
     dueAt = null;
@@ -275,9 +287,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
         chime: deps.chime,
       });
     } finally {
-      // With nothing connected, a minute's cadence would only wake the host to skip every source.
-      const active = connected && (await deps.isActive());
-      await arm(active ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS);
+      await arm(await cadence(connected));
     }
   };
 
@@ -288,10 +298,13 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
       await checkNow();
       return;
     }
-    await recordMissingBaselines({ sources: deps.sources, notifier: deps.notifier, now });
-    const cadence = (await deps.isActive()) ? INBOX_ACTIVE_POLL_MS : INBOX_IDLE_POLL_MS;
-    const from = now();
-    await arm(Math.min(heldUntil - from, cadence), from);
+    const connected = await recordMissingBaselines(deps.sources, {
+      notifier: deps.notifier,
+      now,
+      storage: getStorage(),
+    });
+    const next = await cadence(connected);
+    await armAt(Math.min(heldUntil, now() + next));
   };
 
   deps.scheduler.onFire(async (id) => {

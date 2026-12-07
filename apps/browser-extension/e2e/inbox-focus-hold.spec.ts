@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -6,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test, type Worker } from '@playwright/test';
 import {
-  EXTENSION_ROOT,
+  buildExtension,
   type ExtensionSession,
   launchExtension,
   openNewTab,
@@ -52,14 +51,9 @@ test.beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
   extensionDir = mkdtempSync(path.join(tmpdir(), 'cuewise-ext-hold-'));
-  execFileSync(
-    'pnpm',
-    ['exec', 'vite', 'build', '--mode', 'development', '--outDir', extensionDir],
-    {
-      cwd: EXTENSION_ROOT,
-      stdio: 'inherit',
-      env: { ...process.env, VITE_SYNC_API_BASE_URL: `http://127.0.0.1:${port}` },
-    }
+  buildExtension(
+    { VITE_SYNC_API_BASE_URL: `http://127.0.0.1:${port}` },
+    { mode: 'development', outDir: extensionDir }
   );
 });
 
@@ -106,6 +100,21 @@ async function nextWakeAt(worker: Worker): Promise<number | null> {
   );
 }
 
+async function readSavedTimer(worker: Worker): Promise<{ status?: string; sessionType?: string }> {
+  return worker.evaluate(async () => {
+    const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
+    return typeof raw === 'string' ? JSON.parse(raw).state : {};
+  });
+}
+
+async function startTimerFromPage(session: ExtensionSession) {
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
+  await page.getByTitle('Start timer').click();
+  await expect.poll(() => readSavedTimer(session.worker)).toMatchObject({ status: 'running' });
+  return page;
+}
+
 /** The first poll only records what is already there, so every scenario starts from it. */
 async function baseline(session: ExtensionSession): Promise<void> {
   emails = [email('old')];
@@ -139,23 +148,13 @@ test.afterEach(async () => {
   await session.context.close();
 });
 
-async function savedTimer(worker: Worker): Promise<{ status?: string; sessionType?: string }> {
-  return worker.evaluate(async () => {
-    const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
-    return typeof raw === 'string' ? JSON.parse(raw).state : {};
-  });
-}
-
 test('the saved timer outlives its tab: still "running" after every page closes', async () => {
-  const page = await openNewTab(session);
-  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
-  await page.getByTitle('Start timer').click();
-  await expect.poll(() => savedTimer(session.worker)).toMatchObject({ status: 'running' });
+  const page = await startTimerFromPage(session);
   await page.close();
-  const closed = await savedTimer(session.worker);
+  const closed = await readSavedTimer(session.worker);
   await new Promise((resolve) => setTimeout(resolve, 2_000));
 
-  expect(await savedTimer(session.worker)).toEqual(closed);
+  expect(await readSavedTimer(session.worker)).toEqual(closed);
   expect(closed).toMatchObject({ status: 'running', sessionType: 'work' });
 });
 
@@ -170,10 +169,7 @@ test('control: with no session, new mail notifies and chimes', async () => {
 test('a session started from the timer holds mail, even after a new tab opens', async () => {
   const { worker } = session;
   await baseline(session);
-  const page = await openNewTab(session);
-  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
-  await page.getByTitle('Start timer').click();
-  await expect.poll(() => savedTimer(worker)).toMatchObject({ status: 'running' });
+  await startTimerFromPage(session);
   emails = [...emails, email('held')];
   const another = await session.context.newPage();
   await another.goto(`chrome-extension://${session.extensionId}/index.html`);

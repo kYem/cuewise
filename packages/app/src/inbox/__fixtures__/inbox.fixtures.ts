@@ -102,17 +102,6 @@ export function watchHarness(
   return { watch, scheduler, fire, source, notifier, clock, lastWake };
 }
 
-/** The Pomodoro timer as the page saves it: a work session ticked at NOW with 25 minutes left. */
-export function savedTimer(overrides: Record<string, unknown> = {}) {
-  return {
-    status: 'running',
-    sessionType: 'work',
-    timeRemaining: 25 * 60,
-    lastTickTime: NOW,
-    ...overrides,
-  };
-}
-
 /** The ids the watch last recorded for a source; empty before its first poll. */
 export async function inboxRecentIds(source: InboxProviderId): Promise<string[]> {
   const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');

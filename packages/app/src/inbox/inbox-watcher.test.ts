@@ -367,6 +367,15 @@ describe('startInboxWatch', () => {
     expect(lastWake()).toBe(NOW + 15 * 60_000);
   });
 
+  it('keeps its away cadence during a work session while no inbox is connected', async () => {
+    const { fire, source, lastWake } = watchHarness({ holdUntil: async () => NOW + 25 * 60_000 });
+    source.list.mockResolvedValue({ kind: 'not-connected' });
+
+    await fire(INBOX_WAKE_ID);
+
+    expect(lastWake()).toBe(NOW + 15 * 60_000);
+  });
+
   it('still plans the next wake when a just-connected inbox fails during a work session', async () => {
     const { fire, source, lastWake } = watchHarness({ holdUntil: async () => NOW + 20_000 });
     source.list.mockRejectedValue(new Error('offline'));

@@ -62,7 +62,7 @@ function durationForSession(
   return workDuration;
 }
 
-interface PomodoroStore {
+export interface PomodoroStore {
   // State
   status: TimerStatus;
   sessionType: SessionType;
