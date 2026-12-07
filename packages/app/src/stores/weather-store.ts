@@ -1,4 +1,5 @@
 import {
+  isWeatherStale,
   logger,
   resolveWeatherUnits,
   WEATHER_STALE_MS,
@@ -197,9 +198,7 @@ export const useWeatherStore = create<WeatherStore>((set, get) => ({
     if (location === null) {
       return;
     }
-    const age = weatherAgeMs(lastFetch);
-    const isStale = age === null || age > WEATHER_STALE_MS;
-    if (isStale) {
+    if (isWeatherStale(lastFetch)) {
       await get().refreshIfDue(unitsPreference);
     }
   },

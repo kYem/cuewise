@@ -53,13 +53,13 @@ export function fakeResendHost(
 export function cancellableResendHost() {
   const host = fakeResendHost();
   let abandon: () => void = () => undefined;
-  host.authorize.mockImplementation(
-    (start) =>
-      new Promise((resolve) => {
-        abandon = () => resolve(null);
-        void start(RESEND_RETURN_URI);
-      })
-  );
+  host.authorize.mockImplementation(async (start) => {
+    const abandoned = new Promise<null>((resolve) => {
+      abandon = () => resolve(null);
+    });
+    await start(RESEND_RETURN_URI);
+    return abandoned;
+  });
   return { ...host, cancel: vi.fn(() => abandon()) };
 }
 

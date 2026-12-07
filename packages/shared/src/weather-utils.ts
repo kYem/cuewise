@@ -42,6 +42,12 @@ export function weatherAgeMs(lastFetch: string | null, now: Date = new Date()): 
   return Math.max(age, 0);
 }
 
+/** A reading whose age can't be known counts as stale, so it is fetched again. */
+export function isWeatherStale(lastFetch: string | null, now: Date = new Date()): boolean {
+  const age = weatherAgeMs(lastFetch, now);
+  return age === null || age > WEATHER_STALE_MS;
+}
+
 /**
  * ~1km. Open-Meteo snaps to its own model grid regardless (51.51,-0.13 returns 51.5,-0.25),
  * so this costs no accuracy. Shared rather than duplicated: the client rounds so precise

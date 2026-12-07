@@ -6,13 +6,17 @@ import type { SyncStore } from './store';
 // string, the @ts-expect-error directives below would go unused and `tsc` would fail the build.
 describe('session token brands', () => {
   it('keeps raw tokens and hashes unassignable to each other on the SyncStore surface', () => {
-    function _guard(store: SyncStore, raw: RawSessionToken, hash: SessionTokenHash): void {
-      store.revokeSession(raw);
-      store.bumpRateWindow(hash, 1000);
+    async function _guard(
+      store: SyncStore,
+      raw: RawSessionToken,
+      hash: SessionTokenHash
+    ): Promise<void> {
+      await store.revokeSession(raw);
+      await store.bumpRateWindow(hash, 1000);
       // @ts-expect-error a SessionTokenHash must not satisfy a RawSessionToken parameter
-      store.revokeSession(hash);
+      await store.revokeSession(hash);
       // @ts-expect-error a RawSessionToken must not satisfy a SessionTokenHash parameter
-      store.bumpRateWindow(raw, 1000);
+      await store.bumpRateWindow(raw, 1000);
     }
     expect(typeof _guard).toBe('function');
   });

@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import type { StorageUsageInfo } from '@cuewise/storage';
 import { formatBytes, getStorageUsage } from '@cuewise/storage';
 import { AlertTriangle, Database, Info } from 'lucide-react';
@@ -16,7 +17,9 @@ export const StorageIndicator: React.FC<StorageIndicatorProps> = ({ mode = 'full
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadStorageUsage();
+    loadStorageUsage().catch((error: unknown) =>
+      logger.warn('Could not read storage usage', { error })
+    );
 
     // Refresh usage every 30 seconds
     const interval = setInterval(loadStorageUsage, 30000);

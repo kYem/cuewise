@@ -81,7 +81,7 @@ export class BridgeSyncController implements SyncController {
     this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.googleClientId = opts.googleClientId;
     this.registerStorageListener();
-    void this.hydrate();
+    this.hydrate().catch((error: unknown) => logger.error('Failed to hydrate sync status', error));
   }
 
   getStatus(): SyncUiStatus {

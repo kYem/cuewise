@@ -73,12 +73,12 @@ export interface CancellableNotionHost extends FakeNotionHost {
 export function cancellableNotionHost(): CancellableNotionHost {
   const host = fakeNotionHost();
   let abandon: () => void = () => undefined;
-  host.authorize.mockImplementation(
-    (start) =>
-      new Promise((resolve) => {
-        abandon = () => resolve(null);
-        void start(NOTION_RETURN_URI);
-      })
-  );
+  host.authorize.mockImplementation(async (start) => {
+    const answer = new Promise<null>((resolve) => {
+      abandon = () => resolve(null);
+    });
+    await start(NOTION_RETURN_URI);
+    return answer;
+  });
   return { ...host, cancel: vi.fn(() => abandon()) };
 }

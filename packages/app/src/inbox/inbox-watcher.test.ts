@@ -327,17 +327,17 @@ describe('startInboxWatch', () => {
   it('wakes in a minute when the user is at the machine', async () => {
     const { watch, lastWake } = watchHarness();
 
-    await watch.userActive();
+    await watch.pollSoon();
 
     expect(lastWake()).toBe(NOW + 60_000);
   });
 
   it('does not push a pending wake back when the user returns again', async () => {
     const { watch, clock, lastWake } = watchHarness();
-    await watch.userActive();
+    await watch.pollSoon();
 
     clock.now = NOW + 30_000;
-    await watch.userActive();
+    await watch.pollSoon();
 
     expect(lastWake()).toBe(NOW + 60_000);
   });
@@ -364,7 +364,7 @@ describe('startInboxWatch', () => {
     const { watch, fire, lastWake } = watchHarness({ isActive: () => false });
     await fire(INBOX_WAKE_ID);
 
-    await watch.userActive();
+    await watch.pollSoon();
 
     expect(lastWake()).toBe(NOW + 60_000);
   });
@@ -472,13 +472,19 @@ describe('startInboxWatch', () => {
 
   it('still plans a wake for a check that arrives while a poll is stalled', async () => {
     const { fire, source, scheduler } = watchHarness();
-    source.list.mockReturnValue(new Promise(() => {}));
+    let release = (): void => {};
+    source.list.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve({ kind: 'not-connected' });
+      })
+    );
 
-    void fire(INBOX_WAKE_ID);
-    void fire(INBOX_WAKE_ID);
+    const fired = Promise.all([fire(INBOX_WAKE_ID), fire(INBOX_WAKE_ID)]);
 
     await vi.waitFor(() => expect(scheduler.scheduleAt).toHaveBeenCalledTimes(2));
     expect(source.list).toHaveBeenCalledOnce();
+    release();
+    await fired;
   });
 
   it('retries a minute after a first failed poll', async () => {
@@ -501,6 +507,18 @@ describe('startInboxWatch', () => {
     }
 
     expect(waits).toEqual([1, 2, 4, 8, 15, 15].map((minutes) => minutes * 60_000));
+  });
+
+  it('brings a backed-off retry forward when asked to poll soon', async () => {
+    const { watch, fire, source, lastWake } = watchHarness();
+    source.list.mockRejectedValue(new Error('offline'));
+    for (let poll = 0; poll < 5; poll += 1) {
+      await fire(INBOX_WAKE_ID);
+    }
+
+    await watch.pollSoon();
+
+    expect(lastWake()).toBe(NOW + 60_000);
   });
 
   it('keeps the doubled wait across a service worker restart', async () => {
@@ -540,11 +558,18 @@ describe('startInboxWatch', () => {
 
   it('plans a wake before the poll answers, so a stalled poll cannot stop the watch', async () => {
     const { fire, source, lastWake } = watchHarness();
-    source.list.mockReturnValue(new Promise(() => {}));
+    let release = (): void => {};
+    source.list.mockReturnValue(
+      new Promise((resolve) => {
+        release = () => resolve({ kind: 'not-connected' });
+      })
+    );
 
-    void fire(INBOX_WAKE_ID);
+    const fired = fire(INBOX_WAKE_ID);
     await vi.waitFor(() => expect(source.list).toHaveBeenCalled());
 
     expect(lastWake()).toBe(NOW + 15 * 60_000);
+    release();
+    await fired;
   });
 });

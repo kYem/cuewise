@@ -72,7 +72,9 @@ export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }>
   const focusDisconnect = useRef(false);
   const mounted = useRef(true);
   const connectPending = useRef(false);
-  const confirmDisconnect = useTapToConfirm(() => void disconnect());
+  const confirmDisconnect = useTapToConfirm(() => {
+    disconnect().catch((error: unknown) => logger.warn('Resend disconnect failed', { error }));
+  });
 
   useEffect(() => {
     mounted.current = true;
@@ -223,7 +225,9 @@ export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }>
           aria-label={view.status === 'reauth' ? 'Reconnect Resend' : 'Connect Resend'}
           className={BUTTON}
           disabled={busy !== null}
-          onClick={() => void connect()}
+          onClick={() => {
+            connect().catch((error: unknown) => logger.warn('Resend connect failed', { error }));
+          }}
         >
           {view.status === 'reauth' ? 'Reconnect' : 'Connect'}
         </button>

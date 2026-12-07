@@ -1460,7 +1460,9 @@ export class SyncEngine {
       clearTimeout(this.pushTimer);
     }
     this.pushTimer = setTimeout(() => {
-      void this.firePush();
+      this.firePush().catch((err: unknown) => {
+        logger.error(`Cloud sync push failed: ${describeThrown(err)}`, err);
+      });
     }, delay);
   }
 

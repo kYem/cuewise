@@ -1,4 +1,10 @@
-import { formatClockTime, formatLongDate, getDueConceptCards, getGreeting } from '@cuewise/shared';
+import {
+  formatClockTime,
+  formatLongDate,
+  getDueConceptCards,
+  getGreeting,
+  logger,
+} from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
   BarChart3,
@@ -251,7 +257,9 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
       return;
     }
     pomodoroImagePreloaded.current = true;
-    preloadImages(focusModeImageCategory);
+    preloadImages(focusModeImageCategory).catch((error: unknown) =>
+      logger.warn('Could not preload the Pomodoro images', { error })
+    );
   }, [focusModeImageCategory]);
 
   const handleOpenInsights = () => {
@@ -428,6 +436,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
             ? 'translate-y-0 opacity-100'
             : '-translate-y-full opacity-0 pointer-events-none'
         }`}
+        inert={!showStickyHeader}
         style={{
           right: showThemeSwitcher ? '320px' : '0',
         }}
@@ -467,6 +476,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           className={`absolute top-4 left-4 sm:top-8 sm:left-8 z-40 transition-all duration-300 ${
             showStickyHeader ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
+          inert={showStickyHeader}
         >
           <div className="flex items-center gap-density-sm">
             <GoalButton />
@@ -486,6 +496,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           className={`absolute top-4 right-4 sm:top-8 sm:right-8 flex items-center gap-density-sm z-40 transition-all duration-300 ${
             showStickyHeader ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
+          inert={showStickyHeader}
         >
           {showQuickLinks && quickLinksPosition === 'right' && <QuickLinksWidget />}
           {showNotes && notesPosition === 'right' && <NotesWidget />}

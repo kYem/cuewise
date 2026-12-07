@@ -107,12 +107,16 @@ export function createStorageObserver(
     }
     // The episode this call joined; run() replaces `drained` once that episode settles.
     const awaiting = drained.promise;
+    schedule();
+    return awaiting;
+  }
+
+  function schedule(): void {
     if (inFlight === null) {
       run();
     } else {
       pending = true;
     }
-    return awaiting;
   }
 
   function subscribe(): void {
@@ -126,7 +130,7 @@ export function createStorageObserver(
     }
     const unsubscribe = safeSubscribe(store, what, (changed) => {
       if (changed.some((key) => watched.has(key))) {
-        queueRefresh();
+        schedule();
       }
     });
     // Left null on a failed subscribe, so the next initialize() retries rather than believing

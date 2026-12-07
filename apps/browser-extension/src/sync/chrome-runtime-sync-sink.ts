@@ -39,7 +39,7 @@ export class ChromeRuntimeSyncSink implements SyncMutationSink {
   private enqueue(mark: SyncMutationMark): void {
     this.pending.push(mark);
     if (!this.draining) {
-      void this.drain();
+      this.drain().catch((error: unknown) => logger.error('Sync mutation relay failed', { error }));
     }
   }
 

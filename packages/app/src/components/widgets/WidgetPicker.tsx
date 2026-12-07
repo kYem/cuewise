@@ -1,4 +1,4 @@
-import type { CornerPosition } from '@cuewise/shared';
+import { type CornerPosition, logger, type Settings } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { PanelLeft, PanelRight } from 'lucide-react';
 import type React from 'react';
@@ -20,6 +20,11 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
   const settings = useSettingsStore((state) => state.settings);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const widgets = offeredHomeWidgets();
+  const save = (patch: Partial<Settings>) => {
+    updateSettings(patch).catch((error: unknown) =>
+      logger.error('Could not save the widget settings', error)
+    );
+  };
 
   return (
     <div className="space-y-1">
@@ -33,9 +38,7 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
                 key={preset.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => {
-                  void updateSettings(preset.patch);
-                }}
+                onClick={() => save(preset.patch)}
                 className={cn(
                   'flex-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   active
@@ -80,9 +83,7 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
                         aria-label={label}
                         title={`Top ${value}`}
                         aria-pressed={active}
-                        onClick={() => {
-                          void updateSettings({ [position]: value });
-                        }}
+                        onClick={() => save({ [position]: value })}
                         className={cn(
                           'rounded-full p-1 transition-colors',
                           active
@@ -99,9 +100,7 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
               <Switch
                 label={widget.label}
                 checked={enabled}
-                onChange={(checked) => {
-                  void updateSettings(widgetPatch(widget.key, checked));
-                }}
+                onChange={(checked) => save(widgetPatch(widget.key, checked))}
               />
             </div>
             {enabled && Setup !== undefined && <Setup />}

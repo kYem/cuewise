@@ -209,21 +209,25 @@ export const useSoundsStore = create<SoundsStore>()(
             const playlist = playlists.find((p) => p.id === selectedPlaylistId);
             if (playlist?.firstVideoId) {
               set({ isYoutubeLoading: true });
-              getCurrentVideoForPlaylist(playlist.playlistId).then((resumeInfo) => {
-                const videoId = resumeInfo?.videoId || playlist.firstVideoId;
-                const startAt = resumeInfo?.timestamp || 0;
-                if (!videoId) {
-                  set({ isYoutubeLoading: false });
-                  return;
-                }
-                youtubePlayer.loadPlaylist(
-                  playlist.playlistId,
-                  videoId,
-                  finishYoutubeLoad,
-                  startAt,
-                  failYoutubeLoad
+              getCurrentVideoForPlaylist(playlist.playlistId)
+                .then((resumeInfo) => {
+                  const videoId = resumeInfo?.videoId || playlist.firstVideoId;
+                  const startAt = resumeInfo?.timestamp || 0;
+                  if (!videoId) {
+                    set({ isYoutubeLoading: false });
+                    return;
+                  }
+                  youtubePlayer.loadPlaylist(
+                    playlist.playlistId,
+                    videoId,
+                    finishYoutubeLoad,
+                    startAt,
+                    failYoutubeLoad
+                  );
+                })
+                .catch((error: unknown) =>
+                  logger.error('Could not resume YouTube playback on becoming leader', error)
                 );
-              });
             }
           }
 

@@ -78,7 +78,9 @@ export function ReminderPromptBody({
         if (event.key === 'Escape') {
           // Kept from the modal listening on document, which would close as well.
           event.stopPropagation();
-          dismiss();
+          dismiss().catch((error: unknown) =>
+            logger.error('Could not dismiss the reminder', error)
+          );
         }
       }}
       className={className}

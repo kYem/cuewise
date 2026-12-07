@@ -3,6 +3,7 @@ import {
   formatForecastHour,
   formatTemperature,
   formatWeatherAge,
+  isWeatherStale,
   resolveDayRange,
   resolveWeatherUnits,
   sampleForecastHours,
@@ -31,6 +32,7 @@ import {
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
+import { useOnReconnect } from '../hooks/useOnReconnect';
 import { useStaleRefresh } from '../hooks/useStaleRefresh';
 import { useSettingsStore } from '../stores/settings-store';
 import { useWeatherStore } from '../stores/weather-store';
@@ -261,6 +263,12 @@ export const WeatherWidget: React.FC = () => {
   // Through the store, so this timer and the mount refresh spend one budget that outlives the
   // route changes remounting this widget.
   useStaleRefresh(readingToAge, WEATHER_STALE_MS, () => refreshIfDue(unitsPreference));
+  // Bypasses refreshIfDue, whose budget a failed attempt spends for WEATHER_STALE_MS.
+  useOnReconnect(() => {
+    if (showWeather && location !== null && !isFetching && isWeatherStale(lastFetch)) {
+      return refresh({ silent: true, unitsPreference });
+    }
+  });
 
   // Reads the preference off a ref so changing units doesn't re-run the storage load;
   // the effect below owns that case.

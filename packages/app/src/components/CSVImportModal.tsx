@@ -3,6 +3,7 @@ import {
   type CSVParseResult,
   type CSVQuoteRow,
   generateQuoteCSVTemplate,
+  logger,
   parseQuotesCSV,
   QUOTE_CATEGORIES,
   validateCSVFile,
@@ -110,11 +111,17 @@ export const CSVImportModal: React.FC<CSVImportModalProps> = ({ onClose }) => {
     }
   };
 
+  const selectFile = (file: File) => {
+    handleFileSelect(file).catch((error: unknown) =>
+      logger.error('Could not read the CSV file', error)
+    );
+  };
+
   // Handle file input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      handleFileSelect(file);
+      selectFile(file);
     }
   };
 
@@ -123,7 +130,7 @@ export const CSVImportModal: React.FC<CSVImportModalProps> = ({ onClose }) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      handleFileSelect(file);
+      selectFile(file);
     }
   };
 

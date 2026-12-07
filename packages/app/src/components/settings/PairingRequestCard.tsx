@@ -24,6 +24,14 @@ type CardState =
 const IDLE: CardState = { kind: 'idle' };
 const WAITING: CardState = { kind: 'waiting' };
 
+function logPollFailure(error: unknown): void {
+  logger.error(`Cloud sync pairing approval poll failed: ${describeThrown(error)}`, error);
+}
+
+function logActionFailure(error: unknown): void {
+  logger.error(`Cloud sync pairing action failed: ${describeThrown(error)}`, error);
+}
+
 interface PairingRequestCardProps {
   /** Must come from a GATED listPairingRequests() poll — commitPairing has no active/dk guard. */
   request: PendingPairing;
@@ -55,7 +63,7 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
   useEffect(() => {
     requestRef.current = request;
     if (request.requesterPublicKey !== null) {
-      void pollRef.current?.();
+      pollRef.current?.().catch(logPollFailure);
     }
   }, [request]);
 
@@ -99,7 +107,7 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
     };
     pollRef.current = poll;
     const timer = setInterval(() => {
-      void poll();
+      poll().catch(logPollFailure);
     }, POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
@@ -198,7 +206,9 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
         {primary !== null && (
           <button
             type="button"
-            onClick={() => void primary.onClick()}
+            onClick={() => {
+              primary.onClick().catch(logActionFailure);
+            }}
             disabled={busy}
             className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -207,7 +217,9 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
         )}
         <button
           type="button"
-          onClick={() => void handleDeny()}
+          onClick={() => {
+            handleDeny().catch(logActionFailure);
+          }}
           disabled={busy}
           className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50"
         >

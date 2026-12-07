@@ -95,7 +95,9 @@ if (window.location.hash === '#glow') {
     syncController = controller;
     scheduler.onFire((id) => {
       if (id === SYNC_PULL_WAKE_ID) {
-        syncEngine.handlePullWake();
+        syncEngine
+          .handlePullWake()
+          .catch((error: unknown) => logger.error('Sync pull wake failed', error));
       }
     });
     syncEngine.start().catch((error) => {
@@ -134,8 +136,14 @@ if (window.location.hash === '#glow') {
       holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
-    window.addEventListener('focus', () => void watch.userActive());
-    void watch.userActive();
+    const pollSoon = () => {
+      watch
+        .pollSoon()
+        .catch((error: unknown) => logger.warn('Could not plan an inbox check', { error }));
+    };
+    window.addEventListener('focus', pollSoon);
+    window.addEventListener('online', pollSoon);
+    pollSoon();
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

@@ -5,6 +5,7 @@ import {
   formatForecastHour,
   formatTemperature,
   formatWeatherAge,
+  isWeatherStale,
   MAX_FORECAST_HOURS,
   mapWmoCode,
   resolveDayRange,
@@ -38,6 +39,22 @@ function daysFrom25th(count: number): WeatherDay[] {
     condition: 'clear' as const,
   }));
 }
+
+describe('isWeatherStale', () => {
+  const now = new Date('2026-07-15T12:00:00Z');
+
+  it('keeps a reading inside the window', () => {
+    expect(isWeatherStale('2026-07-15T11:45:00Z', now)).toBe(false);
+  });
+
+  it('marks a reading past the window stale', () => {
+    expect(isWeatherStale('2026-07-15T11:00:00Z', now)).toBe(true);
+  });
+
+  it('marks a missing reading stale', () => {
+    expect(isWeatherStale(null, now)).toBe(true);
+  });
+});
 
 describe('mapWmoCode', () => {
   it('maps documented codes to their condition bucket', () => {
