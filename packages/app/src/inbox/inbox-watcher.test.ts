@@ -81,6 +81,19 @@ describe('pollInboxes', () => {
     });
   });
 
+  it('does not restore an inbox that was reset while its poll ran', async () => {
+    await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
+    const source = fakeSource([]);
+    source.list.mockImplementation(async () => {
+      await resetInboxWatch('resend');
+      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')] };
+    });
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await inboxRecentIds('resend')).toEqual([]);
+  });
+
   it('keeps polling the other inboxes when one fails', async () => {
     const gmail = fakeSource([notice('g_1')], 'gmail', 'Gmail');
     await pollInboxes(poller([fakeSource([]), fakeSource([], 'gmail', 'Gmail')]).deps);
@@ -411,6 +424,26 @@ describe('startInboxWatch', () => {
 
     expect(source.list).toHaveBeenCalledOnce();
     expect(lastWake()).toBe(NOW + 60_000);
+  });
+
+  it('runs one poll for checks that overlap', async () => {
+    const { watch, source } = watchHarness();
+    await watch.checkNow();
+
+    await Promise.all([watch.checkNow(), watch.checkNow()]);
+
+    expect(source.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('still plans a wake for a check that arrives while a poll is stalled', async () => {
+    const { fire, source, scheduler } = watchHarness();
+    source.list.mockReturnValue(new Promise(() => {}));
+
+    void fire(INBOX_WAKE_ID);
+    void fire(INBOX_WAKE_ID);
+
+    await vi.waitFor(() => expect(scheduler.scheduleAt).toHaveBeenCalledTimes(2));
+    expect(source.list).toHaveBeenCalledOnce();
   });
 
   it('retries a minute after a first failed poll', async () => {

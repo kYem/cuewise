@@ -7,6 +7,7 @@ import { senderName } from '../gmail/gmail-inbox-host';
 import {
   countNewMail,
   type InboxWidgetEntry,
+  isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
   newMailLabel,
@@ -384,7 +385,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                           <EmailRow
                             key={email.id}
                             email={email}
-                            unseen={email.receivedAt > seenAt}
+                            unseen={isUnseenEmail(entry, email, seenAt)}
                             now={now}
                           />
                         ))}

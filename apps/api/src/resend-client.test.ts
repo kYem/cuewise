@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   resendAnswering,
   resendEmail,
@@ -6,6 +6,7 @@ import {
   resendRoutes,
   resendThread,
 } from './__fixtures__/resend.fixtures';
+import { ProviderUnavailableError } from './oauth/provider-errors';
 import { listReceivedEmails, ResendAuthError } from './resend-client';
 
 describe('listReceivedEmails', () => {
@@ -91,6 +92,19 @@ describe('listReceivedEmails with Resend inboxes', () => {
   const INBOX = '/inboxes/support%40cuewise.app/threads';
   const inboxes = { '/inboxes': { body: { data: [resendInbox('support@cuewise.app')] } } };
 
+  it('leaves out threads already read in Resend', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: {
+        body: { data: [resendThread('th_read', { read: true }), resendThread('th_new')] },
+      },
+    });
+
+    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, async () => {});
+
+    expect(emails.map((email) => email.id.split(':')[0])).toEqual(['th_new']);
+  });
+
   it('links each thread to its conversation in the dashboard', async () => {
     const fetchFn = resendRoutes({
       ...inboxes,
@@ -148,10 +162,44 @@ describe('listReceivedEmails with Resend inboxes', () => {
     expect(email?.id).toBe('em_1');
   });
 
-  it('falls back to the received list when a thread list fails', async () => {
+  it('pauses between Resend requests to stay under its per-second limit', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { body: { data: [resendInbox('a@cuewise.app'), resendInbox('b@cuewise.app')] } },
+    });
+    const pause = vi.fn(async () => {});
+
+    await listReceivedEmails(fetchFn, 're_key', undefined, pause);
+
+    expect(pause.mock.calls).toEqual([[500], [500]]);
+  });
+
+  it('reports a failing thread list as an outage', async () => {
     const fetchFn = resendRoutes({
       ...inboxes,
       [INBOX]: { status: 500, body: 'down' },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    await expect(listReceivedEmails(fetchFn, 're_key')).rejects.toBeInstanceOf(
+      ProviderUnavailableError
+    );
+  });
+
+  it('reports a rate-limited inbox list as an outage', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { status: 429, body: { name: 'rate_limit_exceeded' } },
+      '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
+    });
+
+    await expect(listReceivedEmails(fetchFn, 're_key')).rejects.toBeInstanceOf(
+      ProviderUnavailableError
+    );
+  });
+
+  it('falls back to the received list when a thread list is refused', async () => {
+    const fetchFn = resendRoutes({
+      ...inboxes,
+      [INBOX]: { status: 404, body: { name: 'not_found' } },
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 

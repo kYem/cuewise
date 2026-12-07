@@ -9,6 +9,7 @@ import {
   inboxAddressLabel,
   inboxStateKey,
   inboxWidgetSources,
+  isUnseenEmail,
   livePrompts,
   markInboxSeen,
   newestReceivedAt,
@@ -302,7 +303,12 @@ export const ToolbarOverview: React.FC<{
           </h2>
           <ul>
             {entry.emails.slice(0, SHOWN_EACH).map((email) => (
-              <EmailRow key={email.id} email={email} unseen={email.receivedAt > seenAt} now={now} />
+              <EmailRow
+                key={email.id}
+                email={email}
+                unseen={isUnseenEmail(entry, email, seenAt)}
+                now={now}
+              />
             ))}
           </ul>
           {entry.emails.length > SHOWN_EACH && (

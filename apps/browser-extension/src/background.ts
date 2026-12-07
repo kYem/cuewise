@@ -9,6 +9,7 @@ import {
   inboxNotificationUrl,
   isInboxNotification,
   mapSyncStatusToUi,
+  resetInboxWatch,
   startInboxWatch,
 } from '@cuewise/app';
 import { recordReminderActivity } from '@cuewise/app/reminder-activity';
@@ -124,6 +125,11 @@ if (syncApiBaseUrl) {
     keyStore: getStorage(),
     scheduler,
     onStatus: (status) => {
+      if (status === 'signed_out' || status === 'disabled') {
+        void resetInboxWatch('resend').catch((error: unknown) =>
+          logger.warn('Could not forget Resend mail after signing out', { error })
+        );
+      }
       chrome.storage.local
         .set({ [STATUS_KEY]: mapSyncStatusToUi(status) })
         .catch((error) => logger.error('Failed to persist sync status', error));

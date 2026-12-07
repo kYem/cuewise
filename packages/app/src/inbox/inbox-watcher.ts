@@ -35,6 +35,8 @@ export type InboxWatchState =
       newestAt: number;
       /** The newest emails, newest first; absent in state saved before the widget existed. */
       recent?: InboxNotice[];
+      /** Newest receivedAt when first read: mail up to then was already there, so never new. */
+      baselineAt?: number;
     }
   | {
       status: 'not-connected';
@@ -91,6 +93,10 @@ async function pollSource(
     return null;
   }
   const feed = await source.list();
+  // A sign-out reset the state while the list was in flight; writing now would restore it.
+  if (state !== null && (await readState(storage, source.id)) === null) {
+    return null;
+  }
   if (feed.kind !== 'emails') {
     const wasReauth = state?.status === 'not-connected' && state.reauth === true;
     const reauth = feed.kind === 'reauth' || wasReauth;
@@ -130,6 +136,7 @@ async function pollSource(
       links,
       newestAt,
       recent: emails.slice(0, INBOX_RECENT_KEPT),
+      baselineAt: watching === null ? newestAt : watching.baselineAt,
     };
     await storage.set(inboxStateKey(source.id), next, 'local');
   }
@@ -300,9 +307,8 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     return (await deps.isActive()) ? backoff : INBOX_IDLE_POLL_MS;
   };
 
-  const checkNow = async (): Promise<void> => {
-    // A fallback wake first: Chrome can stop the worker mid-poll, and only a planned wake revives it.
-    await arm(INBOX_IDLE_POLL_MS);
+  let polling: Promise<void> | null = null;
+  const poll = async (): Promise<void> => {
     let outcome: InboxPollOutcome = 'failed';
     try {
       outcome = await pollInboxes({
@@ -314,6 +320,15 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
     } finally {
       await arm(await retryDelay(outcome));
     }
+  };
+  // Overlapping checks share one poll, so the same mail is never announced twice.
+  const checkNow = async (): Promise<void> => {
+    // A fallback wake first: Chrome can stop the worker mid-poll, and only a planned wake revives it.
+    await arm(INBOX_IDLE_POLL_MS);
+    polling ??= poll().finally(() => {
+      polling = null;
+    });
+    return polling;
   };
 
   // A held wake doesn't poll a watched source, so mail arriving meanwhile is announced when the hold ends.
