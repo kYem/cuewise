@@ -63,7 +63,7 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi; onReload?: () => void 
   );
 
   if (view === 'loading') {
-    return <main className="w-[360px] p-4" aria-busy="true" />;
+    return null;
   }
   // Stays mounted under the form once shown, so Back returns to the same overview.
   return (

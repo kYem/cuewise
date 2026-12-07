@@ -7,10 +7,24 @@
     <style>
       html { background: #0f172a; }
       html, body, #root { width: auto; height: auto; }
+      body { margin: 0; }
+      #root:not(:empty) ~ #shell { display: none; }
+      #shell { width: 360px; color: #e2e8f0; font: 600 14px/20px Inter, system-ui, sans-serif; }
+      #shell header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid rgb(148 163 184 / 0.15); }
+      #shell img { width: 20px; height: 20px; }
+      #shell .bar { height: 10px; margin: 16px; border-radius: 5px; background: rgb(148 163 184 / 0.15); animation: pulse 1.2s ease-in-out infinite alternate; }
+      #shell .bar + .bar { width: 60%; }
+      @keyframes pulse { to { opacity: 0.4; } }
+      @media (prefers-reduced-motion: reduce) { #shell .bar { animation: none; } }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="shell" aria-busy="true">
+      <header><img src="/icons/icon-48.png" alt="" />Cuewise</header>
+      <div class="bar"></div>
+      <div class="bar"></div>
+    </div>
     <script type="module" src="/src/popup/main.tsx"></script>
   </body>
 </html>
