@@ -30,7 +30,7 @@ import {
 import { isCaptureSaveMessage } from './capture/capture-messages';
 import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
 import { watchInboxBadge } from './inbox/inbox-badge';
-import { isInboxCheckMessage } from './inbox/inbox-check-message';
+import { isInboxCheckMessage, isInboxPollSoonMessage } from './inbox/inbox-check-message';
 import { playInboxChime } from './inbox/inbox-chime';
 import { configureChromePlatform } from './platform';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
@@ -218,18 +218,29 @@ if (inboxSources.length > 0) {
     chime: playInboxChime,
     holdUntil: inboxHoldUntil,
   });
+  const pollSoon = () => {
+    watch
+      .pollSoon()
+      .catch((error: unknown) => logger.warn('Could not plan an inbox check', { error }));
+  };
   chrome.idle.onStateChanged.addListener((state) => {
     if (state === 'active') {
-      watch
-        .userActive()
-        .catch((error: unknown) => logger.debug('Inbox check on return failed', { error }));
+      pollSoon();
     }
   });
+  // Failed polls back off up to 15 minutes, longer than a brief outage. The worker hears
+  // `online` only while awake; open pages relay theirs with the poll-soon message.
+  globalThis.addEventListener('online', pollSoon);
   chrome.alarms
     .get(INBOX_WAKE_ID)
     .then((armed) => watch.resume(armed?.scheduledTime ?? null))
     .catch((error: unknown) => logger.warn('Could not resume the inbox watch', { error }));
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (isInboxPollSoonMessage(msg)) {
+      pollSoon();
+      sendResponse(null);
+      return false;
+    }
     if (!isInboxCheckMessage(msg)) {
       return false;
     }

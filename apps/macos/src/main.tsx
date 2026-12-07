@@ -136,13 +136,14 @@ if (window.location.hash === '#glow') {
       holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
-    const checkInboxOnReturn = () => {
+    const pollSoon = () => {
       watch
-        .userActive()
-        .catch((error: unknown) => logger.debug('Inbox check on return failed', { error }));
+        .pollSoon()
+        .catch((error: unknown) => logger.warn('Could not plan an inbox check', { error }));
     };
-    window.addEventListener('focus', checkInboxOnReturn);
-    checkInboxOnReturn();
+    window.addEventListener('focus', pollSoon);
+    window.addEventListener('online', pollSoon);
+    pollSoon();
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

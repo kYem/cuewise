@@ -20,6 +20,7 @@ interface StubEmail {
 }
 
 let emails: StubEmail[] = [];
+let offline = false;
 let server: Server;
 let extensionDir: string;
 
@@ -39,6 +40,10 @@ test.beforeAll(async () => {
     res.setHeader('Access-Control-Allow-Headers', '*');
     if (req.method === 'OPTIONS') {
       res.writeHead(204).end();
+      return;
+    }
+    if (offline) {
+      res.writeHead(503).end();
       return;
     }
     if (req.url === '/v1/integrations/resend/emails') {
@@ -141,6 +146,7 @@ async function seedWorkSession(worker: Worker, seconds: number): Promise<number>
 let session: ExtensionSession;
 
 test.beforeEach(async () => {
+  offline = false;
   session = await launchExtension({ extensionDir });
 });
 
@@ -216,4 +222,25 @@ test('an inbox connected mid-session is recorded then, so its mail arrives at th
     .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
     .toEqual(['inbox:resend:held']);
   expect(Date.now()).toBeGreaterThanOrEqual(endsAt);
+});
+
+test('an open page brings a backed-off inbox check forward when the network returns', async () => {
+  const { worker } = session;
+  offline = true;
+  for (let failed = 0; failed < 4; failed += 1) {
+    await fireInboxWake(worker);
+    await expect
+      .poll(async () => ((await nextWakeAt(worker)) ?? 0) - Date.now())
+      .toBeGreaterThan(30_000);
+  }
+  expect(((await nextWakeAt(worker)) ?? 0) - Date.now()).toBeGreaterThan(5 * 60_000);
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html`);
+  offline = false;
+
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+
+  await expect
+    .poll(async () => ((await nextWakeAt(worker)) ?? Number.POSITIVE_INFINITY) - Date.now())
+    .toBeLessThanOrEqual(60_000);
 });

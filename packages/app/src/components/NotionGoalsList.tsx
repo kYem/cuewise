@@ -3,6 +3,7 @@ import { cn } from '@cuewise/ui';
 import { CheckCircle2 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { useOnReconnect } from '../hooks/useOnReconnect';
 import { useStaleRefresh } from '../hooks/useStaleRefresh';
 import type { NotionHost } from '../notion/notion-host';
 import { type NotionListBlock, useNotionItemsStore } from '../stores/notion-items-store';
@@ -185,31 +186,28 @@ export const NotionGoalsList: React.FC<NotionGoalsListProps> = ({
     }
   });
 
+  const reload = (): Promise<void> =>
+    connectedId === null
+      ? useNotionStore.getState().load(host)
+      : useNotionItemsStore.getState().load(host, connectedId);
+  const retry = () => {
+    reload().catch((error: unknown) => logger.warn('Could not reload Notion goals', { error }));
+  };
+  // Only what failed: an aging list is useStaleRefresh's, and a second read would race it.
+  useOnReconnect(() => {
+    const listFailed = (list.status === 'blocked' && list.reason === 'failed') || readyFor?.stale;
+    if (view.status === 'failed' || (connectedId !== null && listFailed)) {
+      return reload();
+    }
+  });
+
   const card = (reason: NotionListBlock) => (
     <div className="flex flex-col items-center gap-3 py-6 text-center">
       <p className={cn('text-sm', onImage ? cn('text-white', ON_IMAGE_SHADOW) : 'text-secondary')}>
         {BLOCKED_COPY[reason]}
       </p>
       {reason === 'failed' ? (
-        <button
-          type="button"
-          className={onImage ? ON_IMAGE_BUTTON : BUTTON}
-          onClick={() => {
-            if (connectedId === null) {
-              useNotionStore
-                .getState()
-                .load(host)
-                .catch((error: unknown) =>
-                  logger.error('Could not load the Notion connection', error)
-                );
-              return;
-            }
-            useNotionItemsStore
-              .getState()
-              .load(host, connectedId)
-              .catch((error: unknown) => logger.error('Could not load the Notion tasks', error));
-          }}
-        >
+        <button type="button" className={onImage ? ON_IMAGE_BUTTON : BUTTON} onClick={retry}>
           Try again
         </button>
       ) : (

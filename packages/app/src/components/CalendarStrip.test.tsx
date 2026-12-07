@@ -10,6 +10,7 @@ import {
   type MockCalendarStore,
   timedEvent,
 } from './__fixtures__/calendar-strip.fixtures';
+import { goOnline } from './__fixtures__/network.fixtures';
 import { CalendarStrip } from './CalendarStrip';
 
 vi.mock('../stores/calendar-store', () => ({ useCalendarStore: vi.fn() }));
@@ -265,6 +266,18 @@ describe('CalendarStrip - full mode (past + now-line)', () => {
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
+
+    expect(store.refresh).toHaveBeenCalledWith({ silent: true });
+  });
+
+  it('refetches when the network comes back after a stale gap', async () => {
+    const store = createCalendarStore({
+      lastSync: new Date('2026-06-14T11:00:00').toISOString(),
+    });
+    mountWith(store);
+
+    render(<CalendarStrip />);
+    await goOnline();
 
     expect(store.refresh).toHaveBeenCalledWith({ silent: true });
   });

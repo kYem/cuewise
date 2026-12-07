@@ -16,11 +16,14 @@ import '@fontsource/inter/700.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
 import '@cuewise/app/styles.css';
-import { configurePlatform } from '@cuewise/shared';
+import { configurePlatform, logger } from '@cuewise/shared';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { extensionInboxHosts, extensionInboxSources } from './inbox/extension-inbox-sources';
-import { requestBackgroundInboxCheck } from './inbox/inbox-check-message';
+import {
+  requestBackgroundInboxCheck,
+  requestBackgroundInboxPollSoon,
+} from './inbox/inbox-check-message';
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
@@ -65,7 +68,15 @@ const inboxHosts: InboxSettingsHosts = hasExtensionApis ? extensionInboxHosts(sy
 if (inboxHosts.resend !== undefined || inboxHosts.gmail !== undefined) {
   extraSections = [...(extraSections ?? []), createInboxSettingsSection(inboxHosts)];
 }
-offerInboxWidget(extensionInboxSources(inboxHosts), requestBackgroundInboxCheck);
+const inboxSources = extensionInboxSources(inboxHosts);
+offerInboxWidget(inboxSources, requestBackgroundInboxCheck);
+if (inboxSources.length > 0) {
+  window.addEventListener('online', () => {
+    requestBackgroundInboxPollSoon().catch((error: unknown) =>
+      logger.debug('Could not ask the background to check mail', { error })
+    );
+  });
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
