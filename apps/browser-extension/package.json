@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "build:firefox": "tsc && CUEWISE_BROWSER=firefox vite build",
     "build:store": "pnpm build && pnpm package",
+    "build:local": "tsc && vite build --emptyOutDir --outDir \"${CUEWISE_EXTENSION_DIR:-$HOME/cuewise-extension}\"",
     "package": "node scripts/build-store-zip.js",
     "preview": "vite preview",
     "type-check": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
