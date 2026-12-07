@@ -67,10 +67,11 @@ type SealedPair = SealedSecret & Pick<SealedGrant, 'refreshCiphertext' | 'refres
 
 async function openTokens(sealed: SealedPair, key: string): Promise<ProviderTokens> {
   const accessToken = await decryptSecret(sealed, key);
+  const refresh = refreshPair(sealed);
   const refreshToken =
-    sealed.refreshCiphertext && sealed.refreshIv
-      ? await decryptSecret({ ciphertext: sealed.refreshCiphertext, iv: sealed.refreshIv }, key)
-      : null;
+    refresh === null
+      ? null
+      : await decryptSecret({ ciphertext: refresh.refreshCiphertext, iv: refresh.refreshIv }, key);
   return { accessToken, refreshToken };
 }
 
@@ -379,7 +380,9 @@ async function renewGrant<C>(
   return { tokens: minted, tokenFingerprint };
 }
 
-function refreshPair(connection: ProviderConnection): RefreshPair | null {
+function refreshPair(
+  connection: Pick<SealedGrant, 'refreshCiphertext' | 'refreshIv'>
+): RefreshPair | null {
   if (connection.refreshCiphertext === null || connection.refreshIv === null) {
     return null;
   }
