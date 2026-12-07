@@ -277,7 +277,8 @@ Please generate the CSV data now:`;
                 className="group flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer bg-surface border-border hover:bg-surface-variant"
                 onClick={() => handleCollectionSelect(collection.id)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
                     handleCollectionSelect(collection.id);
                   }
                 }}
@@ -299,7 +300,7 @@ Please generate the CSV data now:`;
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                   <button
                     type="button"
                     onClick={(e) => {
