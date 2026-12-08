@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { captureDownload } from './__fixtures__/download.fixtures';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
 
 // Mock toast store with module-level fns so each level is inspectable across getState() calls.
@@ -38,14 +39,14 @@ describe('RecoveryCodeModal', () => {
 
   it('renders nothing when closed', () => {
     const h = handlers();
-    render(<RecoveryCodeModal isOpen={false} code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen={false} code={CODE} accountEmail={null} {...h} />);
 
     expect(screen.queryByText('MWWJH')).not.toBeInTheDocument();
   });
 
   it('renders the code grouped into its dash-separated segments', () => {
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     for (const group of CODE.split('-')) {
       expect(screen.getByText(group)).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('RecoveryCodeModal', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(writeText).toHaveBeenCalledWith(CODE);
@@ -73,7 +74,7 @@ describe('RecoveryCodeModal', () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'));
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -83,47 +84,82 @@ describe('RecoveryCodeModal', () => {
 
   it('downloads a .txt file containing the code', async () => {
     const user = userEvent.setup();
-    const h = handlers();
-    const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
-    const revokeObjectURL = vi.fn();
-    // jsdom does not implement Blob URLs; stub the two static methods this component calls.
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL;
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const download = captureDownload();
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
-    const [blob] = createObjectURL.mock.calls[0] as [Blob];
-    expect(blob).toBeInstanceOf(Blob);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+    expect(await download.text()).toContain(CODE);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+  });
+
+  it('names the downloaded file after the account', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(
+      <RecoveryCodeModal isOpen code={CODE} accountEmail="josé+cw@example.com" {...handlers()} />
+    );
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code-josé-cw.txt']);
+  });
+
+  it('says which account the downloaded code belongs to', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="ada@example.com" {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(await download.text()).toContain('Account: ada@example.com');
+  });
+
+  it('keeps the generic file name when nothing of the email survives cleaning', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="+++@example.com" {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code.txt']);
+  });
+
+  it('keeps the generic file, with no account line, when there is no email', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code.txt']);
+    expect(await download.text()).not.toContain('Account:');
   });
 
   it('shows an error toast and does not crash when the download fails', async () => {
     const user = userEvent.setup();
-    const h = handlers();
-    // jsdom does not implement Blob URLs, so createObjectURL is a plain assignment
-    // (not a pre-existing method), mirroring the happy-path download test's stub.
-    const originalCreateObjectURL = URL.createObjectURL;
-    URL.createObjectURL = vi.fn(() => {
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked');
     });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
     expect(toastError).toHaveBeenCalledWith('Failed to download recovery code');
+  });
 
-    URL.createObjectURL = originalCreateObjectURL;
+  it('highlights the group the confirm step asks for', () => {
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
+
+    expect(screen.getByText(GROUP_3).tagName).toBe('MARK');
+    expect(document.querySelectorAll('mark')).toHaveLength(1);
   });
 
   it('disables Done until the group-3 segment is typed correctly', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     const doneButton = screen.getByRole('button', { name: 'Done' });
     expect(doneButton).toBeDisabled();
@@ -138,7 +174,7 @@ describe('RecoveryCodeModal', () => {
   it('normalises case and stray spaces before comparing the segment', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, ' 3k3 qq ');
 
@@ -148,7 +184,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onSaved when Done is clicked with a matching segment', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, GROUP_3);
     await user.click(screen.getByRole('button', { name: 'Done' }));
@@ -160,7 +196,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onCancelUnsaved when closed via the backdrop without a match', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await user.click(screen.getByLabelText('Close modal'));
 
@@ -171,7 +207,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onCancelUnsaved when closed via the header close button, even with a matching segment typed', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, GROUP_3);
     await user.click(screen.getByLabelText('Close'));

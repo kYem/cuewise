@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller';
 import type { SyncDetails, SyncUiStatus } from '../../sync/sync-controller';
 import { NO_SAVED_SIGN_IN_DETAIL, SyncControllerContext } from '../../sync/sync-controller';
+import { captureDownload } from './__fixtures__/download.fixtures';
 import { START_OVER_LABEL } from './StartOverLink';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
@@ -817,6 +818,26 @@ describe('SyncSettingsSectionComponent', () => {
     expect(screen.getByText(/regenerate and save one first/i)).toBeInTheDocument();
   });
 
+  it('names the new account in the recovery code download', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptEnable({ ok: true, recoveryCode: CODE });
+    controller.scriptDetails({
+      accountEmail: 'ada@example.com',
+      accountId: 'a',
+      lastSyncedAt: null,
+    });
+    renderSection(controller);
+    const download = captureDownload();
+
+    await enterEnableStep(user, 'acct-1');
+    await user.click(screen.getByRole('button', { name: 'Enable' }));
+    await screen.findByText('Save your recovery code');
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code-ada.txt']);
+  });
+
   it('clears the unsaved-code banner once RecoveryCodeModal is saved', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -1492,6 +1513,25 @@ describe('SyncSettingsSectionComponent', () => {
 
     expect(screen.getByTestId('sync-failure-badge')).toBeInTheDocument();
     expect(screen.queryByTestId('sync-cycle-unknown')).not.toBeInTheDocument();
+  });
+
+  it('drops the shown account when a reconnect cannot re-read which account it landed on', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptDetails({ accountEmail: 'a@example.com', accountId: 'a', lastSyncedAt: null });
+    renderSection(controller);
+    act(() => controller.setStatus('active'));
+    await screen.findByText('Signed in as a@example.com');
+    act(() => controller.setStatus('needs_reauth'));
+
+    controller.scriptDetails(null);
+    controller.scriptReconnect({ ok: true });
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    act(() => controller.setStatus('active'));
+
+    await waitFor(() =>
+      expect(screen.queryByText('Signed in as a@example.com')).not.toBeInTheDocument()
+    );
   });
 
   // The carry-forward guarantee holds within one account. A reconnect can land on a different one,
