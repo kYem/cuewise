@@ -716,6 +716,7 @@ function WidgetSettings({
 }: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set' | 'filter'>) {
   const extra = HOME_SUBGROUPS[widget.key]?.({ s, set, filter });
   const position = widget.where(s) === 'Center' ? undefined : widget.position;
+  const row = positionRow(widget);
   if (!extra && !position) {
     return null;
   }
@@ -723,9 +724,9 @@ function WidgetSettings({
     <SettingSubgroup>
       {extra}
       {position && (
-        <SettingRow {...positionRow(widget)} filter={filter}>
+        <SettingRow {...row} filter={filter}>
           <Segmented
-            label={positionRow(widget).label}
+            label={row.label}
             value={s[position]}
             options={CORNER_OPTIONS}
             onChange={(v) => set({ [position]: v })}
@@ -1077,6 +1078,13 @@ export interface SettingsSection {
   pinned?: boolean;
   /** Nothing here saves on change, so the footer's autosave note would mislead. */
   manualSave?: boolean;
+}
+
+export function sectionMatches(section: SettingsSection, query: string): boolean {
+  return (
+    settingsMatch(query, section.label, section.terms) ||
+    (section.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords)) ?? false)
+  );
 }
 
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped

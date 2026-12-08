@@ -13,8 +13,7 @@ import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { useSettingsStore } from '../../stores/settings-store';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { HOME_WIDGETS } from '../widgets/widget-catalog';
-import { SETTINGS_SECTIONS, settingsHomeWidgets } from './SettingsSections';
-import { settingsMatch } from './settings-match';
+import { SETTINGS_SECTIONS, sectionMatches, settingsHomeWidgets } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 
 vi.mock('@cuewise/storage', () => ({
@@ -70,13 +69,8 @@ function renderSection(id: string, filter = '', settingsOverrides: Partial<Setti
   return { ...render(<section.component {...props} />), set: props.set };
 }
 
-// Mirrors the section filter in ../SettingsModal — drifts silently if that changes.
 function sectionsMatching(query: string) {
-  return SETTINGS_SECTIONS.filter(
-    (s) =>
-      settingsMatch(query, s.label, s.terms) ||
-      s.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
-  ).map((s) => s.id);
+  return SETTINGS_SECTIONS.filter((s) => sectionMatches(s, query)).map((s) => s.id);
 }
 
 describe('settings sections', () => {
