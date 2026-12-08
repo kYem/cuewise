@@ -1,0 +1,143 @@
+---
+import { getImage } from 'astro:assets';
+import captureShot from '../../assets/demo/capture.webp';
+import insightsShot from '../../assets/demo/insights.webp';
+import recallShot from '../../assets/demo/recall.webp';
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../lib/site';
+
+const recall = await getImage({ src: recallShot, format: 'webp', width: 1440 });
+const capture = await getImage({ src: captureShot, format: 'webp', width: 720 });
+const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440 });
+---
+
+<Base
+  title="What's new in Cuewise this autumn - Cuewise"
+  description="Save what you read from any page, review it on Pomodoro breaks, see when you focus best, and get new-mail alerts. Seven releases since October."
+>
+  <main class="article">
+
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="eyebrow">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+          </svg>
+          New in Cuewise
+        </div>
+        <h1>What's new in Cuewise this autumn</h1>
+        <p class="hero-sub">Seven releases since October. Your new tab now helps you keep what you read, shows when you focus best, and tells you when mail arrives.</p>
+        <p class="post-meta">December 8, 2026 · The Cuewise team</p>
+      </div>
+    </section>
+
+    <figure class="post-hero-shot reveal">
+      <img src={recall.src} alt="The Cuewise new tab with Today's Focus above a concept card for Confirmation bias, waiting to be recalled" width={recall.attributes.width} height={recall.attributes.height} />
+    </figure>
+
+    <section class="section-pad">
+      <div class="wrap">
+
+        <div class="content-card glass reveal">
+          <h2>Keep what you read</h2>
+          <p>Select a term or a line on any page, then right-click, click the toolbar icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>. Save it as a concept card or a quote, and edit it before you save.</p>
+          <figure class="post-inline post-inline-narrow">
+            <img src={capture.src} alt="The Save to Cuewise popup with a Confirmation bias concept card, its definition and the page it came from" width={capture.attributes.width} height={capture.attributes.height} loading="lazy" />
+          </figure>
+          <p>Concept cards come back on your new tab when they're due for review. Press Again and the card returns ten minutes later. On a Pomodoro break, Cuewise shows up to three due cards beside the timer, or you can pick "Just rest".</p>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>See when you focus best</h2>
+          <p>Insights now has a focus heatmap by weekday and hour, so you can see which hours you do your deep work. Habits show their streaks on their pills and in Insights.</p>
+          <figure class="post-inline">
+            <img src={insights.src} alt="Cuewise Insights with today's stats and a focus heatmap, most focused on Monday mornings" width={insights.attributes.width} height={insights.attributes.height} loading="lazy" />
+          </figure>
+          <ul>
+            <li>Today's Focus shows unfinished goals from earlier days, with Move all to today.</li>
+            <li>Scheduled reminders show today's progress toward their daily target.</li>
+            <li>A reminder that fires while Cuewise is open shows a card with Done and Snooze.</li>
+          </ul>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>Hear about new mail</h2>
+          <p>Connect a Resend inbox and get a notification for each new email, an Inbox list on your new tab, and a count on the toolbar icon. Alerts wait until your Pomodoro work session ends. <a href="/blog/resend-inbox-notifications/">Read how to set it up</a>.</p>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>Faster to get around</h2>
+          <ul>
+            <li>Press <kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac or <kbd>Ctrl</kbd>+<kbd>K</kbd> on Windows to open the command palette. A cheat sheet lists every shortcut.</li>
+            <li>Search settings by name or description.</li>
+            <li>Add a world clock with up to four cities, each with its flag.</li>
+            <li>Open the weather for a 14-day forecast with each day's chance of rain, and change the city from one line.</li>
+          </ul>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>A calmer view</h2>
+          <p>Seven new background themes: Anime, Japan, Space, Countryside, Cars, AI and Classical. Photos now download at your screen's resolution, so they stay sharp on Retina and 4K displays. Quotes and concept cards are set in Newsreader, a serif.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <div class="final glass reveal">
+          <div class="final-inner">
+            <h2>Get Cuewise for Chrome</h2>
+            <p>Free, with no account. Your data stays in your browser unless you turn on end-to-end encrypted Cloud Sync.</p>
+            <div class="hero-cta">
+              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
+              <a class="btn btn-ghost btn-lg" href="/privacy/">Read our privacy promise</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</Base>
+
+<style>
+  .post-meta {
+    margin-top: 12px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .post-hero-shot {
+    max-width: 1100px;
+    margin: 48px auto 0;
+    padding: 0 24px;
+  }
+
+  .post-hero-shot img,
+  .post-inline img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--glass-hairline);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+  }
+
+  .post-inline {
+    margin: 28px 0;
+  }
+
+  .post-inline-narrow img {
+    max-width: 360px;
+  }
+
+  .content-card kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 0.1em 0.4em;
+  }
+</style>

@@ -49,6 +49,11 @@ const body = [
   '## Blog',
   '',
   link(
+    '/blog/whats-new-autumn-2026/',
+    "What's new in Cuewise this autumn",
+    'Capture, spaced-repetition review on breaks, focus heatmap and inbox alerts'
+  ),
+  link(
     '/blog/resend-inbox-notifications/',
     'Resend inbox notifications in Chrome and on your Mac',
     'Notifications for a Resend inbox in Chrome and on macOS'
