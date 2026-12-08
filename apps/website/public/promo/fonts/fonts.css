@@ -47,10 +47,3 @@
   font-weight: 700;
   src: url("poppins-latin-700-normal.woff2") format("woff2");
 }
-@font-face {
-  font-family: "Poppins";
-  font-style: normal;
-  font-display: block;
-  font-weight: 800;
-  src: url("poppins-latin-800-normal.woff2") format("woff2");
-}
