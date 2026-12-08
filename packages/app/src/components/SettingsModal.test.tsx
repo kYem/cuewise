@@ -331,6 +331,19 @@ describe('SettingsModal', () => {
     );
   });
 
+  it('returns to the row after a reconnect from its "Sign in again"', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptReconnect({ ok: true });
+    renderFromIntegrations(controller);
+    act(() => controller.setStatus('needs_reauth'));
+    await user.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
+
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+
+    await waitFor(() => expect(activeHeading('Integrations')).toHaveFocus());
+  });
+
   it('forgets the row that sent the user once Settings closes', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
