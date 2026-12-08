@@ -8,6 +8,7 @@ import {
 } from './extension-harness';
 
 const UNDO_WINDOW_MS = 5_000;
+const WORKER_GRACE_MS = 5_000;
 
 // Inline: Playwright cannot load the CommonJS test-utils factories.
 function customQuote(id: string, text: string): Quote {
@@ -73,7 +74,7 @@ test('undo inside the window keeps the quote', async () => {
   await expect(page.getByText(quote.text)).toBeHidden();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText(quote.text)).toBeVisible();
-  await page.waitForTimeout(UNDO_WINDOW_MS + 2_000);
+  await page.waitForTimeout(UNDO_WINDOW_MS + WORKER_GRACE_MS + 2_000);
 
   expect((await readCustomQuotes(session.worker)).map((q) => q.id)).toEqual([quote.id]);
   await expect(page.getByText(quote.text)).toBeVisible();

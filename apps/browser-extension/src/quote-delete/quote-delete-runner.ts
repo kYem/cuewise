@@ -1,10 +1,15 @@
 import { deleteQuotes } from '@cuewise/app/delete-quotes';
 import { logger } from '@cuewise/shared';
-import { QUOTE_DELETE_CLAIM, type QuoteDeleteMessage } from './quote-delete-messages';
+import {
+  QUOTE_DELETE_CLAIM,
+  type QuoteDeleteClaimResponse,
+  type QuoteDeleteMessage,
+  type QuoteDeleteScheduleResponse,
+} from './quote-delete-messages';
 
 export const PENDING_QUOTE_DELETES_KEY = 'pendingQuoteDeletes';
 
-/** Past the undo window, so a page timer throttled in a background tab still claims first. */
+/** Chrome throttles background-tab timers; the grace lets the page's own timer claim first. */
 export const WORKER_GRACE_MS = 5_000;
 
 type PendingDeletes = Record<string, { ids: string[]; dueAt: number }>;
@@ -14,7 +19,6 @@ interface RunnerDeps {
   now: () => number;
 }
 
-/** Worker side: keeps parked deletes in storage and runs any no page claimed in time. */
 export function createQuoteDeleteRunner(
   deps: RunnerDeps = { deleteQuotes, now: () => Date.now() }
 ) {
@@ -51,15 +55,18 @@ export function createQuoteDeleteRunner(
       const overdue = Object.entries(pending).filter(
         ([, { dueAt }]) => dueAt + WORKER_GRACE_MS <= deps.now()
       );
+      let ran = 0;
       for (const [key, { ids }] of overdue) {
         try {
           await deps.deleteQuotes(ids);
+          delete pending[key];
+          ran += 1;
         } catch (error) {
+          // Kept, so a live page still claims it and shows the error, and the next wake retries.
           logger.error('Could not run a parked quote delete', error, { count: ids.length });
         }
-        delete pending[key];
       }
-      if (overdue.length > 0) {
+      if (ran > 0) {
         await write(pending);
       }
     });
@@ -92,7 +99,9 @@ export function createQuoteDeleteRunner(
     }
   }
 
-  async function handle(msg: QuoteDeleteMessage): Promise<{ claimed: boolean } | { ok: true }> {
+  async function handle(
+    msg: QuoteDeleteMessage
+  ): Promise<QuoteDeleteClaimResponse | QuoteDeleteScheduleResponse> {
     if (msg.type === QUOTE_DELETE_CLAIM) {
       return { claimed: await claim(msg.key) };
     }

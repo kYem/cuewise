@@ -1,10 +1,8 @@
 import { assertPersisted, notifyDeleted, type Quote } from '@cuewise/shared';
 import { updateQuotes } from '@cuewise/storage';
 
-/**
- * Seed quotes do reach the account — the enroll backfill claims every stored id — but only a
- * custom quote's edit is announced from here, so a seed edit stays on this device.
- */
+/** Seed quotes reach the account through the enroll backfill, but only a custom quote's edit
+ * is announced, so a seed edit stays on this device. */
 export function syncsLocalEdits(quote: Quote | null): boolean {
   return quote?.isCustom === true;
 }
@@ -12,10 +10,9 @@ export function syncsLocalEdits(quote: Quote | null): boolean {
 export interface DeletedQuotes {
   /** Seed quotes count too: they are deletable, just not announced. */
   matched: number;
-  quotes: Quote[];
+  remaining: Quote[];
 }
 
-/** Store-free, so the service worker can finish a delete whose page has closed. */
 export async function deleteQuotes(ids: string[]): Promise<DeletedQuotes> {
   const idSet = new Set(ids);
   // Collected from the locked read: a pull may have removed some of these, and a tombstone for
@@ -43,5 +40,5 @@ export async function deleteQuotes(ids: string[]): Promise<DeletedQuotes> {
   for (const id of deletedCustomIds) {
     notifyDeleted('quotes', id);
   }
-  return { matched, quotes };
+  return { matched, remaining: quotes };
 }

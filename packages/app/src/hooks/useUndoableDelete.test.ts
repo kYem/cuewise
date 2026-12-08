@@ -136,6 +136,18 @@ describe('useUndoableDelete', () => {
       );
     });
 
+    it('runs the delete on the page once it claims the scheduled key', async () => {
+      const commit = vi.fn(async () => true);
+      const { result } = renderHook(() => useUndoableDelete(commit));
+
+      act(() => result.current.remove(['a'], 'Deleting quote'));
+      await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+
+      const [[scheduledKey]] = queue.schedule.mock.calls;
+      expect(queue.claim).toHaveBeenCalledWith(scheduledKey);
+      expect(commit).toHaveBeenCalledWith(['a']);
+    });
+
     it('leaves the delete to the queue when the queue already ran it', async () => {
       queue.claim.mockResolvedValue(false);
       const commit = vi.fn(async () => true);

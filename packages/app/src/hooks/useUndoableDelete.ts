@@ -10,7 +10,7 @@ interface Batch {
   timer: ReturnType<typeof setTimeout>;
 }
 
-// Module-level so every view hides the same pending ids, and the timers outlive the page.
+// Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
 const batches = new Map<string, Batch>();
 
@@ -36,6 +36,12 @@ function release(ids: string[]): void {
 
 function warnTooLate(): void {
   useToastStore.getState().warning('Too late to undo, already deleted');
+}
+
+function finishDeleteUndoCouldNotCancel(error: unknown, commit: () => Promise<unknown>) {
+  logger.error('Could not undo the delete', error);
+  useToastStore.getState().warning('Could not undo, the delete went ahead');
+  return commit();
 }
 
 /** Undo has to land before the write: the store write sends sync tombstones, so re-creating
@@ -84,12 +90,8 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
                   warnTooLate();
                 }
               },
-              // The host may still run it, so finish the delete rather than show it undone.
-              (error: unknown) => {
-                logger.error('Could not undo the delete', error);
-                useToastStore.getState().warning('Could not undo, the delete went ahead');
-                return commitRef.current(taken);
-              }
+              (error: unknown) =>
+                finishDeleteUndoCouldNotCancel(error, () => commitRef.current(taken))
             )
             .finally(() => release(taken))
             .catch((error: unknown) => logger.error('Could not delete the quotes', error));

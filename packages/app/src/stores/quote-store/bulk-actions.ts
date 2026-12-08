@@ -38,8 +38,8 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
   bulkDelete: async (quoteIds: string[]) => {
     try {
       const { currentQuote } = get();
-      const { matched, quotes: updatedQuotes } = await deleteQuotes(quoteIds);
-      set({ quotes: updatedQuotes, error: null });
+      const { matched, remaining } = await deleteQuotes(quoteIds);
+      set({ quotes: remaining, error: null });
 
       // If current quote was deleted, refresh to a new one
       if (currentQuote && quoteIds.includes(currentQuote.id)) {

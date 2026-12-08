@@ -2,45 +2,53 @@ import { logger, type QuoteDeleteQueue } from '@cuewise/shared';
 import {
   QUOTE_DELETE_CLAIM,
   QUOTE_DELETE_SCHEDULE,
+  type QuoteDeleteClaimResponse,
   type QuoteDeleteMessage,
+  type QuoteDeleteScheduleResponse,
 } from './quote-delete-messages';
 
 function send(message: QuoteDeleteMessage): Promise<unknown> {
   return chrome.runtime.sendMessage(message);
 }
 
-function isParkedAck(reply: unknown): boolean {
+function isScheduleAck(reply: unknown): reply is QuoteDeleteScheduleResponse {
   return typeof reply === 'object' && reply !== null && (reply as { ok?: unknown }).ok === true;
 }
 
-function claimedFrom(reply: unknown): boolean {
-  const claimed = (reply as { claimed?: unknown } | undefined)?.claimed;
-  if (typeof claimed !== 'boolean') {
-    throw new Error('The service worker did not answer the quote delete claim');
-  }
-  return claimed;
+function isClaimReply(reply: unknown): reply is QuoteDeleteClaimResponse {
+  return typeof (reply as { claimed?: unknown } | undefined)?.claimed === 'boolean';
 }
 
-/** Page side: parks each delete with the service worker, which runs it if the page closes. */
 export class ChromeQuoteDeleteQueue implements QuoteDeleteQueue {
-  private readonly parked = new Map<string, Promise<boolean>>();
+  private readonly acked = new Map<string, Promise<boolean>>();
 
-  schedule(key: string, ids: string[], dueAt: number): void {
-    const acked = send({ type: QUOTE_DELETE_SCHEDULE, key, ids, dueAt })
-      .then(isParkedAck)
+  schedule(key: string, ids: readonly string[], dueAt: number): void {
+    const acked = send({ type: QUOTE_DELETE_SCHEDULE, key, ids: [...ids], dueAt })
+      .then(isScheduleAck)
       .catch((error: unknown) => {
         logger.warn('Could not park a quote delete with the service worker', { error });
         return false;
       });
-    this.parked.set(key, acked);
+    this.acked.set(key, acked);
   }
 
+  /** Asks even when parking was never acked: the worker may have stored it before the reply
+   * was lost. A worker that never held the key never ran it, so the page owns it. */
   async claim(key: string): Promise<boolean> {
-    const parked = this.parked.get(key);
-    this.parked.delete(key);
-    if (!(await parked)) {
+    const acked = await (this.acked.get(key) ?? false);
+    this.acked.delete(key);
+    const reply = await send({ type: QUOTE_DELETE_CLAIM, key }).catch((error: unknown) => {
+      if (acked) {
+        throw error;
+      }
+      return undefined;
+    });
+    if (!isClaimReply(reply)) {
+      if (acked) {
+        throw new Error('The service worker did not answer the quote delete claim');
+      }
       return true;
     }
-    return claimedFrom(await send({ type: QUOTE_DELETE_CLAIM, key }));
+    return reply.claimed || !acked;
   }
 }

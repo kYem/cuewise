@@ -20,7 +20,6 @@ let httpFetch: HttpFetch | null = null;
 let syncSink: SyncMutationSink | null = null;
 let quoteDeletes: QuoteDeleteQueue | null = null;
 
-/** Without a host queue the page is the only owner of its deletes, so it always wins the claim. */
 const PAGE_ONLY_DELETES: QuoteDeleteQueue = {
   schedule: () => undefined,
   claim: async () => true,

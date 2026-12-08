@@ -41,18 +41,52 @@ describe('ChromeQuoteDeleteQueue', () => {
       'the worker was unreachable',
       () => runtime.sendMessage.mockRejectedValueOnce(new Error('gone')),
     ],
-  ])('keeps the delete on the page when %s', async (_case, failParking) => {
+  ])('keeps the delete on the page when %s and holds no record', async (_case, failParking) => {
     failParking();
     const queue = new ChromeQuoteDeleteQueue();
     queue.schedule('k', ['a'], 1);
+    runtime.sendMessage.mockResolvedValueOnce({ claimed: false });
 
     await expect(queue.claim('k')).resolves.toBe(true);
-    expect(claimMessagesSent()).toEqual([]);
   });
 
-  it('keeps a delete it never parked on the page', async () => {
-    await expect(new ChromeQuoteDeleteQueue().claim('unknown')).resolves.toBe(true);
+  it('takes back an unacked delete the worker stored before its reply was lost', async () => {
+    runtime.sendMessage.mockRejectedValueOnce(new Error('port closed'));
+    const queue = new ChromeQuoteDeleteQueue();
+    queue.schedule('k', ['a'], 1);
+    runtime.sendMessage.mockResolvedValueOnce({ claimed: true });
+
+    await expect(queue.claim('k')).resolves.toBe(true);
+    expect(claimMessagesSent()).toEqual([{ type: QUOTE_DELETE_CLAIM, key: 'k' }]);
+  });
+
+  it('keeps an unacked delete on the page when the worker cannot be asked', async () => {
+    runtime.sendMessage.mockResolvedValueOnce(undefined);
+    const queue = new ChromeQuoteDeleteQueue();
+    queue.schedule('k', ['a'], 1);
+    runtime.sendMessage.mockRejectedValueOnce(new Error('gone'));
+
+    await expect(queue.claim('k')).resolves.toBe(true);
+  });
+
+  it('waits for the worker to park a delete before claiming it', async () => {
+    let ack: (reply: unknown) => void = () => undefined;
+    runtime.sendMessage.mockReturnValueOnce(
+      new Promise((resolve) => {
+        ack = resolve;
+      })
+    );
+    const queue = new ChromeQuoteDeleteQueue();
+    queue.schedule('k', ['a'], 1);
+    runtime.sendMessage.mockResolvedValueOnce({ claimed: true });
+
+    const claim = queue.claim('k');
+    await Promise.resolve();
     expect(claimMessagesSent()).toEqual([]);
+    ack(PARKED);
+
+    await expect(claim).resolves.toBe(true);
+    expect(claimMessagesSent()).toHaveLength(1);
   });
 
   it('rejects when the worker does not answer the claim of a parked delete', async () => {

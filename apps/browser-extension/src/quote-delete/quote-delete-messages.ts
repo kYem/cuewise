@@ -19,6 +19,10 @@ export interface QuoteDeleteClaimResponse {
   claimed: boolean;
 }
 
+export interface QuoteDeleteScheduleResponse {
+  ok: true;
+}
+
 export function isQuoteDeleteMessage(msg: unknown): msg is QuoteDeleteMessage {
   if (typeof msg !== 'object' || msg === null) {
     return false;
@@ -35,6 +39,7 @@ export function isQuoteDeleteMessage(msg: unknown): msg is QuoteDeleteMessage {
     type === QUOTE_DELETE_SCHEDULE &&
     Array.isArray(ids) &&
     ids.every((id) => typeof id === 'string') &&
-    typeof dueAt === 'number'
+    typeof dueAt === 'number' &&
+    Number.isFinite(dueAt)
   );
 }
