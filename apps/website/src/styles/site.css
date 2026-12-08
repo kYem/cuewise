@@ -105,7 +105,6 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-display);
   font-weight: 700;
   font-size: 19px;
   letter-spacing: -0.01em;
@@ -222,10 +221,10 @@ body {
 }
 h1.hero-title {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 500;
   font-size: clamp(40px, 6.4vw, 76px);
   line-height: 1.04;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-wrap: balance;
   margin: 0 auto;
@@ -375,10 +374,10 @@ section {
 }
 h2.section-title {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 500;
   font-size: clamp(30px, 4vw, 46px);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-wrap: balance;
 }
@@ -426,7 +425,6 @@ h2.section-title {
   color: #fff;
 }
 .feat h3 {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 20px;
   color: #fff;
@@ -471,10 +469,10 @@ h2.section-title {
 }
 .show-text h3 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 500;
   font-size: clamp(26px, 3vw, 34px);
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   color: #fff;
 }
 .show-text p {
@@ -523,7 +521,6 @@ h2.section-title {
   position: relative;
 }
 .step-num {
-  font-family: var(--font-display);
   font-weight: 800;
   font-size: 17px;
   width: 42px;
@@ -538,7 +535,6 @@ h2.section-title {
   box-shadow: 0 8px 20px -6px rgba(124, 58, 237, 0.7);
 }
 .step h3 {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 20px;
   color: #fff;
@@ -576,10 +572,10 @@ h2.section-title {
 }
 .final h2 {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 500;
   font-size: clamp(30px, 4.4vw, 50px);
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-wrap: balance;
   max-width: 18ch;
@@ -727,9 +723,9 @@ footer {
 }
 .page-hero h1 {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 500;
   font-size: clamp(34px, 5vw, 56px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-wrap: balance;
 }
@@ -741,7 +737,6 @@ footer {
   margin-bottom: 20px;
 }
 .content-card h2 {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 22px;
   color: #fff;
@@ -751,7 +746,6 @@ footer {
   gap: 10px;
 }
 .content-card h3 {
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 17px;
   color: #fff;
@@ -832,7 +826,6 @@ footer {
   align-items: center;
   gap: 12px;
   padding: 20px 24px;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 17px;
   color: #fff;
@@ -929,7 +922,6 @@ footer {
   color: rgba(255, 255, 255, 0.82);
 }
 .vs-table th {
-  font-family: var(--font-display);
   font-weight: 600;
   color: #fff;
   font-size: 15px;
@@ -1226,7 +1218,6 @@ h1.hero-title-wide {
 }
 .plain-cols h3 {
   margin: 10px 0 6px;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 16px;
   color: #fff;
@@ -1253,7 +1244,6 @@ h1.hero-title-wide {
 }
 .inside-row strong {
   display: block;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
   color: #fff;

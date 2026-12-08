@@ -2,7 +2,7 @@ The floating panel every Cuewise screen is built from — rounded-2xl, soft shad
 
 ```jsx
 <Card>
-  <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600 }}>Today's Focus</h2>
+  <h2 style={{ fontFamily: 'var(--font-sans)', fontWeight: 600 }}>Today's Focus</h2>
 </Card>
 
 <Card frosted radius="2xl" />

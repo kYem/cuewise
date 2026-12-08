@@ -1,13 +1,13 @@
 /* ============================================================
    Cuewise — Typography tokens
-   Fonts: Poppins (display headings, clock, big numbers) +
-   Inter (body, UI). Loaded via fonts.css (Google Fonts).
+   Fonts: Inter (body, UI, clock, headings) +
+   Newsreader (quotes, concept cards). Loaded via fonts.css (Google Fonts).
    ============================================================ */
 
 :root {
   /* ---- Families ---- */
   --font-sans: "Inter", system-ui, sans-serif;     /* body + UI */
-  --font-display: "Poppins", system-ui, sans-serif; /* headings, clock, hero */
+  --font-display: "Newsreader", Georgia, serif; /* quotes, concept cards */
   --font-mono: ui-monospace, "SF Mono", "Roboto Mono", monospace; /* timer digits */
 
   /* ---- Weights ---- */

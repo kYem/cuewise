@@ -82,9 +82,9 @@ three on-brand mesh-gradient backdrops (`assets/bg-{aurora,dusk,mist}.png` — t
 product's "minimal" category) and defaults to them; swap in any photo URL for
 the live experience. See `ui_kits/glass/` and the **Glass surfaces** card.
 
-**Type.** Two families: **Poppins** (600/700/800) for display — the clock,
-hero headlines, page titles, quote bodies and section headings; **Inter**
-(300–700) for everything else. The Pomodoro timer uses a **mono** stack for
+**Type.** Two families: **Inter** (300–700) for everything — the clock,
+page titles, section headings and body; **Newsreader** (500, plus italic) for
+quote and concept-card text, and for the large headings on the website. The Pomodoro timer uses a **mono** stack for
 stable digits. Display type goes big and tight (clock ~72px/800,
 `letter-spacing:-0.02em`); quote size scales down by length to avoid layout
 shift.

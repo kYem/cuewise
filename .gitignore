@@ -167,13 +167,6 @@ docs/
 # Brainstorming companion mockups (local session artifacts)
 .superpowers/
 
-# design-sync (claude.ai/design system sync) — durable inputs under .design-sync/ stay tracked
-.ds-sync/
-ds-bundle/
-.design-sync/.cache/
-.design-sync/learnings/
-.design-sync/node_modules/
-
 # Third-party agent skills from `npx skills add` — local tooling, not vendored into the repo.
 # .claude/skills/ itself stays tracked (cuewise-design lives there), so each installed skill's
 # symlink is named explicitly rather than ignoring the directory and burying a future first-party one.
