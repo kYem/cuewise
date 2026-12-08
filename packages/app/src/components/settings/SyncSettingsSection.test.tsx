@@ -1494,8 +1494,6 @@ describe('SyncSettingsSectionComponent', () => {
     expect(screen.queryByTestId('sync-cycle-unknown')).not.toBeInTheDocument();
   });
 
-  // The carry-forward guarantee holds within one account. A reconnect can land on a different one,
-  // so a re-read that cannot answer must not hand the new account the old one's failure.
   it('drops the shown account when a reconnect cannot re-read which account it landed on', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -1506,7 +1504,6 @@ describe('SyncSettingsSectionComponent', () => {
     act(() => controller.setStatus('needs_reauth'));
 
     controller.scriptDetails(null);
-    controller.scriptDetails(null);
     controller.scriptReconnect({ ok: true });
     await user.click(screen.getByRole('button', { name: 'Reconnect' }));
     act(() => controller.setStatus('active'));
@@ -1516,6 +1513,8 @@ describe('SyncSettingsSectionComponent', () => {
     );
   });
 
+  // The carry-forward guarantee holds within one account. A reconnect can land on a different one,
+  // so a re-read that cannot answer must not hand the new account the old one's failure.
   it('does not carry a failure across a reconnect onto another account', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
