@@ -14,9 +14,9 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, type Locator } from '@playwright/test';
+import { chromium } from '@playwright/test';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
-import { encodeClip, homeCrop, startClip, writeHomePoster } from './lib/clip.mts';
+import { encodeClip, homeCrop, homeFrame, startClip, writeHomePoster } from './lib/clip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const homeDir = path.join(root, 'public', 'home');
@@ -114,7 +114,6 @@ async function launch(extensionDir: string, seed: Record<string, unknown>, route
     headless: true,
     viewport: { width: 1440, height: 810 },
     deviceScaleFactor: 2,
-    reducedMotion: 'reduce',
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
   await context.clock.install({ time: CLOCK });
@@ -135,14 +134,6 @@ async function launch(extensionDir: string, seed: Record<string, unknown>, route
   return { context, page };
 }
 
-async function center(locator: Locator) {
-  const box = await locator.boundingBox();
-  if (box === null) {
-    throw new Error('Nothing to point at');
-  }
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
 async function calendarClip(extensionDir: string) {
   const { context, page } = await launch(
     extensionDir,
@@ -153,18 +144,32 @@ async function calendarClip(extensionDir: string) {
     },
     '#pomodoro'
   );
+  const from = { x: 980, y: 640 };
+  await page.getByText('Call with Sam').waitFor();
+  await page.waitForTimeout(SETTLE_MS);
+  const clip = await startClip(page, { from, frame: homeFrame(CROP.left, CROP.top) });
   try {
-    await page.getByText('Call with Sam').waitFor();
-    await page.waitForTimeout(SETTLE_MS);
-    const clip = await startClip(page, { x: 1000, y: 650 });
-    await clip.grab(12);
-    const start = page.getByTitle('Start timer');
-    await clip.move(await center(start));
-    await start.click();
-    await clip.grab(45);
-    encodeClip(clip.frames, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'calendar.mp4')]]);
-    await writeHomePoster(clip.frames, CROP, path.join(posterDir, 'calendar.webp'));
+    await clip.hold(0.8);
+    const start = await clip.centerOf(page.getByTitle('Start timer'));
+    const timer = await clip.centerOf(page.getByText('Focus Session'));
+    await clip.to({
+      point: start,
+      zoom: 1.3,
+      focus: { x: timer.x, y: start.y - 120 },
+      seconds: 1.4,
+    });
+    await clip.hold(0.15);
+    await clip.click();
+    await clip.hold(1.4);
+    const next = await clip.centerOf(page.getByText('Call with Sam'));
+    await clip.to({ point: next, focus: { x: next.x - 200, y: next.y - 60 }, seconds: 1.2 });
+    await clip.hold(1.6);
+    await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
+    await clip.hold(0.6);
+    encodeClip(clip.files, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'calendar.mp4')]]);
+    await writeHomePoster(clip.files, CROP, path.join(posterDir, 'calendar.webp'));
   } finally {
+    clip.cleanup();
     await context.close();
   }
 }
@@ -177,20 +182,37 @@ async function notionClip(extensionDir: string) {
     'cuewise.sync.status': 'active',
     'settings.goalsSource': 'notion',
   });
+  const from = { x: 980, y: 640 };
+  const first = page.getByText('Review the onboarding flow');
+  await first.waitFor();
+  await page.waitForTimeout(SETTLE_MS);
+  const clip = await startClip(page, { from, frame: homeFrame(CROP.left, CROP.top) });
   try {
-    const first = page.getByText('Review the onboarding flow');
-    await first.waitFor();
-    await page.waitForTimeout(SETTLE_MS);
-    const clip = await startClip(page, { x: 1000, y: 650 });
-    await clip.grab(12);
-    const tick = page.getByRole('button', { name: 'Mark as complete: Review the onboarding flow' });
-    await clip.move(await center(tick));
-    await tick.click();
-    await page.waitForTimeout(1500);
-    await clip.grab(45);
-    encodeClip(clip.frames, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'notion.mp4')]]);
-    await writeHomePoster(clip.frames, CROP, path.join(posterDir, 'notion.webp'));
+    await clip.hold(0.8);
+    const tick = await clip.centerOf(
+      page.getByRole('button', { name: 'Mark as complete: Review the onboarding flow' })
+    );
+    const row = await clip.centerOf(first);
+    await clip.to({
+      point: tick,
+      zoom: 1.4,
+      focus: { x: (tick.x + row.x) / 2, y: tick.y + 40 },
+      seconds: 1.4,
+    });
+    await clip.hold(0.2);
+    await clip.click();
+    await clip.hold(0.9);
+    const completed = await clip.centerOf(page.getByRole('button', { name: /^Show completed/ }));
+    await clip.to({ point: completed, focus: { x: row.x, y: completed.y }, seconds: 0.9 });
+    await clip.hold(0.15);
+    await clip.click();
+    await clip.hold(1.8);
+    await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
+    await clip.hold(0.6);
+    encodeClip(clip.files, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'notion.mp4')]]);
+    await writeHomePoster(clip.files, CROP, path.join(posterDir, 'notion.webp'));
   } finally {
+    clip.cleanup();
     await context.close();
   }
 }
@@ -221,8 +243,13 @@ async function main() {
         },
       }
     );
-    await calendarClip(extensionDir);
-    await notionClip(extensionDir);
+    const only = process.argv[2];
+    if (only !== 'notion') {
+      await calendarClip(extensionDir);
+    }
+    if (only !== 'calendar') {
+      await notionClip(extensionDir);
+    }
   } finally {
     api.close();
     rmSync(extensionDir, { recursive: true, force: true });
