@@ -302,6 +302,9 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   // A new account's code must be saved before handing back to the row that sent the user here.
   const returnAfterCode = useRef(false);
+  // A sign-in outlives the render that started it; a nav click meanwhile cancels the return.
+  const onReturnRef = useRef(onReturn);
+  onReturnRef.current = onReturn;
   const [enrollOpen, setEnrollOpen] = useState(false);
   // Which flow opened EnrollCodeModal — reconnect reuses persisted creds; enable/google re-run
   // that same sign-in with the entered code (google re-auths for a fresh id token).
@@ -507,7 +510,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       returnAfterCode.current = true;
       surfaceRecoveryCode(code);
     } else if (mountedRef.current) {
-      onReturn?.();
+      onReturnRef.current?.();
     }
   };
 
@@ -937,7 +940,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
     setUnsavedCode(false);
     if (returnAfterCode.current) {
       returnAfterCode.current = false;
-      onReturn?.();
+      onReturnRef.current?.();
     }
   };
 

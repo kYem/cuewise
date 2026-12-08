@@ -186,6 +186,26 @@ describe('SettingsModal', () => {
     await waitFor(() => expect(activeHeading('Integrations')).toHaveFocus());
   });
 
+  it('stays put when the user picks Account & Sync in the nav while signing in', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.deferNextEnableWithGoogle();
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Settings sections' })).getByRole('button', {
+        name: 'Account & Sync',
+      })
+    );
+
+    await act(async () => {
+      controller.resolveEnableWithGoogle({ ok: true });
+    });
+
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
+  });
+
   it("keeps a new account's recovery code on screen instead of returning", async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
