@@ -323,9 +323,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }
 
   const searching = query.trim().length > 0;
-  const allSections = extraSections?.length
+  const sections = extraSections?.length
     ? [...SETTINGS_SECTIONS, ...extraSections]
     : SETTINGS_SECTIONS;
+  // Search results follow the nav, where pinned sections sit at the foot.
+  const allSections = [
+    ...sections.filter((sec) => !sec.pinned),
+    ...sections.filter((sec) => sec.pinned),
+  ];
   const matched = allSections.filter(
     (sec) =>
       settingsMatch(query, sec.label, sec.terms) ||

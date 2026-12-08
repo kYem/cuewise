@@ -200,6 +200,26 @@ describe('SettingsModal', () => {
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
+  it('lists Account & Sync after the other sections in search results', async () => {
+    const user = userEvent.setup();
+    render(
+      <SyncControllerContext.Provider value={new FakeSyncController()}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+        />
+      </SyncControllerContext.Provider>
+    );
+
+    await user.type(searchBox(), 'account');
+
+    const groups = screen
+      .getAllByRole('button', { name: /^(Advanced|Account & Sync|Integrations)$/i })
+      .filter((group) => group.closest('nav') === null);
+    expect(groups.map((group) => group.textContent).at(-1)).toMatch(/Account & Sync/i);
+  });
+
   it('pins Account & Sync below the other sections', () => {
     render(
       <SyncControllerContext.Provider value={new FakeSyncController()}>
