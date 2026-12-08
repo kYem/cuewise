@@ -11,6 +11,7 @@ import {
 } from './pending-deletes';
 
 const DUE_AT = 10_000;
+const NONE_OWN: ReadonlySet<string> = new Set();
 
 async function storedIds(): Promise<string[]> {
   return (await getQuotes()).map((q) => q.id);
@@ -27,7 +28,7 @@ describe('parked quote deletes', () => {
     await setQuotes([quoteFactory.build({ id: 'a' }), quoteFactory.build({ id: 'b' })]);
     await parkQuoteDelete('k', ['a'], DUE_AT);
 
-    await expect(finishParkedQuoteDeletes()).resolves.toBe(0);
+    await expect(finishParkedQuoteDeletes(NONE_OWN)).resolves.toBe(0);
 
     expect(await storedIds()).toEqual(['b']);
     expect(await parkedKeys()).toEqual([]);
@@ -39,7 +40,7 @@ describe('parked quote deletes', () => {
     await parkQuoteDelete('failing', ['a'], DUE_AT);
     await parkQuoteDelete('fine', ['b'], DUE_AT);
 
-    await expect(finishParkedQuoteDeletes()).resolves.toBe(1);
+    await expect(finishParkedQuoteDeletes(NONE_OWN)).resolves.toBe(1);
 
     expect(await storedIds()).toEqual(['a']);
     expect(await parkedKeys()).toEqual(['failing']);
@@ -50,15 +51,25 @@ describe('parked quote deletes', () => {
     await parkQuoteDelete('k', ['a'], DUE_AT);
 
     await expect(unparkQuoteDelete('k')).resolves.toBe(true);
-    await finishParkedQuoteDeletes();
+    await finishParkedQuoteDeletes(NONE_OWN);
 
     expect(await storedIds()).toEqual(['a']);
   });
 
   it('reports a delete another page already finished as gone', async () => {
     await parkQuoteDelete('k', ['a'], DUE_AT);
-    await finishParkedQuoteDeletes();
+    await finishParkedQuoteDeletes(NONE_OWN);
 
     await expect(unparkQuoteDelete('k')).resolves.toBe(false);
+  });
+
+  it("leaves this page's own parked delete for its timer or Undo", async () => {
+    await setQuotes([quoteFactory.build({ id: 'a' })]);
+    await parkQuoteDelete('mine', ['a'], DUE_AT);
+
+    await finishParkedQuoteDeletes(new Set(['mine']));
+
+    expect(await storedIds()).toEqual(['a']);
+    expect(await parkedKeys()).toEqual(['mine']);
   });
 });

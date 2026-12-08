@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as pendingDeletes from '../stores/quote-store/pending-deletes';
 import { PENDING_QUOTE_DELETES_KEY } from '../stores/quote-store/pending-deletes';
 import { useToastStore } from '../stores/toast-store';
-import { UNDO_WINDOW_MS, usePendingDeletes, useUndoableDelete } from './useUndoableDelete';
+import {
+  ownParkedDeleteKeys,
+  UNDO_WINDOW_MS,
+  usePendingDeletes,
+  useUndoableDelete,
+} from './useUndoableDelete';
 
 async function undoFromToast(): Promise<void> {
   const action = useToastStore.getState().toasts.at(-1)?.action;
@@ -185,6 +190,19 @@ describe('useUndoableDelete', () => {
     const { result } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
+    await undoFromToast();
+
+    expect(lastToastMessage()).toBe('Deleting quote');
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('keeps Undo working after another view reloads the quotes', async () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await vi.waitFor(async () => expect(await parkedKeys()).toHaveLength(1));
+
+    await pendingDeletes.finishParkedQuoteDeletes(ownParkedDeleteKeys());
     await undoFromToast();
 
     expect(lastToastMessage()).toBe('Deleting quote');

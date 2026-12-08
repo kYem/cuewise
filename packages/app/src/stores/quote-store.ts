@@ -20,6 +20,7 @@ import {
 } from '@cuewise/storage';
 import { create } from 'zustand';
 import { SEED_QUOTES } from '../data/seed-quotes';
+import { ownParkedDeleteKeys } from '../hooks/useUndoableDelete';
 import { createBulkActions } from './quote-store/bulk-actions';
 import { createCollectionActions } from './quote-store/collection-actions';
 import {
@@ -84,7 +85,7 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
     quotesObserver.subscribe();
     try {
       set({ isLoading: true, error: null });
-      await finishParkedQuoteDeletes()
+      await finishParkedQuoteDeletes(ownParkedDeleteKeys())
         .then((failed) => {
           if (failed > 0) {
             useToastStore.getState().warning('Some deleted quotes could not be removed yet');

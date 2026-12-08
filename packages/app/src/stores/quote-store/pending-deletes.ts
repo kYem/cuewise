@@ -34,12 +34,12 @@ export function unparkQuoteDelete(key: string): Promise<boolean> {
   });
 }
 
-/** Runs every delete still parked, since a page that opens has no way to tell whether the one
- * that parked it is still open. Returns how many failed; those stay parked for the next start. */
-export function finishParkedQuoteDeletes(): Promise<number> {
+/** Runs every delete still parked except this page's own, since another page that parked one
+ * may have closed. Returns how many failed; those stay parked for the next start. */
+export function finishParkedQuoteDeletes(own: ReadonlySet<string>): Promise<number> {
   return withCollectionLock('pendingQuoteDeletes', async () => {
     const pending = await readPending();
-    const keys = Object.keys(pending);
+    const keys = Object.keys(pending).filter((key) => !own.has(key));
     for (const key of keys) {
       try {
         await deleteQuotes(pending[key].ids);
@@ -48,7 +48,7 @@ export function finishParkedQuoteDeletes(): Promise<number> {
         logger.error('Could not finish a parked quote delete', error);
       }
     }
-    const failed = Object.keys(pending).length;
+    const failed = keys.filter((key) => key in pending).length;
     if (failed < keys.length) {
       await writePending(pending);
     }

@@ -16,6 +16,10 @@ interface Batch {
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
 const batches = new Map<string, Batch>();
 
+export function ownParkedDeleteKeys(): ReadonlySet<string> {
+  return new Set(batches.keys());
+}
+
 function take(key: string): Batch | null {
   const batch = batches.get(key);
   if (batch === undefined) {
