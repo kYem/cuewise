@@ -38,7 +38,7 @@ const FILTERS: ReadonlyArray<QuoteFilter> = [
     type: 'all',
     label: 'All',
     matches: (q) => !q.isHidden,
-    empty: { title: 'No quotes yet', hint: 'Add one, or restore the defaults from the ⋯ menu.' },
+    empty: { title: 'No quotes yet', hint: 'Add one, or restore the defaults from More actions.' },
   },
   {
     type: 'favorites',
@@ -253,7 +253,7 @@ export const QuoteManagementPage: React.FC = () => {
               aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                'focus-ring flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 activeTab === tab.id
                   ? 'bg-surface-variant text-primary'
                   : 'text-secondary hover:text-primary'
@@ -308,10 +308,10 @@ export const QuoteManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowAddForm(!showAddForm)}
                 aria-expanded={showAddForm}
-                className="flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+                className="focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700"
               >
                 <Plus className="size-4" />
-                Add quote
+                Add Quote
               </button>
             </div>
 
@@ -323,7 +323,7 @@ export const QuoteManagementPage: React.FC = () => {
                   aria-pressed={filterType === filter.type}
                   onClick={() => setFilterType(filter.type)}
                   className={cn(
-                    'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors',
+                    'focus-ring flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors',
                     filterType === filter.type
                       ? 'bg-surface-variant font-medium text-primary'
                       : 'text-secondary hover:text-primary'
@@ -347,9 +347,9 @@ export const QuoteManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setActiveCollectionIds([])}
-                  className="font-medium text-primary-600 hover:text-primary"
+                  className="focus-ring rounded-sm font-medium text-primary-600 hover:text-primary"
                 >
-                  Show all collections on new tabs
+                  Show All Collections on New Tabs
                 </button>
               </p>
             )}
@@ -393,9 +393,9 @@ export const QuoteManagementPage: React.FC = () => {
                           setSearchQuery('');
                           setSelectedCategory('all');
                         }}
-                        className="mt-2 text-sm font-medium text-primary-600 hover:text-primary"
+                        className="focus-ring mt-2 rounded-sm text-sm font-medium text-primary-600 hover:text-primary"
                       >
-                        Clear search and category
+                        Clear Search and Category
                       </button>
                     </>
                   ) : (

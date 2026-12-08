@@ -24,7 +24,7 @@ interface BulkActionsToolbarProps {
 }
 
 const action =
-  'flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-primary hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50';
+  'focus-ring flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-medium text-primary hover:bg-surface-variant rounded-md transition-colors disabled:opacity-50';
 
 export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
   selectedCount,
@@ -63,7 +63,7 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
             type="button"
             onClick={onSelectAll}
             disabled={isLoading}
-            className="px-2 py-1.5 text-sm text-secondary hover:text-primary rounded-md transition-colors disabled:opacity-50"
+            className="focus-ring px-2 py-1.5 text-sm text-secondary hover:text-primary rounded-md transition-colors disabled:opacity-50"
           >
             Select all {totalCount}
           </button>
@@ -129,7 +129,7 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
                 title="Add to collection"
               >
                 <FolderPlus className="size-4" />
-                Add to collection
+                Add to Collection
               </button>
             </PopoverTrigger>
             <PopoverContent className="w-48 p-1 bg-surface/95 backdrop-blur-xl" align="start">
@@ -142,7 +142,7 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
                       onBulkAddToCollection(collection.id);
                       setIsCollectionPopoverOpen(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-surface-variant rounded-md transition-colors text-left"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-surface-variant focus-visible:bg-surface-variant focus-visible:outline-none rounded-md transition-colors text-left"
                   >
                     <FolderPlus className="size-4 text-secondary" />
                     <span className="truncate">{collection.name}</span>
@@ -167,7 +167,7 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
         <button
           type="button"
           onClick={onClearSelection}
-          className="p-1.5 text-secondary hover:text-primary hover:bg-surface-variant rounded-md transition-colors"
+          className="focus-ring p-1.5 text-secondary hover:text-primary hover:bg-surface-variant rounded-md transition-colors"
           aria-label="Clear selection"
           title="Clear selection"
         >

@@ -761,6 +761,11 @@ html.dark[data-theme="rose"] {
 }
 
 /* The floating home-page tiles (quick links, notes pill) sit side by side, so drift shows. */
+/* The app's one keyboard focus ring; Chrome's default outline ignores the theme. */
+@utility focus-ring {
+  @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+}
+
 @utility home-tile {
   @apply flex h-10 w-10 items-center justify-center rounded-full bg-surface/80 backdrop-blur-sm shadow-md hover:shadow-lg hover:scale-110 transition-all;
 }

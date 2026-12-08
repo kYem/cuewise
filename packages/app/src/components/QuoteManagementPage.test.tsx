@@ -205,7 +205,7 @@ describe('QuoteManagementPage new-tab collections', () => {
     const setActiveCollectionIds = vi.fn();
     renderWithRotation(setActiveCollectionIds);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show all collections on new tabs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show All Collections on New Tabs' }));
 
     expect(setActiveCollectionIds).toHaveBeenCalledWith([]);
   });

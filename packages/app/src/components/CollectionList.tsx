@@ -158,7 +158,7 @@ Please generate the CSV data now:`;
           <button
             type="button"
             onClick={handleBackToCollections}
-            className="p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
+            className="focus-ring p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
             title="Back to collections"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -173,7 +173,7 @@ Please generate the CSV data now:`;
             <button
               type="button"
               onClick={() => handleCopyAIPrompt(selectedCollection, collectionQuotes)}
-              className="flex items-center gap-2 px-3 py-2 text-secondary hover:text-primary border border-border rounded-lg hover:bg-surface-variant transition-colors text-sm"
+              className="focus-ring flex items-center gap-2 px-3 py-2 text-secondary hover:text-primary border border-border rounded-lg hover:bg-surface-variant transition-colors text-sm"
               title="Copy AI prompt to generate more quotes for this collection"
             >
               <Copy className="w-4 h-4" />
@@ -182,7 +182,7 @@ Please generate the CSV data now:`;
             <button
               type="button"
               onClick={() => setAddingToCollection(selectedCollection)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
+              className="focus-ring flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
             >
               <ListPlus className="w-4 h-4" />
               Add Quotes
@@ -236,7 +236,7 @@ Please generate the CSV data now:`;
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
+          className="focus-ring flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
         >
           <Plus className="w-4 h-4" />
           New Collection
@@ -274,7 +274,7 @@ Please generate the CSV data now:`;
               // biome-ignore lint/a11y/useSemanticElements: Card with nested action buttons requires div wrapper
               <div
                 key={collection.id}
-                className="group flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer bg-surface border-border hover:bg-surface-variant"
+                className="focus-ring group flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer bg-surface border-border hover:bg-surface-variant"
                 onClick={() => handleCollectionSelect(collection.id)}
                 onKeyDown={(e) => {
                   if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
@@ -307,7 +307,7 @@ Please generate the CSV data now:`;
                       e.stopPropagation();
                       setAddingToCollection(collection);
                     }}
-                    className="p-2 text-secondary hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors"
+                    className="focus-ring p-2 text-secondary hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors"
                     title="Add quotes to collection"
                   >
                     <ListPlus className="w-4 h-4" />
@@ -318,7 +318,7 @@ Please generate the CSV data now:`;
                       e.stopPropagation();
                       setEditingCollection(collection);
                     }}
-                    className="p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
+                    className="focus-ring p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
                     title="Edit collection"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -329,7 +329,7 @@ Please generate the CSV data now:`;
                       e.stopPropagation();
                       setDeletingCollection(collection);
                     }}
-                    className="p-2 text-secondary hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                    className="p-2 text-secondary focus-ring hover:text-error hover:bg-error/10 rounded-lg transition-colors"
                     title="Delete collection"
                   >
                     <Trash2 className="w-4 h-4" />

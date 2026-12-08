@@ -15,10 +15,10 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   });
   await expect(page.getByRole('heading', { name: 'Quotes', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Add quote' }).click();
+  await page.getByRole('button', { name: 'Add Quote', expanded: false }).click();
   await page.getByPlaceholder('Enter the quote...').fill(TEXT);
   await page.getByPlaceholder('Who said this?').fill('Verifier');
-  await page.getByRole('button', { name: 'Add Quote', exact: true }).click();
+  await page.locator('form').getByRole('button', { name: 'Add Quote', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Mine 1/ })).toBeVisible();
   await page.getByRole('button', { name: /^Mine/ }).click();
   const row = page.getByRole('listitem').filter({ hasText: TEXT });

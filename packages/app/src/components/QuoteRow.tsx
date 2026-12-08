@@ -20,7 +20,7 @@ const REVEAL =
   'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 
 const iconButton =
-  'p-1.5 [@media(pointer:coarse)]:p-2.5 rounded-md text-secondary hover:text-primary hover:bg-surface-variant transition-colors focus-visible:outline-2 focus-visible:outline-primary-500';
+  'p-1.5 [@media(pointer:coarse)]:p-2.5 rounded-md text-secondary hover:text-primary hover:bg-surface-variant transition-colors focus-ring';
 
 function excerpt(text: string): string {
   return text.length > 40 ? `${text.slice(0, 40)}…` : text;
@@ -59,7 +59,7 @@ export const SelectBox: React.FC<SelectBoxProps> = ({
     <span
       className={cn(
         'flex size-4 items-center justify-center rounded border transition-colors',
-        'peer-focus-visible:outline-2 peer-focus-visible:outline-primary-500 peer-disabled:opacity-50',
+        'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-disabled:opacity-50',
         checked
           ? 'border-primary-600 bg-primary-600 text-white'
           : 'border-border bg-surface hover:border-primary-400'

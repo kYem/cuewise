@@ -51,7 +51,7 @@ export const QuoteActionsMenu: React.FC<QuoteActionsMenuProps> = ({
         aria-label="More actions"
         title="More actions"
         className={cn(
-          'flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-surface-variant',
+          'focus-ring flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-primary transition-colors hover:bg-surface-variant',
           isLoading && 'opacity-50 cursor-not-allowed'
         )}
       >
@@ -70,7 +70,7 @@ export const QuoteActionsMenu: React.FC<QuoteActionsMenuProps> = ({
               setIsOpen(false);
               onImportCSV();
             }}
-            className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-variant text-primary"
+            className="w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant focus-visible:outline-none text-primary"
           >
             <FileSpreadsheet className="w-5 h-5 mt-0.5 shrink-0" />
             <div>
@@ -90,7 +90,7 @@ export const QuoteActionsMenu: React.FC<QuoteActionsMenuProps> = ({
             onClick={handleRestoreMissing}
             disabled={missingSeedQuoteCount === 0 || isLoading}
             className={cn(
-              'w-full flex items-start gap-3 px-4 py-3 text-left transition-colors',
+              'w-full flex items-start gap-3 px-4 py-3 text-left transition-colors focus-visible:bg-surface-variant focus-visible:outline-none',
               missingSeedQuoteCount > 0
                 ? 'hover:bg-surface-variant text-primary'
                 : 'text-tertiary cursor-not-allowed'
@@ -98,7 +98,7 @@ export const QuoteActionsMenu: React.FC<QuoteActionsMenuProps> = ({
           >
             <RotateCcw className="w-5 h-5 mt-0.5 shrink-0" />
             <div>
-              <div className="font-medium">Restore missing quotes</div>
+              <div className="font-medium">Restore Missing Quotes</div>
               <div className="text-xs text-secondary mt-0.5">
                 {missingSeedQuoteCount > 0
                   ? `Add back ${missingSeedQuoteCount} deleted default ${missingSeedQuoteCount === 1 ? 'quote' : 'quotes'}`
