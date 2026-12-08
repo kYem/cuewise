@@ -206,10 +206,10 @@ const ACCOUNT_SKELETON_ROW = 'flex h-4 items-center';
 const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
 
 const DELETE_ACCOUNT_MESSAGE =
-  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion. The data on this device stays. Turn sync on again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
-const DELETE_ACCOUNT_DONE = 'Sync account deleted. Turn sync on to start again.';
+  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion. The data on this device stays. Sign in again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
+const DELETE_ACCOUNT_DONE = 'Sync account deleted. Sign in again to start over.';
 const DELETE_ACCOUNT_SIGNED_OUT =
-  "Your session ended, so the delete couldn't be confirmed. Turn sync on again: if the old account is still there, you can delete it then.";
+  "Your session ended, so the delete couldn't be confirmed. Sign in again: if the old account is still there, you can delete it then.";
 const DELETE_ACCOUNT_FAILED =
   "Couldn't confirm the delete — try again. If it already went through, trying again finishes it here.";
 const DISABLE_MESSAGE_UNSAVED =
@@ -242,7 +242,7 @@ function enableFailureMessage(result: Extract<EnableResult, { ok: false }>): str
     return "Couldn't verify your account — please try again.";
   }
   if (result.reason === 'error' && result.detail === NO_SAVED_SIGN_IN_DETAIL) {
-    return 'This device has no saved sign-in — disconnect, then turn sync on again.';
+    return 'This device has no saved sign-in — disconnect, then sign in again.';
   }
   return 'Something went wrong enabling sync — please try again.';
 }

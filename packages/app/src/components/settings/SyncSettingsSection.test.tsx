@@ -219,6 +219,25 @@ describe('SyncSettingsSectionComponent', () => {
     );
   });
 
+  it('signs in with the device name it shows, without opening Change', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+      configurable: true,
+    });
+    const controller = new FakeSyncController();
+    renderSection(controller);
+
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+    await waitFor(() =>
+      expect(controller.calls).toContainEqual({
+        method: 'enableWithGoogle',
+        args: ['Mac', undefined],
+      })
+    );
+  });
+
   it('finds the sign-in by searching for it', () => {
     renderSection(new FakeSyncController(), { filter: 'sign in' });
 
@@ -454,9 +473,9 @@ describe('SyncSettingsSectionComponent', () => {
     await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled()
-    );
+    await waitFor(() => expect(screen.queryByText('Signing in…')).not.toBeInTheDocument());
+    expect(controller.calls.some((call) => call.method === 'enableWithGoogle')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled();
     expect(screen.queryByText('Save your recovery code')).not.toBeInTheDocument();
     expect(toastError).not.toHaveBeenCalled();
     expect(toastWarning).not.toHaveBeenCalled();
@@ -1697,13 +1716,13 @@ describe('SyncSettingsSectionComponent', () => {
 
       await waitFor(() =>
         expect(toastSuccess).toHaveBeenCalledWith(
-          'Sync account deleted. Turn sync on to start again.'
+          'Sync account deleted. Sign in again to start over.'
         )
       );
       expect(controller.calls).toContainEqual({ method: 'deleteAccount', args: [] });
     });
 
-    it('says to turn sync on again when the session was already gone', async () => {
+    it('says to sign in again when the session was already gone', async () => {
       const user = userEvent.setup();
       const controller = new FakeSyncController();
       controller.deleteAccountResult = { ok: false, reason: 'auth' };
@@ -1712,7 +1731,7 @@ describe('SyncSettingsSectionComponent', () => {
 
       await waitFor(() =>
         expect(toastError).toHaveBeenCalledWith(
-          "Your session ended, so the delete couldn't be confirmed. Turn sync on again: if the old account is still there, you can delete it then."
+          "Your session ended, so the delete couldn't be confirmed. Sign in again: if the old account is still there, you can delete it then."
         )
       );
     });
@@ -1808,6 +1827,23 @@ describe('SyncSettingsSectionComponent', () => {
         await waitFor(() => expect(screen.queryByLabelText('Account ID')).not.toBeInTheDocument());
       }
     );
+
+    it('returns to a fresh sign-in once a delete from the Google code prompt goes through', async () => {
+      const user = userEvent.setup();
+      const controller = new FakeSyncController();
+      controller.deleteAccountResult = { ok: true };
+      controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+      renderSection(controller);
+      await user.click(screen.getByRole('button', { name: 'Change device name' }));
+      await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+      await user.click(await screen.findByRole('button', { name: PAIRING_CODE_LINK }));
+      await user.click(screen.getByRole('button', { name: START_OVER_LABEL }));
+
+      await user.click(await screen.findByRole('button', { name: CONFIRM_DELETE }));
+
+      expect(await screen.findByRole('button', { name: 'Change device name' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled();
+    });
 
     it('deletes nothing when the user cancels the confirmation', async () => {
       const user = userEvent.setup();
@@ -2643,7 +2679,7 @@ describe('SyncSettingsSectionComponent', () => {
 
     await waitFor(() =>
       expect(toastError).toHaveBeenCalledWith(
-        'This device has no saved sign-in — disconnect, then turn sync on again.'
+        'This device has no saved sign-in — disconnect, then sign in again.'
       )
     );
   });
