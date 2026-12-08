@@ -69,6 +69,10 @@ function renderSection(id: string, filter = '', settingsOverrides: Partial<Setti
   return { ...render(<section.component {...props} />), set: props.set };
 }
 
+const CORNER_WIDGETS = HOME_WIDGETS.flatMap((w) =>
+  'position' in w ? [[w.label, w.key, w.position] as const] : []
+);
+
 function sectionsMatching(query: string) {
   return SETTINGS_SECTIONS.filter((s) => sectionMatches(s, query)).map((s) => s.id);
 }
@@ -327,24 +331,19 @@ describe('settings sections', () => {
         offerInboxWidget([]);
       });
 
-      it.each(
-        HOME_WIDGETS.flatMap((w) =>
-          'position' in w ? [[w.label, w.key, w.position] as const] : []
-        )
-      )('moves %s to the other corner from its own row', (label, key, position) => {
-        const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
+      it.each(CORNER_WIDGETS)(
+        'moves %s to the other corner from its own row',
+        (label, key, position) => {
+          const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
 
-        const row = screen.getByRole('group', { name: `${label} position` });
-        fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
+          const row = screen.getByRole('group', { name: `${label} position` });
+          fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
 
-        expect(set).toHaveBeenCalledWith({ [position]: 'right' });
-      });
+          expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+        }
+      );
 
-      it.each(
-        HOME_WIDGETS.flatMap((w) =>
-          'position' in w ? [[w.label, w.key, w.position] as const] : []
-        )
-      )("marks %s's saved corner as selected", (label, key, position) => {
+      it.each(CORNER_WIDGETS)("marks %s's saved corner as selected", (label, key, position) => {
         const allLeft = Object.fromEntries(
           HOME_WIDGETS.flatMap((w) => ('position' in w ? [[w.position, 'left']] : []))
         );
@@ -356,6 +355,16 @@ describe('settings sections', () => {
           'aria-pressed',
           'true'
         );
+        expect(within(row).getByRole('button', { name: 'Left' })).toHaveAttribute(
+          'aria-pressed',
+          'false'
+        );
+      });
+
+      it.each(CORNER_WIDGETS)('hides the %s corner while it is off', (label, key) => {
+        renderSection('home', '', { [key]: false });
+
+        expect(screen.queryByRole('group', { name: `${label} position` })).not.toBeInTheDocument();
       });
     });
 
@@ -379,6 +388,12 @@ describe('settings sections', () => {
       renderSection('home', '', { showClock: true, showWorldClock: true });
 
       expect(screen.queryByRole('group', { name: 'World clock position' })).not.toBeInTheDocument();
+    });
+
+    it('says the world clock sits in the center under the big clock', () => {
+      renderSection('home', '', { showClock: true, showWorldClock: true });
+
+      expect(screen.getByText('Center', { selector: 'span' })).toBeInTheDocument();
     });
 
     it('keeps the world clock cities under the big clock', () => {

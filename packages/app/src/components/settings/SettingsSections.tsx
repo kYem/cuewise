@@ -699,9 +699,11 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   ),
 };
 
-function positionRow(widget: HomeWidget) {
-  const label = `${widget.label} position`;
-  return { label, keywords: `${widget.keywords} ${label} corner left right` };
+function widgetRow(widget: HomeWidget) {
+  const keywords = widget.position
+    ? `${widget.keywords} ${widget.label} position corner left right`
+    : widget.keywords;
+  return { label: widget.label, help: widget.help, keywords };
 }
 
 function WidgetCorner({
@@ -709,13 +711,16 @@ function WidgetCorner({
   s,
   set,
 }: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set'>) {
-  const key = s[widget.key] && widget.where(s) !== 'Center' ? widget.position : undefined;
-  if (!key) {
+  const key = widget.position;
+  if (!s[widget.key] || !key) {
     return null;
+  }
+  if (widget.where(s) === 'Center') {
+    return <span className="text-xs text-tertiary">Center</span>;
   }
   return (
     <CornerToggle
-      label={positionRow(widget).label}
+      label={`${widget.label} position`}
       value={s[key]}
       onChange={(corner) => set({ [key]: corner })}
     />
@@ -730,12 +735,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
     <div>
       {settingsHomeWidgets().map((widget) => (
         <Fragment key={widget.key}>
-          <SettingRow
-            label={widget.label}
-            filter={filter}
-            help={widget.help}
-            keywords={widget.position ? positionRow(widget).keywords : widget.keywords}
-          >
+          <SettingRow {...widgetRow(widget)} filter={filter}>
             <div className="flex items-center gap-3">
               <WidgetCorner widget={widget} s={s} set={set} />
               <Switch
@@ -1117,9 +1117,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   {
     id: 'home',
     get rows() {
-      const widgets = settingsHomeWidgets();
-      const positions = widgets.flatMap((w) => (w.position ? [positionRow(w)] : []));
-      return [...Object.values(homeRows), ...widgets, ...positions];
+      return [...Object.values(homeRows), ...settingsHomeWidgets().map(widgetRow)];
     },
     label: 'Home screen',
     icon: House,
