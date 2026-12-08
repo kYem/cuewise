@@ -23,3 +23,8 @@ export async function confirmAndSaveRecoveryCode(user: ReturnType<typeof userEve
   await user.type(screen.getByLabelText(/group 3/i), '3K3QQ');
   await user.click(screen.getByRole('button', { name: 'Done' }));
 }
+
+/** The enrol modal leads with pairing; its code input sits behind the secondary link. */
+export async function openEnrollCodeInput(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Enter your recovery code instead' }));
+}

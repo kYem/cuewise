@@ -3,13 +3,13 @@ import type { Settings } from '@cuewise/shared';
 /** Apply a partial patch to settings (instant-save). */
 export type SetSettings = (patch: Partial<Settings>) => void;
 
-/** Props shared by every settings section. */
 export interface AccountSection {
   id: string;
   label: string;
   services: readonly string[];
 }
 
+/** Props shared by every settings section. */
 export interface SettingsSectionProps {
   /** Current settings snapshot from the store. */
   s: Settings;

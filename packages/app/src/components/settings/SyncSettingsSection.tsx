@@ -1335,7 +1335,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
           unsavedCode
             ? DISABLE_MESSAGE_UNSAVED
             : services
-              ? `${services} stop on this device too. ${DISABLE_MESSAGE}`
+              ? `${services} ${serviceNames.length > 1 ? 'stop' : 'stops'} on this device too. ${DISABLE_MESSAGE}`
               : DISABLE_MESSAGE
         }
         confirmText="Disable"

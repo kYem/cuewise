@@ -202,7 +202,7 @@ describe('Resend row in Settings › Inbox', () => {
 
     renderResendInboxRow(host);
 
-    // Sync still reports a session, so Cloud Sync has nothing to sign in with yet: no button.
+    // Sync still reports a session, so Account & Sync has nothing to sign in with yet: no button.
     expect(
       await screen.findByText(
         'Your Cuewise sign-in has expired. Sign in again under Account & Sync.'

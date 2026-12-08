@@ -17,6 +17,7 @@ import {
   ACCOUNT_SECTIONS,
   cloudSyncSwitch,
   openDeviceName,
+  openEnrollCodeInput,
 } from './__fixtures__/sync-settings.fixtures';
 import { START_OVER_LABEL } from './StartOverLink';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
@@ -87,12 +88,6 @@ function renderSection(
     </SyncControllerContext.Provider>
   );
 }
-
-/** The enrol modal leads with pairing; its code input sits behind the secondary link. */
-const openEnrollCodeInput = async (user: ReturnType<typeof userEvent.setup>) => {
-  const dialog = await screen.findByRole('dialog');
-  await user.click(within(dialog).getByRole('button', { name: PAIRING_CODE_LINK }));
-};
 
 const enterEnableStep = async (user: ReturnType<typeof userEvent.setup>, accountId: string) => {
   await user.type(screen.getByLabelText('Account ID'), accountId);

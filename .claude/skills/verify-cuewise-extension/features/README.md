@@ -15,6 +15,6 @@ The maintained recipes for proving extension features work. Each file follows th
 | Today's goals on the new tab | [goals.md](goals.md) | `goals` |
 | Reminders and their notifications | [reminders.md](reminders.md) | none yet |
 | Capture from a web page | [capture.md](capture.md) | none yet |
-| Settings and its search | [settings.md](settings.md) | `inbox-signed-out` |
+| Settings and its search | [settings.md](settings.md) | `inbox-signed-out`, `account-sections` |
 | Inbox: Settings rows and the new-tab widget | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst` |
 | Recall card on the new tab (reveal, grade, details) | none | `recall-card` |

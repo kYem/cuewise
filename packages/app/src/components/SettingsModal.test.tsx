@@ -8,9 +8,11 @@ import { useToastStore } from '../stores/toast-store';
 import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
+import { fakeGmailHost } from './settings/__fixtures__/gmail-inbox-settings.fixtures';
 import { fakeResendHost } from './settings/__fixtures__/resend-inbox-settings.fixtures';
 import {
   confirmAndSaveRecoveryCode,
+  openEnrollCodeInput,
   RECOVERY_CODE,
 } from './settings/__fixtures__/sync-settings.fixtures';
 import { createInboxSettingsSection } from './settings/InboxSettingsSection';
@@ -18,6 +20,7 @@ import {
   createNotionSettingsSection,
   INTEGRATIONS_SECTION_ID,
 } from './settings/NotionSettingsSection';
+import type { SettingsSection } from './settings/SettingsSections';
 import { CLOUD_SYNC_SECTION_ID, syncSettingsSection } from './settings/SyncSettingsSection';
 
 const integrations = createNotionSettingsSection(fakeNotionHost());
@@ -42,6 +45,19 @@ function renderFromIntegrations(controller: FakeSyncController) {
   );
 }
 
+function renderAccountAndSync(controller: FakeSyncController, sections: SettingsSection[]) {
+  return render(
+    <SyncControllerContext.Provider value={controller}>
+      <SettingsModal
+        isOpen
+        onClose={vi.fn()}
+        extraSections={[syncSettingsSection, ...sections]}
+        initialSection={CLOUD_SYNC_SECTION_ID}
+      />
+    </SyncControllerContext.Provider>
+  );
+}
+
 function activeHeading(name: string) {
   return screen.getByRole('heading', { level: 3, name });
 }
@@ -49,6 +65,7 @@ function activeHeading(name: string) {
 describe('SettingsModal', () => {
   afterEach(() => {
     useSettingsStore.setState({ settings: initialSettings });
+    useToastStore.setState({ toasts: [] });
   });
 
   it('opens on the section it was asked for', () => {
@@ -226,6 +243,50 @@ describe('SettingsModal', () => {
     expect(activeHeading('Integrations')).toHaveFocus();
   });
 
+  it('returns to the row once a second device signs in with its recovery code', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+    controller.scriptEnrollWithCode({ ok: true });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await openEnrollCodeInput(user);
+    await user.type(screen.getByLabelText(/recovery code/i), RECOVERY_CODE);
+
+    await user.click(screen.getByRole('button', { name: 'Enroll' }));
+
+    await waitFor(() => expect(activeHeading('Integrations')).toHaveFocus());
+  });
+
+  it('names no next step when Settings closed before the sign-in finished', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.deferNextEnableWithGoogle();
+    const tree = (isOpen: boolean) => (
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal
+          isOpen={isOpen}
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+          initialSection={INTEGRATIONS_SECTION_ID}
+        />
+      </SyncControllerContext.Provider>
+    );
+    const { rerender } = render(tree(true));
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    rerender(tree(false));
+
+    await act(async () => {
+      controller.resolveEnableWithGoogle({ ok: true });
+    });
+
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).not.toContain(
+      'Signed in. Now connect Notion.'
+    );
+  });
+
   it('confirms the sign-in and names the next step on return', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -241,22 +302,25 @@ describe('SettingsModal', () => {
     );
   });
 
-  it('links Account & Sync only to the account sections this client has', async () => {
-    const user = userEvent.setup();
+  it('leaves an inbox with no account service out of Account & Sync', () => {
     const controller = new FakeSyncController();
-    render(
-      <SyncControllerContext.Provider value={controller}>
-        <SettingsModal
-          isOpen
-          onClose={vi.fn()}
-          extraSections={[syncSettingsSection, integrations]}
-          initialSection={CLOUD_SYNC_SECTION_ID}
-        />
-      </SyncControllerContext.Provider>
-    );
+    renderAccountAndSync(controller, [
+      createInboxSettingsSection({ gmail: fakeGmailHost(null) }),
+      integrations,
+    ]);
     act(() => controller.setStatus('active'));
 
-    expect(screen.getByText(/Notion uses this account/)).toBeInTheDocument();
+    expect(
+      within(screen.getByText(/uses this account/)).queryByRole('button', { name: 'Inbox' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the section Account & Sync links to', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    renderAccountAndSync(controller, [integrations]);
+    act(() => controller.setStatus('active'));
+
     await user.click(
       within(screen.getByText(/Notion uses this account/)).getByRole('button', {
         name: 'Integrations',

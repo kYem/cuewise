@@ -314,7 +314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
-    // A jump from a row unmounts the button that had focus; land it on the new heading.
+    // A jump to or from a row unmounts the button that had focus; land it on the new heading.
     if (focusHeading.current) {
       focusHeading.current = false;
       headingRef.current?.focus();
