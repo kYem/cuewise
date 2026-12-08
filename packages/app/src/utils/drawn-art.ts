@@ -185,7 +185,7 @@ export function drawnSceneSvg(theme: ColorTheme, variant: DrawnVariant, seed: nu
   const title = variant === 'night' ? NIGHT[theme].title : DUSK[theme].title;
   const body =
     variant === 'night' ? nightScene(NIGHT[theme], random) : duskScene(DUSK[theme], random);
-  return `<svg xmlns="http://www.w3.org/2000/svg" ${MARKER} viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><title>${title}</title>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${MARKER} data-look="${theme}-${variant}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><title>${title}</title>${body}</svg>`;
 }
 
 export function drawnArtUrl(theme: ColorTheme, variant: DrawnVariant, seed: number): string {
@@ -208,17 +208,31 @@ export function getDrawnArtTitle(url: string): string | null {
 
 const COLOR_THEMES: readonly ColorTheme[] = ['purple', 'forest', 'rose', 'glass'];
 
+function pageLook(): { shown: ColorTheme; variant: DrawnVariant } {
+  const root = globalThis.document?.documentElement;
+  const shown = COLOR_THEMES.find((t) => t === root?.getAttribute('data-theme')) ?? 'glass';
+  return { shown, variant: root?.classList.contains('dark') ? 'night' : 'dusk' };
+}
+
 /**
  * Tinted to the colour theme the page shows. Glass is the one theme the home page puts a
  * background behind, and it has no colour of its own, so it gets any palette.
  */
 export function randomDrawnArtUrl(random: () => number = Math.random): string {
-  const root = globalThis.document?.documentElement;
-  const shown = COLOR_THEMES.find((t) => t === root?.getAttribute('data-theme')) ?? 'glass';
+  const { shown, variant } = pageLook();
   const palette =
     shown === 'glass'
       ? (COLOR_THEMES[Math.floor(random() * COLOR_THEMES.length)] ?? 'glass')
       : shown;
-  const variant = root?.classList.contains('dark') ? 'night' : 'dusk';
   return drawnArtUrl(palette, variant, Math.floor(random() * 2 ** 31));
+}
+
+/** Whether a saved scene still suits the page, so a switch to dark mode isn't left showing dusk. */
+export function drawnArtFitsPage(url: string): boolean {
+  const look = /data-look="([a-z]+)-([a-z]+)"/.exec(decodeURIComponent(url));
+  if (look === null) {
+    return false;
+  }
+  const { shown, variant } = pageLook();
+  return look[2] === variant && (shown === 'glass' || look[1] === shown);
 }

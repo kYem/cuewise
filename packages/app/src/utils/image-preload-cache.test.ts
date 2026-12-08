@@ -14,6 +14,7 @@ vi.mock('./unsplash', async (importOriginal) => ({
 
 import { logger } from '@cuewise/shared';
 import { clearDailyBackground, getDailyBackground, setDailyBackground } from '@cuewise/storage';
+import { drawnArtUrl } from './drawn-art';
 import {
   clearPreloadCache,
   getPreloadedCurrentUrl,
@@ -101,6 +102,21 @@ describe('preloadImages daily background', () => {
 
       expect(getPreloadedCurrentUrl('nature')).toBe('https://img/fresh');
     });
+  });
+
+  it('redraws a stored Drawn scene that no longer suits the page', async () => {
+    document.documentElement.classList.add('dark');
+    mockGetDaily.mockResolvedValue({
+      url: drawnArtUrl('purple', 'dusk', 1),
+      category: 'drawn',
+      date: 'today',
+    });
+    mockPreload.mockResolvedValue('loaded');
+
+    await preloadImages('drawn');
+
+    expect(getPreloadedCurrentUrl('drawn')).toBe('https://img/next');
+    document.documentElement.classList.remove('dark');
   });
 
   it('keeps a valid stored daily background without re-persisting it', async () => {

@@ -1,6 +1,7 @@
 import type { FocusImageCategory } from '@cuewise/shared';
 import { logger } from '@cuewise/shared';
 import { clearDailyBackground, getDailyBackground, setDailyBackground } from '@cuewise/storage';
+import { drawnArtFitsPage, isDrawnArtUrl } from './drawn-art';
 import { ImageLoadTimeoutError, loadImageWithFallback, preloadImage } from './unsplash';
 
 interface PreloadCache {
@@ -84,7 +85,7 @@ interface ResolvedBackground {
  */
 async function resolveDailyBackground(category: FocusImageCategory): Promise<ResolvedBackground> {
   const stored = await getDailyBackground(category);
-  if (stored) {
+  if (stored && (!isDrawnArtUrl(stored.url) || drawnArtFitsPage(stored.url))) {
     const state = await storedLoadState(stored.url);
     if (state !== 'dead') {
       return { url: stored.url, stillLoading: state === 'loading', picked: false };

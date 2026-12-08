@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  drawnArtFitsPage,
   drawnArtUrl,
   drawnSceneSvg,
   getDrawnArtTitle,
@@ -47,6 +48,32 @@ describe('drawn art', () => {
     document.documentElement.setAttribute('data-theme', 'glass');
 
     expect(getDrawnArtTitle(randomDrawnArtUrl(() => 0.3))).toBe('Pine valley');
+
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('keeps a saved scene that matches the theme and time of day', () => {
+    document.documentElement.setAttribute('data-theme', 'rose');
+
+    expect(drawnArtFitsPage(drawnArtUrl('rose', 'dusk', 1))).toBe(true);
+
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('drops a saved dusk scene once the page turns dark', () => {
+    document.documentElement.setAttribute('data-theme', 'glass');
+    document.documentElement.classList.add('dark');
+
+    expect(drawnArtFitsPage(drawnArtUrl('forest', 'dusk', 1))).toBe(false);
+
+    document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('drops a saved scene tinted for another colour theme', () => {
+    document.documentElement.setAttribute('data-theme', 'purple');
+
+    expect(drawnArtFitsPage(drawnArtUrl('forest', 'dusk', 1))).toBe(false);
 
     document.documentElement.removeAttribute('data-theme');
   });
