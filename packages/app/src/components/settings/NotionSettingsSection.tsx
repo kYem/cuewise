@@ -12,7 +12,7 @@ import {
   SESSION_GONE_HELP,
   SIGN_IN_EXPIRED_HELP,
   SignedOutRow,
-} from './SignInButton';
+} from './SignedOutRow';
 import type { SettingsSectionProps } from './settings-types';
 
 export const INTEGRATIONS_SECTION_ID = 'integrations';

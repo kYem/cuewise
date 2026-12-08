@@ -9,7 +9,7 @@ import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
-import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignInButton';
+import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOutRow';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';

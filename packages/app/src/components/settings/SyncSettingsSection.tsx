@@ -1021,7 +1021,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
                 <input
                   id="sync-device-name"
                   type="text"
-                  // biome-ignore lint/a11y/noAutofocus: the field only appears once Change is clicked.
+                  // biome-ignore lint/a11y/noAutofocus: focus only moves here after Change is clicked.
                   autoFocus={editingDeviceName}
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
