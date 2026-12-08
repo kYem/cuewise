@@ -6,14 +6,13 @@ export const PENDING_QUOTE_DELETES_KEY = 'pendingQuoteDeletes';
 
 type PendingDeletes = Record<string, { ids: string[] }>;
 
-/** Throws on a failed read: answering empty would let the next write drop every parked delete. */
 async function readPending(): Promise<PendingDeletes> {
   const stored = await getStorage().getMany([PENDING_QUOTE_DELETES_KEY], 'local');
-  if (stored === null) {
+  const slot = stored?.[PENDING_QUOTE_DELETES_KEY];
+  if (stored === null || slot?.readable === false) {
     throw new Error('Could not read the parked quote deletes');
   }
-  const slot = stored[PENDING_QUOTE_DELETES_KEY];
-  return slot?.readable && typeof slot.value === 'object' && slot.value !== null
+  return slot !== undefined && typeof slot.value === 'object' && slot.value !== null
     ? (slot.value as PendingDeletes)
     : {};
 }

@@ -5,8 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 async function loadStore() {
   const pendingDeletes = await import('./quote-store/pending-deletes');
   const { useQuoteStore } = await import('./quote-store');
+  const { useToastStore } = await import('./toast-store');
   const { getQuotes, setQuotes } = await import('@cuewise/storage');
-  return { pendingDeletes, useQuoteStore, getQuotes, setQuotes };
+  return { pendingDeletes, useQuoteStore, useToastStore, getQuotes, setQuotes };
 }
 
 describe('quote store parked deletes', () => {
@@ -44,5 +45,16 @@ describe('quote store parked deletes', () => {
 
     expect(useQuoteStore.getState().quotes).toHaveLength(2);
     expect(useQuoteStore.getState().error).toBe(null);
+  });
+
+  it('warns when parked deletes cannot be finished', async () => {
+    const { pendingDeletes, useQuoteStore, useToastStore } = await loadStore();
+    vi.spyOn(pendingDeletes, 'finishParkedQuoteDeletes').mockRejectedValueOnce(new Error('quota'));
+
+    await useQuoteStore.getState().initialize();
+
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+      'Some deleted quotes could not be removed yet'
+    );
   });
 });

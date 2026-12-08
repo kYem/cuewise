@@ -12,7 +12,6 @@ interface Batch {
   parked: Promise<boolean>;
 }
 
-// Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
 const batches = new Map<string, Batch>();
 
@@ -30,7 +29,7 @@ function park(key: string, ids: string[]): Promise<boolean> {
   return parkQuoteDelete(key, ids).then(
     () => true,
     (error: unknown) => {
-      logger.warn('Could not park the quote delete; a closed page will lose it', { error });
+      logger.error('Could not park the quote delete; a closed page will lose it', error);
       return false;
     }
   );
@@ -53,7 +52,7 @@ function release(ids: string[]): void {
 
 async function clearParked(key: string, batch: Batch): Promise<void> {
   await unpark(key, batch).catch((error: unknown) => {
-    logger.warn('Deleted the quotes but could not clear their parked record', { error });
+    logger.error('Deleted the quotes but could not clear their parked record', error);
   });
 }
 
@@ -61,11 +60,11 @@ function warnTooLate(): void {
   useToastStore.getState().warning('Too late to undo, already deleted');
 }
 
-/** The parked record may still be there for the next page to run, so finish it now. */
-function goAheadWithDelete(error: unknown, commit: () => Promise<boolean>): Promise<boolean> {
+async function goAheadWithDelete(error: unknown, commit: () => Promise<boolean>): Promise<void> {
   logger.error('Could not undo the delete', error);
-  useToastStore.getState().warning('Could not undo, the delete went ahead');
-  return commit();
+  if (await commit()) {
+    useToastStore.getState().warning('Could not undo, the delete went ahead');
+  }
 }
 
 /** Undo has to land before the write: the store write sends sync tombstones, so re-creating

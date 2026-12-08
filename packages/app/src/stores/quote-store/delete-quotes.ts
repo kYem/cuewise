@@ -3,7 +3,7 @@ import { updateQuotes } from '@cuewise/storage';
 import { syncsLocalEdits } from './helpers';
 
 export interface QuoteDeleteResult {
-  /** Seed quotes count too: they are deletable, just not announced. */
+  /** Includes seed quotes, which are deleted but never sent as sync tombstones. */
   matched: number;
   remaining: Quote[];
 }

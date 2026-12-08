@@ -42,15 +42,21 @@ export type { QuoteWriteOutcome } from './quote-store/types';
 
 let parkedDeletesFinished: Promise<void> | null = null;
 
-/** Once per document: a later view mount would otherwise run this page's own pending deletes. */
+function warnParkedDeletesLeft(): void {
+  useToastStore.getState().warning('Some deleted quotes could not be removed yet');
+}
+
 function finishParkedDeletesOnce(): Promise<void> {
   parkedDeletesFinished ??= finishParkedQuoteDeletes()
     .then((failed) => {
       if (failed > 0) {
-        useToastStore.getState().warning('Some deleted quotes could not be removed yet');
+        warnParkedDeletesLeft();
       }
     })
-    .catch((error: unknown) => logger.error('Could not finish parked quote deletes', error));
+    .catch((error: unknown) => {
+      logger.error('Could not finish parked quote deletes', error);
+      warnParkedDeletesLeft();
+    });
   return parkedDeletesFinished;
 }
 

@@ -4,7 +4,12 @@ import { quoteFactory } from '@cuewise/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { parkedKeys } from '../__fixtures__/pending-deletes.fixtures';
 import * as deletes from './delete-quotes';
-import { finishParkedQuoteDeletes, parkQuoteDelete, unparkQuoteDelete } from './pending-deletes';
+import {
+  finishParkedQuoteDeletes,
+  PENDING_QUOTE_DELETES_KEY,
+  parkQuoteDelete,
+  unparkQuoteDelete,
+} from './pending-deletes';
 
 async function storedIds(): Promise<string[]> {
   return (await getQuotes()).map((q) => q.id);
@@ -57,5 +62,13 @@ describe('parked quote deletes', () => {
     await expect(parkQuoteDelete('k', ['a'])).rejects.toThrow(/parked quote deletes/);
 
     expect(await parkedKeys()).toEqual(['other']);
+  });
+
+  it('fails to park when the stored record is unreadable', async () => {
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce({
+      [PENDING_QUOTE_DELETES_KEY]: { readable: false },
+    });
+
+    await expect(parkQuoteDelete('k', ['a'])).rejects.toThrow(/parked quote deletes/);
   });
 });
