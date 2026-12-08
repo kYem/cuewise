@@ -7,9 +7,12 @@ import {
 import * as storage from '@cuewise/storage';
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
+import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { useSettingsStore } from '../../stores/settings-store';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
+import { HOME_WIDGETS } from '../widgets/widget-catalog';
 import { SETTINGS_SECTIONS, settingsHomeWidgets } from './SettingsSections';
 import { settingsMatch } from './settings-match';
 import type { SettingsSectionProps } from './settings-types';
@@ -321,17 +324,27 @@ describe('settings sections', () => {
       expect(screen.queryByText('Cities')).not.toBeInTheDocument();
     });
 
-    it.each(
-      settingsHomeWidgets().flatMap((w) =>
-        w.position ? [[w.label, w.key, w.position] as const] : []
-      )
-    )('moves %s to the other corner from its own row', (label, key, position) => {
-      const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
+    describe('with an inbox offered', () => {
+      beforeEach(() => {
+        offerInboxWidget([fakeSource([])]);
+      });
 
-      const row = screen.getByRole('group', { name: `${label} position` });
-      fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
+      afterEach(() => {
+        offerInboxWidget([]);
+      });
 
-      expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+      it.each(
+        HOME_WIDGETS.flatMap((w) =>
+          'position' in w ? [[w.label, w.key, w.position] as const] : []
+        )
+      )('moves %s to the other corner from its own row', (label, key, position) => {
+        const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
+
+        const row = screen.getByRole('group', { name: `${label} position` });
+        fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
+
+        expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+      });
     });
 
     it.each(['weather position', 'corner'])('lists Home screen for "%s"', (query) => {
