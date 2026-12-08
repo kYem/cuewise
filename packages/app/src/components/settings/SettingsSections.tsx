@@ -704,6 +704,10 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   ),
 };
 
+function positionRow(widget: HomeWidget) {
+  return { label: `${widget.label} position`, keywords: `${widget.keywords} corner left right` };
+}
+
 function WidgetSettings({
   widget,
   s,
@@ -719,13 +723,9 @@ function WidgetSettings({
     <SettingSubgroup>
       {extra}
       {position && (
-        <SettingRow
-          label={`${widget.label} position`}
-          keywords={`${widget.keywords} corner left right`}
-          filter={filter}
-        >
+        <SettingRow {...positionRow(widget)} filter={filter}>
           <Segmented
-            label={`${widget.label} position`}
+            label={positionRow(widget).label}
             value={s[position]}
             options={CORNER_OPTIONS}
             onChange={(v) => set({ [position]: v })}
@@ -1119,7 +1119,9 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   {
     id: 'home',
     get rows() {
-      return [...Object.values(homeRows), ...settingsHomeWidgets()];
+      const widgets = settingsHomeWidgets();
+      const positions = widgets.flatMap((w) => (w.position ? [positionRow(w)] : []));
+      return [...Object.values(homeRows), ...widgets, ...positions];
     },
     label: 'Home screen',
     icon: House,

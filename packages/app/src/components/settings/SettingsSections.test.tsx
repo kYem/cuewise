@@ -69,7 +69,11 @@ function renderSection(id: string, filter = '', settingsOverrides: Partial<Setti
 
 // Mirrors the section filter in ../SettingsModal — drifts silently if that changes.
 function sectionsMatching(query: string) {
-  return SETTINGS_SECTIONS.filter((s) => settingsMatch(query, s.label, s.terms)).map((s) => s.id);
+  return SETTINGS_SECTIONS.filter(
+    (s) =>
+      settingsMatch(query, s.label, s.terms) ||
+      s.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
+  ).map((s) => s.id);
 }
 
 describe('settings sections', () => {
@@ -328,6 +332,10 @@ describe('settings sections', () => {
       fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
 
       expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+    });
+
+    it.each(['weather position', 'corner'])('lists Home screen for "%s"', (query) => {
+      expect(sectionsMatching(query)).toContain('home');
     });
 
     it('finds a widget position row by the widget name', () => {
