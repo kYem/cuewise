@@ -9,7 +9,7 @@ import { Modal } from '../Modal';
 export interface RecoveryCodeModalProps {
   isOpen: boolean;
   code: string;
-  /** Names the account in the downloaded file; null when the provider gives no email. */
+  /** Names the account in the downloaded file; null when its email isn't known. */
   accountEmail: string | null;
   onSaved: () => void;
   onCancelUnsaved: () => void;

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { captureDownload } from './__fixtures__/download.fixtures';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
 
 // Mock toast store with module-level fns so each level is inspectable across getState() calls.
@@ -18,27 +19,6 @@ vi.mock('../../stores/toast-store', () => ({
 // Real CW1 format from @cuewise/crypto's recovery-code layout: VERSION-groupsOf5(secret+checksum).
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
 const GROUP_3 = '3K3QQ';
-
-/** Records each file the modal downloads: its names and the Blob behind the last one. */
-function captureDownload() {
-  const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-  const names: string[] = [];
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-    this: HTMLAnchorElement
-  ) {
-    names.push(this.download);
-  });
-  return {
-    names,
-    text: () => {
-      expect(createObjectURL).toHaveBeenCalledTimes(1);
-      const [blob] = createObjectURL.mock.calls[0] ?? [];
-      expect(blob).toBeInstanceOf(Blob);
-      return (blob as Blob).text();
-    },
-  };
-}
 
 const handlers = () => ({ onSaved: vi.fn(), onCancelUnsaved: vi.fn() });
 
@@ -133,6 +113,16 @@ describe('RecoveryCodeModal', () => {
     await user.click(screen.getByRole('button', { name: /download/i }));
 
     expect(await download.text()).toContain('Account: ada@example.com');
+  });
+
+  it('keeps the generic file name when nothing of the email survives cleaning', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="+++@example.com" {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code.txt']);
   });
 
   it('keeps the generic file, with no account line, when there is no email', async () => {

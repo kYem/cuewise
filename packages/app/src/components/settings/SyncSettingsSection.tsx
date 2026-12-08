@@ -145,7 +145,7 @@ function logUnrecognisedReason(outcome: SyncNowResult | null): void {
 /**
  * `unknown` carries the last known outcome: an unreadable read says nothing about it, so a failure
  * already on screen must survive one. That carry-forward holds within one account — see
- * adoptNewAccount.
+ * dropAccountState.
  */
 type PanelCycle =
   | { readonly kind: 'none' }
@@ -522,8 +522,8 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
     setPairedEnroll(paired);
   };
 
-  // The next account may be a DIFFERENT one: drop the shown identity and cycle, re-arm both reads, and
-  // invalidate any in flight, so nothing (the recovery file's label included) wears the previous one's.
+  // The next account may be a DIFFERENT one: drop the shown identity and cycle, re-arm the details read,
+  // and invalidate reads in flight, so nothing (the recovery file's label included) wears the previous one's.
   const dropAccountState = () => {
     setDetails(null);
     setDetailsPending(false);
