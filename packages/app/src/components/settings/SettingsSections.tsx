@@ -1066,6 +1066,8 @@ export interface SettingsSection {
   /** Search terms that surface this section. */
   terms: string;
   rows?: readonly { label: string; help?: string; keywords?: string }[];
+  /** Services here that need a Cuewise account; Account & Sync names and links only these. */
+  accountServices?: readonly string[];
   /** Shown apart at the foot of the nav, outside the scrolling list. */
   pinned?: boolean;
   /** Nothing here saves on change, so the footer's autosave note would mislead. */

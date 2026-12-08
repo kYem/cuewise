@@ -20,6 +20,7 @@ export function renderNotionSection(host: NotionHost, status: SyncUiStatus = 'ac
         onReset={vi.fn()}
         onOpenSoundsPanel={vi.fn()}
         onOpenSection={onOpenSection}
+        accountSections={[]}
       />
     </SyncControllerContext.Provider>
   );

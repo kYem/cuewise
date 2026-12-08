@@ -15,8 +15,7 @@ import {
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
 
-const DISABLE_MESSAGE =
-  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
+const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
 
 function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSectionProps {
   return {
@@ -26,6 +25,7 @@ function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSe
     onReset: vi.fn(),
     onOpenSoundsPanel: vi.fn(),
     onOpenSection: vi.fn(),
+    accountSections: [],
     ...overrides,
   };
 }

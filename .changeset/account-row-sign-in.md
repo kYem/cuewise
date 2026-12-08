@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Signing in is easier: Resend and Notion offer a Sign in button that brings you back once you are in, and Cloud Sync is now Account & Sync, pinned at the bottom of Settings.
+Resend and Notion offer a Sign in button that opens the renamed Account & Sync settings.

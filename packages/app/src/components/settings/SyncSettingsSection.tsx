@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useToastStore } from '../../stores/toast-store';
 import type {
@@ -38,8 +38,6 @@ import {
 import { formatMillisAgoPhrase } from '../../utils/reminder-date-utils';
 import { ConfirmationDialog } from '../ConfirmationDialog';
 import { EnrollCodeModal } from './EnrollCodeModal';
-import { INBOX_SECTION_ID } from './InboxSettingsSection';
-import { INTEGRATIONS_SECTION_ID } from './NotionSettingsSection';
 import { PairingPanel, POLL_INTERVAL_MS } from './PairingPanel';
 import { PairingRequestCard } from './PairingRequestCard';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
@@ -63,7 +61,6 @@ const SECTION_TERMS = `${SEARCH_TERMS} ${SYNC_LABEL} ${SYNC_HELP} ${SIGN_IN_LABE
 const ACCOUNT_BENEFITS = [
   { icon: MonitorSmartphone, text: 'Your Cuewise on every device' },
   { icon: ShieldCheck, text: 'An encrypted backup of your data' },
-  { icon: Plug, text: 'Connect Resend and Notion' },
 ];
 
 // The one surface that renders the "no recovery code" finding, so the one that pays to refresh it.
@@ -235,8 +232,9 @@ const ABANDONED_CODE_MESSAGE =
 // will: the buttons below it don't move when the details fetch lands.
 const ACCOUNT_SKELETON_ROW = 'flex h-4 items-center';
 
-const DISABLE_MESSAGE =
-  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
+const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
+
+const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const DELETE_ACCOUNT_MESSAGE =
   'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion and Resend. The data on this device stays. Sign in again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
@@ -314,7 +312,10 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   filter,
   origin,
   onOpenSection,
+  accountSections,
 }) => {
+  const serviceNames = accountSections.flatMap((sec) => sec.services);
+  const services = listFormat.format(serviceNames);
   const controller = useSyncController();
   const [status, setStatus] = useState<SyncUiStatus>(() => controller?.getStatus() ?? 'off');
   const [enabling, setEnabling] = useState(false);
@@ -1061,7 +1062,10 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
           <div className="flex flex-col gap-3 py-2">
             {signInFirst && (
               <ul className="flex flex-col gap-1.5">
-                {ACCOUNT_BENEFITS.map(({ icon: Icon, text }) => (
+                {[
+                  ...ACCOUNT_BENEFITS,
+                  ...(services ? [{ icon: Plug, text: `Connect ${services}` }] : []),
+                ].map(({ icon: Icon, text }) => (
                   <li key={text} className="flex items-start gap-2 text-sm text-primary">
                     <Icon className="mt-0.5 h-4 w-4 flex-none text-secondary" aria-hidden="true" />
                     {text}
@@ -1183,13 +1187,16 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
         </OffPanel>
       )}
 
-      {(status === 'active' || status === 'syncing') && !origin && (
+      {(status === 'active' || status === 'syncing') && !origin && accountSections.length > 0 && (
         <p className="mb-2 text-xs text-tertiary">
-          Resend and Notion use this account: connect them in{' '}
-          <InlineLink onClick={() => onOpenSection(INBOX_SECTION_ID)}>Inbox</InlineLink> and{' '}
-          <InlineLink onClick={() => onOpenSection(INTEGRATIONS_SECTION_ID)}>
-            Integrations
-          </InlineLink>
+          {services} {serviceNames.length > 1 ? 'use' : 'uses'} this account: connect{' '}
+          {serviceNames.length > 1 ? 'them' : 'it'} in{' '}
+          {accountSections.map((sec, index) => (
+            <Fragment key={sec.id}>
+              {index > 0 && ' and '}
+              <InlineLink onClick={() => onOpenSection(sec.id)}>{sec.label}</InlineLink>
+            </Fragment>
+          ))}
           .
         </p>
       )}
@@ -1324,7 +1331,13 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
         onClose={() => setConfirmDisableOpen(false)}
         onConfirm={handleDisable}
         title="Disable Cloud Sync?"
-        message={unsavedCode ? DISABLE_MESSAGE_UNSAVED : DISABLE_MESSAGE}
+        message={
+          unsavedCode
+            ? DISABLE_MESSAGE_UNSAVED
+            : services
+              ? `${services} stop on this device too. ${DISABLE_MESSAGE}`
+              : DISABLE_MESSAGE
+        }
         confirmText="Disable"
         variant="warning"
         isLoading={isDisabling}

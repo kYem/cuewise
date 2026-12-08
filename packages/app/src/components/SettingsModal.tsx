@@ -344,7 +344,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     .sort((a, b) => Number(named(b)) - Number(named(a)));
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
+  const accountSections = allSections.flatMap((sec) =>
+    sec.accountServices?.length
+      ? [{ id: sec.id, label: sec.label, services: sec.accountServices }]
+      : []
+  );
+
   const jumpToSection = (id: string, from?: SettingsSection, service?: string) => {
+    if (!allSections.some((sec) => sec.id === id)) {
+      return;
+    }
     setQuery('');
     setActive(id);
     setReturnTo(
@@ -373,6 +382,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onReset={handleReset}
         onOpenSoundsPanel={handleOpenSoundsPanel}
         onOpenSection={(id, service) => jumpToSection(id, sec, service)}
+        accountSections={accountSections}
         origin={origin}
       />
     );

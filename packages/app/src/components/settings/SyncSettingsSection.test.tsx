@@ -13,7 +13,11 @@ import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller
 import type { SyncDetails, SyncUiStatus } from '../../sync/sync-controller';
 import { NO_SAVED_SIGN_IN_DETAIL, SyncControllerContext } from '../../sync/sync-controller';
 import { captureDownload } from './__fixtures__/download.fixtures';
-import { cloudSyncSwitch, openDeviceName } from './__fixtures__/sync-settings.fixtures';
+import {
+  ACCOUNT_SECTIONS,
+  cloudSyncSwitch,
+  openDeviceName,
+} from './__fixtures__/sync-settings.fixtures';
 import { START_OVER_LABEL } from './StartOverLink';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
@@ -38,8 +42,7 @@ vi.mock('../../stores/settings-store', () => ({
 }));
 
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
-const DISABLE_MESSAGE =
-  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
+const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
 const INCOMPLETE_MESSAGE = "Sync didn't complete — your data is safe on this device.";
 const DEVICE_FAILURE_MESSAGE =
   "Cloud Sync couldn't finish on this device. Your data is safe here and it will keep retrying.";
@@ -65,6 +68,7 @@ function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSe
     onReset: vi.fn(),
     onOpenSoundsPanel: vi.fn(),
     onOpenSection: vi.fn(),
+    accountSections: [],
     ...overrides,
   };
 }
@@ -3557,11 +3561,41 @@ describe('SyncSettingsSectionComponent', () => {
 });
 
 describe('signed in', () => {
+  it('names only the services this build offers', () => {
+    const controller = new FakeSyncController();
+    renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
+    act(() => controller.setStatus('active'));
+
+    expect(screen.getByText(/Notion uses this account/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Inbox' })).not.toBeInTheDocument();
+  });
+
+  it('points nowhere when no service needs the account', () => {
+    const controller = new FakeSyncController();
+    renderSection(controller);
+    act(() => controller.setStatus('active'));
+
+    expect(screen.queryByText(/this account: connect/)).not.toBeInTheDocument();
+  });
+
+  it('warns which services stop when sync is turned off', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    renderSection(controller, { accountSections: ACCOUNT_SECTIONS });
+    act(() => controller.setStatus('active'));
+
+    await user.click(cloudSyncSwitch());
+
+    expect(
+      screen.getByText(`Resend and Notion stop on this device too. ${DISABLE_MESSAGE}`)
+    ).toBeInTheDocument();
+  });
+
   it('points to where Resend and Notion connect', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
     const onOpenSection = vi.fn();
-    renderSection(controller, { onOpenSection });
+    renderSection(controller, { onOpenSection, accountSections: ACCOUNT_SECTIONS });
     act(() => controller.setStatus('active'));
 
     await user.click(screen.getByRole('button', { name: 'Integrations' }));

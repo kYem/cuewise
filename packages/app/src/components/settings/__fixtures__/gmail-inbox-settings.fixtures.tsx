@@ -54,6 +54,7 @@ export function renderGmailInboxSection(host: GmailInboxHost) {
       onReset={vi.fn()}
       onOpenSoundsPanel={vi.fn()}
       onOpenSection={vi.fn()}
+      accountSections={[]}
     />
   );
 }

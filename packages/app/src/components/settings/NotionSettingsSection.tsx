@@ -56,7 +56,7 @@ function settle(task: Promise<void>, action: string): void {
 const NotionSettings: React.FC<{
   host: NotionHost;
   filter: string;
-  onOpenSection: (id: string) => void;
+  onOpenSection: SettingsSectionProps['onOpenSection'];
 }> = ({ host, filter, onOpenSection }) => {
   const signedIn = useSyncSignedIn();
   const view = useNotionStore((s) => s.view);
@@ -233,6 +233,7 @@ export function createNotionSettingsSection(host: NotionHost): SettingsSection {
     label: 'Integrations',
     icon: Blocks,
     component: Section,
+    accountServices: [LABEL],
     get rows() {
       return [
         { label: LABEL, help: helpFor(useNotionStore.getState().view), keywords: KEYWORDS },

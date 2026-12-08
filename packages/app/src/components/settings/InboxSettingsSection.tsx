@@ -66,6 +66,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     label: 'Inbox',
     icon: Mail,
     component: Section,
+    accountServices: hosts.resend ? ['Resend'] : [],
     rows: [
       ...(hosts.gmail ? [gmailSearchRow] : []),
       ...(hosts.resend ? [resendSearchRow] : []),

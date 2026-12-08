@@ -567,8 +567,8 @@ html.dark[data-theme="rose"] {
     background-color: #ffffff !important;
   }
 
-  /* The checked track is near-white in glass, so a dark knob is what reads as "on". */
-  [data-theme="glass"] .peer:checked + .peer::after {
+  /* In a glass dialog the checked track is near-white, so a dark knob is what reads as "on". */
+  [data-theme="glass"] [role="dialog"] .peer:checked + .peer::after {
     background-color: #0f172a !important;
   }
 

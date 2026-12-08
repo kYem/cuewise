@@ -4,6 +4,12 @@ import type { Settings } from '@cuewise/shared';
 export type SetSettings = (patch: Partial<Settings>) => void;
 
 /** Props shared by every settings section. */
+export interface AccountSection {
+  id: string;
+  label: string;
+  services: readonly string[];
+}
+
 export interface SettingsSectionProps {
   /** Current settings snapshot from the store. */
   s: Settings;
@@ -17,6 +23,8 @@ export interface SettingsSectionProps {
   onOpenSoundsPanel: () => void;
   /** Open another section by id, clearing any search; `service` names what the trip is for. */
   onOpenSection: (id: string, service?: string) => void;
+  /** Sections whose services need a Cuewise account, for Account & Sync to name and link. */
+  accountSections: readonly AccountSection[];
   /** Set while a row in another section sent the user here; `back` returns to that row. */
   origin?: { name: string; back: () => void };
 }

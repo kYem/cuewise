@@ -1,6 +1,11 @@
 import { screen } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 
+export const ACCOUNT_SECTIONS = [
+  { id: 'inbox', label: 'Inbox', services: ['Resend'] },
+  { id: 'integrations', label: 'Integrations', services: ['Notion'] },
+] as const;
+
 export const cloudSyncSwitch = () => screen.getByRole('checkbox', { name: 'Cloud Sync' });
 
 /** With Google sign-in on hand the device name sits behind Change. */

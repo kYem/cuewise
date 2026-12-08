@@ -10,6 +10,7 @@ import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOutRow';
+import type { SettingsSectionProps } from './settings-types';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
@@ -61,7 +62,7 @@ function viewForFault(error: unknown): ResendView | null {
 export const ResendInboxRow: React.FC<{
   host: ResendInboxHost;
   filter: string;
-  onOpenSection: (id: string) => void;
+  onOpenSection: SettingsSectionProps['onOpenSection'];
 }> = ({ host, filter, onOpenSection }) => {
   const { api } = host;
   const signedIn = useSyncSignedIn();

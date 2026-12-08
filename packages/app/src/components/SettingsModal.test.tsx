@@ -18,7 +18,7 @@ import {
   createNotionSettingsSection,
   INTEGRATIONS_SECTION_ID,
 } from './settings/NotionSettingsSection';
-import { syncSettingsSection } from './settings/SyncSettingsSection';
+import { CLOUD_SYNC_SECTION_ID, syncSettingsSection } from './settings/SyncSettingsSection';
 
 const integrations = createNotionSettingsSection(fakeNotionHost());
 
@@ -239,6 +239,30 @@ describe('SettingsModal', () => {
         'Signed in. Now connect Notion.'
       )
     );
+  });
+
+  it('links Account & Sync only to the account sections this client has', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    render(
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+          initialSection={CLOUD_SYNC_SECTION_ID}
+        />
+      </SyncControllerContext.Provider>
+    );
+    act(() => controller.setStatus('active'));
+
+    expect(screen.getByText(/Notion uses this account/)).toBeInTheDocument();
+    await user.click(
+      within(screen.getByText(/Notion uses this account/)).getByRole('button', {
+        name: 'Integrations',
+      })
+    );
+    expect(activeHeading('Integrations')).toBeInTheDocument();
   });
 
   it('drops the autosave note on Account & Sync, where nothing autosaves', async () => {
