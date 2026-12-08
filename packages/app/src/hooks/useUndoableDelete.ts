@@ -1,4 +1,4 @@
-import { logger } from '@cuewise/shared';
+import { generateId, logger } from '@cuewise/shared';
 import { useCallback, useRef } from 'react';
 import { create } from 'zustand';
 import { parkQuoteDelete, unparkQuoteDelete } from '../stores/quote-store/pending-deletes';
@@ -10,35 +10,24 @@ interface Batch {
   ids: string[];
   timer: ReturnType<typeof setTimeout>;
   parked: Promise<boolean>;
-  taken: boolean;
 }
 
 // Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
 const batches = new Map<string, Batch>();
 
-/** Includes a batch whose Undo or timer is still settling, so no other view runs it meanwhile. */
-export function ownParkedDeleteKeys(): ReadonlySet<string> {
-  return new Set(batches.keys());
-}
-
 function take(key: string): Batch | null {
   const batch = batches.get(key);
-  if (batch === undefined || batch.taken) {
+  if (batch === undefined) {
     return null;
   }
   clearTimeout(batch.timer);
-  batch.taken = true;
+  batches.delete(key);
   return batch;
 }
 
-function settle(key: string, batch: Batch): void {
-  batches.delete(key);
-  release(batch.ids);
-}
-
 function park(key: string, ids: string[]): Promise<boolean> {
-  return parkQuoteDelete(key, ids, Date.now() + UNDO_WINDOW_MS).then(
+  return parkQuoteDelete(key, ids).then(
     () => true,
     (error: unknown) => {
       logger.warn('Could not park the quote delete; a closed page will lose it', { error });
@@ -87,7 +76,7 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
   commitRef.current = commit;
 
   const remove = useCallback((ids: string[], message: string) => {
-    const key = crypto.randomUUID();
+    const key = generateId();
     usePendingDeletes.setState((state) => ({ ids: new Set([...state.ids, ...ids]) }));
     const timer = setTimeout(() => {
       const batch = take(key);
@@ -97,10 +86,10 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
       commitRef
         .current(batch.ids)
         .then((deleted) => (deleted ? clearParked(key, batch) : undefined))
-        .finally(() => settle(key, batch))
+        .finally(() => release(batch.ids))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
     }, UNDO_WINDOW_MS);
-    batches.set(key, { ids, timer, parked: park(key, ids), taken: false });
+    batches.set(key, { ids, timer, parked: park(key, ids) });
     useToastStore.getState().info(message, {
       duration: UNDO_WINDOW_MS,
       action: {
@@ -120,7 +109,7 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
               },
               (error: unknown) => goAheadWithDelete(error, () => commitRef.current(batch.ids))
             )
-            .finally(() => settle(key, batch))
+            .finally(() => release(batch.ids))
             .catch((error: unknown) => logger.error('Could not delete the quotes', error));
         },
       },

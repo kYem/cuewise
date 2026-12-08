@@ -20,7 +20,6 @@ import {
 } from '@cuewise/storage';
 import { create } from 'zustand';
 import { SEED_QUOTES } from '../data/seed-quotes';
-import { ownParkedDeleteKeys } from '../hooks/useUndoableDelete';
 import { createBulkActions } from './quote-store/bulk-actions';
 import { createCollectionActions } from './quote-store/collection-actions';
 import {
@@ -40,6 +39,20 @@ import { createStaleLatch, createStorageObserver, sameEntities } from './storage
 import { useToastStore } from './toast-store';
 
 export type { QuoteWriteOutcome } from './quote-store/types';
+
+let parkedDeletesFinished: Promise<void> | null = null;
+
+/** Once per document: a later view mount would otherwise run this page's own pending deletes. */
+function finishParkedDeletesOnce(): Promise<void> {
+  parkedDeletesFinished ??= finishParkedQuoteDeletes()
+    .then((failed) => {
+      if (failed > 0) {
+        useToastStore.getState().warning('Some deleted quotes could not be removed yet');
+      }
+    })
+    .catch((error: unknown) => logger.error('Could not finish parked quote deletes', error));
+  return parkedDeletesFinished;
+}
 
 const STALE_QUOTES_MESSAGE =
   "Cuewise couldn't re-read your quotes just now, so what you see may be out of date.";
@@ -85,13 +98,7 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
     quotesObserver.subscribe();
     try {
       set({ isLoading: true, error: null });
-      await finishParkedQuoteDeletes(ownParkedDeleteKeys())
-        .then((failed) => {
-          if (failed > 0) {
-            useToastStore.getState().warning('Some deleted quotes could not be removed yet');
-          }
-        })
-        .catch((error: unknown) => logger.error('Could not finish parked quote deletes', error));
+      await finishParkedDeletesOnce();
 
       // Seeding rewrites both quote keys, so it may only run on a read that positively answered
       // "nothing is stored" — getQuotes throws rather than reporting a failed read as empty.
