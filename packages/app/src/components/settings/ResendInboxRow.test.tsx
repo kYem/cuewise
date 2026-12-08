@@ -211,16 +211,21 @@ describe('Resend row in Settings › Inbox', () => {
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 
-  it('offers to sign in again once sync reports the sign-in expired', async () => {
-    const { onOpenSection } = renderResendInboxRow(fakeResendHost(), 'needs_reauth');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Resend' }));
+  it('says the sign-in expired once sync reports it', () => {
+    renderResendInboxRow(fakeResendHost(), 'needs_reauth');
 
     expect(
       screen.getByText(
         'Get a notification when an email arrives in Resend. Your Cuewise sign-in has expired.'
       )
     ).toBeInTheDocument();
+  });
+
+  it('offers to sign in again once sync reports the sign-in expired', async () => {
+    const { onOpenSection } = renderResendInboxRow(fakeResendHost(), 'needs_reauth');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Resend' }));
+
     expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Resend');
   });
 

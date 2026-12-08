@@ -450,6 +450,27 @@ describe('SettingsModal', () => {
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
+  it('stays put when a code regenerated after an unsaved one is saved', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.emitsActiveBeforeEnableResolves = true;
+    controller.scriptEnableWithGoogle({ ok: true, recoveryCode: RECOVERY_CODE });
+    controller.deferNextRegenerate();
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await screen.findByText('Save your recovery code');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Regenerate recovery code' }));
+    await act(async () => {
+      controller.resolveRegenerate(RECOVERY_CODE);
+    });
+
+    await confirmAndSaveRecoveryCode(user);
+
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
+  });
+
   it('lists the section the query names first in search results', async () => {
     const user = userEvent.setup();
     render(

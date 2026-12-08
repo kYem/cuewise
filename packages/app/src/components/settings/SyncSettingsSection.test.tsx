@@ -169,16 +169,21 @@ describe('SyncSettingsSectionComponent', () => {
     expect(cloudSyncSwitch()).not.toBeChecked();
   });
 
-  it('names this device under the sign-in, and signs in with the name the user typed', async () => {
-    const user = userEvent.setup();
+  it('names this device under the sign-in, with the name field closed', () => {
     Object.defineProperty(navigator, 'userAgent', {
       value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
       configurable: true,
     });
-    const controller = new FakeSyncController();
-    renderSection(controller);
+    renderSection(new FakeSyncController());
+
     expect(screen.getByText(/Shown as “Mac” on your other devices/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Device name')).not.toBeInTheDocument();
+  });
+
+  it('signs in with the device name the user typed', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    renderSection(controller);
 
     await user.click(screen.getByRole('button', { name: 'Change device name' }));
     await user.clear(screen.getByLabelText('Device name'));
