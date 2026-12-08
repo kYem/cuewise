@@ -302,6 +302,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
+  const jumpToSection = (id: string) => {
+    setQuery('');
+    setActive(id);
+  };
+
   const renderSection = (sec: SettingsSection, filter: string) => {
     const Section = sec.component;
     return (
@@ -311,13 +316,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         filter={filter}
         onReset={handleReset}
         onOpenSoundsPanel={handleOpenSoundsPanel}
+        onOpenSection={jumpToSection}
       />
     );
-  };
-
-  const jumpToSection = (id: string) => {
-    setQuery('');
-    setActive(id);
   };
 
   return createPortal(

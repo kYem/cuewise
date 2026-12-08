@@ -8,6 +8,7 @@ import { createNotionSettingsSection } from '../NotionSettingsSection';
 
 export function renderNotionSection(host: NotionHost, status: SyncUiStatus = 'active') {
   const controller = new FakeSyncController();
+  const onOpenSection = vi.fn();
   controller.setStatus(status);
   const Section = createNotionSettingsSection(host).component;
   const rendered = render(
@@ -18,8 +19,9 @@ export function renderNotionSection(host: NotionHost, status: SyncUiStatus = 'ac
         filter=""
         onReset={vi.fn()}
         onOpenSoundsPanel={vi.fn()}
+        onOpenSection={onOpenSection}
       />
     </SyncControllerContext.Provider>
   );
-  return { controller, ...rendered };
+  return { controller, onOpenSection, ...rendered };
 }

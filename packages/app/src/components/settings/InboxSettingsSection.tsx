@@ -32,11 +32,13 @@ export interface InboxSettingsHosts {
 
 /** Built once per client, at startup: a section made per render would remount and reload each time. */
 export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsSection {
-  const Section: React.FC<SettingsSectionProps> = ({ s, set, filter }) => (
+  const Section: React.FC<SettingsSectionProps> = ({ s, set, filter, onOpenSection }) => (
     <>
       {hosts.gmail !== undefined && <GmailInboxRow host={hosts.gmail} filter={filter} />}
       {hosts.gmail !== undefined && hosts.resend !== undefined && <SettingDivider />}
-      {hosts.resend !== undefined && <ResendInboxRow host={hosts.resend} filter={filter} />}
+      {hosts.resend !== undefined && (
+        <ResendInboxRow host={hosts.resend} filter={filter} onOpenSection={onOpenSection} />
+      )}
       <SettingDivider />
       <SettingRow {...soundRow} filter={filter}>
         <div className="flex items-center gap-2">

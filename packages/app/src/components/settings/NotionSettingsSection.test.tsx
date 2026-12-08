@@ -22,13 +22,35 @@ beforeEach(() => {
 });
 
 describe('Notion settings', () => {
-  it('asks for Cloud Sync, and reads nothing, while signed out', () => {
+  it('asks for an account, and reads nothing, while signed out', () => {
     const host = fakeNotionHost();
 
     renderNotionSection(host, 'off');
 
-    expect(screen.getByText('Turn on Cloud Sync to connect Notion.')).toBeInTheDocument();
+    expect(screen.getByText('Needs a Cuewise account.')).toBeInTheDocument();
     expect(host.api.getNotionConnection).not.toHaveBeenCalled();
+  });
+
+  it('opens Cloud Sync from Sign In while signed out', async () => {
+    const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'off');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+  });
+
+  it('sends the user to Cloud Sync when the Cuewise sign-in expired', async () => {
+    const host = fakeNotionHost();
+    host.api.getNotionConnection.mockRejectedValue(
+      Object.assign(new Error('invalid_token'), { code: 'invalid_token' })
+    );
+    const { onOpenSection } = renderNotionSection(host);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Sign in again to connect Notion' })
+    );
+
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
 
   it('reads the connection once sync signs in', async () => {

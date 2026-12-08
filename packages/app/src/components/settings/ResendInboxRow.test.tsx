@@ -21,13 +21,21 @@ beforeEach(() => {
 });
 
 describe('Resend row in Settings › Inbox', () => {
-  it('asks for Cloud Sync, and reads nothing, while signed out', () => {
+  it('asks for an account, and reads nothing, while signed out', () => {
     const host = fakeResendHost();
 
     renderResendInboxRow(host, 'off');
 
-    expect(screen.getByText('Turn on Cloud Sync to connect Resend.')).toBeInTheDocument();
+    expect(screen.getByText('Needs a Cuewise account.')).toBeInTheDocument();
     expect(host.api.listResendEmails).not.toHaveBeenCalled();
+  });
+
+  it('opens Cloud Sync from Sign In while signed out', async () => {
+    const { onOpenSection } = renderResendInboxRow(fakeResendHost(), 'off');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Resend' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
 
   it('says Resend will ask for full access before connecting', async () => {
@@ -188,9 +196,14 @@ describe('Resend row in Settings › Inbox', () => {
     const host = fakeResendHost();
     host.api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
 
-    renderResendInboxRow(host);
+    const { onOpenSection } = renderResendInboxRow(host);
 
-    expect(await screen.findByText(/Your Cuewise sign-in has expired/)).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Sign in again to connect Resend' })
+    );
+
+    expect(screen.getByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
 
   it('retries a failed check', async () => {

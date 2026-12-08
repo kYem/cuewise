@@ -22,6 +22,7 @@ function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSe
     filter: '',
     onReset: vi.fn(),
     onOpenSoundsPanel: vi.fn(),
+    onOpenSection: vi.fn(),
     ...overrides,
   };
 }
