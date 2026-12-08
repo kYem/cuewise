@@ -1,6 +1,7 @@
 import { logger } from '@cuewise/shared';
 import { useCallback, useRef } from 'react';
 import { create } from 'zustand';
+import { parkQuoteDelete, unparkQuoteDelete } from '../stores/quote-store/pending-deletes';
 import { useToastStore } from '../stores/toast-store';
 
 export const UNDO_WINDOW_MS = 5000;
@@ -8,21 +9,36 @@ export const UNDO_WINDOW_MS = 5000;
 interface Batch {
   ids: string[];
   timer: ReturnType<typeof setTimeout>;
+  parked: Promise<boolean>;
 }
 
-// Module-level so every view hides the same pending ids, and the timers outlive the page.
+// Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
-const batches = new Map<number, Batch>();
-let nextKey = 0;
+const batches = new Map<string, Batch>();
 
-function take(key: number): string[] | null {
+function take(key: string): Batch | null {
   const batch = batches.get(key);
   if (batch === undefined) {
     return null;
   }
   clearTimeout(batch.timer);
   batches.delete(key);
-  return batch.ids;
+  return batch;
+}
+
+function park(key: string, ids: string[]): Promise<boolean> {
+  return parkQuoteDelete(key, ids, Date.now() + UNDO_WINDOW_MS).then(
+    () => true,
+    (error: unknown) => {
+      logger.warn('Could not park the quote delete; a closed page will lose it', { error });
+      return false;
+    }
+  );
+}
+
+/** False when a later page already ran the parked delete. */
+async function unpark(key: string, batch: Batch): Promise<boolean> {
+  return !(await batch.parked) || unparkQuoteDelete(key);
 }
 
 function release(ids: string[]): void {
@@ -35,6 +51,17 @@ function release(ids: string[]): void {
   });
 }
 
+function warnTooLate(): void {
+  useToastStore.getState().warning('Too late to undo, already deleted');
+}
+
+/** The parked record may still be there for the next page to run, so finish it now. */
+function goAheadWithDelete(error: unknown, commit: () => Promise<unknown>): Promise<unknown> {
+  logger.error('Could not undo the delete', error);
+  useToastStore.getState().warning('Could not undo, the delete went ahead');
+  return commit();
+}
+
 /** Undo has to land before the write: the store write sends sync tombstones, so re-creating
  * the quotes afterwards would not bring them back on other devices. */
 export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
@@ -43,30 +70,41 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
   commitRef.current = commit;
 
   const remove = useCallback((ids: string[], message: string) => {
-    const key = nextKey++;
+    const key = crypto.randomUUID();
     usePendingDeletes.setState((state) => ({ ids: new Set([...state.ids, ...ids]) }));
     const timer = setTimeout(() => {
-      const taken = take(key);
-      if (taken === null) {
+      const batch = take(key);
+      if (batch === null) {
         return;
       }
       commitRef
-        .current(taken)
-        .finally(() => release(taken))
+        .current(batch.ids)
+        .then(() => unpark(key, batch))
+        .finally(() => release(batch.ids))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
     }, UNDO_WINDOW_MS);
-    batches.set(key, { ids, timer });
+    batches.set(key, { ids, timer, parked: park(key, ids) });
     useToastStore.getState().info(message, {
       duration: UNDO_WINDOW_MS,
       action: {
         label: 'Undo',
         onClick: () => {
-          const taken = take(key);
-          if (taken === null) {
-            useToastStore.getState().warning('Too late to undo, already deleted');
+          const batch = take(key);
+          if (batch === null) {
+            warnTooLate();
             return;
           }
-          release(taken);
+          unpark(key, batch)
+            .then(
+              (cancelled) => {
+                if (!cancelled) {
+                  warnTooLate();
+                }
+              },
+              (error: unknown) => goAheadWithDelete(error, () => commitRef.current(batch.ids))
+            )
+            .finally(() => release(batch.ids))
+            .catch((error: unknown) => logger.error('Could not delete the quotes', error));
         },
       },
     });

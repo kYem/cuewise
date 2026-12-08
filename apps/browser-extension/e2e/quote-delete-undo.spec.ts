@@ -8,6 +8,7 @@ import {
 } from './extension-harness';
 
 const UNDO_WINDOW_MS = 5_000;
+const ABANDONED_AFTER_MS = 5_000;
 
 // Inline: Playwright cannot load the CommonJS test-utils factories.
 function customQuote(id: string, text: string): Quote {
@@ -33,6 +34,20 @@ async function readCustomQuotes(worker: Worker): Promise<Quote[]> {
   );
 }
 
+async function parkedDeleteCount(worker: Worker): Promise<number> {
+  return worker.evaluate(
+    async () =>
+      Object.keys((await chrome.storage.local.get('pendingQuoteDeletes')).pendingQuoteDeletes ?? {})
+        .length
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 async function openQuotesWith(session: ExtensionSession, quote: Quote): Promise<Page> {
   await expect(async () => {
     await session.worker.evaluate(
@@ -46,20 +61,25 @@ async function openQuotesWith(session: ExtensionSession, quote: Quote): Promise<
   return page;
 }
 
-test('a quote deleted just before the tab closes stays deleted', async () => {
+test('a quote deleted just before the tab closes is gone in the next tab', async () => {
   test.setTimeout(60_000);
   const session = await launchExtension();
   const quote = customQuote('e2e-closing', 'Deleted as the tab closes');
   const page = await openQuotesWith(session, quote);
 
   await page.getByRole('button', { name: 'Delete quote' }).click();
+  await expect.poll(() => parkedDeleteCount(session.worker)).toBe(1);
   await page.close();
+  await sleep(UNDO_WINDOW_MS + ABANDONED_AFTER_MS);
 
-  await expect
-    .poll(async () => (await readCustomQuotes(session.worker)).map((q) => q.id), {
-      timeout: UNDO_WINDOW_MS + 10_000,
-    })
-    .toEqual([]);
+  const next = await openNewTab(session, { firstVisit: false });
+  await next.goto(`chrome-extension://${session.extensionId}/index.html#quotes`);
+
+  await expect(next.getByText(quote.text)).toBeHidden();
+  const stored = await next.evaluate(
+    async () => (await chrome.storage.local.get('customQuotes')).customQuotes ?? []
+  );
+  expect(stored).toEqual([]);
   await session.context.close();
 });
 

@@ -33,6 +33,7 @@ import {
   reportQuoteGone,
   syncsLocalEdits,
 } from './quote-store/helpers';
+import { finishAbandonedQuoteDeletes } from './quote-store/pending-deletes';
 import type { QuoteStore } from './quote-store/types';
 import { createStaleLatch, createStorageObserver, sameEntities } from './storage-changes';
 import { useToastStore } from './toast-store';
@@ -83,6 +84,9 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
     quotesObserver.subscribe();
     try {
       set({ isLoading: true, error: null });
+      await finishAbandonedQuoteDeletes().catch((error: unknown) =>
+        logger.error('Could not finish quote deletes left by a closed page', error)
+      );
 
       // Seeding rewrites both quote keys, so it may only run on a read that positively answered
       // "nothing is stored" — getQuotes throws rather than reporting a failed read as empty.

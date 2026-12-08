@@ -1,12 +1,24 @@
+import { getStorage } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PENDING_QUOTE_DELETES_KEY } from '../stores/quote-store/pending-deletes';
 import { useToastStore } from '../stores/toast-store';
 import { UNDO_WINDOW_MS, usePendingDeletes, useUndoableDelete } from './useUndoableDelete';
 
-function undoFromToast(): void {
+async function undoFromToast(): Promise<void> {
   const action = useToastStore.getState().toasts.at(-1)?.action;
   expect(action?.label).toBe('Undo');
-  act(() => action?.onClick());
+  await act(async () => action?.onClick());
+}
+
+function lastToastMessage(): string | undefined {
+  return useToastStore.getState().toasts.at(-1)?.message;
+}
+
+async function parkedKeys(): Promise<string[]> {
+  return Object.keys(
+    (await getStorage().get<Record<string, unknown>>(PENDING_QUOTE_DELETES_KEY, 'local')) ?? {}
+  );
 }
 
 describe('useUndoableDelete', () => {
@@ -67,43 +79,79 @@ describe('useUndoableDelete', () => {
     act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
     act(() => undo?.onClick());
 
-    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
-      'Too late to undo, already deleted'
-    );
+    expect(lastToastMessage()).toBe('Too late to undo, already deleted');
   });
 
-  it('never deletes once the user undoes', () => {
+  it('never deletes once the user undoes', async () => {
     const commit = vi.fn(async () => true);
     const { result } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
-    undoFromToast();
-    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+    await undoFromToast();
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
 
     expect(commit).not.toHaveBeenCalled();
     expect(result.current.pendingIds.size).toBe(0);
   });
 
-  it('keeps Undo working after the page that started the delete is gone', () => {
+  it('keeps Undo working after the page that started the delete is gone', async () => {
     const commit = vi.fn(async () => true);
     const { result, unmount } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
     unmount();
-    undoFromToast();
-    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+    await undoFromToast();
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
 
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it('still deletes after the page is gone when nobody undoes', () => {
+  it('still deletes after the page is gone when nobody undoes', async () => {
     const commit = vi.fn(async () => true);
     const { result, unmount } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
     unmount();
-    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
 
     expect(commit).toHaveBeenCalledWith(['a']);
+  });
+
+  it('parks the delete in storage so a closed page does not lose it', async () => {
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+
+    await vi.waitFor(async () => expect(await parkedKeys()).toHaveLength(1));
+  });
+
+  it('clears the parked delete once it has run', async () => {
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+
+    expect(await parkedKeys()).toEqual([]);
+  });
+
+  it('clears the parked delete on Undo', async () => {
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await undoFromToast();
+
+    expect(await parkedKeys()).toEqual([]);
+  });
+
+  it('says it is too late when another page already ran the parked delete', async () => {
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await vi.waitFor(async () => expect(await parkedKeys()).toHaveLength(1));
+    await getStorage().remove(PENDING_QUOTE_DELETES_KEY, 'local');
+    await undoFromToast();
+
+    expect(lastToastMessage()).toBe('Too late to undo, already deleted');
+    expect(result.current.pendingIds.size).toBe(0);
   });
 });
