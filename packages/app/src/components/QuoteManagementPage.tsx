@@ -11,7 +11,7 @@ import { FolderOpen, Plus, Search } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuoteSelection } from '../hooks/useQuoteSelection';
-import { useUndoableDelete } from '../hooks/useUndoableDelete';
+import { useUndoableQuoteDelete } from '../hooks/useUndoableQuoteDelete';
 import { useQuoteStore } from '../stores/quote-store';
 import { useToastStore } from '../stores/toast-store';
 import { AddQuoteForm } from './AddQuoteForm';
@@ -107,7 +107,8 @@ export const QuoteManagementPage: React.FC = () => {
 
   const [isBulkLoading, setIsBulkLoading] = useState(false);
 
-  const { pendingIds: pendingDeleteIds, remove: removeWithUndo } = useUndoableDelete(bulkDelete);
+  const { pendingIds: pendingDeleteIds, remove: removeWithUndo } =
+    useUndoableQuoteDelete(bulkDelete);
   const visibleQuotes = useMemo(
     () => quotes.filter((q) => !pendingDeleteIds.has(q.id)),
     [quotes, pendingDeleteIds]

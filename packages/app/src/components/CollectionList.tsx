@@ -7,7 +7,7 @@ import {
 import { ArrowLeft, Copy, Edit2, FolderOpen, ListPlus, Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import { useUndoableDelete } from '../hooks/useUndoableDelete';
+import { useUndoableQuoteDelete } from '../hooks/useUndoableQuoteDelete';
 import { useQuoteStore } from '../stores/quote-store';
 import { useToastStore } from '../stores/toast-store';
 import { AddQuotesToCollectionModal } from './AddQuotesToCollectionModal';
@@ -27,7 +27,7 @@ export const CollectionList: React.FC = () => {
     bulkDelete,
     editQuote,
   } = useQuoteStore();
-  const { pendingIds, remove: removeWithUndo } = useUndoableDelete(bulkDelete);
+  const { pendingIds, remove: removeWithUndo } = useUndoableQuoteDelete(bulkDelete);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingCollection, setEditingCollection] = useState<QuoteCollection | null>(null);

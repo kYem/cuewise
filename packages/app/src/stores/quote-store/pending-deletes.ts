@@ -1,8 +1,8 @@
 import { assertPersisted, getStorage, logger } from '@cuewise/shared';
-import { withCollectionLock } from '@cuewise/storage';
+import { type CollectionLock, withCollectionLock } from '@cuewise/storage';
 import { deleteQuotes } from './delete-quotes';
 
-export const PENDING_QUOTE_DELETES_KEY = 'pendingQuoteDeletes';
+export const PENDING_QUOTE_DELETES_KEY = 'pendingQuoteDeletes' satisfies CollectionLock;
 
 type PendingDeletes = Record<string, { ids: string[] }>;
 
@@ -23,14 +23,14 @@ async function writePending(pending: PendingDeletes): Promise<void> {
 
 /** Records a delete waiting out its undo window, so a closed page does not lose it. */
 export function parkQuoteDelete(key: string, ids: string[]): Promise<void> {
-  return withCollectionLock('pendingQuoteDeletes', async () => {
+  return withCollectionLock(PENDING_QUOTE_DELETES_KEY, async () => {
     await writePending({ ...(await readPending()), [key]: { ids } });
   });
 }
 
 /** False when the delete already ran elsewhere, so it can no longer be undone. */
 export function unparkQuoteDelete(key: string): Promise<boolean> {
-  return withCollectionLock('pendingQuoteDeletes', async () => {
+  return withCollectionLock(PENDING_QUOTE_DELETES_KEY, async () => {
     const pending = await readPending();
     if (!(key in pending)) {
       return false;
@@ -44,7 +44,7 @@ export function unparkQuoteDelete(key: string): Promise<boolean> {
 /** Runs every parked delete, since the page that parked one may have closed. Returns how many
  * failed; those stay parked for the next start. */
 export function finishParkedQuoteDeletes(): Promise<number> {
-  return withCollectionLock('pendingQuoteDeletes', async () => {
+  return withCollectionLock(PENDING_QUOTE_DELETES_KEY, async () => {
     const pending = await readPending();
     const keys = Object.keys(pending);
     let failed = 0;
