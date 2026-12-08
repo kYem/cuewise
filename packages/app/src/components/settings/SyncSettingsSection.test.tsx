@@ -44,7 +44,8 @@ const INCOMPLETE_MESSAGE = "Sync didn't complete — your data is safe on this d
 const DEVICE_FAILURE_MESSAGE =
   "Cloud Sync couldn't finish on this device. Your data is safe here and it will keep retrying.";
 const PAIRING_HEADING = 'Approve from another device';
-const PAIRING_BODY = 'On your other device, open Settings → Cloud Sync and approve this device.';
+const PAIRING_BODY =
+  'On your other device, open Settings → Account & Sync and approve this device.';
 const PAIRING_WAITING = 'Waiting for approval…';
 const PAIRING_FAILED = 'Not approved — try again, or use your recovery code.';
 const PAIRING_BLOCKED =

@@ -49,7 +49,9 @@ describe('Notion settings', () => {
     renderNotionSection(host);
 
     expect(
-      await screen.findByText('Your Cuewise sign-in has expired. Sign in again under Cloud Sync.')
+      await screen.findByText(
+        'Your Cuewise sign-in has expired. Sign in again under Account & Sync.'
+      )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });

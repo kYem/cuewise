@@ -230,6 +230,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [openSoundsPanel, onClose]);
 
   useEffect(() => {
+    if (isOpen) {
+      setReturnTo(null);
+    }
     if (isOpen && initialSection !== undefined) {
       setActive(initialSection);
       setQuery('');

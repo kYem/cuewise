@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSyncController } from '../../sync/sync-controller';
 
 const HEADING = 'Approve from another device';
-const BODY = 'On your other device, open Settings → Cloud Sync and approve this device.';
+const BODY = 'On your other device, open Settings → Account & Sync and approve this device.';
 const WAITING = 'Waiting for approval…';
 const NOT_APPROVED = 'Not approved — try again, or use your recovery code.';
 // Shaped like the approver's TAMPERED_MESSAGE, but this side names the key: the only `tampered`

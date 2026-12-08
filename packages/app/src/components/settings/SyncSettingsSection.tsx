@@ -300,12 +300,8 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
-  // Hand back to the row that sent the user only once the recovery code has been seen.
-  useEffect(() => {
-    if ((status === 'active' || status === 'syncing') && recoveryCode === null) {
-      onReturn?.();
-    }
-  }, [status, recoveryCode, onReturn]);
+  // A new account's code must be saved before handing back to the row that sent the user here.
+  const returnAfterCode = useRef(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   // Which flow opened EnrollCodeModal — reconnect reuses persisted creds; enable/google re-run
   // that same sign-in with the entered code (google re-auths for a fresh id token).
@@ -501,7 +497,18 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
     logger.error('Cloud sync enabled after Settings closed — the recovery code had no surface');
     useToastStore
       .getState()
-      .warning('Cloud sync is on — open Settings → Cloud Sync and regenerate your recovery code.');
+      .warning(
+        'Cloud sync is on — open Settings → Account & Sync and regenerate your recovery code.'
+      );
+  };
+
+  const finishSignIn = (code: string | undefined) => {
+    if (code) {
+      returnAfterCode.current = true;
+      surfaceRecoveryCode(code);
+    } else if (mountedRef.current) {
+      onReturn?.();
+    }
   };
 
   // Enable finishes at `active` even when its initial cycle failed, and that cycle involves no
@@ -598,9 +605,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      if (result.recoveryCode) {
-        surfaceRecoveryCode(result.recoveryCode);
-      }
+      finishSignIn(result.recoveryCode);
       return;
     }
     if (result.reason === 'needs-code') {
@@ -709,9 +714,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      if (result.recoveryCode) {
-        surfaceRecoveryCode(result.recoveryCode);
-      }
+      finishSignIn(result.recoveryCode);
     } else if (result.reason === 'cancelled') {
       routeAbandonedEnable(result.recoveryCode);
     } else if (isCancelledEnable(result)) {
@@ -857,6 +860,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
+      finishSignIn(undefined);
     } catch (error) {
       logger.error('Cloud sync paired enroll failed', error);
       useToastStore.getState().error('Something went wrong enabling sync — please try again.');
@@ -931,11 +935,17 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   const handleRecoverySaved = () => {
     setRecoveryCode(null);
     setUnsavedCode(false);
+    if (returnAfterCode.current) {
+      returnAfterCode.current = false;
+      onReturn?.();
+    }
   };
 
+  // Unsaved, the user stays here: the warning to regenerate the code is on this section.
   const handleRecoveryCancelUnsaved = () => {
     setRecoveryCode(null);
     setUnsavedCode(true);
+    returnAfterCode.current = false;
   };
 
   // Only approved (envelope stored) or denied (row deleted) truly drop the request — a lost commit

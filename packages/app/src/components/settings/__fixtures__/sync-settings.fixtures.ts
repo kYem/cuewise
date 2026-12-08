@@ -8,3 +8,13 @@ export async function openDeviceName(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Change device name' }));
   return screen.getByLabelText<HTMLInputElement>('Device name');
 }
+
+// Golden CW1 code from @cuewise/crypto's fixtures, so group 3 matches the modal's confirm gate.
+export const RECOVERY_CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
+
+/** Satisfies RecoveryCodeModal's segment-confirm gate and clicks Done. */
+export async function confirmAndSaveRecoveryCode(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByText('Save your recovery code');
+  await user.type(screen.getByLabelText(/group 3/i), '3K3QQ');
+  await user.click(screen.getByRole('button', { name: 'Done' }));
+}

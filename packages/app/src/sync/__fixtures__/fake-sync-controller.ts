@@ -303,6 +303,9 @@ export class FakeSyncController implements SyncController {
   async enableWithGoogle(deviceName: string, recoveryCode?: string): Promise<EnableResult> {
     this.calls.push({ method: 'enableWithGoogle', args: [deviceName, recoveryCode] });
     this.maybeFail('enableWithGoogle');
+    if (this.emitsActiveBeforeEnableResolves) {
+      this.setStatus('active');
+    }
     if (this.deferredGoogle) {
       this.deferredGoogle = false;
       return new Promise((resolve) => {

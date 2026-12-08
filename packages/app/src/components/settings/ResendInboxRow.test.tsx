@@ -204,7 +204,9 @@ describe('Resend row in Settings › Inbox', () => {
 
     // Sync still reports a session, so Cloud Sync has nothing to sign in with yet: no button.
     expect(
-      await screen.findByText('Your Cuewise sign-in has expired. Sign in again under Cloud Sync.')
+      await screen.findByText(
+        'Your Cuewise sign-in has expired. Sign in again under Account & Sync.'
+      )
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });

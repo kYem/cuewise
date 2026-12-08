@@ -6,14 +6,17 @@ import App from '../../App';
 import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../../sync/sync-controller';
 import { setReducedMotion } from '../__fixtures__/motion.fixtures';
-import { cloudSyncSwitch, openDeviceName } from './__fixtures__/sync-settings.fixtures';
+import {
+  cloudSyncSwitch,
+  confirmAndSaveRecoveryCode,
+  openDeviceName,
+} from './__fixtures__/sync-settings.fixtures';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
 
 // Golden CW1 code from @cuewise/crypto's fixtures — same one RecoveryCodeModal.test.tsx uses,
 // so the dash-separated groups are real and group 3 matches the modal's confirm gate.
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
-const CODE_GROUP_3 = '3K3QQ';
 const DISABLE_MESSAGE =
   'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
 
@@ -36,13 +39,6 @@ function renderSection(controller: FakeSyncController) {
     </SyncControllerContext.Provider>
   );
 }
-
-// Satisfies RecoveryCodeModal's segment-confirm gate and clicks Done.
-const confirmAndSaveRecoveryCode = async (user: ReturnType<typeof userEvent.setup>) => {
-  await screen.findByText('Save your recovery code');
-  await user.type(screen.getByLabelText(/group 3/i), CODE_GROUP_3);
-  await user.click(screen.getByRole('button', { name: 'Done' }));
-};
 
 // jsdom has no IntersectionObserver; NewTabPage's sticky-header effect only
 // needs the constructor to exist, never fires it in these tests.

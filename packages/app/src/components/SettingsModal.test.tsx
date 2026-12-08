@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
@@ -8,6 +8,10 @@ import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
 import { fakeResendHost } from './settings/__fixtures__/resend-inbox-settings.fixtures';
+import {
+  confirmAndSaveRecoveryCode,
+  RECOVERY_CODE,
+} from './settings/__fixtures__/sync-settings.fixtures';
 import { createInboxSettingsSection } from './settings/InboxSettingsSection';
 import {
   createNotionSettingsSection,
@@ -22,6 +26,19 @@ const initialSettings = useSettingsStore.getState().settings;
 
 function searchBox() {
   return screen.getByRole('textbox', { name: 'Search settings' });
+}
+
+function renderFromIntegrations(controller: FakeSyncController) {
+  return render(
+    <SyncControllerContext.Provider value={controller}>
+      <SettingsModal
+        isOpen
+        onClose={vi.fn()}
+        extraSections={[syncSettingsSection, integrations]}
+        initialSection={INTEGRATIONS_SECTION_ID}
+      />
+    </SyncControllerContext.Provider>
+  );
 }
 
 function activeHeading(name: string) {
@@ -160,23 +177,56 @@ describe('SettingsModal', () => {
   it('returns to the row that sent the user once signed in', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
-    render(
-      <SyncControllerContext.Provider value={controller}>
-        <SettingsModal
-          isOpen
-          onClose={vi.fn()}
-          extraSections={[syncSettingsSection, integrations]}
-          initialSection={INTEGRATIONS_SECTION_ID}
-        />
-      </SyncControllerContext.Provider>
-    );
+    controller.emitsActiveBeforeEnableResolves = true;
+    renderFromIntegrations(controller);
     await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
 
-    act(() => {
-      controller.setStatus('active');
-    });
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
-    expect(activeHeading('Integrations')).toHaveFocus();
+    await waitFor(() => expect(activeHeading('Integrations')).toHaveFocus());
+  });
+
+  it("keeps a new account's recovery code on screen instead of returning", async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.emitsActiveBeforeEnableResolves = true;
+    controller.scriptEnableWithGoogle({ ok: true, recoveryCode: RECOVERY_CODE });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+    expect(await screen.findByText('Save your recovery code')).toBeInTheDocument();
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
+  });
+
+  it('returns to the row once the new recovery code is saved', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.emitsActiveBeforeEnableResolves = true;
+    controller.scriptEnableWithGoogle({ ok: true, recoveryCode: RECOVERY_CODE });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+    await confirmAndSaveRecoveryCode(user);
+
+    await waitFor(() => expect(activeHeading('Integrations')).toHaveFocus());
+  });
+
+  it('stays on the unsaved-code warning when the code is dismissed unsaved', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.emitsActiveBeforeEnableResolves = true;
+    controller.scriptEnableWithGoogle({ ok: true, recoveryCode: RECOVERY_CODE });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await screen.findByText('Save your recovery code');
+
+    await user.keyboard('{Escape}');
+
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
   it('stays on Account & Sync after a sign-in started there', async () => {

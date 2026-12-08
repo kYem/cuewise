@@ -6,8 +6,8 @@ import { CLOUD_SYNC_SECTION_ID } from './SyncSettingsSection';
 
 export const NEEDS_ACCOUNT_HELP = 'Needs a Cuewise account.';
 export const SIGN_IN_EXPIRED_HELP = 'Your Cuewise sign-in has expired.';
-/** The row's own call lost the session while sync still reports one, so Cloud Sync has no sign-in to open yet. */
-export const SESSION_GONE_HELP = `${SIGN_IN_EXPIRED_HELP} Sign in again under Cloud Sync.`;
+/** The row's own call lost the session while sync still reports one, so Account & Sync has no sign-in to open yet. */
+export const SESSION_GONE_HELP = `${SIGN_IN_EXPIRED_HELP} Sign in again under Account & Sync.`;
 
 /** Help for a row that needs a Cuewise account, while sync reports no live session. */
 function signedOutHelp(status: SyncUiStatus): string {
@@ -20,7 +20,7 @@ function signedOutHelp(status: SyncUiStatus): string {
   return NEEDS_ACCOUNT_HELP;
 }
 
-/** Opens Cloud Sync, where the sign-in lives; nothing to offer while a sign-in is under way. */
+/** Opens Account & Sync, where the sign-in lives; nothing to offer while a sign-in is under way. */
 const SignInButton: React.FC<{
   status: SyncUiStatus;
   service: string;
