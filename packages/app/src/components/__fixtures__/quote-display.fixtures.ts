@@ -37,7 +37,6 @@ export type MockQuoteStore = MockStoreOf<
   | 'unhideQuote'
   | 'addCustomQuote'
   | 'editQuote'
-  | 'deleteQuote'
   | 'incrementViewCount'
   | 'setEnabledCategories'
   | 'toggleCategory'
@@ -78,7 +77,6 @@ export function createMockStore(overrides: Partial<MockQuoteStore> = {}): MockQu
     unhideQuote: vi.fn(),
     addCustomQuote: vi.fn(),
     editQuote: vi.fn(),
-    deleteQuote: vi.fn(),
     incrementViewCount: vi.fn(),
     setEnabledCategories: vi.fn(),
     toggleCategory: vi.fn(),

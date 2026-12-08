@@ -934,7 +934,6 @@ describe('writers read storage, not their own snapshot', () => {
     it.each([
       ['toggleFavorite', () => useQuoteStore.getState().toggleFavorite('mine')],
       ['hideQuote', () => useQuoteStore.getState().hideQuote('mine')],
-      ['deleteQuote', () => useQuoteStore.getState().deleteQuote('mine')],
       ['bulkDelete', () => useQuoteStore.getState().bulkDelete(['mine'])],
       ['bulkToggleFavorite', () => useQuoteStore.getState().bulkToggleFavorite(['mine'], true)],
       ['bulkToggleHidden', () => useQuoteStore.getState().bulkToggleHidden(['mine'], true)],
@@ -961,7 +960,6 @@ describe('writers read storage, not their own snapshot', () => {
     it.each([
       ['editQuote', () => useQuoteStore.getState().editQuote('gone', { text: 'edited' })],
       ['unhideQuote', () => useQuoteStore.getState().unhideQuote('gone')],
-      ['deleteQuote', () => useQuoteStore.getState().deleteQuote('gone')],
       ['toggleFavorite', () => useQuoteStore.getState().toggleFavorite('gone')],
       [
         'removeQuoteFromCollection',
@@ -1016,7 +1014,7 @@ describe('writers read storage, not their own snapshot', () => {
     it.each([
       ['hideQuote', (id: string) => useQuoteStore.getState().hideQuote(id), ['mine', 'late']],
       ['unhideQuote', (id: string) => useQuoteStore.getState().unhideQuote(id), ['mine', 'late']],
-      ['deleteQuote', (id: string) => useQuoteStore.getState().deleteQuote(id), ['late']],
+      ['bulkDelete', (id: string) => useQuoteStore.getState().bulkDelete([id]), ['late']],
       [
         'editQuote',
         (id: string) => useQuoteStore.getState().editQuote(id, { text: 'edited' }),
@@ -1260,7 +1258,7 @@ describe('writers read storage, not their own snapshot', () => {
       expect(mockToastInfo).not.toHaveBeenCalled();
     });
 
-    it('deleteQuote names the gone quote rather than a storage error it cannot act on', async () => {
+    it('bulkDelete names the gone quotes rather than a storage error it cannot act on', async () => {
       useQuoteStore.setState({
         quotes: [quoteFactory.build({ id: 'gone', isCustom: true })],
         currentQuote: null,
@@ -1268,11 +1266,9 @@ describe('writers read storage, not their own snapshot', () => {
       vi.mocked(storage.getQuotes).mockResolvedValue([]);
       vi.mocked(storage.setQuotes).mockResolvedValue(QUOTA_EXCEEDED);
 
-      await useQuoteStore.getState().deleteQuote('gone');
+      await useQuoteStore.getState().bulkDelete(['gone']);
 
-      expect(mockToastWarning).toHaveBeenCalledWith('This quote no longer exists', {
-        collapseRepeats: true,
-      });
+      expect(mockToastWarning).toHaveBeenCalledWith('Those quotes no longer exist');
       expect(mockToastError).not.toHaveBeenCalled();
     });
 
@@ -1355,7 +1351,7 @@ describe('writers read storage, not their own snapshot', () => {
       const sink = createSyncSink();
       configurePlatform({ syncSink: sink });
 
-      await useQuoteStore.getState().deleteQuote('gone');
+      await useQuoteStore.getState().bulkDelete(['gone']);
 
       expect(sink.markDeleted).not.toHaveBeenCalled();
     });
@@ -1449,12 +1445,6 @@ describe('writers read storage, not their own snapshot', () => {
         'hideQuote',
         () => useQuoteStore.getState().hideQuote('mine'),
         'Failed to hide quote. Please try again.',
-        undefined,
-      ],
-      [
-        'deleteQuote',
-        () => useQuoteStore.getState().deleteQuote('mine'),
-        'Failed to delete quote. Please try again.',
         undefined,
       ],
       [
@@ -2106,7 +2096,6 @@ describe('writers read storage, not their own snapshot', () => {
     // The card survives the write but must not keep showing a quote the user just hid or deleted.
     it.each([
       ['hideQuote', () => useQuoteStore.getState().hideQuote('shown')],
-      ['deleteQuote', () => useQuoteStore.getState().deleteQuote('shown')],
       ['bulkToggleHidden', () => useQuoteStore.getState().bulkToggleHidden(['shown'], true)],
       ['bulkDelete', () => useQuoteStore.getState().bulkDelete(['shown'])],
     ])('%s moves the card off a quote it just hid or removed', async (_label, act) => {
@@ -2470,11 +2459,11 @@ describe('sync sink wiring', () => {
     expect(markMutated).toHaveBeenCalledWith('quotes', created.id);
   });
 
-  it('notifies markDeleted with the quote id after deleteQuote persists a custom quote', async () => {
+  it('notifies markDeleted with the quote id after bulkDelete persists a custom quote', async () => {
     const customQuote = quoteFactory.build({ isCustom: true });
     useQuoteStore.setState({ quotes: [customQuote] });
 
-    await useQuoteStore.getState().deleteQuote(customQuote.id);
+    await useQuoteStore.getState().bulkDelete([customQuote.id]);
 
     expect(markDeleted).toHaveBeenCalledWith('quotes', customQuote.id);
   });
