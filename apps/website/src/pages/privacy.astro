@@ -20,7 +20,7 @@ import { SITE } from '../lib/site';
         </div>
         <h1>Privacy Policy</h1>
         <p class="hero-sub">Your data is yours. This page explains, in plain terms, exactly what Cuewise does — and doesn't do — with it.</p>
-        <p class="last-updated">Last Updated: December 7, 2026</p>
+        <p class="last-updated">Last Updated: December 8, 2026</p>
       </div>
     </section>
 
@@ -83,7 +83,7 @@ import { SITE } from '../lib/site';
             <p>By default, all your goals, tasks, and productivity data are stored exclusively on your device using your browser's local storage. This means:</p>
             <ul>
               <li>We never see your personal data</li>
-              <li>Your data doesn't leave your device unless you turn on an optional feature that needs it: the end-to-end encrypted Cloud Sync, the Google Calendar agenda, the Notion connection, the Resend inbox notifications, or the Weather widget. Each is off until you switch it on, and each is described in its own section below. Background photos are the one thing fetched without asking — see "Third-Party Services" for what Unsplash can see</li>
+              <li>Your data doesn't leave your device unless you turn on an optional feature that needs it: the end-to-end encrypted Cloud Sync, the Google Calendar agenda, the Gmail inbox notifications, the Notion connection, the Resend inbox notifications, or the Weather widget. Each is off until you switch it on, and each is described in its own section below. Background photos are the one thing fetched without asking — see "Third-Party Services" for what Unsplash can see</li>
               <li>No servers store your productivity information in readable form — with sync off, they store nothing at all</li>
               <li>You have complete control over your data</li>
             </ul>
@@ -132,12 +132,58 @@ import { SITE } from '../lib/site';
               <li><strong>Secure token handling:</strong> the OAuth access token is issued and stored by your browser's built-in Chrome Identity service, not by Cuewise. Cuewise never receives, stores, or has access to your Google password.</li>
               <li><strong>Sandboxed local storage:</strong> the fetched events are cached only in your browser's extension storage, which is sandboxed to your device and isolated from other sites and extensions.</li>
               <li><strong>Minimal retention:</strong> only the current day's events are kept; they are refreshed each day and are deleted immediately when you disconnect the calendar or uninstall the extension.</li>
-              <li><strong>Read-only and revocable:</strong> Cuewise never creates, edits, or deletes calendar events. Disconnecting revokes the access token and removes the permission, and you can revoke access at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
+              <li><strong>Read-only and revocable:</strong> Cuewise never creates, edits, or deletes calendar events. Disconnecting revokes the access token and removes the permission. If Gmail inbox notifications are connected, Gmail uses the same Google grant, so disconnecting the calendar keeps that grant until you disconnect Gmail too. You can revoke access at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
             </ul>
           </div>
           <div>
             <h3>Limited Use:</h3>
             <p>Cuewise's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Google Calendar data is never sold, never used for advertising, and never transferred to others — because access is entirely client-side, it is not transferred to us at all.</p>
+          </div>
+        </div>
+
+        <!-- Card: Gmail inbox -->
+        <div class="content-card glass reveal">
+          <h2>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            Gmail Inbox Notifications (Optional)
+          </h2>
+          <p>Cuewise offers an <strong>optional, opt-in</strong> Gmail connection that notifies you when new mail arrives in your inbox. It is off by default and only activates when you click <strong>"Connect Gmail"</strong> in Settings, under Inbox, and grant access through Google's own consent screen.</p>
+          <div>
+            <h3>Google user data we access:</h3>
+            <ul>
+              <li><strong>Read-only</strong> access through the single <code>https://www.googleapis.com/auth/gmail.metadata</code> scope.</li>
+              <li>Your Gmail address, to show which account is connected and to open the right inbox.</li>
+              <li>For up to 20 of the newest unread messages in your inbox: the sender, the subject, the received time, and the message and thread IDs.</li>
+              <li>We <strong>never</strong> read message bodies or attachments, and never send, edit, label or delete mail.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>How we use this data (Data Usage):</h3>
+            <ul>
+              <li><strong>Sole purpose:</strong> to show a notification and an unread count when new mail arrives, and to open that email in Gmail when you click it.</li>
+              <li><strong>No secondary use:</strong> Gmail data is never used for advertising, profiling, training models, analytics, or any feature other than these notifications. No human at Cuewise ever sees it.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>How we store and protect this data (Data Storage &amp; Protection):</h3>
+            <ul>
+              <li><strong>No Cuewise servers:</strong> the extension requests this data directly from Google's API in your browser, over HTTPS. It never passes through, and is never stored on, any Cuewise or third-party server.</li>
+              <li><strong>Secure token handling:</strong> the OAuth access token is issued and stored by your browser's built-in Chrome Identity service, not by Cuewise. Cuewise never sees your Google password.</li>
+              <li><strong>Minimal retention:</strong> your Gmail address, and the sender, subject and IDs of the unread messages Gmail still lists, are kept only in your browser's extension storage so the same email isn't fetched or announced twice. Disconnecting Gmail or uninstalling the extension deletes them.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Your controls:</h3>
+            <ul>
+              <li><strong>Disconnect any time</strong> from Settings, under Inbox. This revokes the access token, unless Google Calendar is still connected through the same Google grant; then the grant is revoked when you disconnect the calendar too.</li>
+              <li>You can revoke access at any time at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">myaccount.google.com/permissions</a>.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Limited Use:</h3>
+            <p>Cuewise's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Gmail data is never sold, never used for advertising, and never transferred to others. Because access is entirely client-side, it is not transferred to us at all.</p>
           </div>
         </div>
 
@@ -369,6 +415,7 @@ import { SITE } from '../lib/site';
             <li><strong>Email Delivery:</strong> We use Resend to send newsletter emails. They only have access to your email address if you subscribe.</li>
             <li><strong>Chrome Web Store:</strong> Extension downloads are managed by Google according to their privacy policy.</li>
             <li><strong>Google Calendar (optional):</strong> if you connect it, the extension reads your calendar directly from Google's API; the data stays client-side and never reaches our servers. See "Google Calendar Integration" above.</li>
+            <li><strong>Gmail (optional):</strong> if you connect it, the extension reads the sender and subject of unread inbox mail directly from Google's API; the data stays client-side and never reaches our servers. See "Gmail Inbox Notifications" above.</li>
             <li><strong>Notion (optional):</strong> if you connect it, our server reads your chosen table and marks tasks done through Notion's API, holding an encrypted access token to do so. See "Notion Integration" above.</li>
             <li><strong>Resend inbox (optional):</strong> if you connect it, our server reads your Resend inbox's sender and subject lines through Resend's API, holding the encrypted access Resend grants to do so. See "Resend Inbox Notifications" above.</li>
             <li><strong>Open-Meteo (optional):</strong> if you turn on the Weather widget, forecasts come from Open-Meteo — but only ever via our server, so they never see you. See "Weather" above.</li>
