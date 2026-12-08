@@ -749,7 +749,9 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
             label={widget.label}
             filter={filter}
             help={widget.help}
-            keywords={widget.keywords}
+            keywords={
+              widget.position ? `${widget.keywords} ${positionRow(widget).label}` : widget.keywords
+            }
           >
             <Switch
               label={widget.label}

@@ -345,6 +345,12 @@ describe('settings sections', () => {
       expect(sectionsMatching(query)).toContain('home');
     });
 
+    it('shows the widget switch when its position is searched while the widget is off', () => {
+      renderSection('home', 'weather position', { showWeather: false });
+
+      expect(screen.getByRole('checkbox', { name: 'Weather' })).toBeInTheDocument();
+    });
+
     it('finds a widget position row by the widget name', () => {
       renderSection('home', 'weather', { showWeather: true });
 
