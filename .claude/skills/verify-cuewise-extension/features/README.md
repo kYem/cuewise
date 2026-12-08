@@ -13,8 +13,11 @@ The maintained recipes for proving extension features work. Each file follows th
 | Feature | File | Journey |
 |---|---|---|
 | Today's goals on the new tab | [goals.md](goals.md) | `goals` |
-| Reminders and their notifications | [reminders.md](reminders.md) | none yet |
-| Capture from a web page | [capture.md](capture.md) | none yet |
-| Settings and its search | [settings.md](settings.md) | `inbox-signed-out`, `account-sections` |
-| Inbox: Settings rows and the new-tab widget | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst` |
+| Reminders and their notifications | [reminders.md](reminders.md) | `reminders` |
+| Capture from a web page | [capture.md](capture.md) | `capture` |
+| Settings, its search and Account & Sync | [settings.md](settings.md) | `settings-search`, `settings-tour`, `cloud-sync-signed-out`, `account-sections`, `inbox-signed-out` |
+| Inbox: Settings rows, the new-tab widget and the toolbar popup | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst`, `popup-overview` |
 | Recall card on the new tab (reveal, grade, details) | none | `recall-card` |
+| Quotes page and the new-tab quote | none | `quotes-flows`, `quotes-critique`, `quotes-theme` |
+| Drawn backgrounds and the glass theme | none | `drawn-background` |
+| Weather widget location | none | `weather-location` |

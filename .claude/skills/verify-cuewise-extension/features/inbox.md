@@ -4,7 +4,7 @@ New mail from connected inboxes (Gmail, Resend): rows in Settings › Inbox to c
 
 ## Sub-features
 
-- `inbox.settings-rows`: Gmail and Resend rows in Settings › Inbox, separated by a divider.
+- `inbox.settings-rows`: Gmail and Resend rows in Settings › Inbox, separated by a divider, then "Sound for new mail" and "Hold new mail during focus sessions".
 - `inbox.widget`: the Mail tile and its popover. A dot marks unseen mail; a red dot marks an inbox that needs reconnecting.
 - `inbox.widget-states`: one inbox (named in the header), several inboxes (a section each), empty, checking, reconnect.
 - `inbox.widget-corner`: the widget picker moves the widget to the left or right corner.
@@ -12,15 +12,15 @@ New mail from connected inboxes (Gmail, Resend): rows in Settings › Inbox to c
 
 ## How to get to it (user POV)
 
-- Settings rows: gear, Settings, then `Inbox` in the section nav (sync builds only).
+- Settings rows: gear, Settings, then `Inbox` in the section nav (a sync build for Resend, or the Gmail flags).
 - Widget: the "Add a widget" chip (top left), turn on Inbox; the Mail tile appears beside Notes.
 - Toolbar popup: click the Cuewise icon with no text selected.
 
 ## Driving it with drive.mts
 
-Preconditions: a sync build. Gmail needs `VITE_GMAIL_INBOX=true` and any `VITE_GOOGLE_OAUTH_CLIENT_ID` on `build.sh`; without them only Resend appears.
+Preconditions: a sync build for Resend. Gmail needs `VITE_GMAIL_INBOX=true` and any `VITE_GOOGLE_OAUTH_CLIENT_ID` on `build.sh`; without them only Resend appears.
 
-- Settings rows: `inbox-rows` (disconnected rows), `inbox-signed-out` (asks for Cloud Sync).
+- Settings rows: `inbox-rows` (Connect Gmail, and Resend's signed-out "Sign in…"; needs the Gmail flags), `inbox-signed-out` (Resend's "Sign in…" opens Account & Sync).
 - Widget with sample data: `inbox-widget`. Worst-case data at 1280, 500 and 320px, 200% text, empty, one email and reconnect: `inbox-worst`.
 - Open the widget with `getByRole('button', { name: /^Inbox/ })`; its popover is `getByRole('dialog')`.
 - Toolbar popup: `popup-overview` seeds mail and two fired reminders, opens `popup.html` as a page, snoozes one, marks one done, and reads the badge with `chrome.action.getBadgeText({})` in the worker.
