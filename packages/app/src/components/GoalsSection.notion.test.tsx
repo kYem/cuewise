@@ -155,6 +155,32 @@ describe('GoalsSection - Notion source', () => {
     expect(host.api.setNotionItemDone).toHaveBeenCalledExactlyOnceWith(brief.pageId, true);
   });
 
+  it('keeps a ticked row in place while its tick plays', async () => {
+    const user = userEvent.setup();
+    mockStores({ goalsSource: 'notion' });
+
+    renderGoalsWithNotion(connectedHost());
+    await user.click(
+      await screen.findByRole('button', { name: 'Mark as complete: Write the brief' })
+    );
+
+    expect(screen.getByText('Write the brief')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show completed (1)' })).toBeInTheDocument();
+  });
+
+  it('moves a ticked row to completed once its tick has played', async () => {
+    const user = userEvent.setup();
+    mockStores({ goalsSource: 'notion' });
+
+    renderGoalsWithNotion(connectedHost());
+    await user.click(
+      await screen.findByRole('button', { name: 'Mark as complete: Write the brief' })
+    );
+
+    expect(await screen.findByRole('button', { name: 'Show completed (2)' })).toBeInTheDocument();
+    expect(screen.queryByText('Write the brief')).toBeNull();
+  });
+
   it('folds open rows past five into a +N more line', async () => {
     const user = userEvent.setup();
     mockStores({ goalsSource: 'notion' });
