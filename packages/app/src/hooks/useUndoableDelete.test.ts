@@ -208,4 +208,25 @@ describe('useUndoableDelete', () => {
     expect(lastToastMessage()).toBe('Deleting quote');
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it('keeps an undone delete from other views until the Undo has settled', async () => {
+    let landPark: () => void = () => undefined;
+    vi.spyOn(pendingDeletes, 'parkQuoteDelete').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          landPark = () => resolve();
+        })
+    );
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
+    const before = ownParkedDeleteKeys();
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    const [key] = [...ownParkedDeleteKeys()].filter((k) => !before.has(k));
+    const undo = useToastStore.getState().toasts.at(-1)?.action;
+
+    act(() => undo?.onClick());
+
+    expect(ownParkedDeleteKeys().has(key)).toBe(true);
+    await act(async () => landPark());
+    expect(ownParkedDeleteKeys().has(key)).toBe(false);
+  });
 });

@@ -10,24 +10,31 @@ interface Batch {
   ids: string[];
   timer: ReturnType<typeof setTimeout>;
   parked: Promise<boolean>;
+  taken: boolean;
 }
 
 // Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
 const batches = new Map<string, Batch>();
 
+/** Includes a batch whose Undo or timer is still settling, so no other view runs it meanwhile. */
 export function ownParkedDeleteKeys(): ReadonlySet<string> {
   return new Set(batches.keys());
 }
 
 function take(key: string): Batch | null {
   const batch = batches.get(key);
-  if (batch === undefined) {
+  if (batch === undefined || batch.taken) {
     return null;
   }
   clearTimeout(batch.timer);
-  batches.delete(key);
+  batch.taken = true;
   return batch;
+}
+
+function settle(key: string, batch: Batch): void {
+  batches.delete(key);
+  release(batch.ids);
 }
 
 function park(key: string, ids: string[]): Promise<boolean> {
@@ -90,10 +97,10 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
       commitRef
         .current(batch.ids)
         .then((deleted) => (deleted ? clearParked(key, batch) : undefined))
-        .finally(() => release(batch.ids))
+        .finally(() => settle(key, batch))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
     }, UNDO_WINDOW_MS);
-    batches.set(key, { ids, timer, parked: park(key, ids) });
+    batches.set(key, { ids, timer, parked: park(key, ids), taken: false });
     useToastStore.getState().info(message, {
       duration: UNDO_WINDOW_MS,
       action: {
@@ -113,7 +120,7 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
               },
               (error: unknown) => goAheadWithDelete(error, () => commitRef.current(batch.ids))
             )
-            .finally(() => release(batch.ids))
+            .finally(() => settle(key, batch))
             .catch((error: unknown) => logger.error('Could not delete the quotes', error));
         },
       },
