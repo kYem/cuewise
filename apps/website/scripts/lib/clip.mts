@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
+import clips from '../../src/lib/clips.json' with { type: 'json' };
 
 /** The homepage crop of a 1440×810 @2x frame, matching the homepage stills. */
 export const HOME_CROP = { width: 1980, height: 1300 };
@@ -211,11 +214,49 @@ export async function startClip(page: Page, { from, frame }: { from: Point; fram
   };
 }
 
-/** Encodes frames once per `[ffmpeg filter, file]` output. */
-export function encodeClip(files: string[], outputs: [filter: string, file: string][]): void {
+const BUCKET = 'cuewise-assets';
+const ASSETS_ORIGIN = 'https://assets.cuewise.app';
+const ACCOUNT_ID = '7bac9e203d10c5fa35794eb8d583609d';
+const MANIFEST = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../src/lib/clips.json'
+);
+
+export type ClipName = keyof typeof clips;
+
+/** Uploads a clip to the assets bucket under a content-hashed name, returning its URL. */
+export function uploadClip(name: ClipName, file: string): string {
+  const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10);
+  const key = `website/clips/${name}-${hash}.mp4`;
+  execFileSync(
+    'wrangler',
+    [
+      'r2',
+      'object',
+      'put',
+      `${BUCKET}/${key}`,
+      '--file',
+      file,
+      '--content-type',
+      'video/mp4',
+      '--cache-control',
+      'public, max-age=31536000, immutable',
+      '--remote',
+    ],
+    { stdio: 'inherit', env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID } }
+  );
+  return `${ASSETS_ORIGIN}/${key}`;
+}
+
+/**
+ * Encodes frames once per `[ffmpeg filter, clip]` output, uploads each video to the assets
+ * bucket under a content-hashed name, and points the site's clip manifest at it.
+ */
+export function publishClip(files: string[], outputs: [filter: string, name: ClipName][]): void {
   const dir = path.dirname(files[0] ?? '');
-  for (const [filter, file] of outputs) {
-    mkdirSync(path.dirname(file), { recursive: true });
+  const manifest: Record<string, string> = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+  for (const [filter, name] of outputs) {
+    const file = path.join(dir, `${name}.mp4`);
     execFileSync('ffmpeg', [
       '-y',
       '-loglevel',
@@ -241,8 +282,10 @@ export function encodeClip(files: string[], outputs: [filter: string, file: stri
       '-an',
       file,
     ]);
-    console.log(`${path.basename(file)} ${files.length} frames`);
+    manifest[name] = uploadClip(name, file);
+    console.log(`${name} ${files.length} frames -> ${manifest[name]}`);
   }
+  writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 /** The clip's last frame, cropped like its homepage clip, as the still shown before it plays. */

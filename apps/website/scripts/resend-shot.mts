@@ -15,16 +15,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
-import { encodeClip, homeCrop, homeFrame, startClip } from './lib/clip.mts';
+import { homeCrop, homeFrame, publishClip, startClip } from './lib/clip.mts';
 import { downloadRelease, sha256Hex, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'assets', 'blog', 'resend');
-const clipFile = path.join(root, 'public', 'blog', 'resend-new-mail.mp4');
 const homeFile = path.join(root, 'src', 'assets', 'demo', 'inbox.webp');
-const homeClipFile = path.join(root, 'public', 'home', 'new-mail.mp4');
 const INBOX = 'hi@acme.dev';
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 4000;
@@ -206,9 +204,9 @@ async function main() {
       await clip.hold(1.6);
       await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
       await clip.hold(0.6);
-      encodeClip(clip.files, [
-        ['scale=1440:-2:flags=lanczos', clipFile],
-        [homeCrop(900), homeClipFile],
+      publishClip(clip.files, [
+        ['scale=1440:-2:flags=lanczos', 'resend-new-mail'],
+        [homeCrop(900), 'new-mail'],
       ]);
     } finally {
       clip.cleanup();

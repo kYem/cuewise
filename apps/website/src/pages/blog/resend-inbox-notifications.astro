@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import newTabShot from '../../assets/blog/resend/new-tab-inbox.webp';
 import popupShot from '../../assets/blog/resend/popup.webp';
 import Base from '../../layouts/Base.astro';
+import clips from '../../lib/clips.json';
 import { SITE } from '../../lib/site';
 
 const newTab = await getImage({ src: newTabShot, format: 'webp', width: 1440 });
@@ -65,7 +66,7 @@ const sources = {
             <li>One summary notification when more than three new emails arrive at once.</li>
           </ul>
           <figure class="post-clip">
-            <video src="/blog/resend-new-mail.mp4" autoplay muted loop playsinline preload="metadata" width="1440" height="810" aria-label="Clicking the Inbox button on the new tab opens the list, with a new email from Priya at the top"></video>
+            <video src={clips['resend-new-mail']} autoplay muted loop playsinline preload="metadata" width="1440" height="810" aria-label="Clicking the Inbox button on the new tab opens the list, with a new email from Priya at the top"></video>
           </figure>
           <figure class="post-popup">
             <img src={popup.src} alt="The Cuewise toolbar popup listing three emails from a Resend inbox" width={popup.attributes.width} height={popup.attributes.height} loading="lazy" />

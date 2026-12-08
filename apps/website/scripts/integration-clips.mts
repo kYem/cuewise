@@ -16,10 +16,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
-import { encodeClip, homeCrop, homeFrame, startClip, writeHomePoster } from './lib/clip.mts';
+import { homeCrop, homeFrame, publishClip, startClip, writeHomePoster } from './lib/clip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const homeDir = path.join(root, 'public', 'home');
 const posterDir = path.join(root, 'src', 'assets', 'demo');
 // Below the toolbar, so no button shows cut in half at the crop's edge.
 const CROP = { left: 450, top: 160 };
@@ -166,7 +165,7 @@ async function calendarClip(extensionDir: string) {
     await clip.hold(1.6);
     await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
     await clip.hold(0.6);
-    encodeClip(clip.files, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'calendar.mp4')]]);
+    publishClip(clip.files, [[homeCrop(CROP.left, CROP.top), 'calendar']]);
     await writeHomePoster(clip.files, CROP, path.join(posterDir, 'calendar.webp'));
   } finally {
     clip.cleanup();
@@ -211,7 +210,7 @@ async function notionClip(extensionDir: string) {
     await clip.hold(1.8);
     await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
     await clip.hold(0.6);
-    encodeClip(clip.files, [[homeCrop(CROP.left, CROP.top), path.join(homeDir, 'notion.mp4')]]);
+    publishClip(clip.files, [[homeCrop(CROP.left, CROP.top), 'notion']]);
     await writeHomePoster(clip.files, CROP, path.join(posterDir, 'notion.webp'));
   } finally {
     clip.cleanup();
