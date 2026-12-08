@@ -6,10 +6,20 @@ import type {
   SyncOutcome,
 } from '@cuewise/sync-engine';
 import { cn } from '@cuewise/ui';
-import { AlertTriangle, CloudUpload, KeyRound, Loader2, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  CloudUpload,
+  KeyRound,
+  Loader2,
+  MonitorSmartphone,
+  Plug,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { useSyncStatus } from '../../hooks/useSyncSignedIn';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useToastStore } from '../../stores/toast-store';
 import type {
@@ -41,10 +51,40 @@ import type { SettingsSectionProps } from './settings-types';
 
 const SYNC_LABEL = 'Cloud Sync — end-to-end encrypted';
 const SYNC_HELP = "Encrypted on this device before it leaves — we can't read your data.";
-const SEARCH_TERMS = 'cloud sync encrypted end-to-end recovery code account device backup';
+const SEARCH_TERMS =
+  'cloud sync encrypted end-to-end recovery code account device backup sign in login';
+const SIGN_IN_LABEL = 'Sign in to Cuewise';
+const SIGN_IN_HELP =
+  "End-to-end encrypted: we can't read your data, so a new account gets a recovery code to keep.";
+// The panels under the top row have no filter of their own, so whichever top row shows must match
+// every search that finds the section.
+const SECTION_TERMS = `${SEARCH_TERMS} ${SYNC_LABEL} ${SYNC_HELP} ${SIGN_IN_LABEL} ${SIGN_IN_HELP}`;
+const ACCOUNT_BENEFITS = [
+  { icon: MonitorSmartphone, text: 'Your Cuewise on every device' },
+  { icon: ShieldCheck, text: 'An encrypted backup of your data' },
+];
 
 // The one surface that renders the "no recovery code" finding, so the one that pays to refresh it.
 const WITH_ENVELOPE: SyncDetailsOptions = { refreshRecoveryEnvelope: true };
+
+/** Signed out with Google on hand, the panel is the page itself, not a toggle's reveal. */
+const OffPanel: React.FC<{ framed: boolean; children: React.ReactNode }> = ({
+  framed,
+  children,
+}) => (framed ? <SettingSubgroup>{children}</SettingSubgroup> : <div>{children}</div>);
+
+const InlineLink: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({
+  onClick,
+  children,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="font-medium text-secondary underline underline-offset-2 hover:text-primary"
+  >
+    {children}
+  </button>
+);
 
 /** The standard four-color "G" mark — kept local since lucide-react has no brand icons. */
 const GoogleGlyph: React.FC = () => (
@@ -193,13 +233,15 @@ const ABANDONED_CODE_MESSAGE =
 // will: the buttons below it don't move when the details fetch lands.
 const ACCOUNT_SKELETON_ROW = 'flex h-4 items-center';
 
-const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
+const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
+
+const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const DELETE_ACCOUNT_MESSAGE =
-  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion. The data on this device stays. Turn sync on again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
-const DELETE_ACCOUNT_DONE = 'Sync account deleted. Turn sync on to start again.';
+  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion and Resend. The data on this device stays. Sign in again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
+const DELETE_ACCOUNT_DONE = 'Sync account deleted. Sign in again to start over.';
 const DELETE_ACCOUNT_SIGNED_OUT =
-  "Your session ended, so the delete couldn't be confirmed. Turn sync on again: if the old account is still there, you can delete it then.";
+  "Your session ended, so the delete couldn't be confirmed. Sign in again: if the old account is still there, you can delete it then.";
 const DELETE_ACCOUNT_FAILED =
   "Couldn't confirm the delete — try again. If it already went through, trying again finishes it here.";
 const DISABLE_MESSAGE_UNSAVED =
@@ -232,7 +274,7 @@ function enableFailureMessage(result: Extract<EnableResult, { ok: false }>): str
     return "Couldn't verify your account — please try again.";
   }
   if (result.reason === 'error' && result.detail === NO_SAVED_SIGN_IN_DETAIL) {
-    return 'This device has no saved sign-in — disconnect, then turn sync on again.';
+    return 'This device has no saved sign-in — disconnect, then sign in again.';
   }
   return 'Something went wrong enabling sync — please try again.';
 }
@@ -267,12 +309,21 @@ async function takeOverFromChromeSync(): Promise<void> {
   }
 }
 
-export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ filter }) => {
+export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
+  filter,
+  origin,
+  onOpenSection,
+  accountSections,
+}) => {
+  const serviceNames = accountSections.flatMap((sec) => sec.services);
+  const services = listFormat.format(serviceNames);
+  const plural = serviceNames.length > 1;
   const controller = useSyncController();
-  const [status, setStatus] = useState<SyncUiStatus>(() => controller?.getStatus() ?? 'off');
+  const status = useSyncStatus();
   const [enabling, setEnabling] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [deviceName, setDeviceName] = useState(deriveDeviceName);
+  const [editingDeviceName, setEditingDeviceName] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -284,6 +335,21 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  // A new account's code must be saved before handing back to the row that sent the user here.
+  const returnAfterCode = useRef(false);
+  // A sign-in outlives the render that started it; a nav click meanwhile cancels the return.
+  const originRef = useRef(origin);
+  originRef.current = origin;
+  // Links live on the account, so only a brand-new one (the sign-in that mints a code) has none yet.
+  const handBack = (newAccount: boolean) => {
+    const target = originRef.current;
+    if (target) {
+      target.back();
+      useToastStore
+        .getState()
+        .success(newAccount ? `Signed in. Now connect ${target.name}.` : 'Signed in.');
+    }
+  };
   const [enrollOpen, setEnrollOpen] = useState(false);
   // Which flow opened EnrollCodeModal — reconnect reuses persisted creds; enable/google re-run
   // that same sign-in with the entered code (google re-auths for a fresh id token).
@@ -453,18 +519,10 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
     );
   }, [controller, status]);
 
-  useEffect(() => {
-    if (!controller) {
-      return undefined;
-    }
-    setStatus(controller.getStatus());
-    return controller.subscribe(setStatus);
-  }, [controller]);
-
   if (!controller) {
     return null;
   }
-  if (!settingsMatch(filter, SYNC_LABEL, SYNC_HELP, SEARCH_TERMS)) {
+  if (!settingsMatch(filter, SECTION_TERMS)) {
     return null;
   }
 
@@ -479,7 +537,18 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
     logger.error('Cloud sync enabled after Settings closed — the recovery code had no surface');
     useToastStore
       .getState()
-      .warning('Cloud sync is on — open Settings → Cloud Sync and regenerate your recovery code.');
+      .warning(
+        'Cloud sync is on — open Settings → Account & Sync and regenerate your recovery code.'
+      );
+  };
+
+  const finishSignIn = (code: string | undefined) => {
+    if (code) {
+      returnAfterCode.current = true;
+      surfaceRecoveryCode(code);
+    } else if (mountedRef.current) {
+      handBack(false);
+    }
   };
 
   // Enable finishes at `active` even when its initial cycle failed, and that cycle involves no
@@ -576,9 +645,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      if (result.recoveryCode) {
-        surfaceRecoveryCode(result.recoveryCode);
-      }
+      finishSignIn(result.recoveryCode);
       return;
     }
     if (result.reason === 'needs-code') {
@@ -687,9 +754,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      if (result.recoveryCode) {
-        surfaceRecoveryCode(result.recoveryCode);
-      }
+      finishSignIn(result.recoveryCode);
     } else if (result.reason === 'cancelled') {
       routeAbandonedEnable(result.recoveryCode);
     } else if (isCancelledEnable(result)) {
@@ -835,6 +900,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
+      finishSignIn(undefined);
     } catch (error) {
       logger.error('Cloud sync paired enroll failed', error);
       useToastStore.getState().error('Something went wrong enabling sync — please try again.');
@@ -859,6 +925,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
 
   const forgetAccount = () => {
     setEnabling(false);
+    setEditingDeviceName(false);
     dropAccountState();
   };
 
@@ -908,11 +975,17 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   const handleRecoverySaved = () => {
     setRecoveryCode(null);
     setUnsavedCode(false);
+    if (returnAfterCode.current) {
+      returnAfterCode.current = false;
+      handBack(true);
+    }
   };
 
+  // Unsaved, the user stays here: the warning to regenerate the code is on this section.
   const handleRecoveryCancelUnsaved = () => {
     setRecoveryCode(null);
     setUnsavedCode(true);
+    returnAfterCode.current = false;
   };
 
   // Only approved (envelope stored) or denied (row deleted) truly drop the request — a lost commit
@@ -922,6 +995,8 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   };
 
   const switchChecked = status === 'off' ? enabling : true;
+  // Signed out with Google on hand, the section is the sign-in itself: no switch to flip first.
+  const signInFirst = status === 'off' && controller.canEnableWithGoogle();
   // `?? QUIET` so a status this build does not know renders nothing, not an empty pill or prompt.
   const presentation = STATUS_PRESENTATION[status] ?? QUIET;
   const pillLabel = presentation.kind === 'pill' ? presentation.label : null;
@@ -941,17 +1016,22 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   // Gated on 'active' because that is the only status where Regenerate, the one fix, renders.
   const noRecoveryCode = status === 'active' && details?.recoveryEnvelope === 'missing';
 
-  // The enable step's sign-in-options div groups Google today; a "Sign in with Apple"
-  // button drops in next to it later.
   return (
     <div>
-      <SettingRow label={SYNC_LABEL} help={SYNC_HELP} filter={filter} keywords={SEARCH_TERMS}>
-        <Switch
-          id="cloud-sync-switch"
-          label="Cloud Sync"
-          checked={switchChecked}
-          onChange={handleToggle}
-        />
+      <SettingRow
+        label={signInFirst ? SIGN_IN_LABEL : SYNC_LABEL}
+        help={signInFirst ? SIGN_IN_HELP : SYNC_HELP}
+        filter={filter}
+        keywords={SECTION_TERMS}
+      >
+        {!signInFirst && (
+          <Switch
+            id="cloud-sync-switch"
+            label="Cloud Sync"
+            checked={switchChecked}
+            onChange={handleToggle}
+          />
+        )}
       </SettingRow>
 
       {unsavedCode && (
@@ -974,23 +1054,44 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
         </div>
       )}
 
-      {status === 'off' && enabling && (
-        <SettingSubgroup>
+      {status === 'off' && (enabling || signInFirst) && (
+        <OffPanel framed={!signInFirst}>
           <div className="flex flex-col gap-3 py-2">
-            <div className="space-y-1.5">
-              <label htmlFor="sync-device-name" className="block text-sm font-medium text-primary">
-                Device name
-              </label>
-              <input
-                id="sync-device-name"
-                type="text"
-                value={deviceName}
-                onChange={(e) => setDeviceName(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-              />
-            </div>
+            {signInFirst && (
+              <ul className="flex flex-col gap-1.5">
+                {[
+                  ...ACCOUNT_BENEFITS,
+                  ...(services ? [{ icon: Plug, text: `Connect ${services}` }] : []),
+                ].map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2 text-sm text-primary">
+                    <Icon className="mt-0.5 h-4 w-4 flex-none text-secondary" aria-hidden="true" />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {(!signInFirst || editingDeviceName) && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sync-device-name"
+                  className="block text-sm font-medium text-primary"
+                >
+                  Device name
+                </label>
+                <input
+                  id="sync-device-name"
+                  type="text"
+                  // biome-ignore lint/a11y/noAutofocus: focus only moves here after Change is clicked.
+                  autoFocus={editingDeviceName}
+                  value={deviceName}
+                  onChange={(e) => setDeviceName(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+              </div>
+            )}
 
             {controller.canEnableWithGoogle() && (
               <div className="flex flex-col gap-2">
@@ -1017,6 +1118,33 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
                   </button>
                 )}
               </div>
+            )}
+
+            {signInFirst && !editingDeviceName && (
+              <p className="text-xs text-secondary">
+                Shown as “{deviceName}” on your other devices.{' '}
+                <button
+                  type="button"
+                  aria-label="Change device name"
+                  onClick={() => setEditingDeviceName(true)}
+                  className="font-medium text-primary-600 underline underline-offset-2"
+                >
+                  Change
+                </button>
+              </p>
+            )}
+
+            {signInFirst && origin && (
+              <p className="text-xs text-secondary">
+                You'll go back to {origin.name} once you're signed in.{' '}
+                <button
+                  type="button"
+                  onClick={origin.back}
+                  className="font-medium text-primary-600 underline underline-offset-2"
+                >
+                  Back to {origin.name}
+                </button>
+              </p>
             )}
 
             {import.meta.env.DEV && (
@@ -1053,7 +1181,20 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
               </div>
             )}
           </div>
-        </SettingSubgroup>
+        </OffPanel>
+      )}
+
+      {(status === 'active' || status === 'syncing') && !origin && accountSections.length > 0 && (
+        <p className="mb-2 text-xs text-tertiary">
+          {services} {plural ? 'use' : 'uses'} this account: connect {plural ? 'them' : 'it'} in{' '}
+          {accountSections.map((sec, index) => (
+            <Fragment key={sec.id}>
+              {index > 0 && ' and '}
+              <InlineLink onClick={() => onOpenSection(sec.id)}>{sec.label}</InlineLink>
+            </Fragment>
+          ))}
+          .
+        </p>
       )}
 
       {pillLabel && (
@@ -1186,7 +1327,13 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
         onClose={() => setConfirmDisableOpen(false)}
         onConfirm={handleDisable}
         title="Disable Cloud Sync?"
-        message={unsavedCode ? DISABLE_MESSAGE_UNSAVED : DISABLE_MESSAGE}
+        message={
+          unsavedCode
+            ? DISABLE_MESSAGE_UNSAVED
+            : services
+              ? `${services} ${plural ? 'stop' : 'stops'} on this device too. ${DISABLE_MESSAGE}`
+              : DISABLE_MESSAGE
+        }
         confirmText="Disable"
         variant="warning"
         isLoading={isDisabling}
@@ -1227,9 +1374,14 @@ export const CLOUD_SYNC_SECTION_ID = 'cloud-sync';
 
 export const syncSettingsSection: SettingsSection = {
   id: CLOUD_SYNC_SECTION_ID,
-  label: 'Cloud Sync',
+  label: 'Account & Sync',
   icon: CloudUpload,
+  pinned: true,
+  manualSave: true,
   component: SyncSettingsSectionComponent,
-  rows: [{ label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS }],
+  rows: [
+    { label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS },
+    { label: SIGN_IN_LABEL, help: SIGN_IN_HELP, keywords: SEARCH_TERMS },
+  ],
   terms: SEARCH_TERMS,
 };

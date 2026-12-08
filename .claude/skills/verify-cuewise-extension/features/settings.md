@@ -4,9 +4,10 @@ The gear (top right) opens Settings: sections in a side nav and a search box tha
 
 ## Sub-features
 
-- `settings.open`: the modal opens on the gear.
-- `settings.search`: typing filters to matching rows.
-- `settings.sync-sections`: Cloud Sync and Inbox appear only in a build with `VITE_SYNC_API_BASE_URL` set.
+- `settings.open`: the modal opens from the gear or the `s` shortcut.
+- `settings.search`: typing filters to matching rows; no match shows "No settings match “…”", and Clear search resets.
+- `settings.host-sections`: Account & Sync (pinned at the foot of the nav) needs a sync build; Integrations (Notion) needs the sync URL and `VITE_NOTION_CLIENT_ID`; Inbox appears when Resend (sync build) or Gmail (flag plus OAuth client) is available.
+- `settings.account-rows`: signed out, Notion and Resend rows read "Needs a Cuewise account." with a "Sign in…" button that opens Account & Sync and offers "Back to <service>".
 
 ## How to get to it (user POV)
 
@@ -14,15 +15,16 @@ The gear (top right) opens Settings: sections in a side nav and a search box tha
 
 ## Driving it with drive.mts
 
-Preconditions: fresh profile; for the sync sections, a build whose `.env` sets the sync URL (check `manifest.json` has the `idle` permission).
+Preconditions: fresh profile; for the account sections, a build whose `.env` sets `VITE_SYNC_API_BASE_URL`.
 
 - Open: `getByRole('button', { name: 'Menu' }).last()`, then `getByRole('menuitem', { name: 'Settings' }).last()`; expect `getByRole('dialog', { name: 'Settings' })`.
-- Inbox: click `Inbox` in the section nav; signed out it reads "Turn on Cloud Sync to connect Resend." Journey: `node scripts/drive.mts inbox-signed-out <ext-dir>`.
-- Search: fill `getByPlaceholder('Search settings…')` and expect a matching row.
-- Sections: `getByRole('navigation', { name: 'Settings sections' })` lists the sections; Inbox and Cloud Sync appear only on a sync build.
+- Search: `getByRole('textbox', { name: 'Search settings' })`. Journey: `settings-search`.
+- Sections: `getByRole('navigation', { name: 'Settings sections' })`. Journey: `settings-tour` shoots several.
+- Account & Sync signed out: `cloud-sync-signed-out` (sign-in panel, device name), `account-sections` (the "Connect …" line names only this build's services; switch knobs in a glass dialog).
+- Account rows: `inbox-signed-out` clicks "Sign in to connect Resend" and lands on the Account & Sync heading.
 
 ## Gotchas
 
 - The page renders two `Menu` buttons and two menus; the first sits outside the viewport, so take `.last()`.
 - Connect Gmail opens Chrome's permission prompt, which headless Chrome never answers, so the button stays disabled. Prove the disconnected rows only (`inbox-rows`, built with `VITE_GMAIL_INBOX=true` and any `VITE_GOOGLE_OAUTH_CLIENT_ID`).
-- Signing in to Cloud Sync needs Google's sign-in window, which this headless harness can't complete; prove the signed-out state only.
+- Signing in needs Google's sign-in window, which this headless harness can't complete; prove the signed-out state only.

@@ -4,7 +4,7 @@ import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
-import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
+import { RESEND_LABEL, ResendInboxRow, resendSearchRow } from './ResendInboxRow';
 import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
@@ -32,11 +32,13 @@ export interface InboxSettingsHosts {
 
 /** Built once per client, at startup: a section made per render would remount and reload each time. */
 export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsSection {
-  const Section: React.FC<SettingsSectionProps> = ({ s, set, filter }) => (
+  const Section: React.FC<SettingsSectionProps> = ({ s, set, filter, onOpenSection }) => (
     <>
       {hosts.gmail !== undefined && <GmailInboxRow host={hosts.gmail} filter={filter} />}
       {hosts.gmail !== undefined && hosts.resend !== undefined && <SettingDivider />}
-      {hosts.resend !== undefined && <ResendInboxRow host={hosts.resend} filter={filter} />}
+      {hosts.resend !== undefined && (
+        <ResendInboxRow host={hosts.resend} filter={filter} onOpenSection={onOpenSection} />
+      )}
       <SettingDivider />
       <SettingRow {...soundRow} filter={filter}>
         <div className="flex items-center gap-2">
@@ -64,6 +66,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     label: 'Inbox',
     icon: Mail,
     component: Section,
+    accountServices: hosts.resend ? [RESEND_LABEL] : [],
     rows: [
       ...(hosts.gmail ? [gmailSearchRow] : []),
       ...(hosts.resend ? [resendSearchRow] : []),

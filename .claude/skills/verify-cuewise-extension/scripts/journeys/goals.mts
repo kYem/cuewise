@@ -18,5 +18,8 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   await page.reload();
   await expect(page.getByText(TEXT)).toBeVisible();
   await shot(page, '3-after-reload');
-  return { saved };
+  await page.getByRole('button', { name: 'Mark as complete' }).first().click();
+  await expect(page.getByRole('img', { name: '1 of 1 goals completed' })).toBeVisible();
+  await shot(page, '4-goal-complete');
+  return { goals: await stored('goals') };
 }

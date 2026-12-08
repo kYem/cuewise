@@ -61,6 +61,8 @@ function renderSection(id: string, filter = '', settingsOverrides: Partial<Setti
     filter,
     onReset: vi.fn(),
     onOpenSoundsPanel: vi.fn(),
+    onOpenSection: vi.fn(),
+    accountSections: [],
   };
   return { ...render(<section.component {...props} />), set: props.set };
 }

@@ -6,14 +6,16 @@ import App from '../../App';
 import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../../sync/sync-controller';
 import { setReducedMotion } from '../__fixtures__/motion.fixtures';
+import {
+  RECOVERY_CODE as CODE,
+  cloudSyncSwitch,
+  confirmAndSaveRecoveryCode,
+  openDeviceName,
+} from './__fixtures__/sync-settings.fixtures';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
 
-// Golden CW1 code from @cuewise/crypto's fixtures — same one RecoveryCodeModal.test.tsx uses,
-// so the dash-separated groups are real and group 3 matches the modal's confirm gate.
-const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
-const CODE_GROUP_3 = '3K3QQ';
-const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
+const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
 
 function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSectionProps {
   return {
@@ -22,6 +24,8 @@ function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSe
     filter: '',
     onReset: vi.fn(),
     onOpenSoundsPanel: vi.fn(),
+    onOpenSection: vi.fn(),
+    accountSections: [],
     ...overrides,
   };
 }
@@ -33,15 +37,6 @@ function renderSection(controller: FakeSyncController) {
     </SyncControllerContext.Provider>
   );
 }
-
-const cloudSyncSwitch = () => screen.getByRole('checkbox', { name: 'Cloud Sync' });
-
-// Satisfies RecoveryCodeModal's segment-confirm gate and clicks Done.
-const confirmAndSaveRecoveryCode = async (user: ReturnType<typeof userEvent.setup>) => {
-  await screen.findByText('Save your recovery code');
-  await user.type(screen.getByLabelText(/group 3/i), CODE_GROUP_3);
-  await user.click(screen.getByRole('button', { name: 'Done' }));
-};
 
 // jsdom has no IntersectionObserver; NewTabPage's sticky-header effect only
 // needs the constructor to exist, never fires it in these tests.
@@ -58,9 +53,8 @@ describe('enable-sync UI end-to-end flow', () => {
     controller.scriptEnable({ ok: true, recoveryCode: CODE });
     renderSection(controller);
 
-    await user.click(cloudSyncSwitch());
     await user.type(screen.getByLabelText('Account ID'), 'acct-1');
-    const deviceNameInput = screen.getByLabelText('Device name');
+    const deviceNameInput = await openDeviceName(user);
     await user.clear(deviceNameInput);
     await user.type(deviceNameInput, 'MyMac');
     await user.click(screen.getByRole('button', { name: 'Enable' }));
@@ -144,6 +138,6 @@ describe('dev-flag gating (integration re-assert)', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
 
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 });

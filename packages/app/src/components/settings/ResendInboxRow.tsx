@@ -9,9 +9,12 @@ import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
+import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOutRow';
+import type { SettingsSectionProps } from './settings-types';
 
-const LABEL = 'Resend';
+export const RESEND_LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
+const PURPOSE = 'Get a notification when an email arrives in Resend.';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 const CONFIRMING_BUTTON =
@@ -31,17 +34,15 @@ type ResendView =
 const HELP: Record<ResendView['status'], string> = {
   loading: 'Checking your Resend connection…',
   failed: "Couldn't reach Cuewise to check your Resend connection.",
-  unavailable: 'Your Cuewise sign-in has expired. Sign in again under Cloud Sync.',
-  disconnected:
-    'Get a notification when an email arrives in Resend. Resend asks for full access, the only kind that can read received mail.',
+  unavailable: SESSION_GONE_HELP,
+  disconnected: `${PURPOSE} Resend asks for full access, the only kind that can read received mail.`,
   reauth: 'Connect Resend again to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
-const SIGN_IN_HELP = 'Turn on Cloud Sync to connect Resend.';
 export const resendSearchRow = {
-  label: LABEL,
+  label: RESEND_LABEL,
   keywords: KEYWORDS,
-  help: [SIGN_IN_HELP, ...Object.values(HELP)].join(' '),
+  help: [NEEDS_ACCOUNT_HELP, ...Object.values(HELP)].join(' '),
 };
 const REAUTH_PROBLEM = "Resend stopped accepting Cuewise's access.";
 const NARROWED = "Choose Full access on Resend's screen. Sending access can't read mail.";
@@ -58,10 +59,11 @@ function viewForFault(error: unknown): ResendView | null {
   return null;
 }
 
-export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }> = ({
-  host,
-  filter,
-}) => {
+export const ResendInboxRow: React.FC<{
+  host: ResendInboxHost;
+  filter: string;
+  onOpenSection: SettingsSectionProps['onOpenSection'];
+}> = ({ host, filter, onOpenSection }) => {
   const { api } = host;
   const signedIn = useSyncSignedIn();
   const [view, setView] = useState<ResendView>({ status: 'loading' });
@@ -136,9 +138,13 @@ export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }>
 
   if (!signedIn) {
     return (
-      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
-        {null}
-      </SettingRow>
+      <SignedOutRow
+        label={RESEND_LABEL}
+        purpose={PURPOSE}
+        keywords={KEYWORDS}
+        filter={filter}
+        onOpenSection={onOpenSection}
+      />
     );
   }
 
@@ -149,7 +155,7 @@ export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }>
     let outcome: ConnectOutcome;
     try {
       outcome = await connectIntegration({
-        label: LABEL,
+        label: RESEND_LABEL,
         consent: host,
         start: (returnUri, challenge) => api.startIntegration('resend', returnUri, challenge),
         claim: (code, verifier) => api.claimIntegration('resend', code, verifier),
@@ -263,7 +269,7 @@ export const ResendInboxRow: React.FC<{ host: ResendInboxHost; filter: string }>
 
   return (
     <SettingRow
-      label={LABEL}
+      label={RESEND_LABEL}
       help={HELP[view.status]}
       error={problem ?? (view.status === 'reauth' ? REAUTH_PROBLEM : null)}
       keywords={KEYWORDS}

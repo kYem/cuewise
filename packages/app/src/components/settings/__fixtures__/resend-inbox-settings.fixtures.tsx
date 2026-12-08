@@ -71,9 +71,11 @@ export function apiProblem(code: string): Error {
 export function renderResendInboxRow(host: ResendInboxHost, status: SyncUiStatus = 'active') {
   const controller = new FakeSyncController();
   controller.setStatus(status);
-  return render(
+  const onOpenSection = vi.fn();
+  const rendered = render(
     <SyncControllerContext.Provider value={controller}>
-      <ResendInboxRow host={host} filter="" />
+      <ResendInboxRow host={host} filter="" onOpenSection={onOpenSection} />
     </SyncControllerContext.Provider>
   );
+  return { onOpenSection, ...rendered };
 }

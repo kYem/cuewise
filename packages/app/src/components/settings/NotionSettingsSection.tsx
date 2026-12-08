@@ -7,14 +7,21 @@ import type { NotionHost } from '../../notion/notion-host';
 import { type NotionView, useNotionStore } from '../../stores/notion-store';
 import { SelectControl, SettingRow } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
+import {
+  NEEDS_ACCOUNT_HELP,
+  SESSION_GONE_HELP,
+  SIGN_IN_EXPIRED_HELP,
+  SignedOutRow,
+} from './SignedOutRow';
 import type { SettingsSectionProps } from './settings-types';
 
 export const INTEGRATIONS_SECTION_ID = 'integrations';
 const LABEL = 'Notion';
 const KEYWORDS = 'integrations notion connect table database tasks disconnect';
-const SIGN_IN_HELP = 'Turn on Cloud Sync to connect Notion.';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
+
+const PURPOSE = 'Show the tasks from one Notion table in Cuewise.';
 
 function helpFor(view: NotionView): string {
   switch (view.status) {
@@ -23,9 +30,9 @@ function helpFor(view: NotionView): string {
     case 'failed':
       return "Couldn't check your Notion connection.";
     case 'unavailable':
-      return 'Your Cuewise sign-in has expired. Sign in again under Cloud Sync.';
+      return SESSION_GONE_HELP;
     case 'disconnected':
-      return 'Show the tasks from one Notion table in Cuewise.';
+      return PURPOSE;
     case 'connecting':
       return 'Finish connecting in the Notion window.';
     case 'picking':
@@ -46,7 +53,11 @@ function settle(task: Promise<void>, action: string): void {
   task.catch((error: unknown) => logger.error(`Notion ${action} failed`, error));
 }
 
-const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, filter }) => {
+const NotionSettings: React.FC<{
+  host: NotionHost;
+  filter: string;
+  onOpenSection: SettingsSectionProps['onOpenSection'];
+}> = ({ host, filter, onOpenSection }) => {
   const signedIn = useSyncSignedIn();
   const view = useNotionStore((s) => s.view);
   const busy = useNotionStore((s) => s.busy);
@@ -63,9 +74,13 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
 
   if (!signedIn) {
     return (
-      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
-        {null}
-      </SettingRow>
+      <SignedOutRow
+        label={LABEL}
+        purpose={PURPOSE}
+        keywords={KEYWORDS}
+        filter={filter}
+        onOpenSection={onOpenSection}
+      />
     );
   }
 
@@ -210,18 +225,19 @@ const NotionSettings: React.FC<{ host: NotionHost; filter: string }> = ({ host, 
 
 /** Built once per host, at startup: a section made per render would remount and reload each time. */
 export function createNotionSettingsSection(host: NotionHost): SettingsSection {
-  const Section: React.FC<SettingsSectionProps> = ({ filter }) => (
-    <NotionSettings host={host} filter={filter} />
+  const Section: React.FC<SettingsSectionProps> = ({ filter, onOpenSection }) => (
+    <NotionSettings host={host} filter={filter} onOpenSection={onOpenSection} />
   );
   return {
     id: INTEGRATIONS_SECTION_ID,
     label: 'Integrations',
     icon: Blocks,
     component: Section,
+    accountServices: [LABEL],
     get rows() {
       return [
         { label: LABEL, help: helpFor(useNotionStore.getState().view), keywords: KEYWORDS },
-        { label: LABEL, help: SIGN_IN_HELP },
+        { label: LABEL, help: `${NEEDS_ACCOUNT_HELP} ${SIGN_IN_EXPIRED_HELP}` },
       ];
     },
     terms: KEYWORDS,

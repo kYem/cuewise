@@ -9,7 +9,7 @@ const SIGNED_IN: ReadonlySet<SyncUiStatus> = new Set([
   'needs_enroll',
 ]);
 
-export function useSyncSignedIn(): boolean {
+export function useSyncStatus(): SyncUiStatus {
   const syncController = useSyncController();
   const [status, setStatus] = useState<SyncUiStatus>(() => syncController?.getStatus() ?? 'off');
 
@@ -21,5 +21,9 @@ export function useSyncSignedIn(): boolean {
     return syncController.subscribe(setStatus);
   }, [syncController]);
 
-  return SIGNED_IN.has(status);
+  return status;
+}
+
+export function useSyncSignedIn(): boolean {
+  return SIGNED_IN.has(useSyncStatus());
 }

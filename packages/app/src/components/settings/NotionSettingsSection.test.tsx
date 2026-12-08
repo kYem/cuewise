@@ -22,13 +22,55 @@ beforeEach(() => {
 });
 
 describe('Notion settings', () => {
-  it('asks for Cloud Sync, and reads nothing, while signed out', () => {
+  it('asks for an account, and reads nothing, while signed out', () => {
     const host = fakeNotionHost();
 
     renderNotionSection(host, 'off');
 
-    expect(screen.getByText('Turn on Cloud Sync to connect Notion.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Show the tasks from one Notion table in Cuewise. Needs a Cuewise account.')
+    ).toBeInTheDocument();
     expect(host.api.getNotionConnection).not.toHaveBeenCalled();
+  });
+
+  it('opens Cloud Sync from Sign in while signed out', async () => {
+    const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'off');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Notion');
+  });
+
+  it('says the sign-in expired while sync still reports a session', async () => {
+    const host = fakeNotionHost();
+    host.api.getNotionConnection.mockRejectedValue(
+      Object.assign(new Error('invalid_token'), { code: 'invalid_token' })
+    );
+    renderNotionSection(host);
+
+    expect(
+      await screen.findByText(
+        'Your Cuewise sign-in has expired. Sign in again under Account & Sync.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
+  });
+
+  it('offers no sign-in while one is under way', () => {
+    renderNotionSection(fakeNotionHost(), 'connecting');
+
+    expect(
+      screen.getByText('Show the tasks from one Notion table in Cuewise. Signing in to Cuewise…')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
+  });
+
+  it('offers to sign in again once sync reports the sign-in expired', async () => {
+    const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'needs_reauth');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Notion');
   });
 
   it('reads the connection once sync signs in', async () => {

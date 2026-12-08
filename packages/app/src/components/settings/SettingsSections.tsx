@@ -68,7 +68,7 @@ import { WorldClockSettings } from './WorldClockSettings';
 
 const BACKGROUND_THEME_WORDS = ALL_FOCUS_IMAGE_CATEGORIES.join(' ');
 
-const CHROME_SYNC_HELP = `Sync custom quotes, goals, and reminders across browsers where you're signed in. Built-in quotes stay local; sync is limited to 100KB total and 8KB per item. ${HABIT_HISTORY_SYNC_NOTICE}`;
+const CHROME_SYNC_HELP = `The older sync, through your Chrome profile; Account & Sync replaces it. Syncs custom quotes, goals, and reminders across browsers where you're signed in. Built-in quotes stay local; sync is limited to 100KB total and 8KB per item. ${HABIT_HISTORY_SYNC_NOTICE}`;
 
 const LOG_LEVELS: { value: SettingsLogLevel; label: string }[] = [
   { value: 'none', label: 'Off' },
@@ -959,7 +959,7 @@ function ResetRow({
 /* Advanced */
 const advancedRows = {
   chromeSync: {
-    label: 'Chrome sync',
+    label: 'Chrome sync (older)',
     help: CHROME_SYNC_HELP,
     keywords: 'chrome sync cloud cross device storage',
   },
@@ -1005,7 +1005,7 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
         </SettingRow>
       )}
       {syncSupported && syncManagedByCloudSync && (
-        <p className="-mt-1 mb-2 text-xs text-tertiary">Managed by Cloud Sync</p>
+        <p className="-mt-1 mb-2 text-xs text-tertiary">Managed by Account & Sync</p>
       )}
       <SettingRow {...advancedRows.consoleLogs} filter={filter}>
         <SelectControl
@@ -1066,6 +1066,12 @@ export interface SettingsSection {
   /** Search terms that surface this section. */
   terms: string;
   rows?: readonly { label: string; help?: string; keywords?: string }[];
+  /** Services here that need a Cuewise account; Account & Sync names and links only these. */
+  accountServices?: readonly string[];
+  /** Shown apart at the foot of the nav, outside the scrolling list. */
+  pinned?: boolean;
+  /** Nothing here saves on change, so the footer's autosave note would mislead. */
+  manualSave?: boolean;
 }
 
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped

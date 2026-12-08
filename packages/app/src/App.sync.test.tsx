@@ -49,7 +49,7 @@ describe('App sync wiring', () => {
     render(<App />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 
   it('shows the Cloud Sync section in settings when a syncController is provided', async () => {
@@ -57,7 +57,7 @@ describe('App sync wiring', () => {
     render(<App syncController={new FakeSyncController()} />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).getByRole('button', { name: 'Cloud Sync' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Account & Sync' })).toBeInTheDocument();
   });
 
   it('keeps exactly the host-provided extraSections and no Cloud Sync when there is no syncController', async () => {
@@ -66,7 +66,7 @@ describe('App sync wiring', () => {
 
     const nav = await settingsSectionsNav();
     expect(within(nav).getByRole('button', { name: 'Posture' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 
   it('shows both the Cloud Sync section and host extraSections when a syncController is provided', async () => {
@@ -74,7 +74,7 @@ describe('App sync wiring', () => {
     render(<App syncController={new FakeSyncController()} extraSections={[EXTRA_SECTION]} />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).getByRole('button', { name: 'Cloud Sync' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Account & Sync' })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Posture' })).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('App sync wiring', () => {
     await user.click(within(nav).getByRole('button', { name: 'Advanced' }));
 
     expect(chromeSyncSwitch()).toBeEnabled();
-    expect(screen.queryByText('Managed by Cloud Sync')).not.toBeInTheDocument();
+    expect(screen.queryByText('Managed by Account & Sync')).not.toBeInTheDocument();
   });
 
   it('disables the legacy Chrome sync toggle and shows a note once Cloud Sync is active', async () => {
@@ -111,7 +111,7 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('active'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 
   // error/needs_reauth still own local storage (enrolled), so the legacy toggle must stay gated.
@@ -127,7 +127,7 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('needs_reauth'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 
   it('disables the legacy Chrome sync toggle when Cloud Sync is in error', async () => {
@@ -142,6 +142,6 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('error'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 });
