@@ -25,6 +25,6 @@ export interface SettingsSectionProps {
   onOpenSection: (id: string, service?: string) => void;
   /** Sections whose services need a Cuewise account, for Account & Sync to name and link. */
   accountSections: readonly AccountSection[];
-  /** Set while a row in another section sent the user here; `back` returns to that row. */
+  /** Set while a row in another section sent the user here; `back` reopens that section. */
   origin?: { name: string; back: () => void };
 }

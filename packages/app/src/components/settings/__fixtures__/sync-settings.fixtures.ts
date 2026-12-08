@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type userEvent from '@testing-library/user-event';
 
 export const ACCOUNT_SECTIONS = [
@@ -24,7 +24,10 @@ export async function confirmAndSaveRecoveryCode(user: ReturnType<typeof userEve
   await user.click(screen.getByRole('button', { name: 'Done' }));
 }
 
+export const PAIRING_CODE_LINK = 'Enter your recovery code instead';
+
 /** The enrol modal leads with pairing; its code input sits behind the secondary link. */
 export async function openEnrollCodeInput(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Enter your recovery code instead' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Connect this device' });
+  await user.click(within(dialog).getByRole('button', { name: PAIRING_CODE_LINK }));
 }

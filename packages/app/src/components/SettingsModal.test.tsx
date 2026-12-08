@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
@@ -20,6 +20,7 @@ import {
   createNotionSettingsSection,
   INTEGRATIONS_SECTION_ID,
 } from './settings/NotionSettingsSection';
+import { POLL_INTERVAL_MS } from './settings/PairingPanel';
 import type { SettingsSection } from './settings/SettingsSections';
 import { CLOUD_SYNC_SECTION_ID, syncSettingsSection } from './settings/SyncSettingsSection';
 
@@ -58,6 +59,12 @@ function renderAccountAndSync(controller: FakeSyncController, sections: Settings
   );
 }
 
+async function flush() {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
 function activeHeading(name: string) {
   return screen.getByRole('heading', { level: 3, name });
 }
@@ -66,6 +73,7 @@ describe('SettingsModal', () => {
   afterEach(() => {
     useSettingsStore.setState({ settings: initialSettings });
     useToastStore.setState({ toasts: [] });
+    vi.useRealTimers();
   });
 
   it('opens on the section it was asked for', () => {
@@ -287,6 +295,41 @@ describe('SettingsModal', () => {
     );
   });
 
+  it('returns to the row once another device approves the sign-in', async () => {
+    vi.useFakeTimers();
+    const controller = new FakeSyncController();
+    controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+    controller.scriptPairingPolls({ kind: 'complete' });
+    renderFromIntegrations(controller);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await flush();
+
+    await act(async () => {
+      vi.advanceTimersByTime(POLL_INTERVAL_MS);
+    });
+    await flush();
+
+    expect(activeHeading('Integrations')).toHaveFocus();
+  });
+
+  it('says only "Signed in again" after a reconnect from the row', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptReconnect({ ok: true });
+    renderFromIntegrations(controller);
+    act(() => controller.setStatus('needs_reauth'));
+    await user.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
+
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+        'Signed in again.'
+      )
+    );
+  });
+
   it('confirms the sign-in and names the next step on return', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -395,10 +438,13 @@ describe('SettingsModal', () => {
     );
     await user.click(screen.getByRole('button', { name: /Account & Sync/ }));
 
-    act(() => {
-      controller.setStatus('active');
-    });
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
+    await waitFor(() =>
+      expect(controller.calls).toContainEqual(
+        expect.objectContaining({ method: 'enableWithGoogle' })
+      )
+    );
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 

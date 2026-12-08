@@ -18,6 +18,7 @@ import {
   cloudSyncSwitch,
   openDeviceName,
   openEnrollCodeInput,
+  PAIRING_CODE_LINK,
 } from './__fixtures__/sync-settings.fixtures';
 import { START_OVER_LABEL } from './StartOverLink';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
@@ -54,7 +55,6 @@ const PAIRING_WAITING = 'Waiting for approval…';
 const PAIRING_FAILED = 'Not approved — try again, or use your recovery code.';
 const PAIRING_BLOCKED =
   "Pairing blocked: the other device's key didn't verify. Try again, or use your recovery code.";
-const PAIRING_CODE_LINK = 'Enter your recovery code instead';
 const PAIRING_TAMPERED_MESSAGE =
   "Pairing blocked: the request didn't verify. Try again on the new device.";
 const PAIRING_APPROVE_FAILED = "Couldn't approve this device — try again.";
@@ -3583,6 +3583,19 @@ describe('signed in', () => {
 
     expect(
       screen.getByText(`Resend and Notion stop on this device too. ${DISABLE_MESSAGE}`)
+    ).toBeInTheDocument();
+  });
+
+  it('says the one service that stops when sync is turned off', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
+    act(() => controller.setStatus('active'));
+
+    await user.click(cloudSyncSwitch());
+
+    expect(
+      screen.getByText(`Notion stops on this device too. ${DISABLE_MESSAGE}`)
     ).toBeInTheDocument();
   });
 
