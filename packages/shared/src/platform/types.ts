@@ -200,6 +200,7 @@ export interface SyncMutationSink {
  */
 export interface QuoteDeleteQueue {
   schedule(key: string, ids: string[], dueAt: number): void;
-  /** True when this caller now owns the delete; false when it already ran elsewhere. */
+  /** True when this caller now owns the delete; false when it already ran elsewhere. Rejects
+   * when ownership is unknown. */
   claim(key: string): Promise<boolean>;
 }

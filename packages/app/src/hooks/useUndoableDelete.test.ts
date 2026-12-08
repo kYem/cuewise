@@ -168,5 +168,28 @@ describe('useUndoableDelete', () => {
       const [[scheduledKey]] = queue.schedule.mock.calls;
       expect(queue.claim).toHaveBeenCalledWith(scheduledKey);
     });
+
+    it('runs the delete on the page when the queue cannot say who owns it', async () => {
+      queue.claim.mockRejectedValue(new Error('no answer'));
+      const commit = vi.fn(async () => true);
+      const { result } = renderHook(() => useUndoableDelete(commit));
+
+      act(() => result.current.remove(['a'], 'Deleting quote'));
+      await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+
+      expect(commit).toHaveBeenCalledWith(['a']);
+    });
+
+    it('finishes the delete and says so when Undo cannot cancel the queued one', async () => {
+      queue.claim.mockRejectedValue(new Error('no answer'));
+      const commit = vi.fn(async () => true);
+      const { result } = renderHook(() => useUndoableDelete(commit));
+
+      act(() => result.current.remove(['a'], 'Deleting quote'));
+      await undoFromToast();
+
+      expect(commit).toHaveBeenCalledWith(['a']);
+      expect(lastToastMessage()).toBe('Could not undo, the delete went ahead');
+    });
   });
 });

@@ -56,6 +56,10 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
       }
       queue
         .claim(key)
+        .catch((error: unknown) => {
+          logger.warn('Could not claim a pending quote delete, running it here', { error });
+          return true;
+        })
         .then((claimed) => (claimed ? commitRef.current(taken) : undefined))
         .finally(() => release(taken))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
@@ -74,13 +78,21 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
           }
           queue
             .claim(key)
-            .then((claimed) => {
-              if (!claimed) {
-                warnTooLate();
+            .then(
+              (claimed) => {
+                if (!claimed) {
+                  warnTooLate();
+                }
+              },
+              // The host may still run it, so finish the delete rather than show it undone.
+              (error: unknown) => {
+                logger.error('Could not undo the delete', error);
+                useToastStore.getState().warning('Could not undo, the delete went ahead');
+                return commitRef.current(taken);
               }
-            })
+            )
             .finally(() => release(taken))
-            .catch((error: unknown) => logger.error('Could not undo the delete', error));
+            .catch((error: unknown) => logger.error('Could not delete the quotes', error));
         },
       },
     });
