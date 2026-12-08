@@ -705,35 +705,26 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
 };
 
 function positionRow(widget: HomeWidget) {
-  return { label: `${widget.label} position`, keywords: `${widget.keywords} corner left right` };
+  const label = `${widget.label} position`;
+  return { label, keywords: `${widget.keywords} ${label} corner left right` };
 }
 
-function WidgetSettings({
+function CornerToggle({
   widget,
   s,
   set,
-  filter,
-}: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set' | 'filter'>) {
-  const extra = HOME_SUBGROUPS[widget.key]?.({ s, set, filter });
-  const position = widget.where(s) === 'Center' ? undefined : widget.position;
-  const row = positionRow(widget);
-  if (!extra && !position) {
+}: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set'>) {
+  const key = s[widget.key] && widget.where(s) !== 'Center' ? widget.position : undefined;
+  if (!key) {
     return null;
   }
   return (
-    <SettingSubgroup>
-      {extra}
-      {position && (
-        <SettingRow {...row} filter={filter}>
-          <Segmented
-            label={row.label}
-            value={s[position]}
-            options={CORNER_OPTIONS}
-            onChange={(v) => set({ [position]: v })}
-          />
-        </SettingRow>
-      )}
-    </SettingSubgroup>
+    <Segmented
+      label={positionRow(widget).label}
+      value={s[key]}
+      options={CORNER_OPTIONS}
+      onChange={(v) => set({ [key]: v })}
+    />
   );
 }
 
@@ -749,17 +740,20 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
             label={widget.label}
             filter={filter}
             help={widget.help}
-            keywords={
-              widget.position ? `${widget.keywords} ${positionRow(widget).label}` : widget.keywords
-            }
+            keywords={widget.position ? positionRow(widget).keywords : widget.keywords}
           >
-            <Switch
-              label={widget.label}
-              checked={s[widget.key]}
-              onChange={(v) => set(widgetPatch(widget.key, v))}
-            />
+            <div className="flex items-center gap-3">
+              <CornerToggle widget={widget} s={s} set={set} />
+              <Switch
+                label={widget.label}
+                checked={s[widget.key]}
+                onChange={(v) => set(widgetPatch(widget.key, v))}
+              />
+            </div>
           </SettingRow>
-          {s[widget.key] && <WidgetSettings widget={widget} s={s} set={set} filter={filter} />}
+          {s[widget.key] && HOME_SUBGROUPS[widget.key] && (
+            <SettingSubgroup>{HOME_SUBGROUPS[widget.key]?.({ s, set, filter })}</SettingSubgroup>
+          )}
         </Fragment>
       ))}
       <SettingDivider />
