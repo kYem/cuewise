@@ -9,7 +9,7 @@ const SIGNED_IN: ReadonlySet<SyncUiStatus> = new Set([
   'needs_enroll',
 ]);
 
-export function isSyncSignedIn(status: SyncUiStatus): boolean {
+function isSyncSignedIn(status: SyncUiStatus): boolean {
   return SIGNED_IN.has(status);
 }
 

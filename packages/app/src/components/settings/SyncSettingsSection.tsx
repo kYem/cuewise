@@ -284,13 +284,6 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   const [accountId, setAccountId] = useState('');
   const [deviceName, setDeviceName] = useState(deriveDeviceName);
   const [editingDeviceName, setEditingDeviceName] = useState(false);
-  const deviceNameRef = useRef<HTMLInputElement>(null);
-  // Change unmounts itself, so focus moves to the field it opened.
-  useEffect(() => {
-    if (editingDeviceName) {
-      deviceNameRef.current?.focus();
-    }
-  }, [editingDeviceName]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -964,25 +957,21 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
 
   return (
     <div>
-      {signInFirst ? (
-        <SettingRow
-          label={SIGN_IN_LABEL}
-          help={SIGN_IN_HELP}
-          filter={filter}
-          keywords={SECTION_TERMS}
-        >
-          {null}
-        </SettingRow>
-      ) : (
-        <SettingRow label={SYNC_LABEL} help={SYNC_HELP} filter={filter} keywords={SECTION_TERMS}>
+      <SettingRow
+        label={signInFirst ? SIGN_IN_LABEL : SYNC_LABEL}
+        help={signInFirst ? SIGN_IN_HELP : SYNC_HELP}
+        filter={filter}
+        keywords={SECTION_TERMS}
+      >
+        {!signInFirst && (
           <Switch
             id="cloud-sync-switch"
             label="Cloud Sync"
             checked={switchChecked}
             onChange={handleToggle}
           />
-        </SettingRow>
-      )}
+        )}
+      </SettingRow>
 
       {unsavedCode && (
         <div
@@ -1031,8 +1020,9 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
                 </label>
                 <input
                   id="sync-device-name"
-                  ref={deviceNameRef}
                   type="text"
+                  // biome-ignore lint/a11y/noAutofocus: the field only appears once Change is clicked.
+                  autoFocus={editingDeviceName}
                   value={deviceName}
                   onChange={(e) => setDeviceName(e.target.value)}
                   autoComplete="off"

@@ -1,7 +1,7 @@
 import { logger, type ResendNotice } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { isSyncSignedIn, useSyncStatus } from '../../hooks/useSyncSignedIn';
+import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import { type ConnectOutcome, connectIntegration } from '../../integrations/connect-integration';
@@ -9,7 +9,7 @@ import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
-import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignInButton, signedOutHelp } from './SignInButton';
+import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignInButton';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
@@ -64,8 +64,7 @@ export const ResendInboxRow: React.FC<{
   onOpenSection: (id: string) => void;
 }> = ({ host, filter, onOpenSection }) => {
   const { api } = host;
-  const syncStatus = useSyncStatus();
-  const signedIn = isSyncSignedIn(syncStatus);
+  const signedIn = useSyncSignedIn();
   const [view, setView] = useState<ResendView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<'connecting' | 'disconnecting' | null>(null);
@@ -138,14 +137,12 @@ export const ResendInboxRow: React.FC<{
 
   if (!signedIn) {
     return (
-      <SettingRow
+      <SignedOutRow
         label={LABEL}
-        help={signedOutHelp(syncStatus)}
         keywords={KEYWORDS}
         filter={filter}
-      >
-        <SignInButton status={syncStatus} service={LABEL} onOpenSection={onOpenSection} />
-      </SettingRow>
+        onOpenSection={onOpenSection}
+      />
     );
   }
 

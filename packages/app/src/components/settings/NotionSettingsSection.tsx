@@ -2,7 +2,7 @@ import { logger } from '@cuewise/shared';
 import { Blocks } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { isSyncSignedIn, useSyncStatus } from '../../hooks/useSyncSignedIn';
+import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import type { NotionHost } from '../../notion/notion-host';
 import { type NotionView, useNotionStore } from '../../stores/notion-store';
 import { SelectControl, SettingRow } from './SettingControls';
@@ -11,8 +11,7 @@ import {
   NEEDS_ACCOUNT_HELP,
   SESSION_GONE_HELP,
   SIGN_IN_EXPIRED_HELP,
-  SignInButton,
-  signedOutHelp,
+  SignedOutRow,
 } from './SignInButton';
 import type { SettingsSectionProps } from './settings-types';
 
@@ -57,8 +56,7 @@ const NotionSettings: React.FC<{
   filter: string;
   onOpenSection: (id: string) => void;
 }> = ({ host, filter, onOpenSection }) => {
-  const syncStatus = useSyncStatus();
-  const signedIn = isSyncSignedIn(syncStatus);
+  const signedIn = useSyncSignedIn();
   const view = useNotionStore((s) => s.view);
   const busy = useNotionStore((s) => s.busy);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -74,14 +72,12 @@ const NotionSettings: React.FC<{
 
   if (!signedIn) {
     return (
-      <SettingRow
+      <SignedOutRow
         label={LABEL}
-        help={signedOutHelp(syncStatus)}
         keywords={KEYWORDS}
         filter={filter}
-      >
-        <SignInButton status={syncStatus} service={LABEL} onOpenSection={onOpenSection} />
-      </SettingRow>
+        onOpenSection={onOpenSection}
+      />
     );
   }
 

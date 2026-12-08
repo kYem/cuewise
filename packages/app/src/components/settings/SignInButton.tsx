@@ -1,5 +1,7 @@
 import type React from 'react';
+import { useSyncStatus } from '../../hooks/useSyncSignedIn';
 import type { SyncUiStatus } from '../../sync/sync-controller';
+import { SettingRow } from './SettingControls';
 import { CLOUD_SYNC_SECTION_ID } from './SyncSettingsSection';
 
 export const NEEDS_ACCOUNT_HELP = 'Needs a Cuewise account.';
@@ -8,7 +10,7 @@ export const SIGN_IN_EXPIRED_HELP = 'Your Cuewise sign-in has expired.';
 export const SESSION_GONE_HELP = `${SIGN_IN_EXPIRED_HELP} Sign in again under Cloud Sync.`;
 
 /** Help for a row that needs a Cuewise account, while sync reports no live session. */
-export function signedOutHelp(status: SyncUiStatus): string {
+function signedOutHelp(status: SyncUiStatus): string {
   if (status === 'needs_reauth') {
     return SIGN_IN_EXPIRED_HELP;
   }
@@ -19,7 +21,7 @@ export function signedOutHelp(status: SyncUiStatus): string {
 }
 
 /** Opens Cloud Sync, where the sign-in lives; nothing to offer while a sign-in is under way. */
-export const SignInButton: React.FC<{
+const SignInButton: React.FC<{
   status: SyncUiStatus;
   service: string;
   onOpenSection: (id: string) => void;
@@ -37,5 +39,20 @@ export const SignInButton: React.FC<{
     >
       {again ? 'Sign in again' : 'Sign in'}
     </button>
+  );
+};
+
+/** The row an account-only integration shows while signed out. */
+export const SignedOutRow: React.FC<{
+  label: string;
+  keywords: string;
+  filter: string;
+  onOpenSection: (id: string) => void;
+}> = ({ label, keywords, filter, onOpenSection }) => {
+  const status = useSyncStatus();
+  return (
+    <SettingRow label={label} help={signedOutHelp(status)} keywords={keywords} filter={filter}>
+      <SignInButton status={status} service={label} onOpenSection={onOpenSection} />
+    </SettingRow>
   );
 };

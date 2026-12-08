@@ -6,6 +6,7 @@ import App from '../../App';
 import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../../sync/sync-controller';
 import { setReducedMotion } from '../__fixtures__/motion.fixtures';
+import { cloudSyncSwitch, openDeviceName } from './__fixtures__/sync-settings.fixtures';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
 import type { SettingsSectionProps } from './settings-types';
 
@@ -35,23 +36,6 @@ function renderSection(controller: FakeSyncController) {
   );
 }
 
-// Signed out with Google on hand there is no switch: the sign-in is already on screen.
-const toggleSyncOrSeeSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
-  const toggle = screen.queryByRole('checkbox', { name: 'Cloud Sync' });
-  if (toggle === null) {
-    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
-    return;
-  }
-  await user.click(toggle);
-};
-const deviceNameField = async (user: ReturnType<typeof userEvent.setup>) => {
-  const change = screen.queryByRole('button', { name: 'Change device name' });
-  if (change !== null) {
-    await user.click(change);
-  }
-  return screen.getByLabelText('Device name') as HTMLInputElement;
-};
-
 // Satisfies RecoveryCodeModal's segment-confirm gate and clicks Done.
 const confirmAndSaveRecoveryCode = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByText('Save your recovery code');
@@ -74,9 +58,8 @@ describe('enable-sync UI end-to-end flow', () => {
     controller.scriptEnable({ ok: true, recoveryCode: CODE });
     renderSection(controller);
 
-    await toggleSyncOrSeeSignIn(user);
     await user.type(screen.getByLabelText('Account ID'), 'acct-1');
-    const deviceNameInput = await deviceNameField(user);
+    const deviceNameInput = await openDeviceName(user);
     await user.clear(deviceNameInput);
     await user.type(deviceNameInput, 'MyMac');
     await user.click(screen.getByRole('button', { name: 'Enable' }));
@@ -136,7 +119,7 @@ describe('enable-sync UI end-to-end flow', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await toggleSyncOrSeeSignIn(user);
+    await user.click(cloudSyncSwitch());
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(DISABLE_MESSAGE)).toBeInTheDocument();
