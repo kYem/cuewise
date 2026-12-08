@@ -4,6 +4,7 @@ import {
   EXTENSION_NAME,
   envDefines,
   FIREFOX_ADDON_ID,
+  oauthBuildWarnings,
   oauthFeatures,
   TARGETS,
   targetBrowser,
@@ -124,5 +125,23 @@ describe('oauthFeatures', () => {
     ['notion', 'VITE_NOTION_CLIENT_ID'],
   ] as const)('treats a blank %s client id as unset', (feature, key) => {
     expect(oauthFeatures({ ...FULL_ENV, [key]: '  ' })[feature]).toBe(false);
+  });
+});
+
+describe('oauthBuildWarnings', () => {
+  it('warns when the Gmail flag is on without the Google client id', () => {
+    expect(
+      oauthBuildWarnings({ ...FULL_ENV, VITE_GMAIL_INBOX: 'true', VITE_GOOGLE_OAUTH_CLIENT_ID: '' })
+    ).toHaveLength(1);
+  });
+
+  it('stays quiet when Gmail can be built', () => {
+    expect(oauthBuildWarnings({ ...FULL_ENV, VITE_GMAIL_INBOX: 'true' })).toEqual([]);
+  });
+
+  it('stays quiet for a Firefox build, which drops Gmail on purpose', () => {
+    expect(
+      oauthBuildWarnings(buildEnvFor('firefox', { ...FULL_ENV, VITE_GMAIL_INBOX: 'true' }))
+    ).toEqual([]);
   });
 });

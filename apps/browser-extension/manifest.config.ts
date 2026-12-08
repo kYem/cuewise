@@ -4,11 +4,15 @@ import { devHostPermissions } from './manifest/dev-host-permissions';
 import {
   buildEnvFor,
   EXTENSION_NAME,
+  oauthBuildWarnings,
   oauthFeatures,
   TARGETS,
   targetBrowser,
 } from './manifest/target-browser';
 import pkg from './package.json';
+
+// crxjs evaluates the manifest several times per build.
+const shownWarnings = new Set<string>();
 
 export default defineManifest(async (env) => {
   const browser = targetBrowser();
@@ -21,6 +25,12 @@ export default defineManifest(async (env) => {
     notion: notionEnabled,
     gmail: gmailEnabled,
   } = oauthFeatures(viteEnv);
+  for (const warning of oauthBuildWarnings(viteEnv)) {
+    if (!shownWarnings.has(warning)) {
+      shownWarnings.add(warning);
+      console.warn(`\n⚠ ${warning}\n`);
+    }
+  }
 
   // Local unpacked builds only: pins the Web Store ID for chrome.identity; release leaves it unset.
   const extensionKey = viteEnv.VITE_EXTENSION_KEY ?? '';
