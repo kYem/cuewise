@@ -531,16 +531,11 @@ const homeRows = {
   },
   position: {
     label: 'Position',
-    keywords: 'weather left right position',
+    keywords: 'widget corner left right position',
   },
   cities: {
     label: 'Cities',
     keywords: 'world clock city time zone timezone add remove rename',
-  },
-  worldClockPosition: {
-    label: 'Position',
-    help: 'With the big clock on, cities show under it instead',
-    keywords: 'world clock left right position',
   },
   quoteDisplay: {
     label: 'Quote display',
@@ -684,18 +679,16 @@ type SubgroupRenderer = (
 
 const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   showClock: ({ s, set, filter }) => (
-    <SettingSubgroup>
-      <SettingRow {...homeRows.timeFormat} filter={filter}>
-        <Segmented
-          value={s.timeFormat}
-          onChange={(v) => set({ timeFormat: v })}
-          options={TIME_FORMAT_OPTIONS}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    <SettingRow {...homeRows.timeFormat} filter={filter}>
+      <Segmented
+        value={s.timeFormat}
+        onChange={(v) => set({ timeFormat: v })}
+        options={TIME_FORMAT_OPTIONS}
+      />
+    </SettingRow>
   ),
   showWeather: ({ s, set, filter }) => (
-    <SettingSubgroup>
+    <>
       <SettingRow {...homeRows.location} filter={filter}>
         <WeatherLocationPicker />
       </SettingRow>
@@ -706,30 +699,41 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
           onChange={(v) => set({ weatherUnits: v })}
         />
       </SettingRow>
-      <SettingRow {...homeRows.position} filter={filter}>
-        <Segmented
-          value={s.weatherPosition}
-          options={CORNER_OPTIONS}
-          onChange={(v) => set({ weatherPosition: v })}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    </>
   ),
   showWorldClock: ({ s, set, filter }) => (
-    <SettingSubgroup>
-      <SettingRow {...homeRows.cities} filter={filter} stack>
-        <WorldClockSettings zones={s.worldClocks} onChange={(v) => set({ worldClocks: v })} />
-      </SettingRow>
-      <SettingRow {...homeRows.worldClockPosition} filter={filter}>
-        <Segmented
-          value={s.worldClockPosition}
-          options={CORNER_OPTIONS}
-          onChange={(v) => set({ worldClockPosition: v })}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    <SettingRow {...homeRows.cities} filter={filter} stack>
+      <WorldClockSettings zones={s.worldClocks} onChange={(v) => set({ worldClocks: v })} />
+    </SettingRow>
   ),
 };
+
+function WidgetSettings({
+  widget,
+  s,
+  set,
+  filter,
+}: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set' | 'filter'>) {
+  const extra = HOME_SUBGROUPS[widget.key]?.({ s, set, filter });
+  const position = widget.where(s) === 'Center' ? undefined : widget.position;
+  if (!extra && !position) {
+    return null;
+  }
+  return (
+    <SettingSubgroup>
+      {extra}
+      {position && (
+        <SettingRow {...homeRows.position} filter={filter}>
+          <Segmented
+            value={s[position]}
+            options={CORNER_OPTIONS}
+            onChange={(v) => set({ [position]: v })}
+          />
+        </SettingRow>
+      )}
+    </SettingSubgroup>
+  );
+}
 
 function HomeSection({ s, set, filter }: SettingsSectionProps) {
   const quotesVisible = s.quoteDisplayMode !== 'hidden';
@@ -751,7 +755,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
               onChange={(v) => set(widgetPatch(widget.key, v))}
             />
           </SettingRow>
-          {s[widget.key] && HOME_SUBGROUPS[widget.key]?.({ s, set, filter })}
+          {s[widget.key] && <WidgetSettings widget={widget} s={s} set={set} filter={filter} />}
         </Fragment>
       ))}
       <SettingDivider />

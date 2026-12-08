@@ -317,6 +317,25 @@ describe('settings sections', () => {
       expect(screen.queryByText('Cities')).not.toBeInTheDocument();
     });
 
+    it('moves notes to the other corner from its own row', () => {
+      const { set } = renderSection('home', '', { showNotes: true, notesPosition: 'left' });
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Right' })[1] as HTMLElement);
+
+      expect(set).toHaveBeenCalledWith({ notesPosition: 'right' });
+    });
+
+    it('offers no corner for the world clock while the big clock holds it', () => {
+      renderSection('home', '', {
+        showClock: true,
+        showWorldClock: true,
+        showQuickLinks: false,
+        showNotes: false,
+      });
+
+      expect(screen.queryByRole('button', { name: 'Left' })).not.toBeInTheDocument();
+    });
+
     it('moves the world clock chip to the other corner', () => {
       const { set } = renderSection('home', '', { showWorldClock: true });
 
