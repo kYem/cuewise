@@ -83,18 +83,22 @@ function renderSection(
 
 const cloudSyncSwitch = () => screen.getByRole('checkbox', { name: 'Cloud Sync' });
 
-// Signed out with Google available, the sign-in shows at once; without it, the switch opens it.
-const openSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
+// Signed out with Google on hand there is no switch: the sign-in is already on screen.
+const toggleSyncOrSeeSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
   const toggle = screen.queryByRole('checkbox', { name: 'Cloud Sync' });
-  if (toggle !== null) {
-    await user.click(toggle);
+  if (toggle === null) {
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    return;
   }
+  await user.click(toggle);
 };
-const openSignInNow = () => {
+const toggleSyncOrSeeSignInNow = () => {
   const toggle = screen.queryByRole('checkbox', { name: 'Cloud Sync' });
-  if (toggle !== null) {
-    fireEvent.click(toggle);
+  if (toggle === null) {
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    return;
   }
+  fireEvent.click(toggle);
 };
 const deviceNameField = async (user: ReturnType<typeof userEvent.setup>) => {
   const change = screen.queryByRole('button', { name: 'Change device name' });
@@ -111,7 +115,7 @@ const openEnrollCodeInput = async (user: ReturnType<typeof userEvent.setup>) => 
 };
 
 const enterEnableStep = async (user: ReturnType<typeof userEvent.setup>, accountId: string) => {
-  await openSignIn(user);
+  await toggleSyncOrSeeSignIn(user);
   await user.type(screen.getByLabelText('Account ID'), accountId);
 };
 
@@ -191,34 +195,54 @@ describe('SyncSettingsSectionComponent', () => {
     expect(cloudSyncSwitch()).not.toBeChecked();
   });
 
-  it('names this device under the sign-in, and lets the user change it', async () => {
+  it('names this device under the sign-in, and signs in with the name the user typed', async () => {
     const user = userEvent.setup();
-    renderSection(new FakeSyncController());
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+      configurable: true,
+    });
+    const controller = new FakeSyncController();
+    renderSection(controller);
+    expect(screen.getByText(/Shown as “Mac” on your other devices/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Device name')).not.toBeInTheDocument();
 
-    const field = await deviceNameField(user);
+    await user.click(screen.getByRole('button', { name: 'Change device name' }));
+    await user.clear(screen.getByLabelText('Device name'));
+    await user.type(screen.getByLabelText('Device name'), 'Work Mac');
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
-    expect(field.value.length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(controller.calls).toContainEqual({
+        method: 'enableWithGoogle',
+        args: ['Work Mac', undefined],
+      })
+    );
   });
 
-  it('shows account id and device name inputs after toggling the switch on', async () => {
+  it('finds the sign-in by searching for it', () => {
+    renderSection(new FakeSyncController(), { filter: 'sign in' });
+
+    expect(screen.getByText('Sign in to Cuewise')).toBeInTheDocument();
+  });
+
+  it('shows account id and device name inputs for signing in', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.getByLabelText('Account ID')).toBeInTheDocument();
     const deviceNameInput = await deviceNameField(user);
     expect(deviceNameInput.value.length).toBeGreaterThan(0);
   });
 
-  it('shows the Sign in with Google button after toggling the switch on', async () => {
+  it('shows the Sign in with Google button while signed out', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
   });
@@ -229,7 +253,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.googleAvailable = false;
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.queryByRole('button', { name: 'Sign in with Google' })).not.toBeInTheDocument();
     expect(await deviceNameField(user)).toBeInTheDocument();
@@ -240,7 +264,7 @@ describe('SyncSettingsSectionComponent', () => {
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     const deviceNameInput = await deviceNameField(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
@@ -258,7 +282,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: true, recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     expect(await screen.findByText('Save your recovery code')).toBeInTheDocument();
@@ -273,7 +297,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'auth' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -285,7 +309,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextEnableWithGoogle();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await user.click(await screen.findByRole('button', { name: 'Cancel sign-in' }));
 
@@ -300,7 +324,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextEnableWithGoogle();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     // Sign-in is pending, but with no cancelEnableWithGoogle the UI must not offer a dead button.
@@ -316,7 +340,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'auth', detail: 'cancelled' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     // The button settles back to idle for another attempt, with no error surfaced.
@@ -330,7 +354,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'cancelled', recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     expect(await screen.findByText('Save your recovery code')).toBeInTheDocument();
@@ -338,7 +362,7 @@ describe('SyncSettingsSectionComponent', () => {
     expect(screen.getByTestId('recovery-code-display')).toHaveTextContent(CODE.replaceAll('-', ''));
     // A modal with no explanation, beside a switch still reading on, is not a coherent screen.
     expect(toastWarning).toHaveBeenCalledWith(expect.stringContaining('disconnected before setup'));
-    expect(screen.queryByTestId('sync-status-pill')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in with Google', hidden: true })).toBeEnabled();
     expect(toastError).not.toHaveBeenCalled();
   });
 
@@ -349,7 +373,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnrollWithCode({ ok: false, reason: 'cancelled', recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
     await user.type(screen.getByLabelText(/recovery code/i), CODE);
@@ -365,7 +389,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'cancelled', recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     await screen.findByText('Save your recovery code');
@@ -380,7 +404,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextEnableWithGoogle();
     const { unmount } = renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     unmount();
     await act(async () => {
@@ -402,7 +426,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'cancelled' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     await waitFor(() =>
@@ -423,7 +447,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'error', detail: 'cancelled' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -437,7 +461,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'auth', detail: 'token-expired' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -453,7 +477,7 @@ describe('SyncSettingsSectionComponent', () => {
     act(() => controller.setStatus('active'));
 
     // Disable, then re-enable → fetch B resolves with account B.
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
     act(() => controller.setStatus('active'));
@@ -481,7 +505,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextEnableWithGoogle();
     const { unmount } = renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     unmount();
     act(() => controller.resolveEnableWithGoogle({ ok: true, recoveryCode: CODE }));
@@ -510,7 +534,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnrollWithCode({ ok: false, reason: 'auth', detail: 'cancelled' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
     await user.type(screen.getByLabelText(/recovery code/i), CODE);
@@ -589,7 +613,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextEnableWithGoogle();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
     const pendingButton = await screen.findByRole('button', { name: /signing in/i });
@@ -611,7 +635,7 @@ describe('SyncSettingsSectionComponent', () => {
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.queryByLabelText('Account ID')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
@@ -733,7 +757,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnrollWithCode({ ok: true });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     const deviceName = (await deviceNameField(user)).value;
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
@@ -760,7 +784,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnrollWithCode({ ok: false, reason: 'cancelled', recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
     await user.type(screen.getByLabelText(/recovery code/i), CODE);
@@ -776,7 +800,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: true });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     const deviceName = (await deviceNameField(user)).value;
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
@@ -800,7 +824,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: true }); // the re-auth succeeds
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     const deviceName = (await deviceNameField(user)).value;
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
@@ -824,7 +848,7 @@ describe('SyncSettingsSectionComponent', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.getByText(DISABLE_MESSAGE)).toBeInTheDocument();
   });
@@ -835,7 +859,7 @@ describe('SyncSettingsSectionComponent', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
 
     await waitFor(() => expect(controller.calls).toContainEqual({ method: 'disable', args: [] }));
@@ -855,7 +879,7 @@ describe('SyncSettingsSectionComponent', () => {
     expect(screen.getByTestId('unsaved-code-banner')).toBeInTheDocument();
 
     act(() => controller.setStatus('active'));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.queryByText(DISABLE_MESSAGE)).not.toBeInTheDocument();
     expect(screen.getByText(/regenerate and save one first/i)).toBeInTheDocument();
@@ -1102,7 +1126,7 @@ describe('SyncSettingsSectionComponent', () => {
     act(() => controller.setStatus('active'));
     await screen.findByText('Signed in as a@example.com');
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
 
@@ -1236,7 +1260,7 @@ describe('SyncSettingsSectionComponent', () => {
       expect(controller.calls.filter((c) => c.method === 'getDetails')).toHaveLength(2)
     );
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     expect(screen.queryByTestId('sync-account-label')).not.toBeInTheDocument();
 
@@ -2043,7 +2067,7 @@ describe('SyncSettingsSectionComponent', () => {
     act(() => controller.setStatus('active'));
     await screen.findByText(DEVICE_FAILURE_MESSAGE);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
     act(() => controller.setStatus('active'));
@@ -2061,7 +2085,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextSyncNow();
 
     await user.click(screen.getByRole('button', { name: 'Sync now' }));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
     act(() => controller.setStatus('active'));
@@ -2084,7 +2108,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextSyncNow();
 
     await user.click(screen.getByRole('button', { name: 'Sync now' }));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
 
@@ -2216,7 +2240,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextSyncNow();
 
     await user.click(screen.getByRole('button', { name: 'Sync now' }));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
 
@@ -2244,7 +2268,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextSyncNow();
 
     await user.click(screen.getByRole('button', { name: 'Sync now' }));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
 
@@ -2266,7 +2290,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.deferNextSyncNow();
 
     await user.click(screen.getByRole('button', { name: 'Sync now' }));
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
     act(() => controller.setStatus('off'));
 
@@ -2378,7 +2402,7 @@ describe('SyncSettingsSectionComponent', () => {
     controller.scriptEnableWithGoogle({ ok: false, reason: 'error' });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     // The engine surfaces the sign-in failure as the error status.
     act(() => controller.setStatus('error'));
@@ -2475,7 +2499,7 @@ describe('SyncSettingsSectionComponent', () => {
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(await deviceNameField(user)).toHaveValue('Mac');
   });
@@ -2489,7 +2513,7 @@ describe('SyncSettingsSectionComponent', () => {
     const controller = new FakeSyncController();
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(await deviceNameField(user)).toHaveValue('This device');
   });
@@ -2543,7 +2567,7 @@ describe('SyncSettingsSectionComponent', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
 
     expect(await screen.findByText('Processing...')).toBeInTheDocument();
@@ -2561,7 +2585,7 @@ describe('SyncSettingsSectionComponent', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.click(screen.getByRole('button', { name: 'Disable' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -2771,7 +2795,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
       renderSection(controller);
 
-      await openSignIn(user);
+      await toggleSyncOrSeeSignIn(user);
       await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
 
       const dialog = await screen.findByRole('dialog');
@@ -2792,7 +2816,7 @@ describe('SyncSettingsSectionComponent', () => {
       settingsMock.syncEnabled = true;
       try {
         renderSection(controller);
-        openSignInNow();
+        toggleSyncOrSeeSignInNow();
         fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
         await flush();
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -2817,7 +2841,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.deferNextEnrollWithCode();
       try {
         renderSection(controller);
-        openSignInNow();
+        toggleSyncOrSeeSignInNow();
         fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
         await flush();
         fireEvent.click(screen.getByRole('button', { name: PAIRING_CODE_LINK }));
@@ -2849,7 +2873,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.scriptReconnect({ ok: false, reason: 'bad-code', detail: 'checksum' });
       try {
         renderSection(controller);
-        openSignInNow();
+        toggleSyncOrSeeSignInNow();
         fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
         await flush();
         await pollTick();
@@ -2878,7 +2902,7 @@ describe('SyncSettingsSectionComponent', () => {
       controller.deferNextEnrollWithCode();
       try {
         renderSection(controller);
-        openSignInNow();
+        toggleSyncOrSeeSignInNow();
         fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
         await flush();
         fireEvent.click(screen.getByRole('button', { name: PAIRING_CODE_LINK }));

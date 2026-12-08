@@ -2,18 +2,22 @@ import { logger } from '@cuewise/shared';
 import { Blocks } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
+import { isSyncSignedIn, useSyncStatus } from '../../hooks/useSyncSignedIn';
 import type { NotionHost } from '../../notion/notion-host';
 import { type NotionView, useNotionStore } from '../../stores/notion-store';
 import { SelectControl, SettingRow } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
-import { SignInButton } from './SignInButton';
+import {
+  NEEDS_ACCOUNT_HELP,
+  SIGN_IN_EXPIRED_HELP,
+  SignInButton,
+  signedOutHelp,
+} from './SignInButton';
 import type { SettingsSectionProps } from './settings-types';
 
 export const INTEGRATIONS_SECTION_ID = 'integrations';
 const LABEL = 'Notion';
 const KEYWORDS = 'integrations notion connect table database tasks disconnect';
-const SIGN_IN_HELP = 'Needs a Cuewise account.';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -24,7 +28,7 @@ function helpFor(view: NotionView): string {
     case 'failed':
       return "Couldn't check your Notion connection.";
     case 'unavailable':
-      return 'Your Cuewise sign-in has expired.';
+      return SIGN_IN_EXPIRED_HELP;
     case 'disconnected':
       return 'Show the tasks from one Notion table in Cuewise.';
     case 'connecting':
@@ -52,7 +56,8 @@ const NotionSettings: React.FC<{
   filter: string;
   onOpenSection: (id: string) => void;
 }> = ({ host, filter, onOpenSection }) => {
-  const signedIn = useSyncSignedIn();
+  const syncStatus = useSyncStatus();
+  const signedIn = isSyncSignedIn(syncStatus);
   const view = useNotionStore((s) => s.view);
   const busy = useNotionStore((s) => s.busy);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -68,8 +73,13 @@ const NotionSettings: React.FC<{
 
   if (!signedIn) {
     return (
-      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
-        <SignInButton onOpenSection={onOpenSection} service={LABEL} />
+      <SettingRow
+        label={LABEL}
+        help={signedOutHelp(syncStatus)}
+        keywords={KEYWORDS}
+        filter={filter}
+      >
+        <SignInButton status={syncStatus} service={LABEL} onOpenSection={onOpenSection} />
       </SettingRow>
     );
   }
@@ -92,9 +102,7 @@ const NotionSettings: React.FC<{
   );
 
   let controls: React.ReactNode = null;
-  if (view.status === 'unavailable') {
-    controls = <SignInButton onOpenSection={onOpenSection} service={LABEL} again />;
-  } else if (view.status === 'failed') {
+  if (view.status === 'failed') {
     controls = (
       <button
         type="button"
@@ -228,7 +236,7 @@ export function createNotionSettingsSection(host: NotionHost): SettingsSection {
     get rows() {
       return [
         { label: LABEL, help: helpFor(useNotionStore.getState().view), keywords: KEYWORDS },
-        { label: LABEL, help: SIGN_IN_HELP },
+        { label: LABEL, help: `${NEEDS_ACCOUNT_HELP} ${SIGN_IN_EXPIRED_HELP}` },
       ];
     },
     terms: KEYWORDS,

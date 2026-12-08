@@ -35,12 +35,14 @@ function renderSection(controller: FakeSyncController) {
   );
 }
 
-// Signed out with Google available, the sign-in shows at once; without it, the switch opens it.
-const openSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
+// Signed out with Google on hand there is no switch: the sign-in is already on screen.
+const toggleSyncOrSeeSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
   const toggle = screen.queryByRole('checkbox', { name: 'Cloud Sync' });
-  if (toggle !== null) {
-    await user.click(toggle);
+  if (toggle === null) {
+    expect(screen.getByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    return;
   }
+  await user.click(toggle);
 };
 const deviceNameField = async (user: ReturnType<typeof userEvent.setup>) => {
   const change = screen.queryByRole('button', { name: 'Change device name' });
@@ -72,7 +74,7 @@ describe('enable-sync UI end-to-end flow', () => {
     controller.scriptEnable({ ok: true, recoveryCode: CODE });
     renderSection(controller);
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
     await user.type(screen.getByLabelText('Account ID'), 'acct-1');
     const deviceNameInput = await deviceNameField(user);
     await user.clear(deviceNameInput);
@@ -134,7 +136,7 @@ describe('enable-sync UI end-to-end flow', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await openSignIn(user);
+    await toggleSyncOrSeeSignIn(user);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(DISABLE_MESSAGE)).toBeInTheDocument();

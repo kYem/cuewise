@@ -1,7 +1,7 @@
 import { logger, type ResendNotice } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
+import { isSyncSignedIn, useSyncStatus } from '../../hooks/useSyncSignedIn';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import { type ConnectOutcome, connectIntegration } from '../../integrations/connect-integration';
@@ -9,7 +9,12 @@ import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
-import { SignInButton } from './SignInButton';
+import {
+  NEEDS_ACCOUNT_HELP,
+  SIGN_IN_EXPIRED_HELP,
+  SignInButton,
+  signedOutHelp,
+} from './SignInButton';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
@@ -32,17 +37,16 @@ type ResendView =
 const HELP: Record<ResendView['status'], string> = {
   loading: 'Checking your Resend connection…',
   failed: "Couldn't reach Cuewise to check your Resend connection.",
-  unavailable: 'Your Cuewise sign-in has expired.',
+  unavailable: SIGN_IN_EXPIRED_HELP,
   disconnected:
     'Get a notification when an email arrives in Resend. Resend asks for full access, the only kind that can read received mail.',
   reauth: 'Connect Resend again to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
-const SIGN_IN_HELP = 'Needs a Cuewise account.';
 export const resendSearchRow = {
   label: LABEL,
   keywords: KEYWORDS,
-  help: [SIGN_IN_HELP, ...Object.values(HELP)].join(' '),
+  help: [NEEDS_ACCOUNT_HELP, ...Object.values(HELP)].join(' '),
 };
 const REAUTH_PROBLEM = "Resend stopped accepting Cuewise's access.";
 const NARROWED = "Choose Full access on Resend's screen. Sending access can't read mail.";
@@ -65,7 +69,8 @@ export const ResendInboxRow: React.FC<{
   onOpenSection: (id: string) => void;
 }> = ({ host, filter, onOpenSection }) => {
   const { api } = host;
-  const signedIn = useSyncSignedIn();
+  const syncStatus = useSyncStatus();
+  const signedIn = isSyncSignedIn(syncStatus);
   const [view, setView] = useState<ResendView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<'connecting' | 'disconnecting' | null>(null);
@@ -138,8 +143,13 @@ export const ResendInboxRow: React.FC<{
 
   if (!signedIn) {
     return (
-      <SettingRow label={LABEL} help={SIGN_IN_HELP} keywords={KEYWORDS} filter={filter}>
-        <SignInButton onOpenSection={onOpenSection} service={LABEL} />
+      <SettingRow
+        label={LABEL}
+        help={signedOutHelp(syncStatus)}
+        keywords={KEYWORDS}
+        filter={filter}
+      >
+        <SignInButton status={syncStatus} service={LABEL} onOpenSection={onOpenSection} />
       </SettingRow>
     );
   }
@@ -255,8 +265,6 @@ export const ResendInboxRow: React.FC<{
         {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
       </button>
     );
-  } else if (view.status === 'unavailable') {
-    controls = <SignInButton onOpenSection={onOpenSection} service={LABEL} again />;
   } else if (view.status === 'failed') {
     controls = (
       <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>

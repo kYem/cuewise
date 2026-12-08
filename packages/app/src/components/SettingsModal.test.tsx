@@ -13,6 +13,7 @@ import {
   createNotionSettingsSection,
   INTEGRATIONS_SECTION_ID,
 } from './settings/NotionSettingsSection';
+import { syncSettingsSection } from './settings/SyncSettingsSection';
 
 const integrations = createNotionSettingsSection(fakeNotionHost());
 
@@ -120,6 +121,22 @@ describe('SettingsModal', () => {
     await user.type(searchBox(), 'connect resend again');
 
     expect(await screen.findByText('No settings match “connect resend again”')).toBeInTheDocument();
+  });
+
+  it('opens Cloud Sync, with the search cleared, from a signed-out Sign in', async () => {
+    const user = userEvent.setup();
+    const inbox = createInboxSettingsSection({ resend: fakeResendHost() });
+    render(
+      <SyncControllerContext.Provider value={new FakeSyncController()}>
+        <SettingsModal isOpen onClose={vi.fn()} extraSections={[syncSettingsSection, inbox]} />
+      </SyncControllerContext.Provider>
+    );
+
+    await user.type(searchBox(), 'resend');
+    await user.click(await screen.findByRole('button', { name: 'Sign in to connect Resend' }));
+
+    expect(activeHeading('Cloud Sync')).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
   });
 
   it('focuses search when it opens', () => {

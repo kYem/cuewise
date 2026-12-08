@@ -196,14 +196,27 @@ describe('Resend row in Settings › Inbox', () => {
     const host = fakeResendHost();
     host.api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
 
-    const { onOpenSection } = renderResendInboxRow(host);
+    renderResendInboxRow(host);
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Sign in again to connect Resend' })
-    );
+    // Sync still reports a session, so Cloud Sync has nothing to sign in with yet: no button.
+    expect(await screen.findByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
+  });
+
+  it('offers to sign in again once sync reports the sign-in expired', async () => {
+    const { onOpenSection } = renderResendInboxRow(fakeResendHost(), 'needs_reauth');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Resend' }));
 
     expect(screen.getByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
     expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+  });
+
+  it('offers no sign-in while one is under way', () => {
+    renderResendInboxRow(fakeResendHost(), 'connecting');
+
+    expect(screen.getByText('Signing in to Cuewise…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 
   it('retries a failed check', async () => {

@@ -15,6 +15,6 @@ export interface SettingsSectionProps {
   onReset: () => void;
   /** Open the standalone sounds & playlists panel (used by Sound & music). */
   onOpenSoundsPanel: () => void;
-  /** Switch the open settings to another section, by id. */
+  /** Open another section by id, clearing any search. */
   onOpenSection: (id: string) => void;
 }

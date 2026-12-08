@@ -44,6 +44,8 @@ const SYNC_HELP = "Encrypted on this device before it leaves — we can't read y
 const SEARCH_TERMS = 'cloud sync encrypted end-to-end recovery code account device backup';
 const SIGN_IN_LABEL = 'Sign in to Cuewise';
 const SIGN_IN_HELP = "End-to-end encrypted: we can't read your data.";
+// The panel under this row has no filter of its own, so the row matches whatever finds the section.
+const SIGN_IN_KEYWORDS = `${SEARCH_TERMS} ${SYNC_LABEL} ${SYNC_HELP}`;
 const ACCOUNT_BENEFITS = [
   'Your Cuewise on every device',
   'An encrypted backup of your data',
@@ -472,7 +474,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   if (!controller) {
     return null;
   }
-  if (!settingsMatch(filter, SYNC_LABEL, SYNC_HELP, SEARCH_TERMS)) {
+  if (!settingsMatch(filter, SYNC_LABEL, SYNC_HELP, SIGN_IN_LABEL, SIGN_IN_HELP, SEARCH_TERMS)) {
     return null;
   }
 
@@ -951,8 +953,6 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   // Gated on 'active' because that is the only status where Regenerate, the one fix, renders.
   const noRecoveryCode = status === 'active' && details?.recoveryEnvelope === 'missing';
 
-  // The enable step's sign-in-options div groups Google today; a "Sign in with Apple"
-  // button drops in next to it later.
   return (
     <div>
       {signInFirst ? (
@@ -960,7 +960,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
           label={SIGN_IN_LABEL}
           help={SIGN_IN_HELP}
           filter={filter}
-          keywords={SEARCH_TERMS}
+          keywords={SIGN_IN_KEYWORDS}
         >
           {null}
         </SettingRow>
@@ -1284,6 +1284,9 @@ export const syncSettingsSection: SettingsSection = {
   label: 'Cloud Sync',
   icon: CloudUpload,
   component: SyncSettingsSectionComponent,
-  rows: [{ label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS }],
+  rows: [
+    { label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS },
+    { label: SIGN_IN_LABEL, help: SIGN_IN_HELP, keywords: SEARCH_TERMS },
+  ],
   terms: SEARCH_TERMS,
 };

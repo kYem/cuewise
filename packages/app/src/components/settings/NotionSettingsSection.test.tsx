@@ -39,16 +39,21 @@ describe('Notion settings', () => {
     expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
 
-  it('sends the user to Cloud Sync when the Cuewise sign-in expired', async () => {
+  it('says the sign-in expired while sync still reports a session', async () => {
     const host = fakeNotionHost();
     host.api.getNotionConnection.mockRejectedValue(
       Object.assign(new Error('invalid_token'), { code: 'invalid_token' })
     );
-    const { onOpenSection } = renderNotionSection(host);
+    renderNotionSection(host);
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Sign in again to connect Notion' })
-    );
+    expect(await screen.findByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
+  });
+
+  it('offers to sign in again once sync reports the sign-in expired', async () => {
+    const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'needs_reauth');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
 
     expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
