@@ -201,7 +201,9 @@ async function notionClip(extensionDir: string) {
     });
     await clip.hold(0.2);
     await clip.click();
-    await clip.hold(0.9);
+    // Off the checkbox, so its tick plays in view.
+    await clip.to({ point: { x: tick.x + 64, y: tick.y + 12 }, seconds: 0.35 });
+    await clip.hold(0.8);
     const completed = await clip.centerOf(page.getByRole('button', { name: /^Show completed/ }));
     await clip.to({ point: completed, focus: { x: row.x, y: completed.y }, seconds: 0.9 });
     await clip.hold(0.15);
