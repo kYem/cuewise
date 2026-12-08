@@ -21,3 +21,4 @@ The maintained recipes for proving extension features work. Each file follows th
 | Quotes page and the new-tab quote | none | `quotes-flows`, `quotes-critique`, `quotes-theme` |
 | Drawn backgrounds and the glass theme | none | `drawn-background` |
 | Weather widget location | none | `weather-location` |
+| Widget corners: Home screen toggles and the widget picker (Inbox needs the Gmail flags) | none | `widget-corners` |

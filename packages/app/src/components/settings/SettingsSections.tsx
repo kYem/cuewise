@@ -2,7 +2,6 @@ import {
   ALL_FOCUS_IMAGE_CATEGORIES,
   type ConceptCadence,
   type ConceptFraming,
-  type CornerPosition,
   type FocusImageCategory,
   type FocusPosition,
   formatHourMinute,
@@ -38,7 +37,9 @@ import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { useQuoteStore } from '../../stores/quote-store';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
+import { CornerToggle } from '../widgets/CornerToggle';
 import {
+  cornerPatch,
   type HomeWidget,
   type HomeWidgetKey,
   offeredHomeWidgets,
@@ -94,11 +95,6 @@ const FOCUS_POSITION_OPTIONS: { value: FocusPosition; label: string }[] = [
 const TIME_FORMAT_OPTIONS: { value: TimeFormat; label: string }[] = [
   { value: '12h', label: '2:30 PM' },
   { value: '24h', label: '14:30' },
-];
-
-const CORNER_OPTIONS: { value: CornerPosition; label: string }[] = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
 ];
 
 const WEATHER_UNITS_OPTIONS: { value: WeatherUnitsPreference; label: string }[] = [
@@ -529,18 +525,9 @@ const homeRows = {
     label: 'Units',
     keywords: 'weather celsius fahrenheit units',
   },
-  position: {
-    label: 'Position',
-    keywords: 'weather left right position',
-  },
   cities: {
     label: 'Cities',
     keywords: 'world clock city time zone timezone add remove rename',
-  },
-  worldClockPosition: {
-    label: 'Position',
-    help: 'With the big clock on, cities show under it instead',
-    keywords: 'world clock left right position',
   },
   quoteDisplay: {
     label: 'Quote display',
@@ -684,18 +671,16 @@ type SubgroupRenderer = (
 
 const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
   showClock: ({ s, set, filter }) => (
-    <SettingSubgroup>
-      <SettingRow {...homeRows.timeFormat} filter={filter}>
-        <Segmented
-          value={s.timeFormat}
-          onChange={(v) => set({ timeFormat: v })}
-          options={TIME_FORMAT_OPTIONS}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    <SettingRow {...homeRows.timeFormat} filter={filter}>
+      <Segmented
+        value={s.timeFormat}
+        onChange={(v) => set({ timeFormat: v })}
+        options={TIME_FORMAT_OPTIONS}
+      />
+    </SettingRow>
   ),
   showWeather: ({ s, set, filter }) => (
-    <SettingSubgroup>
+    <>
       <SettingRow {...homeRows.location} filter={filter}>
         <WeatherLocationPicker />
       </SettingRow>
@@ -706,30 +691,42 @@ const HOME_SUBGROUPS: Partial<Record<HomeWidgetKey, SubgroupRenderer>> = {
           onChange={(v) => set({ weatherUnits: v })}
         />
       </SettingRow>
-      <SettingRow {...homeRows.position} filter={filter}>
-        <Segmented
-          value={s.weatherPosition}
-          options={CORNER_OPTIONS}
-          onChange={(v) => set({ weatherPosition: v })}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    </>
   ),
   showWorldClock: ({ s, set, filter }) => (
-    <SettingSubgroup>
-      <SettingRow {...homeRows.cities} filter={filter} stack>
-        <WorldClockSettings zones={s.worldClocks} onChange={(v) => set({ worldClocks: v })} />
-      </SettingRow>
-      <SettingRow {...homeRows.worldClockPosition} filter={filter}>
-        <Segmented
-          value={s.worldClockPosition}
-          options={CORNER_OPTIONS}
-          onChange={(v) => set({ worldClockPosition: v })}
-        />
-      </SettingRow>
-    </SettingSubgroup>
+    <SettingRow {...homeRows.cities} filter={filter} stack>
+      <WorldClockSettings zones={s.worldClocks} onChange={(v) => set({ worldClocks: v })} />
+    </SettingRow>
   ),
 };
+
+function widgetRow(widget: HomeWidget) {
+  const keywords = widget.position
+    ? `${widget.keywords} ${widget.label} position corner left right`
+    : widget.keywords;
+  return { label: widget.label, help: widget.help, keywords };
+}
+
+function WidgetCorner({
+  widget,
+  s,
+  set,
+}: { widget: HomeWidget } & Pick<SettingsSectionProps, 's' | 'set'>) {
+  const key = widget.position;
+  if (!s[widget.key] || !key) {
+    return null;
+  }
+  if (widget.where(s) === 'Center') {
+    return <span className="text-xs text-tertiary">Center</span>;
+  }
+  return (
+    <CornerToggle
+      label={`${widget.label} position`}
+      value={s[key]}
+      onChange={(corner) => set(cornerPatch(key, corner))}
+    />
+  );
+}
 
 function HomeSection({ s, set, filter }: SettingsSectionProps) {
   const quotesVisible = s.quoteDisplayMode !== 'hidden';
@@ -737,23 +734,26 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
 
   return (
     <div>
-      {settingsHomeWidgets().map((widget) => (
-        <Fragment key={widget.key}>
-          <SettingRow
-            label={widget.label}
-            filter={filter}
-            help={widget.help}
-            keywords={widget.keywords}
-          >
-            <Switch
-              label={widget.label}
-              checked={s[widget.key]}
-              onChange={(v) => set(widgetPatch(widget.key, v))}
-            />
-          </SettingRow>
-          {s[widget.key] && HOME_SUBGROUPS[widget.key]?.({ s, set, filter })}
-        </Fragment>
-      ))}
+      {settingsHomeWidgets().map((widget) => {
+        const renderSubgroup = HOME_SUBGROUPS[widget.key];
+        return (
+          <Fragment key={widget.key}>
+            <SettingRow {...widgetRow(widget)} filter={filter}>
+              <div className="flex items-center gap-3">
+                <WidgetCorner widget={widget} s={s} set={set} />
+                <Switch
+                  label={widget.label}
+                  checked={s[widget.key]}
+                  onChange={(v) => set(widgetPatch(widget.key, v))}
+                />
+              </div>
+            </SettingRow>
+            {s[widget.key] && renderSubgroup && (
+              <SettingSubgroup>{renderSubgroup({ s, set, filter })}</SettingSubgroup>
+            )}
+          </Fragment>
+        );
+      })}
       <SettingDivider />
       <SettingRow {...homeRows.quoteDisplay} filter={filter}>
         <Segmented
@@ -1074,6 +1074,13 @@ export interface SettingsSection {
   manualSave?: boolean;
 }
 
+export function sectionMatches(section: SettingsSection, query: string): boolean {
+  return (
+    settingsMatch(query, section.label, section.terms) ||
+    (section.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords)) ?? false)
+  );
+}
+
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped
 // id a compile error here (the open SettingsSection.id can't catch that by design).
 export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] = [
@@ -1114,7 +1121,7 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   {
     id: 'home',
     get rows() {
-      return [...Object.values(homeRows), ...settingsHomeWidgets()];
+      return [...Object.values(homeRows), ...settingsHomeWidgets().map(widgetRow)];
     },
     label: 'Home screen',
     icon: House,

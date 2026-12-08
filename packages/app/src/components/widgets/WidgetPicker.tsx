@@ -1,16 +1,11 @@
-import { type CornerPosition, logger, type Settings } from '@cuewise/shared';
+import { logger, type Settings } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { PanelLeft, PanelRight } from 'lucide-react';
 import type React from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { Switch } from '../settings/SettingControls';
-import { offeredHomeWidgets, widgetPatch } from './widget-catalog';
+import { CornerToggle } from './CornerToggle';
+import { cornerPatch, offeredHomeWidgets, widgetPatch } from './widget-catalog';
 import { matchesPreset, widgetPresets } from './widget-presets';
-
-const CORNERS: { value: CornerPosition; label: string; Icon: typeof PanelLeft }[] = [
-  { value: 'left', label: 'Left', Icon: PanelLeft },
-  { value: 'right', label: 'Right', Icon: PanelRight },
-];
 
 interface WidgetPickerProps {
   showPresets?: boolean;
@@ -70,32 +65,11 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
                 <span className="flex-shrink-0 text-xs text-tertiary">Center</span>
               )}
               {enabled && position !== undefined && where !== 'Center' && (
-                <fieldset
-                  aria-label={`${widget.label} position`}
-                  className="m-0 flex min-w-0 flex-shrink-0 rounded-full border-0 bg-surface-variant p-0.5"
-                >
-                  {CORNERS.map(({ value, label, Icon }) => {
-                    const active = settings[position] === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-label={label}
-                        title={`Top ${value}`}
-                        aria-pressed={active}
-                        onClick={() => save({ [position]: value })}
-                        className={cn(
-                          'rounded-full p-1 transition-colors',
-                          active
-                            ? 'bg-surface text-primary shadow-sm'
-                            : 'text-tertiary hover:text-primary'
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                      </button>
-                    );
-                  })}
-                </fieldset>
+                <CornerToggle
+                  label={`${widget.label} position`}
+                  value={settings[position]}
+                  onChange={(corner) => save(cornerPatch(position, corner))}
+                />
               )}
               <Switch
                 label={widget.label}

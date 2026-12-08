@@ -80,18 +80,18 @@ export const DEFAULT_SETTINGS: Settings = {
   showInbox: false,
   quickLinksPosition: 'left',
   notesPosition: 'left',
-  inboxPosition: 'left',
+  inboxPosition: 'right',
   inboxSound: 'gentle',
   inboxHoldDuringFocus: true,
   note: '',
   notesExpanded: false,
   notesPinned: false,
   showWeather: false, // Opt-in: the only widget that sends where you are off the device
-  weatherPosition: 'left', // Beside goals and quick links
+  weatherPosition: 'right',
   weatherUnits: 'auto', // Resolved from the device locale until the user overrides it
   showWorldClock: false,
   worldClocks: [],
-  worldClockPosition: 'right', // Beside the nav, away from weather's default corner
+  worldClockPosition: 'right',
   enableGoalTransfer: true,
   goalTransferTime: 20, // 8 PM (20:00)
   autoRollDueTasks: true,

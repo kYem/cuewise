@@ -6,12 +6,14 @@ import {
 } from '@cuewise/shared';
 import * as storage from '@cuewise/storage';
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeSource } from '../../inbox/__fixtures__/inbox.fixtures';
+import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { useSettingsStore } from '../../stores/settings-store';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
-import { SETTINGS_SECTIONS, settingsHomeWidgets } from './SettingsSections';
-import { settingsMatch } from './settings-match';
+import { HOME_WIDGETS } from '../widgets/widget-catalog';
+import { SETTINGS_SECTIONS, sectionMatches, settingsHomeWidgets } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
 
 vi.mock('@cuewise/storage', () => ({
@@ -67,9 +69,12 @@ function renderSection(id: string, filter = '', settingsOverrides: Partial<Setti
   return { ...render(<section.component {...props} />), set: props.set };
 }
 
-// Mirrors the section filter in ../SettingsModal — drifts silently if that changes.
+const CORNER_WIDGETS = HOME_WIDGETS.flatMap((w) =>
+  'position' in w ? [[w.label, w.key, w.position] as const] : []
+);
+
 function sectionsMatching(query: string) {
-  return SETTINGS_SECTIONS.filter((s) => settingsMatch(query, s.label, s.terms)).map((s) => s.id);
+  return SETTINGS_SECTIONS.filter((s) => sectionMatches(s, query)).map((s) => s.id);
 }
 
 describe('settings sections', () => {
@@ -317,12 +322,80 @@ describe('settings sections', () => {
       expect(screen.queryByText('Cities')).not.toBeInTheDocument();
     });
 
-    it('moves the world clock chip to the other corner', () => {
-      const { set } = renderSection('home', '', { showWorldClock: true });
+    describe('with an inbox offered', () => {
+      beforeEach(() => {
+        offerInboxWidget([fakeSource([])]);
+      });
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'Left' }).at(-1) as HTMLElement);
+      afterEach(() => {
+        offerInboxWidget([]);
+      });
 
-      expect(set).toHaveBeenCalledWith({ worldClockPosition: 'left' });
+      it.each(CORNER_WIDGETS)(
+        'moves %s to the other corner from its own row',
+        (label, key, position) => {
+          const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
+
+          const row = screen.getByRole('group', { name: `${label} position` });
+          fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
+
+          expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+        }
+      );
+
+      it.each(
+        CORNER_WIDGETS.flatMap(([label, key, position]) =>
+          (
+            [
+              ['Left', 'left'],
+              ['Right', 'right'],
+            ] as const
+          ).map(([side, corner]) => [label, side, key, position, corner] as const)
+        )
+      )('marks %s saved on the %s as selected', (label, side, key, position, corner) => {
+        renderSection('home', '', { [key]: true, [position]: corner });
+
+        const row = screen.getByRole('group', { name: `${label} position` });
+
+        expect(within(row).getByRole('button', { name: side })).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        );
+      });
+
+      it.each(CORNER_WIDGETS)('hides the %s corner while it is off', (label, key) => {
+        renderSection('home', '', { [key]: false });
+
+        expect(screen.queryByRole('group', { name: `${label} position` })).not.toBeInTheDocument();
+      });
+    });
+
+    it.each(['weather position', 'corner'])('lists Home screen for "%s"', (query) => {
+      expect(sectionsMatching(query)).toContain('home');
+    });
+
+    it('shows the widget switch when its position is searched while the widget is off', () => {
+      renderSection('home', 'weather position', { showWeather: false });
+
+      expect(screen.getByRole('checkbox', { name: 'Weather' })).toBeInTheDocument();
+    });
+
+    it('offers no corner for the world clock while the big clock holds it', () => {
+      renderSection('home', '', { showClock: true, showWorldClock: true });
+
+      expect(screen.queryByRole('group', { name: 'World clock position' })).not.toBeInTheDocument();
+    });
+
+    it('says the world clock sits in the center under the big clock', () => {
+      renderSection('home', '', { showClock: true, showWorldClock: true });
+
+      expect(screen.getByText('Center', { selector: 'span' })).toBeInTheDocument();
+    });
+
+    it('keeps the world clock cities under the big clock', () => {
+      renderSection('home', '', { showClock: true, showWorldClock: true });
+
+      expect(screen.getByText('Cities')).toBeInTheDocument();
     });
   });
 });

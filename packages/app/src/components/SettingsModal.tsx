@@ -10,7 +10,11 @@ import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStore } from '../stores/sounds-store';
 import { featureRequestUrl } from '../utils/feedback-url';
-import { SETTINGS_SECTIONS, type SettingsSection } from './settings/SettingsSections';
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSection,
+  sectionMatches,
+} from './settings/SettingsSections';
 import { planSettingsSideEffects } from './settings/settings-apply';
 import { settingsMatch } from './settings/settings-match';
 
@@ -344,11 +348,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   // Results follow the nav, except a section named by the query leads.
   const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
   const matched = allSections
-    .filter(
-      (sec) =>
-        settingsMatch(query, sec.label, sec.terms) ||
-        sec.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
-    )
+    .filter((sec) => sectionMatches(sec, query))
     .sort((a, b) => Number(named(b)) - Number(named(a)));
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
