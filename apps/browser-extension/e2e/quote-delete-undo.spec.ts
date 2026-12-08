@@ -8,7 +8,6 @@ import {
 } from './extension-harness';
 
 const UNDO_WINDOW_MS = 5_000;
-const ABANDONED_AFTER_MS = 5_000;
 
 // Inline: Playwright cannot load the CommonJS test-utils factories.
 function customQuote(id: string, text: string): Quote {
@@ -42,17 +41,15 @@ async function parkedDeleteCount(worker: Worker): Promise<number> {
   );
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-async function openQuotesWith(session: ExtensionSession, quote: Quote): Promise<Page> {
+async function openQuotesWith(
+  session: ExtensionSession,
+  quote: Quote,
+  ...others: Quote[]
+): Promise<Page> {
   await expect(async () => {
     await session.worker.evaluate(
-      (value) => chrome.storage.local.set({ customQuotes: [value] }),
-      quote
+      (values) => chrome.storage.local.set({ customQuotes: values }),
+      [quote, ...others]
     );
   }).toPass({ timeout: 5_000 });
   const page = await openNewTab(session);
@@ -65,21 +62,27 @@ test('a quote deleted just before the tab closes is gone in the next tab', async
   test.setTimeout(60_000);
   const session = await launchExtension();
   const quote = customQuote('e2e-closing', 'Deleted as the tab closes');
-  const page = await openQuotesWith(session, quote);
+  const kept = customQuote('e2e-kept', 'Kept to show the list has loaded');
+  const page = await openQuotesWith(session, quote, kept);
 
-  await page.getByRole('button', { name: 'Delete quote' }).click();
+  await page
+    .getByText(quote.text)
+    .locator('xpath=ancestor::*[.//button[@aria-label="Delete quote"]][1]')
+    .getByRole('button', { name: 'Delete quote' })
+    .click();
   await expect.poll(() => parkedDeleteCount(session.worker)).toBe(1);
   await page.close();
-  await sleep(UNDO_WINDOW_MS + ABANDONED_AFTER_MS);
 
   const next = await openNewTab(session, { firstVisit: false });
   await next.goto(`chrome-extension://${session.extensionId}/index.html#quotes`);
-
+  await expect(next.getByText(kept.text)).toBeVisible();
   await expect(next.getByText(quote.text)).toBeHidden();
-  const stored = await next.evaluate(
-    async () => (await chrome.storage.local.get('customQuotes')).customQuotes ?? []
+  const storedIds = await next.evaluate(async () =>
+    ((await chrome.storage.local.get('customQuotes')).customQuotes ?? []).map(
+      (q: { id: string }) => q.id
+    )
   );
-  expect(stored).toEqual([]);
+  expect(storedIds).toEqual([kept.id]);
   await session.context.close();
 });
 

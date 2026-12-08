@@ -1,4 +1,4 @@
-import { assertPersisted, getStorage } from '@cuewise/shared';
+import { assertPersisted, getStorage, logger } from '@cuewise/shared';
 import { withCollectionLock } from '@cuewise/storage';
 import { deleteQuotes } from './delete-quotes';
 
@@ -34,22 +34,24 @@ export function unparkQuoteDelete(key: string): Promise<boolean> {
   });
 }
 
-/** Past the end of the window, so a live page's own timer finishes its delete first. */
-export const ABANDONED_AFTER_MS = 5_000;
-
-export function finishAbandonedQuoteDeletes(now = Date.now()): Promise<void> {
+/** Runs every delete still parked, since a page that opens has no way to tell whether the one
+ * that parked it is still open. Returns how many failed; those stay parked for the next start. */
+export function finishParkedQuoteDeletes(): Promise<number> {
   return withCollectionLock('pendingQuoteDeletes', async () => {
     const pending = await readPending();
-    const abandoned = Object.entries(pending).filter(
-      ([, { dueAt }]) => dueAt + ABANDONED_AFTER_MS <= now
-    );
-    if (abandoned.length === 0) {
-      return;
+    const keys = Object.keys(pending);
+    for (const key of keys) {
+      try {
+        await deleteQuotes(pending[key].ids);
+        delete pending[key];
+      } catch (error) {
+        logger.error('Could not finish a parked quote delete', error);
+      }
     }
-    for (const [key, { ids }] of abandoned) {
-      await deleteQuotes(ids);
-      delete pending[key];
+    const failed = Object.keys(pending).length;
+    if (failed < keys.length) {
+      await writePending(pending);
     }
-    await writePending(pending);
+    return failed;
   });
 }

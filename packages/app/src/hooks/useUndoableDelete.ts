@@ -51,12 +51,18 @@ function release(ids: string[]): void {
   });
 }
 
+async function clearParked(key: string, batch: Batch): Promise<void> {
+  await unpark(key, batch).catch((error: unknown) => {
+    logger.warn('Deleted the quotes but could not clear their parked record', { error });
+  });
+}
+
 function warnTooLate(): void {
   useToastStore.getState().warning('Too late to undo, already deleted');
 }
 
 /** The parked record may still be there for the next page to run, so finish it now. */
-function goAheadWithDelete(error: unknown, commit: () => Promise<unknown>): Promise<unknown> {
+function goAheadWithDelete(error: unknown, commit: () => Promise<boolean>): Promise<boolean> {
   logger.error('Could not undo the delete', error);
   useToastStore.getState().warning('Could not undo, the delete went ahead');
   return commit();
@@ -64,7 +70,7 @@ function goAheadWithDelete(error: unknown, commit: () => Promise<unknown>): Prom
 
 /** Undo has to land before the write: the store write sends sync tombstones, so re-creating
  * the quotes afterwards would not bring them back on other devices. */
-export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
+export function useUndoableDelete(commit: (ids: string[]) => Promise<boolean>) {
   const pendingIds = usePendingDeletes((state) => state.ids);
   const commitRef = useRef(commit);
   commitRef.current = commit;
@@ -79,7 +85,7 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
       }
       commitRef
         .current(batch.ids)
-        .then(() => unpark(key, batch))
+        .then((deleted) => (deleted ? clearParked(key, batch) : undefined))
         .finally(() => release(batch.ids))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
     }, UNDO_WINDOW_MS);

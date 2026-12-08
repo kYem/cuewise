@@ -32,6 +32,7 @@ import {
 } from './__fixtures__/quote-store.fixtures';
 import { fakeObservableStore } from './__fixtures__/storage-changes.fixtures';
 import { useQuoteStore } from './quote-store';
+import * as pendingDeletes from './quote-store/pending-deletes';
 
 /** The load's reconcile re-reads, so the read has to answer what the load just wrote. */
 function readsBackWrites(): void {
@@ -150,6 +151,19 @@ describe('Quote Store', () => {
       // View count should have been incremented for current quote
       const currentQuoteInStore = state.quotes.find((q) => q.id === mockCurrentQuote.id);
       expect(currentQuoteInStore?.viewCount).toBe(1);
+    });
+
+    it('still loads quotes when parked deletes cannot be finished', async () => {
+      vi.spyOn(pendingDeletes, 'finishParkedQuoteDeletes').mockRejectedValueOnce(
+        new Error('quota')
+      );
+      vi.mocked(storage.getQuotes).mockResolvedValue(quoteFactory.buildList(2));
+      readsBackWrites();
+
+      await useQuoteStore.getState().initialize();
+
+      expect(useQuoteStore.getState().quotes).toHaveLength(2);
+      expect(useQuoteStore.getState().error).toBe(null);
     });
 
     it('should seed quotes when storage is empty', async () => {

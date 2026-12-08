@@ -1,6 +1,7 @@
 import { getStorage } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as pendingDeletes from '../stores/quote-store/pending-deletes';
 import { PENDING_QUOTE_DELETES_KEY } from '../stores/quote-store/pending-deletes';
 import { useToastStore } from '../stores/toast-store';
 import { UNDO_WINDOW_MS, usePendingDeletes, useUndoableDelete } from './useUndoableDelete';
@@ -153,5 +154,40 @@ describe('useUndoableDelete', () => {
 
     expect(lastToastMessage()).toBe('Too late to undo, already deleted');
     expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('keeps the delete parked for the next start when writing it fails', async () => {
+    const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => false)));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+
+    expect(await parkedKeys()).toHaveLength(1);
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('goes ahead with the delete when Undo cannot clear the parked record', async () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await vi.waitFor(async () => expect(await parkedKeys()).toHaveLength(1));
+    vi.spyOn(pendingDeletes, 'unparkQuoteDelete').mockRejectedValueOnce(new Error('locked'));
+
+    await undoFromToast();
+
+    expect(commit).toHaveBeenCalledWith(['a']);
+    expect(lastToastMessage()).toBe('Could not undo, the delete went ahead');
+  });
+
+  it('undoes quietly when the delete was never parked', async () => {
+    vi.spyOn(pendingDeletes, 'parkQuoteDelete').mockRejectedValueOnce(new Error('quota'));
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await undoFromToast();
+
+    expect(lastToastMessage()).toBe('Deleting quote');
+    expect(commit).not.toHaveBeenCalled();
   });
 });
