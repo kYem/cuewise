@@ -3,14 +3,20 @@ import { ALL_FOCUS_IMAGE_CATEGORIES, FOCUS_IMAGE_CATEGORIES } from '@cuewise/sha
 import { cn } from '@cuewise/ui';
 import { Check } from 'lucide-react';
 import type React from 'react';
+import { drawnArtUrl } from '../../utils/drawn-art';
 import { hostedThumbUrl, isHostedCategory } from '../../utils/hosted-art';
 import { unsplashImageUrl } from '../../utils/unsplash';
 
 // Tiles are ~100×56 CSS px; 2× covers retina without downloading the 1920px wallpaper.
 const THUMB_PARAMS = 'w=200&h=112&fit=crop&auto=format&q=60';
 
+const DRAWN_THUMB = drawnArtUrl('purple', 'dusk', 7);
+
 /** Unsplash photo id, or the slug for a hosted theme. */
 function thumbUrl(category: FocusImageCategory, imageId: string): string {
+  if (category === 'drawn') {
+    return DRAWN_THUMB;
+  }
   return isHostedCategory(category)
     ? hostedThumbUrl(category, imageId)
     : unsplashImageUrl(imageId, THUMB_PARAMS);
@@ -61,6 +67,10 @@ const CATEGORY_THUMBS: Record<FocusImageCategory, { imageId: string; fallback: s
   anime: {
     imageId: 'rainy-blue-hour',
     fallback: 'linear-gradient(135deg, #3d5a99, #141a3a)',
+  },
+  drawn: {
+    imageId: 'drawn',
+    fallback: 'linear-gradient(180deg, #6f4a99, #f7c59b)',
   },
   japan: {
     imageId: 'photo-1493515322954-4fa727e97985',

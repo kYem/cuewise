@@ -213,6 +213,7 @@ export const FOCUS_IMAGE_CATEGORY_IDS = [
   'ai',
   'classical',
   'anime',
+  'drawn',
   'japan',
   'space',
 ] as const;

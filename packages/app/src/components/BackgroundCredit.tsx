@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import type React from 'react';
+import { getDrawnArtTitle } from '../utils/drawn-art';
 import { getHostedArtTitle } from '../utils/hosted-art';
 import { getPhotoCredit, isCuratedUrl } from '../utils/unsplash';
 
@@ -40,7 +41,7 @@ export const BackgroundCredit: React.FC<BackgroundCreditProps> = ({
     return null;
   }
 
-  const artTitle = getHostedArtTitle(imageUrl);
+  const artTitle = getHostedArtTitle(imageUrl) ?? getDrawnArtTitle(imageUrl);
   return (
     // Bottom-left: the reminders button owns the bottom-right corner and would eat the clicks.
     // `group` drives the hover/focus reveal of the byline behind the location.
