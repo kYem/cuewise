@@ -52,6 +52,13 @@ describe('Notion settings', () => {
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 
+  it('offers no sign-in while one is under way', () => {
+    renderNotionSection(fakeNotionHost(), 'connecting');
+
+    expect(screen.getByText('Signing in to Cuewise…')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
+  });
+
   it('offers to sign in again once sync reports the sign-in expired', async () => {
     const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'needs_reauth');
 

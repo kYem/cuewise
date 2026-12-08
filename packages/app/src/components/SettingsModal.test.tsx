@@ -139,6 +139,19 @@ describe('SettingsModal', () => {
     expect(searchBox()).toHaveValue('');
   });
 
+  it('lists Cloud Sync for a search for "sign in"', async () => {
+    const user = userEvent.setup();
+    render(
+      <SyncControllerContext.Provider value={new FakeSyncController()}>
+        <SettingsModal isOpen onClose={vi.fn()} extraSections={[syncSettingsSection]} />
+      </SyncControllerContext.Provider>
+    );
+
+    await user.type(searchBox(), 'sign in');
+
+    expect(await screen.findByText('Sign in to Cuewise')).toBeInTheDocument();
+  });
+
   it('focuses search when it opens', () => {
     render(<SettingsModal isOpen onClose={vi.fn()} />);
 
