@@ -99,3 +99,13 @@ export function oauthFeatures(env: Partial<Record<OAuthEnvKey, string>>) {
     gmail: isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID) && env.VITE_GMAIL_INBOX === 'true',
   };
 }
+
+/** A flag that asks for Gmail but builds without it, which otherwise only shows as a missing button. */
+export function oauthBuildWarnings(env: Partial<Record<OAuthEnvKey, string>>): string[] {
+  if (env.VITE_GMAIL_INBOX === 'true' && !isSet(env.VITE_GOOGLE_OAUTH_CLIENT_ID)) {
+    return [
+      'VITE_GMAIL_INBOX is on but VITE_GOOGLE_OAUTH_CLIENT_ID is empty, so this build has no Gmail inbox. Is apps/browser-extension/.env missing?',
+    ];
+  }
+  return [];
+}
