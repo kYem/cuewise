@@ -1,4 +1,4 @@
-import { logger } from '@cuewise/shared';
+import { getTodayDateString, logger } from '@cuewise/shared';
 import { Copy, Download } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -23,7 +23,10 @@ function normalizeSegment(value: string): string {
 }
 
 function downloadName(accountEmail: string | null | undefined): string {
-  const name = accountEmail?.split('@')[0]?.replace(/[^\w.-]+/g, '-');
+  const name = accountEmail
+    ?.split('@')[0]
+    ?.replace(/[^\p{L}\p{N}._-]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
   return name ? `cuewise-recovery-code-${name}.txt` : 'cuewise-recovery-code.txt';
 }
 
@@ -31,7 +34,7 @@ function downloadText(code: string, accountEmail: string | null | undefined): st
   return [
     'Cuewise recovery code',
     ...(accountEmail ? [`Account: ${accountEmail}`] : []),
-    `Created: ${new Date().toISOString().slice(0, 10)}`,
+    `Created: ${getTodayDateString()}`,
     '',
     code,
     '',
@@ -166,7 +169,7 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
             type="text"
             value={confirmInput}
             onChange={(e) => setConfirmInput(e.target.value)}
-            placeholder={'•'.repeat(confirmGroup.length)}
+            placeholder={`${confirmGroup.length} characters`}
             autoComplete="off"
             spellCheck={false}
             className="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"

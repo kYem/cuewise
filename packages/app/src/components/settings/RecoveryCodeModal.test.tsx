@@ -19,6 +19,27 @@ vi.mock('../../stores/toast-store', () => ({
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
 const GROUP_3 = '3K3QQ';
 
+/** Records each file the modal downloads: its names and the Blob behind the last one. */
+function captureDownload() {
+  const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock-url');
+  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  const names: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    names.push(this.download);
+  });
+  return {
+    names,
+    text: () => {
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const [blob] = createObjectURL.mock.calls[0] ?? [];
+      expect(blob).toBeInstanceOf(Blob);
+      return (blob as Blob).text();
+    },
+  };
+}
+
 const handlers = () => ({ onSaved: vi.fn(), onCancelUnsaved: vi.fn() });
 
 const typeConfirmValue = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
@@ -83,70 +104,66 @@ describe('RecoveryCodeModal', () => {
 
   it('downloads a .txt file containing the code', async () => {
     const user = userEvent.setup();
-    const h = handlers();
-    const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
-    const revokeObjectURL = vi.fn();
-    // jsdom does not implement Blob URLs; stub the two static methods this component calls.
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = revokeObjectURL;
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const download = captureDownload();
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
-    expect(createObjectURL).toHaveBeenCalledTimes(1);
-    const [blob] = createObjectURL.mock.calls[0] as [Blob];
-    expect(blob).toBeInstanceOf(Blob);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+    expect(await download.text()).toContain(CODE);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
   });
 
-  it('names the account in the downloaded file and its name', async () => {
+  it('names the downloaded file after the account', async () => {
     const user = userEvent.setup();
-    const h = handlers();
-    const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
-    URL.createObjectURL = createObjectURL;
-    URL.revokeObjectURL = vi.fn();
-    const downloads: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
-    ) {
-      downloads.push(this.download);
-    });
+    const download = captureDownload();
 
-    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="ada@example.com" {...h} />);
+    render(
+      <RecoveryCodeModal isOpen code={CODE} accountEmail="josé+cw@example.com" {...handlers()} />
+    );
     await user.click(screen.getByRole('button', { name: /download/i }));
 
-    const [blob] = createObjectURL.mock.calls[0] as [Blob];
-    const text = await blob.text();
-    expect(downloads).toEqual(['cuewise-recovery-code-ada.txt']);
-    expect(text).toContain('Account: ada@example.com');
-    expect(text).toContain(CODE);
+    expect(download.names).toEqual(['cuewise-recovery-code-josé-cw.txt']);
+  });
+
+  it('says which account the downloaded code belongs to', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="ada@example.com" {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(await download.text()).toContain('Account: ada@example.com');
+  });
+
+  it('keeps the generic file, with no account line, when there is no email', async () => {
+    const user = userEvent.setup();
+    const download = captureDownload();
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    expect(download.names).toEqual(['cuewise-recovery-code.txt']);
+    expect(await download.text()).not.toContain('Account:');
   });
 
   it('shows an error toast and does not crash when the download fails', async () => {
     const user = userEvent.setup();
-    const h = handlers();
-    // jsdom does not implement Blob URLs, so createObjectURL is a plain assignment
-    // (not a pre-existing method), mirroring the happy-path download test's stub.
-    const originalCreateObjectURL = URL.createObjectURL;
-    URL.createObjectURL = vi.fn(() => {
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
       throw new Error('blocked');
     });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
     expect(toastError).toHaveBeenCalledWith('Failed to download recovery code');
-
-    URL.createObjectURL = originalCreateObjectURL;
   });
 
   it('highlights the group the confirm step asks for', () => {
     render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
 
     expect(screen.getByText(GROUP_3).tagName).toBe('MARK');
+    expect(document.querySelectorAll('mark')).toHaveLength(1);
   });
 
   it('disables Done until the group-3 segment is typed correctly', async () => {
