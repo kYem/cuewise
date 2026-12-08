@@ -1,0 +1,109 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToastStore } from '../stores/toast-store';
+import { UNDO_WINDOW_MS, usePendingDeletes, useUndoableDelete } from './useUndoableDelete';
+
+function undoFromToast(): void {
+  const action = useToastStore.getState().toasts.at(-1)?.action;
+  expect(action?.label).toBe('Undo');
+  act(() => action?.onClick());
+}
+
+describe('useUndoableDelete', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    useToastStore.setState({ toasts: [] });
+    usePendingDeletes.setState({ ids: new Set() });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('hides the quotes at once and deletes them when the undo window ends', async () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a', 'b'], 'Deleting 2 quotes'));
+    expect(result.current.pendingIds).toEqual(new Set(['a', 'b']));
+    expect(commit).not.toHaveBeenCalled();
+
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+    expect(commit).toHaveBeenCalledWith(['a', 'b']);
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('keeps the quotes hidden until the delete has been written', async () => {
+    let landWrite: (landed: boolean) => void = () => undefined;
+    const write = new Promise<boolean>((resolve) => {
+      landWrite = resolve;
+    });
+    const { result } = renderHook(() => useUndoableDelete(() => write));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+    expect(result.current.pendingIds).toEqual(new Set(['a']));
+
+    await act(async () => landWrite(true));
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('hides a pending quote in every view, not just the one that deleted it', () => {
+    const commit = vi.fn(async () => true);
+    const deleter = renderHook(() => useUndoableDelete(commit));
+    const otherView = renderHook(() => useUndoableDelete(commit));
+
+    act(() => deleter.result.current.remove(['a'], 'Deleting quote'));
+
+    expect(otherView.result.current.pendingIds).toEqual(new Set(['a']));
+  });
+
+  it('says so when Undo comes after the delete was written', () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    const undo = useToastStore.getState().toasts.at(-1)?.action;
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+    act(() => undo?.onClick());
+
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+      'Too late to undo, already deleted'
+    );
+  });
+
+  it('never deletes once the user undoes', () => {
+    const commit = vi.fn(async () => true);
+    const { result } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+
+    expect(commit).not.toHaveBeenCalled();
+    expect(result.current.pendingIds.size).toBe(0);
+  });
+
+  it('keeps Undo working after the page that started the delete is gone', () => {
+    const commit = vi.fn(async () => true);
+    const { result, unmount } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    unmount();
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('still deletes after the page is gone when nobody undoes', () => {
+    const commit = vi.fn(async () => true);
+    const { result, unmount } = renderHook(() => useUndoableDelete(commit));
+
+    act(() => result.current.remove(['a'], 'Deleting quote'));
+    unmount();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
+
+    expect(commit).toHaveBeenCalledWith(['a']);
+  });
+});

@@ -1,5 +1,6 @@
 import type { QuoteCollection } from '@cuewise/shared';
 import { createSelectorMock } from '@cuewise/test-utils';
+import { quoteFactory } from '@cuewise/test-utils/factories';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useQuoteStore } from '../stores/quote-store';
@@ -27,7 +28,8 @@ function renderList(deleted: boolean) {
       toggleFavorite: vi.fn(),
       hideQuote: vi.fn(),
       unhideQuote: vi.fn(),
-      deleteQuote: vi.fn(),
+      bulkDelete: vi.fn(),
+      editQuote: vi.fn(),
     })
   );
   render(<CollectionList />);
@@ -65,5 +67,29 @@ describe('CollectionList deleting a collection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled());
+  });
+});
+
+describe('CollectionList editing a quote inside a collection', () => {
+  it('opens the edit dialog for a quote of your own', async () => {
+    const own = quoteFactory.build({ id: 'own', isCustom: true, collectionIds: [mine.id] });
+    vi.mocked(useQuoteStore).mockImplementation(
+      createSelectorMock({
+        collections: [mine],
+        quotes: [own],
+        deleteCollection: vi.fn(),
+        toggleFavorite: vi.fn(),
+        hideQuote: vi.fn(),
+        unhideQuote: vi.fn(),
+        bulkDelete: vi.fn(),
+        editQuote: vi.fn(),
+      })
+    );
+    render(<CollectionList />);
+
+    fireEvent.click(screen.getByText(mine.name));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit quote' }));
+
+    expect(await screen.findByRole('heading', { name: 'Edit Quote' })).toBeInTheDocument();
   });
 });

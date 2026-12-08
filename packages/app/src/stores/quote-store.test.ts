@@ -1069,7 +1069,7 @@ describe('writers read storage, not their own snapshot', () => {
       [
         'bulkDelete',
         () => useQuoteStore.getState().bulkDelete(['kept', 'gone']),
-        'Deleted 1 quotes',
+        'Deleted 1 quote',
       ],
       [
         'bulkToggleFavorite',

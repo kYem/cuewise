@@ -24,12 +24,13 @@ describe('PageHeader transparency', () => {
     vi.clearAllMocks();
   });
 
-  it('is transparent on the glass theme, where it sits over the photo', () => {
+  it('is a frosted scrim on the glass theme, so content scrolling under it stays legible', () => {
     setup('glass');
 
     render(<PageHeader currentPage="pomodoro" />);
 
-    expect(header()).toHaveClass('bg-transparent');
+    expect(header()).toHaveClass('backdrop-blur-md');
+    expect(header()).not.toHaveClass('bg-surface/95');
   });
 
   it.each(PLAIN_THEMES)(
@@ -39,7 +40,6 @@ describe('PageHeader transparency', () => {
 
       render(<PageHeader currentPage="pomodoro" />);
 
-      expect(header()).not.toHaveClass('bg-transparent');
       expect(header()).toHaveClass('bg-surface/95');
     }
   );
@@ -49,7 +49,8 @@ describe('PageHeader transparency', () => {
 
     render(<PageHeader currentPage="pomodoro" transparent />);
 
-    expect(header()).toHaveClass('bg-transparent');
+    expect(header()).toHaveClass('backdrop-blur-md');
+    expect(header()).not.toHaveClass('bg-surface/95');
   });
 
   it('lets an explicit prop force opacity on the glass theme', () => {

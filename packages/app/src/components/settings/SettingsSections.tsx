@@ -8,6 +8,7 @@ import {
   formatHourMinute,
   getStorage,
   HABIT_HISTORY_SYNC_NOTICE,
+  logger,
   POMODORO_DURATION_BOUNDS,
   type PomodoroCompanion,
   type QuoteDisplayMode,
@@ -34,6 +35,7 @@ import {
 import type React from 'react';
 import { Fragment, useEffect, useState } from 'react';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
+import { useQuoteStore } from '../../stores/quote-store';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import {
@@ -914,6 +916,46 @@ const RESET_ROW = {
   keywords: 'reset defaults reset to defaults restore',
 };
 
+const RESET_QUOTES_ROW = {
+  label: 'Reset quotes',
+  keywords: 'reset quotes defaults restore delete custom',
+};
+
+function ResetRow({
+  label,
+  help,
+  action,
+  onConfirm,
+}: {
+  label: string;
+  help: string;
+  action: string;
+  onConfirm: () => void;
+}) {
+  const { confirming, tap } = useTapToConfirm(onConfirm);
+  return (
+    <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="text-sm font-medium text-primary">{label}</span>
+        <span className="text-xs leading-snug text-tertiary">{help}</span>
+      </div>
+      <button
+        type="button"
+        onClick={tap}
+        className={cn(
+          'flex flex-none items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors',
+          confirming
+            ? 'border-error bg-error text-white'
+            : 'border-border bg-surface text-error hover:bg-surface-variant'
+        )}
+      >
+        <RotateCcw className="h-3.5 w-3.5" />
+        {confirming ? 'Tap again to confirm' : action}
+      </button>
+    </div>
+  );
+}
+
 /* Advanced */
 const advancedRows = {
   chromeSync: {
@@ -929,7 +971,7 @@ const advancedRows = {
 };
 
 function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
-  const { confirming, tap: handleResetClick } = useTapToConfirm(onReset);
+  const resetAllQuotes = useQuoteStore((state) => state.resetAllQuotes);
   const syncController = useSyncController();
   const [syncStatus, setSyncStatus] = useState<SyncUiStatus>(
     () => syncController?.getStatus() ?? 'off'
@@ -975,28 +1017,25 @@ function AdvancedSection({ s, set, filter, onReset }: SettingsSectionProps) {
         />
       </SettingRow>
       <SettingDivider />
+      {settingsMatch(filter, RESET_QUOTES_ROW.label, RESET_QUOTES_ROW.keywords) && (
+        <ResetRow
+          label={RESET_QUOTES_ROW.label}
+          help="Deletes every quote, including your own, and restores the defaults."
+          action="Reset quotes"
+          onConfirm={() => {
+            resetAllQuotes().catch((error: unknown) =>
+              logger.error('Could not reset quotes', error)
+            );
+          }}
+        />
+      )}
       {settingsMatch(filter, RESET_ROW.label, RESET_ROW.keywords) && (
-        <div className="flex min-h-[40px] items-center justify-between gap-6 py-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm font-medium text-primary">Reset all settings</span>
-            <span className="text-xs leading-snug text-tertiary">
-              Restores every setting to its default value. Notes and quick links are kept.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleResetClick}
-            className={cn(
-              'flex flex-none items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors',
-              confirming
-                ? 'border-error bg-error text-white'
-                : 'border-border bg-surface text-error hover:bg-surface-variant'
-            )}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {confirming ? 'Tap again to confirm' : 'Reset to defaults'}
-          </button>
-        </div>
+        <ResetRow
+          label={RESET_ROW.label}
+          help="Restores every setting to its default value. Notes and quick links are kept."
+          action="Reset to defaults"
+          onConfirm={onReset}
+        />
       )}
     </div>
   );
@@ -1091,10 +1130,10 @@ export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] =
   },
   {
     id: 'advanced',
-    rows: [...Object.values(advancedRows), RESET_ROW],
+    rows: [...Object.values(advancedRows), RESET_QUOTES_ROW, RESET_ROW],
     label: 'Advanced',
     icon: SlidersHorizontal,
     component: AdvancedSection,
-    terms: 'advanced chrome sync cloud console logs debug level reset defaults restore',
+    terms: 'advanced chrome sync cloud console logs debug level reset defaults restore quotes',
   },
 ];
