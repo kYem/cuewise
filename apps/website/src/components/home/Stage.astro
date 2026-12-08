@@ -23,6 +23,7 @@ import {
 } from '../../lib/home-content';
 import { SITE } from '../../lib/site';
 import Icon from './Icon.astro';
+import PromoStage from './PromoStage.astro';
 
 const BACKGROUND_SHOTS: Record<BackgroundCategory, ImageMetadata> = {
   ocean: backgroundsOcean,
@@ -83,7 +84,9 @@ const [first] = DOCK_STEPS;
     <p class="desktop-note">{DESKTOP_NOTE}</p>
   </div>
 
-  <div class="stage" id="showcase" data-stage data-note-live={STAGE_NOTES.live} data-cta-live={HERO.secondaryCtaLive}>
+  <PromoStage />
+
+  <div class="stage" data-stage hidden data-note-live={STAGE_NOTES.live} data-cta-live={HERO.secondaryCtaLive}>
     <div class="stage-rim">
       <div class="browser">
         <div class="browser-bar">
@@ -104,7 +107,7 @@ const [first] = DOCK_STEPS;
           {
             shots.map(({ key, alt, image }, index) =>
               index === 0 ? (
-                <img class="stage-shot is-on" data-step={key} src={image.src} alt={alt} width={image.attributes.width} height={image.attributes.height} fetchpriority="high" />
+                <img class="stage-shot is-on" data-step={key} data-src={image.src} alt={alt} width={image.attributes.width} height={image.attributes.height} />
               ) : (
                 <img class="stage-shot" data-step={key} data-src={image.src} data-variants={variantsOf(key)} alt={alt} width={image.attributes.width} height={image.attributes.height} aria-hidden="true" />
               )

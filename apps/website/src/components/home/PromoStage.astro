@@ -1,0 +1,87 @@
+---
+import type { IconName } from '../../lib/home-content';
+import Icon from './Icon.astro';
+
+// Scene starts in public/promo/promo.js (its CAPTIONS); the hero loops FROM..TO.
+const CHAPTERS: readonly { label: string; icon: IconName; at: number }[] = [
+  { label: 'Today', icon: 'target', at: 11.6 },
+  { label: 'Quotes', icon: 'quote', at: 20.4 },
+  { label: 'Pomodoro', icon: 'timer', at: 26.4 },
+  { label: 'Focus', icon: 'max', at: 34.5 },
+  { label: 'Insights', icon: 'chart', at: 40.2 },
+  { label: 'Reminders', icon: 'bell', at: 48.2 },
+  { label: 'Recall', icon: 'brain', at: 52.7 },
+  { label: 'Themes', icon: 'image', at: 57.8 },
+];
+const FROM = 11.6;
+const TO = 65.6;
+
+const src = `/promo/?from=${FROM}&to=${TO}&still=22`;
+---
+
+<div class="stage promo-stage" id="showcase" data-promo>
+  <div class="promo-frame">
+    <iframe src={src} title="A walkthrough of the Cuewise new tab" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
+  </div>
+  <div class="stage-meta">
+    <div class="dock" role="group" aria-label="Jump to a part of the walkthrough">
+      {
+        CHAPTERS.map((chapter, index) => (
+          <button type="button" data-at={chapter.at} aria-pressed={index === 0 ? 'true' : 'false'}>
+            <Icon name={chapter.icon} />
+            {chapter.label}
+          </button>
+        ))
+      }
+    </div>
+    <p class="stage-note">
+      A walkthrough of the extension, recreated scene by scene from the real app.
+      <button type="button" class="try-live" data-try-live hidden>Try it right here</button>
+    </p>
+  </div>
+</div>
+
+<style>
+  .promo-frame {
+    position: relative;
+    max-width: clamp(900px, (100svh - 250px) * 16 / 9, 1080px);
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 40px 100px rgba(0, 0, 0, 0.45);
+    background: #0d0819;
+  }
+  .promo-frame iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    border: 0;
+    transform-origin: 0 0;
+    transform: scale(var(--promo-scale, 0.5));
+    pointer-events: none;
+  }
+  .try-live {
+    margin-left: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  @media (max-width: 960px) {
+    .promo-frame {
+      max-width: calc(100vw - 32px);
+    }
+  }
+</style>
+
+<script src="/scripts/home-promo.js" is:inline></script>

@@ -73,9 +73,23 @@ const DEMO_CSP = [
 
 const DEMO_PATHS = new Set(['/demo', '/demo/', '/demo/index.html']);
 
+// The homepage hero frames the promo walkthrough; it reaches nothing beyond its own files.
+const PROMO_CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join('; ');
+
+const PROMO_PATHS = new Set(['/promo', '/promo/', '/promo/index.html']);
+
 /**
  * Sets the response's security headers: the player's frame-friendly CSP for its two paths,
- * the demo's own-site-only CSP (plus noindex) for its three, the locked-down site CSP otherwise.
+ * the demo's and the promo's own-site-only CSPs (plus noindex) for their three each, the locked-down site CSP otherwise.
  * No X-Frame-Options is sent anywhere: it has no allowlist form, so `frame-ancestors`
  * (which does) fully replaces it in the browsers we target.
  */
@@ -90,6 +104,9 @@ export function applySecurityHeaders(
 
   if (PLAYER_PATHS.has(pathname)) {
     headers.set('Content-Security-Policy', buildPlayerCsp(frameAncestors));
+  } else if (PROMO_PATHS.has(pathname)) {
+    headers.set('Content-Security-Policy', PROMO_CSP);
+    headers.set('X-Robots-Tag', 'noindex');
   } else if (DEMO_PATHS.has(pathname)) {
     headers.set('Content-Security-Policy', DEMO_CSP);
     headers.set('X-Robots-Tag', 'noindex');

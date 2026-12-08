@@ -91,8 +91,14 @@ export const photoOf = (frame: FrameLocator, url: string) =>
 export const shotOf = (page: Page, step: StepKey) =>
   page.locator(`.stage-shot[data-step="${step}"]`);
 
+/** The hero plays the promo walkthrough; the live demo starts from its button. */
+export async function startLiveDemo(page: Page, site = WITH_DEMO) {
+  await page.goto(`${site}/`);
+  await page.getByRole('button', { name: 'Try it right here' }).click();
+}
+
 export async function openLiveHomepage(page: Page) {
-  await page.goto(`${WITH_DEMO}/`);
+  await startLiveDemo(page);
   await expect(stageOf(page)).toHaveClass(/is-live/, GOES_LIVE);
   await expect(stageOf(page)).not.toHaveClass(/is-fallback/, STEP_TIMEOUT);
   await expect(liveLayerOf(page)).toHaveCSS('opacity', '1');
