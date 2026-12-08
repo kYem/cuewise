@@ -524,15 +524,20 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
 
   // Every path that lands on a new account: a reconnect can land on a DIFFERENT one, so an in-flight
   // click must stop being able to paint or toast for the previous one, and both shown facts re-read.
-  const adoptNewAccount = async () => {
-    accountGenRef.current += 1;
-    detailsRequestedRef.current = false;
-    // The recovery file is labelled from details, so a failed re-read must not leave the old account's.
+  // The next account may be a DIFFERENT one: drop the shown identity and cycle, re-arm both reads, and
+  // invalidate any in flight, so nothing (the recovery file's label included) wears the previous one's.
+  const dropAccountState = () => {
     setDetails(null);
+    setDetailsPending(false);
+    detailsRequestedRef.current = false;
     detailsGenRef.current += 1;
-    // Cleared first, like handleDisable: if the re-read below cannot answer, the carry-forward
-    // would hand this account the previous one's failure.
     setCycle(CYCLE_NONE);
+    lastCycleGenRef.current += 1;
+    accountGenRef.current += 1;
+  };
+
+  const adoptNewAccount = async () => {
+    dropAccountState();
     await refreshLastCycle();
     await refreshDetails(WITH_ENVELOPE);
   };
@@ -856,17 +861,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
 
   const forgetAccount = () => {
     setEnabling(false);
-    // A re-enable in this mount may be a DIFFERENT account: drop the shown identity, re-arm the
-    // fetch, and invalidate one in flight so it can't paint the previous owner's details.
-    setDetails(null);
-    setDetailsPending(false);
-    detailsRequestedRef.current = false;
-    detailsGenRef.current += 1;
-    // Same reasoning for the cycle: a re-enable must never wear the previous account's failure,
-    // nor its "couldn't check" — this is what retires a click the disable or delete superseded.
-    setCycle(CYCLE_NONE);
-    lastCycleGenRef.current += 1;
-    accountGenRef.current += 1;
+    dropAccountState();
   };
 
   // finally closes the confirm dialog so a disable failure can't strand it open.
@@ -1202,7 +1197,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
       <RecoveryCodeModal
         isOpen={recoveryCode !== null}
         code={recoveryCode ?? ''}
-        accountEmail={details?.accountEmail}
+        accountEmail={details?.accountEmail ?? null}
         onSaved={handleRecoverySaved}
         onCancelUnsaved={handleRecoveryCancelUnsaved}
       />

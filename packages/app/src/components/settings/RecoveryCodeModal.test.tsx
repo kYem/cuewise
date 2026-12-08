@@ -59,14 +59,14 @@ describe('RecoveryCodeModal', () => {
 
   it('renders nothing when closed', () => {
     const h = handlers();
-    render(<RecoveryCodeModal isOpen={false} code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen={false} code={CODE} accountEmail={null} {...h} />);
 
     expect(screen.queryByText('MWWJH')).not.toBeInTheDocument();
   });
 
   it('renders the code grouped into its dash-separated segments', () => {
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     for (const group of CODE.split('-')) {
       expect(screen.getByText(group)).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('RecoveryCodeModal', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(writeText).toHaveBeenCalledWith(CODE);
@@ -94,7 +94,7 @@ describe('RecoveryCodeModal', () => {
     const writeText = vi.fn().mockRejectedValue(new Error('denied'));
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
     await user.click(screen.getByRole('button', { name: 'Copy' }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -106,7 +106,7 @@ describe('RecoveryCodeModal', () => {
     const user = userEvent.setup();
     const download = captureDownload();
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
     expect(await download.text()).toContain(CODE);
@@ -152,7 +152,7 @@ describe('RecoveryCodeModal', () => {
       throw new Error('blocked');
     });
 
-    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
     await user.click(screen.getByRole('button', { name: /download/i }));
 
     await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
@@ -160,7 +160,7 @@ describe('RecoveryCodeModal', () => {
   });
 
   it('highlights the group the confirm step asks for', () => {
-    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...handlers()} />);
 
     expect(screen.getByText(GROUP_3).tagName).toBe('MARK');
     expect(document.querySelectorAll('mark')).toHaveLength(1);
@@ -169,7 +169,7 @@ describe('RecoveryCodeModal', () => {
   it('disables Done until the group-3 segment is typed correctly', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     const doneButton = screen.getByRole('button', { name: 'Done' });
     expect(doneButton).toBeDisabled();
@@ -184,7 +184,7 @@ describe('RecoveryCodeModal', () => {
   it('normalises case and stray spaces before comparing the segment', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, ' 3k3 qq ');
 
@@ -194,7 +194,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onSaved when Done is clicked with a matching segment', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, GROUP_3);
     await user.click(screen.getByRole('button', { name: 'Done' }));
@@ -206,7 +206,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onCancelUnsaved when closed via the backdrop without a match', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await user.click(screen.getByLabelText('Close modal'));
 
@@ -217,7 +217,7 @@ describe('RecoveryCodeModal', () => {
   it('calls onCancelUnsaved when closed via the header close button, even with a matching segment typed', async () => {
     const user = userEvent.setup();
     const h = handlers();
-    render(<RecoveryCodeModal isOpen code={CODE} {...h} />);
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail={null} {...h} />);
 
     await typeConfirmValue(user, GROUP_3);
     await user.click(screen.getByLabelText('Close'));

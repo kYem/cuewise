@@ -1,4 +1,5 @@
 import { getTodayDateString, logger } from '@cuewise/shared';
+import { cn } from '@cuewise/ui';
 import { Copy, Download } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,7 +10,7 @@ export interface RecoveryCodeModalProps {
   isOpen: boolean;
   code: string;
   /** Names the account in the downloaded file; null when the provider gives no email. */
-  accountEmail?: string | null;
+  accountEmail: string | null;
   onSaved: () => void;
   onCancelUnsaved: () => void;
 }
@@ -22,7 +23,7 @@ function normalizeSegment(value: string): string {
   return value.toUpperCase().replace(/\s+/g, '').trim();
 }
 
-function downloadName(accountEmail: string | null | undefined): string {
+function downloadName(accountEmail: string | null): string {
   const name = accountEmail
     ?.split('@')[0]
     ?.replace(/[^\p{L}\p{N}._-]+/gu, '-')
@@ -30,7 +31,7 @@ function downloadName(accountEmail: string | null | undefined): string {
   return name ? `cuewise-recovery-code-${name}.txt` : 'cuewise-recovery-code.txt';
 }
 
-function downloadText(code: string, accountEmail: string | null | undefined): string {
+function downloadText(code: string, accountEmail: string | null): string {
   return [
     'Cuewise recovery code',
     ...(accountEmail ? [`Account: ${accountEmail}`] : []),
@@ -127,18 +128,19 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
           className="flex flex-wrap justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface-variant px-4 py-5 font-mono text-lg tracking-wide text-primary"
           data-testid="recovery-code-display"
         >
-          {groups.map((group, index) =>
-            index === CONFIRM_GROUP_NUMBER - 1 ? (
-              <mark
+          {groups.map((group, index) => {
+            const Tag = index === CONFIRM_GROUP_NUMBER - 1 ? 'mark' : 'span';
+            return (
+              <Tag
                 key={`${index}-${group}`}
-                className="rounded bg-accent/10 px-1 text-accent ring-1 ring-accent"
+                className={cn(
+                  Tag === 'mark' && 'rounded bg-accent/10 px-1 text-accent ring-1 ring-accent'
+                )}
               >
                 {group}
-              </mark>
-            ) : (
-              <span key={`${index}-${group}`}>{group}</span>
-            )
-          )}
+              </Tag>
+            );
+          })}
         </div>
 
         <div className="flex gap-2">
