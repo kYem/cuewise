@@ -22,13 +22,14 @@ recreated session in the Glass theme: a cursor opens a new tab and uses each cor
 Every scene mirrors the current app UI and copy (checked against the running dev server), so the video
 never shows a feature that isn't shipped. When the app's UI changes, update the matching scene.
 
-The video is code. `composition.html` holds the scenes and a hand-built HTML recreation of the app
+The video is code. `public/promo/index.html` holds the scenes and a hand-built HTML recreation of the app
+(script in `promo.js`, fonts and backdrop beside it; the homepage hero plays the same file at `/promo/`)
 (1440×810 design space). `window.promo.seek(t)` sets every element for time `t`: typed text, checked
 goals, timer, camera zoom, cursor, theme colours. So each frame is deterministic. `render.mts` steps
 through it frame by frame in headless Chromium and pipes the frames into ffmpeg. `music.mts`
 synthesizes an ambient pad, a chime on each scene cut, and the UI clicks, keystrokes and whooshes
 listed in `window.promo.sfx`, so there are no licensing questions. Backdrops are generated SVG
-landscapes, and fonts load from `@fontsource`, so rendering works offline.
+landscapes, and the fonts sit in `public/promo/fonts`, so rendering works offline.
 
 ## Render
 
@@ -43,7 +44,7 @@ pnpm promo --fps 60
 
 `CHROMIUM_PATH` points it at a specific Chromium if Playwright's bundled one isn't installed.
 
-To preview live, open `composition.html` in a browser. It loops in real time; add `?t=20` to freeze
+To preview live, open `public/promo/index.html` in a browser. It loops in real time; add `?t=20` to freeze
 on one frame.
 
 `out/` is gitignored, like `store-assets/`. Rendered videos are regenerable and would bloat history.

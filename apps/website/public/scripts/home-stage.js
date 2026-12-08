@@ -371,23 +371,27 @@ function init(stage) {
     });
   }
 
-  function upgradeWhenIdle() {
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(upgrade);
-    } else {
-      window.setTimeout(upgrade, 200);
-    }
-  }
-
   syncLiveLayer();
-  if (document.readyState === 'complete') {
-    upgradeWhenIdle();
-  } else {
-    window.addEventListener('load', upgradeWhenIdle, { once: true });
-  }
+  show(current);
+  upgrade();
 }
 
+// The promo walkthrough holds the hero; the live demo starts only when a visitor asks for it.
 const stage = document.querySelector('[data-stage]');
-if (stage) {
-  init(stage);
+const promo = document.querySelector('[data-promo]');
+const tryLive = document.querySelector('[data-try-live]');
+if (stage && promo && tryLive && canRunLive()) {
+  tryLive.hidden = false;
+  tryLive.addEventListener(
+    'click',
+    () => {
+      promo.remove();
+      stage.id = 'showcase';
+      stage.hidden = false;
+      init(stage);
+      // The clicked button left with the walkthrough; land keyboard users on the new dock.
+      stage.querySelector('.dock button[aria-pressed="true"]')?.focus();
+    },
+    { once: true }
+  );
 }

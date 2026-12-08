@@ -87,6 +87,24 @@ describe('applySecurityHeaders', () => {
     expect(response.headers.get('Content-Security-Policy')).toBe(DEMO_CSP);
   });
 
+  it.each(['/promo', '/promo/', '/promo/index.html'])(
+    'lets only the site frame the promo at %s',
+    (pathname) => {
+      const csp = applySecurityHeaders(pathname, makeUpstreamResponse()).headers.get(
+        'Content-Security-Policy'
+      );
+      expect(csp).toBe(
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+      );
+    }
+  );
+
+  it('marks the promo document noindex', () => {
+    expect(
+      applySecurityHeaders('/promo/', makeUpstreamResponse()).headers.get('X-Robots-Tag')
+    ).toBe('noindex');
+  });
+
   it('marks the demo document noindex and nothing else', () => {
     expect(applySecurityHeaders('/demo/', makeUpstreamResponse()).headers.get('X-Robots-Tag')).toBe(
       'noindex'

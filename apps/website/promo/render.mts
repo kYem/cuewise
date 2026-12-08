@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
 /**
- * Renders promo/composition.html to an MP4, frame by frame, with a generated ambient soundtrack.
+ * Renders public/promo/index.html (also the homepage hero) to an MP4, frame by frame, with a generated ambient soundtrack.
  *
  * Usage (from apps/website):
  *   pnpm promo                          # full video → promo/out/cuewise-promo.mp4
@@ -9,7 +9,7 @@
  *   pnpm promo --fps 60
  *
  * Needs an ffmpeg with libx264 on PATH (or FFMPEG=/path/to/ffmpeg). CHROMIUM_PATH overrides the
- * Playwright browser. Open composition.html directly in a browser to watch a live, looping preview.
+ * Playwright browser. Open public/promo/index.html directly in a browser to watch a live, looping preview.
  */
 
 import { spawn } from 'node:child_process';
@@ -41,10 +41,10 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.goto(pathToFileURL(path.join(here, 'composition.html')).href);
+  await page.goto(pathToFileURL(path.join(here, '../public/promo/index.html')).href);
   const { fontsOk } = await page.evaluate(() => window.promo.ready);
   if (!fontsOk) {
-    throw new Error('Poppins/Inter did not load — run pnpm install to fetch @fontsource');
+    throw new Error('Poppins/Inter did not load — check the woff2 files in public/promo/fonts');
   }
   const duration = await page.evaluate(() => window.promo.duration);
   const sfx = await page.evaluate(() => window.promo.sfx);
