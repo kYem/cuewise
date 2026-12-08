@@ -56,7 +56,11 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
         }
         return current.filter((q) => !quoteIdSet.has(q.id));
       });
-      assertPersisted(result);
+      // Ahead of assertPersisted: nothing matched, so a failed write would tell the user to free
+      // space for a delete that has already happened.
+      if (matched > 0) {
+        assertPersisted(result);
+      }
       set({ quotes: updatedQuotes, error: null });
       for (const id of deletedCustomIds) {
         notifyDeleted('quotes', id);

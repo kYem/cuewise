@@ -54,7 +54,6 @@ export interface QuoteStore {
       notes?: string;
     }
   ) => Promise<QuoteWriteOutcome>;
-  deleteQuote: (quoteId: string) => Promise<void>;
   incrementViewCount: (quoteId: string) => Promise<void>;
   setEnabledCategories: (categories: QuoteCategory[]) => Promise<void>;
   toggleCategory: (category: QuoteCategory) => Promise<void>;

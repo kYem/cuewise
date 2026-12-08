@@ -4,9 +4,7 @@ import {
   buildCustomQuote,
   DEFAULT_SETTINGS,
   logger,
-  notifyDeleted,
   notifyMutated,
-  type Quote,
   type QuoteCategory,
   STORAGE_KEYS,
   storageWriteErrorMessage,
@@ -415,45 +413,6 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
       const errorMessage = 'Failed to update quote. Please try again.';
       useToastStore.getState().error(storageWriteErrorMessage(error, errorMessage));
       return 'failed';
-    }
-  },
-
-  deleteQuote: async (quoteId: string) => {
-    try {
-      // Captured inside the mutator: a tombstone for one this write never deleted is
-      // authorship we do not have.
-      const deleted: { target: Quote | null } = { target: null };
-      const { result, quotes: updatedQuotes } = await updateQuotes((current) =>
-        current.filter((q) => {
-          if (q.id !== quoteId) {
-            return true;
-          }
-          deleted.target = q;
-          return false;
-        })
-      );
-      // Ahead of assertPersisted: nothing matched, so the list is unchanged and a failed write
-      // would tell the user to free space for a delete that has already happened.
-      if (deleted.target === null) {
-        set({ quotes: updatedQuotes });
-        reportQuoteGone('deleteQuote', quoteId);
-        await refreshCardIfQuoteGone(quoteId, updatedQuotes, get);
-        return;
-      }
-      assertPersisted(result);
-      set({ quotes: updatedQuotes });
-      if (syncsLocalEdits(deleted.target)) {
-        notifyDeleted('quotes', quoteId);
-      }
-
-      if (get().currentQuote?.id === quoteId) {
-        await get().refreshQuote();
-      }
-      useToastStore.getState().success('Quote deleted successfully');
-    } catch (error) {
-      logger.error('Error deleting quote', error);
-      const errorMessage = 'Failed to delete quote. Please try again.';
-      useToastStore.getState().error(storageWriteErrorMessage(error, errorMessage));
     }
   },
 
