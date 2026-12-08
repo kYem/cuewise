@@ -6,7 +6,7 @@ One React app shipped as a Chrome extension and a macOS (Tauri) app, plus a Clou
 - Verify with `pnpm lint && pnpm type-check && pnpm test` (add `--filter <package>` to narrow).
 - A user-visible change needs a changeset (`pnpm changeset`) of one short sentence.
 - Before building or changing UI, read `DESIGN.md`.
-- Comments: default to none. Write one only for a non-obvious *why*, in one or two lines. No narration, history or ticket references. If it needs more, change the code instead.
+- Comments: default to none. Keep one only when the code makes no sense without it: behaviour forced by something we can't change (dependency, platform, vendor, protocol), a public API contract, an issue or RFC link, or a license header. A surprise in our own code gets a rename, extract or type instead; a "do not remove" constraint gets a test, type or lint rule. One or two lines, no narration, history or ticket references.
 - Tests: one behaviour per test. Shared data, mocks and presets go in a `__fixtures__/` folder beside the test. Build entities with `@cuewise/test-utils` factories.
 - For service-worker, alarm or notification bugs, reproduce them in the real-extension e2e (`apps/browser-extension/e2e/`).
 
