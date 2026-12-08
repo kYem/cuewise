@@ -553,9 +553,13 @@ html.dark[data-theme="rose"] {
   }
 
   /* Inside a glass dialog the dark chip sinks into the dark panel, so the primary action goes light. */
+  [data-theme="glass"] [role="dialog"] .bg-primary-600,
+  [data-theme="glass"] [role="dialog"] .bg-primary-600 .text-white {
+    color: #0f172a !important;
+  }
+
   [data-theme="glass"] [role="dialog"] .bg-primary-600 {
     background-color: rgba(255, 255, 255, 0.92) !important;
-    color: #0f172a !important;
     text-shadow: none;
   }
 
