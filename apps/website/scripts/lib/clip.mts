@@ -205,9 +205,6 @@ export async function startClip(page: Page, { from, frame }: { from: Point; fram
       const screen = toScreen(pointer);
       await page.mouse.click(screen.x, screen.y);
     },
-    async done() {
-      await cdp.detach();
-    },
     cleanup() {
       rmSync(dir, { recursive: true, force: true });
     },
