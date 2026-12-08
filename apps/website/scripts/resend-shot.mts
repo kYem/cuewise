@@ -15,16 +15,14 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
-import { encodeClip, homeCrop, startClip } from './lib/clip.mts';
+import { homeCrop, homeFrame, publishClip, startClip } from './lib/clip.mts';
 import { downloadRelease, sha256Hex, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'src', 'assets', 'blog', 'resend');
-const clipFile = path.join(root, 'public', 'blog', 'resend-new-mail.mp4');
 const homeFile = path.join(root, 'src', 'assets', 'demo', 'inbox.webp');
-const homeClipFile = path.join(root, 'public', 'home', 'new-mail.mp4');
 const INBOX = 'hi@acme.dev';
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 4000;
@@ -100,7 +98,6 @@ async function main() {
     headless: true,
     viewport: { width: 1440, height: 810 },
     deviceScaleFactor: 2,
-    reducedMotion: 'reduce',
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
   try {
@@ -119,6 +116,7 @@ async function main() {
     await worker.evaluate((entries) => chrome.storage.local.set(entries), {
       ...buildDemoSeed(new Date(now)),
       syncSession: 'demo',
+      'cuewise.sync.status': 'active',
       'settings.showInbox': true,
       // Frames are captured slower than real time, so an auto-rotating quote would flicker.
       'settings.quoteChangeInterval': 0,
@@ -173,33 +171,46 @@ async function main() {
       inboxWidgetSeenAt: Date.now(),
       'inboxWatch:resend': watch(Date.now(), sampleMail(Date.now())),
     });
+    await context.clock.install({ time: Date.now() });
     const clipPage = await context.newPage();
     await clipPage.goto(`chrome-extension://${id}/index.html`);
     await clipPage.getByText('Review two pull requests').waitFor();
     await clipPage.waitForTimeout(SETTLE_MS);
-    const inboxButton = await clipPage.getByRole('button', { name: /^Inbox/ }).boundingBox();
-    if (inboxButton === null) {
-      throw new Error('No Inbox button on the new tab');
+    const from = { x: 900, y: 560 };
+    const clip = await startClip(clipPage, { from, frame: homeFrame(900) });
+    try {
+      await clip.hold(0.8);
+      const arrived = Date.now();
+      feed = [ARRIVING(arrived), ...sampleMail(arrived)];
+      await worker.evaluate((entries) => chrome.storage.local.set(entries), {
+        'inboxWatch:resend': watch(arrived, [ARRIVING(arrived), ...sampleMail(arrived)]),
+      });
+      await clip.hold(0.6);
+      const target = await clip.centerOf(clipPage.getByRole('button', { name: /^Inbox/ }));
+      // The mail list is placed from the button's on-screen box, so the camera holds still while it's open.
+      await clip.to({
+        point: target,
+        zoom: 1.3,
+        focus: { x: target.x - 120, y: target.y + 130 },
+        seconds: 1.3,
+      });
+      await clip.hold(0.15);
+      await clip.click();
+      await clip.hold(0.3);
+      const newest = await clip.centerOf(
+        clipPage.getByText('Re: Can we try it with our team?').filter({ visible: true })
+      );
+      await clip.to({ point: newest, seconds: 0.9 });
+      await clip.hold(1.6);
+      await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
+      await clip.hold(0.6);
+      publishClip(clip.files, [
+        ['scale=1440:-2:flags=lanczos', 'resend-new-mail'],
+        [homeCrop(900), 'new-mail'],
+      ]);
+    } finally {
+      clip.cleanup();
     }
-    const target = {
-      x: inboxButton.x + inboxButton.width / 2,
-      y: inboxButton.y + inboxButton.height / 2,
-    };
-    const clip = await startClip(clipPage, { x: 900, y: 560 });
-    await clip.grab(10);
-    const arrived = Date.now();
-    feed = [ARRIVING(arrived), ...sampleMail(arrived)];
-    await worker.evaluate((entries) => chrome.storage.local.set(entries), {
-      'inboxWatch:resend': watch(arrived, [ARRIVING(arrived), ...sampleMail(arrived)]),
-    });
-    await clip.move(target);
-    await clipPage.mouse.click(target.x, target.y);
-    await clipPage.getByText('Re: Can we try it with our team?').waitFor();
-    await clip.grab(50);
-    encodeClip(clip.frames, [
-      ['scale=1440:-2', clipFile],
-      [homeCrop(900), homeClipFile],
-    ]);
   } finally {
     await context.close();
     rmSync(extensionDir, { recursive: true, force: true });

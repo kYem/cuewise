@@ -1,3 +1,4 @@
+import clips from './clips.json';
 import { SITE } from './site';
 
 export type StepKey = 'today' | 'pomodoro' | 'focus' | 'recall' | 'insights' | 'backgrounds';
@@ -152,7 +153,7 @@ export const CONNECTIONS: readonly Connection[] = [
     name: 'Resend',
     title: 'Know when mail lands.',
     text: 'Connect your Resend inbox, and new mail shows on your new tab, in the toolbar, and as a notification.',
-    clip: '/home/new-mail.mp4',
+    clip: clips['new-mail'],
     alt: 'A new email arrives on the Cuewise new tab, and clicking Inbox lists it above three others from a Resend inbox',
   },
   {
@@ -160,7 +161,7 @@ export const CONNECTIONS: readonly Connection[] = [
     name: 'Google Calendar',
     title: "See what's next.",
     text: "Connect Google Calendar, and today's events sit under your goals and beside the Pomodoro timer.",
-    clip: '/home/calendar.mp4',
+    clip: clips.calendar,
     alt: "Today's events under the goals on the Cuewise new tab, then beside the timer after clicking Pomodoro",
   },
   {
@@ -168,7 +169,7 @@ export const CONNECTIONS: readonly Connection[] = [
     name: 'Notion',
     title: 'Your Notion list, first.',
     text: "Connect a Notion table, and its open tasks show where your goals are. Tick one off and it's done in Notion too.",
-    clip: '/home/notion.mp4',
+    clip: clips.notion,
     alt: 'Tasks from a Notion table on the Cuewise new tab; ticking the first one moves it to completed',
   },
 ];
