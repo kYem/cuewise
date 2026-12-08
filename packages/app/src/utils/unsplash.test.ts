@@ -240,7 +240,7 @@ describe('curated catalog invariants', () => {
   });
 
   it('covers every theme the picker offers', () => {
-    const themes = [...Object.keys(CURATED_PHOTOS), ...Object.keys(HOSTED_ART)];
+    const themes = [...Object.keys(CURATED_PHOTOS), ...Object.keys(HOSTED_ART), 'drawn'];
     expect(themes.sort()).toEqual([...ALL_FOCUS_IMAGE_CATEGORIES].sort());
   });
 

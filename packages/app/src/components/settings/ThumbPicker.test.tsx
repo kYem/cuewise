@@ -12,13 +12,19 @@ function tileStyle(category: (typeof ALL_FOCUS_IMAGE_CATEGORIES)[number]): strin
 }
 
 describe('ThumbPicker', () => {
-  it.each(ALL_FOCUS_IMAGE_CATEGORIES)('shows a %s photo from its own catalog', (category) => {
+  const photoCategories = ALL_FOCUS_IMAGE_CATEGORIES.filter((category) => category !== 'drawn');
+
+  it.each(photoCategories)('shows a %s photo from its own catalog', (category) => {
     const style = tileStyle(category);
     const sources = isHostedCategory(category)
       ? HOSTED_ART[category].map((slug) => hostedThumbUrl(category, slug))
       : CURATED_PHOTOS[category].map((photo) => `https://images.unsplash.com/${photo.id}?`);
 
     expect(sources.some((source) => style.includes(source))).toBe(true);
+  });
+
+  it('draws the Drawn tile instead of fetching it', () => {
+    expect(tileStyle('drawn')).toContain('data:image/svg+xml,');
   });
 
   it('requests a thumbnail-sized image, not the full wallpaper', () => {

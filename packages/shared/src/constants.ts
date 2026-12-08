@@ -331,6 +331,7 @@ export const FOCUS_IMAGE_CATEGORIES: Record<FocusImageCategory, string> = {
   ai: 'AI',
   classical: 'Classical',
   anime: 'Anime',
+  drawn: 'Drawn',
   japan: 'Japan',
   space: 'Space',
 };

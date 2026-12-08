@@ -17,7 +17,10 @@ export interface CuratedPhoto {
   /** The place tag from the photo's Unsplash page; null when the page has none. */
   location: string | null;
 }
-export const CURATED_PHOTOS: Record<Exclude<FocusImageCategory, HostedCategory>, CuratedPhoto[]> = {
+export const CURATED_PHOTOS: Record<
+  Exclude<FocusImageCategory, HostedCategory | 'drawn'>,
+  CuratedPhoto[]
+> = {
   nature: [
     // Mountain lake sunrise
     {

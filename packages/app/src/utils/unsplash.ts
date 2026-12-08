@@ -1,4 +1,5 @@
 import type { FocusImageCategory } from '@cuewise/shared';
+import { isDrawnArtUrl, randomDrawnArtUrl } from './drawn-art';
 import { HOSTED_ART, hostedArtUrl, isHostedArtUrl, isHostedCategory } from './hosted-art';
 import { CURATED_PHOTOS } from './unsplash-catalog';
 
@@ -56,7 +57,7 @@ export function isUnsplashUrl(url: string): boolean {
 
 /** Whether this is one of our own background images, Unsplash or hosted, rather than the user's. */
 export function isCuratedUrl(url: string): boolean {
-  return isUnsplashUrl(url) || isHostedArtUrl(url);
+  return isUnsplashUrl(url) || isHostedArtUrl(url) || isDrawnArtUrl(url);
 }
 
 /** Extracts the `photo-…` CDN id from an Unsplash image URL; null if it isn't one. */
@@ -124,6 +125,9 @@ export function backgroundWidth(
  * @returns Unsplash CDN or assets.cuewise.app image URL
  */
 export function getRandomImageUrl(category: FocusImageCategory, index?: number): string {
+  if (category === 'drawn') {
+    return randomDrawnArtUrl();
+  }
   // No cache-buster: the image behind a URL never changes, and a fresh URL misses the CDN edge.
   const images = isHostedCategory(category)
     ? HOSTED_ART[category].map((slug) => hostedArtUrl(category, slug))
@@ -149,6 +153,9 @@ export function getRandomImageUrl(category: FocusImageCategory, index?: number):
 
 /** Masks a custom background for logging — it is a data URL of the user's own picture. */
 export function describeBackgroundSource(url: string): string {
+  if (isDrawnArtUrl(url)) {
+    return 'drawn-art';
+  }
   return isCuratedUrl(url) ? url : 'custom-background';
 }
 

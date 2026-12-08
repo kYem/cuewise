@@ -194,6 +194,8 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
   }, [
     showBackgroundImage,
     settings.focusModeImageCategory,
+    // A Drawn scene is drawn for light or dark, so switching redraws it.
+    settings.theme,
     customBackground,
     isCustomBackgroundLoaded,
   ]);
