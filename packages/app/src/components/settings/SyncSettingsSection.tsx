@@ -529,6 +529,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
     detailsRequestedRef.current = false;
     // The recovery file is labelled from details, so a failed re-read must not leave the old account's.
     setDetails(null);
+    detailsGenRef.current += 1;
     // Cleared first, like handleDisable: if the re-read below cannot answer, the carry-forward
     // would hand this account the previous one's failure.
     setCycle(CYCLE_NONE);
