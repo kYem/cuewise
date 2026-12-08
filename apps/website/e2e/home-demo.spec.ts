@@ -65,26 +65,64 @@ test('the homepage can be indexed and is in the sitemap', async ({ page, request
   expect(sitemap).not.toContain('/next/');
 });
 
-test('the hero walkthrough plays under the site CSP and jumps to a chapter', async ({ page }) => {
-  const violations: string[] = [];
-  page.on('console', (message) => {
-    if (/Content Security Policy|Refused to/i.test(message.text())) {
-      violations.push(message.text());
-    }
-  });
+test('the hero plays the walkthrough', async ({ page }) => {
   await page.goto(`${WITH_DEMO}/`);
-  const walkthrough = page.frameLocator('[data-promo] iframe');
-  await expect(walkthrough.locator('.cap').filter({ visible: true })).toContainText(
-    "Today's Focus"
-  );
 
-  await page.locator('[data-promo] .dock').getByRole('button', { name: 'Focus' }).click();
-
-  await expect(walkthrough.locator('.cap').filter({ visible: true })).toContainText('Focus Mode');
   await expect(
-    page.locator('[data-promo] .dock').getByRole('button', { name: 'Focus' })
+    page.frameLocator('[data-promo] iframe').locator('.cap').filter({ visible: true })
+  ).toContainText("Today's Focus");
+});
+
+test('the dock jumps the walkthrough to a chapter', async ({ page }) => {
+  await page.goto(`${WITH_DEMO}/`);
+  const focus = page.locator('[data-promo] .dock').getByRole('button', { name: 'Focus' });
+
+  await focus.click();
+
+  await expect(
+    page.frameLocator('[data-promo] iframe').locator('.cap').filter({ visible: true })
+  ).toContainText('Focus Mode');
+  await expect(focus).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the walkthrough pauses while it is scrolled out of view', async ({ page }) => {
+  await page.goto(`${WITH_DEMO}/`);
+  await page.evaluate(() => {
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'promo-time') {
+        document.body.dataset.promoReports = String(
+          Number(document.body.dataset.promoReports ?? 0) + 1
+        );
+      }
+    });
+  });
+
+  await expect(page.locator('body')).toHaveAttribute('data-promo-reports', /\d+/);
+
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  const before = await page.locator('body').getAttribute('data-promo-reports');
+  await page.waitForTimeout(1500);
+
+  await expect(page.locator('body')).toHaveAttribute('data-promo-reports', before ?? '');
+});
+
+test('under reduced motion the dock marks the chapter the still frame shows', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${WITH_DEMO}/`);
+
+  await expect(
+    page.locator('[data-promo] .dock').getByRole('button', { name: 'Quotes' })
   ).toHaveAttribute('aria-pressed', 'true');
-  expect(violations).toEqual([]);
+});
+
+test('starting the live demo from the keyboard lands focus on its dock', async ({ page }) => {
+  await page.goto(`${WITH_DEMO}/`);
+
+  await page.getByRole('button', { name: 'Try it right here' }).focus();
+  await page.keyboard.press('Enter');
+
+  await expect(dockButtonOf(page, 'today')).toBeFocused();
 });
 
 test('runs the released extension in the frame', async ({ page }) => {

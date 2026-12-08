@@ -1519,13 +1519,28 @@
   };
   let t0 = performance.now();
   let now = from;
+  let running = false;
+  let paused = false;
   const report = () => {
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'promo-time', t: now }, '/');
     }
   };
   window.addEventListener('message', (event) => {
-    if (event.origin !== location.origin || event.data?.type !== 'promo-seek') {
+    if (event.origin !== location.origin) {
+      return;
+    }
+    // The page pauses the walkthrough while it is scrolled out of view.
+    if (event.data?.type === 'promo-visible') {
+      paused = !event.data.visible;
+      if (!paused && running) {
+        t0 = performance.now() - (now - from) * 1000;
+      }
+      // The page may have started listening after the first report, so answer with where we are.
+      report();
+      return;
+    }
+    if (event.data?.type !== 'promo-seek') {
       return;
     }
     const t = Number(event.data.t);
@@ -1542,18 +1557,27 @@
     seek(Number(params.get('t')));
   } else if (still) {
     now = Number(params.get('still') ?? from);
-    whenReady(() => seek(now));
+    whenReady(() => {
+      seek(now);
+      report();
+    });
   } else if (params.has('from') || !navigator.webdriver) {
     let lastReport = 0;
     const loop = () => {
+      requestAnimationFrame(loop);
+      if (paused) {
+        return;
+      }
       now = from + (((performance.now() - t0) / 1000) % (to - from));
       seek(now);
       if (performance.now() - lastReport > 200) {
         lastReport = performance.now();
         report();
       }
-      requestAnimationFrame(loop);
     };
-    whenReady(loop);
+    whenReady(() => {
+      running = true;
+      loop();
+    });
   }
 })();

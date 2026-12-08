@@ -12,6 +12,16 @@
     holder.style.setProperty('--promo-scale', String(entry.contentRect.width / 1920));
   }).observe(holder);
 
+  let visible = true;
+  const sendVisibility = () => {
+    frame.contentWindow?.postMessage({ type: 'promo-visible', visible }, '/');
+  };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sendVisibility();
+  }).observe(stage);
+  frame.addEventListener('load', sendVisibility);
+
   const mark = (t) => {
     let active = 0;
     starts.forEach((start, i) => {

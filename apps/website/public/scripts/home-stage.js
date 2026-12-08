@@ -389,6 +389,8 @@ if (stage && promo && tryLive && canRunLive()) {
       stage.id = 'showcase';
       stage.hidden = false;
       init(stage);
+      // The clicked button left with the walkthrough; land keyboard users on the new dock.
+      stage.querySelector('.dock button[aria-pressed="true"]')?.focus();
     },
     { once: true }
   );
