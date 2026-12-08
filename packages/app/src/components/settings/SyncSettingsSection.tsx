@@ -6,7 +6,16 @@ import type {
   SyncOutcome,
 } from '@cuewise/sync-engine';
 import { cn } from '@cuewise/ui';
-import { AlertTriangle, Check, CloudUpload, KeyRound, Loader2, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  CloudUpload,
+  KeyRound,
+  Loader2,
+  MonitorSmartphone,
+  Plug,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +38,8 @@ import {
 import { formatMillisAgoPhrase } from '../../utils/reminder-date-utils';
 import { ConfirmationDialog } from '../ConfirmationDialog';
 import { EnrollCodeModal } from './EnrollCodeModal';
+import { INBOX_SECTION_ID } from './InboxSettingsSection';
+import { INTEGRATIONS_SECTION_ID } from './NotionSettingsSection';
 import { PairingPanel, POLL_INTERVAL_MS } from './PairingPanel';
 import { PairingRequestCard } from './PairingRequestCard';
 import { RecoveryCodeModal } from './RecoveryCodeModal';
@@ -44,18 +55,38 @@ const SYNC_HELP = "Encrypted on this device before it leaves — we can't read y
 const SEARCH_TERMS =
   'cloud sync encrypted end-to-end recovery code account device backup sign in login';
 const SIGN_IN_LABEL = 'Sign in to Cuewise';
-const SIGN_IN_HELP = "End-to-end encrypted: we can't read your data.";
+const SIGN_IN_HELP =
+  "End-to-end encrypted: we can't read your data, so a new account gets a recovery code to keep.";
 // The panels under the top row have no filter of their own, so whichever top row shows must match
 // every search that finds the section.
 const SECTION_TERMS = `${SEARCH_TERMS} ${SYNC_LABEL} ${SYNC_HELP} ${SIGN_IN_LABEL} ${SIGN_IN_HELP}`;
 const ACCOUNT_BENEFITS = [
-  'Your Cuewise on every device',
-  'An encrypted backup of your data',
-  'Connect Resend and Notion',
+  { icon: MonitorSmartphone, text: 'Your Cuewise on every device' },
+  { icon: ShieldCheck, text: 'An encrypted backup of your data' },
+  { icon: Plug, text: 'Connect Resend and Notion' },
 ];
 
 // The one surface that renders the "no recovery code" finding, so the one that pays to refresh it.
 const WITH_ENVELOPE: SyncDetailsOptions = { refreshRecoveryEnvelope: true };
+
+/** Signed out with Google on hand, the panel is the page itself, not a toggle's reveal. */
+const OffPanel: React.FC<{ framed: boolean; children: React.ReactNode }> = ({
+  framed,
+  children,
+}) => (framed ? <SettingSubgroup>{children}</SettingSubgroup> : <div>{children}</div>);
+
+const InlineLink: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({
+  onClick,
+  children,
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="font-medium text-secondary underline underline-offset-2 hover:text-primary"
+  >
+    {children}
+  </button>
+);
 
 /** The standard four-color "G" mark — kept local since lucide-react has no brand icons. */
 const GoogleGlyph: React.FC = () => (
@@ -281,7 +312,8 @@ async function takeOverFromChromeSync(): Promise<void> {
 
 export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   filter,
-  onReturn,
+  origin,
+  onOpenSection,
 }) => {
   const controller = useSyncController();
   const [status, setStatus] = useState<SyncUiStatus>(() => controller?.getStatus() ?? 'off');
@@ -303,8 +335,15 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   // A new account's code must be saved before handing back to the row that sent the user here.
   const returnAfterCode = useRef(false);
   // A sign-in outlives the render that started it; a nav click meanwhile cancels the return.
-  const onReturnRef = useRef(onReturn);
-  onReturnRef.current = onReturn;
+  const originRef = useRef(origin);
+  originRef.current = origin;
+  const handBack = () => {
+    const target = originRef.current;
+    if (target) {
+      target.back();
+      useToastStore.getState().success(`Signed in. Now connect ${target.name}.`);
+    }
+  };
   const [enrollOpen, setEnrollOpen] = useState(false);
   // Which flow opened EnrollCodeModal — reconnect reuses persisted creds; enable/google re-run
   // that same sign-in with the entered code (google re-auths for a fresh id token).
@@ -510,7 +549,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       returnAfterCode.current = true;
       surfaceRecoveryCode(code);
     } else if (mountedRef.current) {
-      onReturnRef.current?.();
+      handBack();
     }
   };
 
@@ -940,7 +979,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
     setUnsavedCode(false);
     if (returnAfterCode.current) {
       returnAfterCode.current = false;
-      onReturnRef.current?.();
+      handBack();
     }
   };
 
@@ -1018,17 +1057,14 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       )}
 
       {status === 'off' && (enabling || signInFirst) && (
-        <SettingSubgroup>
+        <OffPanel framed={!signInFirst}>
           <div className="flex flex-col gap-3 py-2">
             {signInFirst && (
               <ul className="flex flex-col gap-1.5">
-                {ACCOUNT_BENEFITS.map((benefit) => (
-                  <li key={benefit} className="flex items-start gap-2 text-sm text-primary">
-                    <Check
-                      className="mt-0.5 h-4 w-4 flex-none text-primary-600"
-                      aria-hidden="true"
-                    />
-                    {benefit}
+                {ACCOUNT_BENEFITS.map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2 text-sm text-primary">
+                    <Icon className="mt-0.5 h-4 w-4 flex-none text-secondary" aria-hidden="true" />
+                    {text}
                   </li>
                 ))}
               </ul>
@@ -1090,9 +1126,22 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
                   type="button"
                   aria-label="Change device name"
                   onClick={() => setEditingDeviceName(true)}
-                  className="font-medium text-primary-600 hover:underline"
+                  className="font-medium text-primary-600 underline underline-offset-2"
                 >
                   Change
+                </button>
+              </p>
+            )}
+
+            {signInFirst && origin && (
+              <p className="text-xs text-secondary">
+                You'll go back to {origin.name} once you're signed in.{' '}
+                <button
+                  type="button"
+                  onClick={origin.back}
+                  className="font-medium text-primary-600 underline underline-offset-2"
+                >
+                  Back to {origin.name}
                 </button>
               </p>
             )}
@@ -1131,7 +1180,18 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
               </div>
             )}
           </div>
-        </SettingSubgroup>
+        </OffPanel>
+      )}
+
+      {(status === 'active' || status === 'syncing') && !origin && (
+        <p className="mb-2 text-xs text-tertiary">
+          Resend and Notion use this account: connect them in{' '}
+          <InlineLink onClick={() => onOpenSection(INBOX_SECTION_ID)}>Inbox</InlineLink> and{' '}
+          <InlineLink onClick={() => onOpenSection(INTEGRATIONS_SECTION_ID)}>
+            Integrations
+          </InlineLink>
+          .
+        </p>
       )}
 
       {pillLabel && (
@@ -1308,6 +1368,7 @@ export const syncSettingsSection: SettingsSection = {
   label: 'Account & Sync',
   icon: CloudUpload,
   pinned: true,
+  manualSave: true,
   component: SyncSettingsSectionComponent,
   rows: [
     { label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS },

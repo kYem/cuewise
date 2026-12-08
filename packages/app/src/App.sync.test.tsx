@@ -94,7 +94,7 @@ describe('App sync wiring', () => {
     await user.click(within(nav).getByRole('button', { name: 'Advanced' }));
 
     expect(chromeSyncSwitch()).toBeEnabled();
-    expect(screen.queryByText('Managed by Cloud Sync')).not.toBeInTheDocument();
+    expect(screen.queryByText('Managed by Account & Sync')).not.toBeInTheDocument();
   });
 
   it('disables the legacy Chrome sync toggle and shows a note once Cloud Sync is active', async () => {
@@ -111,7 +111,7 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('active'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 
   // error/needs_reauth still own local storage (enrolled), so the legacy toggle must stay gated.
@@ -127,7 +127,7 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('needs_reauth'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 
   it('disables the legacy Chrome sync toggle when Cloud Sync is in error', async () => {
@@ -142,6 +142,6 @@ describe('App sync wiring', () => {
     act(() => controller.setStatus('error'));
 
     expect(chromeSyncSwitch()).toBeDisabled();
-    expect(screen.getByText('Managed by Cloud Sync')).toBeInTheDocument();
+    expect(screen.getByText('Managed by Account & Sync')).toBeInTheDocument();
   });
 });

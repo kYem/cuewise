@@ -3555,3 +3555,17 @@ describe('SyncSettingsSectionComponent', () => {
     });
   });
 });
+
+describe('signed in', () => {
+  it('points to where Resend and Notion connect', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    const onOpenSection = vi.fn();
+    renderSection(controller, { onOpenSection });
+    act(() => controller.setStatus('active'));
+
+    await user.click(screen.getByRole('button', { name: 'Integrations' }));
+
+    expect(onOpenSection).toHaveBeenCalledWith('integrations');
+  });
+});

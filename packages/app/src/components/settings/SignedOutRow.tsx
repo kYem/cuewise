@@ -24,7 +24,7 @@ function signedOutHelp(status: SyncUiStatus): string {
 const SignInButton: React.FC<{
   status: SyncUiStatus;
   service: string;
-  onOpenSection: (id: string) => void;
+  onOpenSection: (id: string, service?: string) => void;
 }> = ({ status, service, onOpenSection }) => {
   if (status === 'connecting') {
     return null;
@@ -35,9 +35,9 @@ const SignInButton: React.FC<{
       type="button"
       aria-label={`${again ? 'Sign in again' : 'Sign in'} to connect ${service}`}
       className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
-      onClick={() => onOpenSection(CLOUD_SYNC_SECTION_ID)}
+      onClick={() => onOpenSection(CLOUD_SYNC_SECTION_ID, service)}
     >
-      {again ? 'Sign in again' : 'Sign in'}
+      {again ? 'Sign in again…' : 'Sign in…'}
     </button>
   );
 };
@@ -48,7 +48,7 @@ export const SignedOutRow: React.FC<{
   purpose: string;
   keywords: string;
   filter: string;
-  onOpenSection: (id: string) => void;
+  onOpenSection: (id: string, service?: string) => void;
 }> = ({ label, purpose, keywords, filter, onOpenSection }) => {
   const status = useSyncStatus();
   return (

@@ -154,7 +154,7 @@ const SectionNavButton: React.FC<{
     type="button"
     onClick={onSelect}
     className={cn(
-      'flex w-full flex-none items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors',
+      'flex w-full flex-none items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
       active
         ? 'bg-surface-variant font-semibold text-primary'
         : 'text-secondary hover:bg-surface-variant hover:text-primary'
@@ -178,7 +178,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const [active, setActive] = useState<string>('timer');
   const [query, setQuery] = useState('');
-  const [returnTo, setReturnTo] = useState<string | null>(null);
+  const [returnTo, setReturnTo] = useState<{ id: string; name: string } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const navList = useMoreBelow();
   const focusHeading = useRef(false);
@@ -329,35 +329,42 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const sections = extraSections?.length
     ? [...SETTINGS_SECTIONS, ...extraSections]
     : SETTINGS_SECTIONS;
-  // Search results follow the nav, where pinned sections sit at the foot.
   const allSections = [
     ...sections.filter((sec) => !sec.pinned),
     ...sections.filter((sec) => sec.pinned),
   ];
-  const matched = allSections.filter(
-    (sec) =>
-      settingsMatch(query, sec.label, sec.terms) ||
-      sec.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
-  );
+  // Results follow the nav, except a section named by the query leads.
+  const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
+  const matched = allSections
+    .filter(
+      (sec) =>
+        settingsMatch(query, sec.label, sec.terms) ||
+        sec.rows?.some((row) => settingsMatch(query, row.label, row.help, row.keywords))
+    )
+    .sort((a, b) => Number(named(b)) - Number(named(a)));
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
-  const jumpToSection = (id: string, from?: string) => {
+  const jumpToSection = (id: string, from?: SettingsSection, service?: string) => {
     setQuery('');
     setActive(id);
-    setReturnTo(from !== undefined && from !== id ? from : null);
+    setReturnTo(
+      from !== undefined && from.id !== id ? { id: from.id, name: service ?? from.label } : null
+    );
     focusHeading.current = from !== undefined;
   };
 
-  const returnToOrigin = (origin: string) => () => {
-    setActive(origin);
+  const returnToOrigin = (originId: string) => () => {
+    setActive(originId);
     setReturnTo(null);
     focusHeading.current = true;
   };
 
   const renderSection = (sec: SettingsSection, filter: string) => {
     const Section = sec.component;
-    const onReturn =
-      !searching && sec.id === active && returnTo !== null ? returnToOrigin(returnTo) : undefined;
+    const origin =
+      !searching && sec.id === active && returnTo !== null
+        ? { name: returnTo.name, back: returnToOrigin(returnTo.id) }
+        : undefined;
     return (
       <Section
         s={settings}
@@ -365,8 +372,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         filter={filter}
         onReset={handleReset}
         onOpenSoundsPanel={handleOpenSoundsPanel}
-        onOpenSection={(id) => jumpToSection(id, sec.id)}
-        onReturn={onReturn}
+        onOpenSection={(id, service) => jumpToSection(id, sec, service)}
+        origin={origin}
       />
     );
   };
@@ -503,7 +510,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               Request a feature
             </a>
           </div>
-          <SavedIndicator tick={savedTick} />
+          {(searching || !activeSection.manualSave) && <SavedIndicator tick={savedTick} />}
         </footer>
       </div>
     </div>,

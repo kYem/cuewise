@@ -15,8 +15,8 @@ export interface SettingsSectionProps {
   onReset: () => void;
   /** Open the standalone sounds & playlists panel (used by Sound & music). */
   onOpenSoundsPanel: () => void;
-  /** Open another section by id, clearing any search. */
-  onOpenSection: (id: string) => void;
-  /** Go back to the section whose row opened this one; absent when nothing did. */
-  onReturn?: () => void;
+  /** Open another section by id, clearing any search; `service` names what the trip is for. */
+  onOpenSection: (id: string, service?: string) => void;
+  /** Set while a row in another section sent the user here; `back` returns to that row. */
+  origin?: { name: string; back: () => void };
 }

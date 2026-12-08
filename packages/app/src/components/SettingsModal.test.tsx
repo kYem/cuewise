@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeNotionHost } from '../notion/__fixtures__/notion-host.fixtures';
 import { useQuoteStore } from '../stores/quote-store';
 import { useSettingsStore } from '../stores/settings-store';
+import { useToastStore } from '../stores/toast-store';
 import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
@@ -206,6 +207,49 @@ describe('SettingsModal', () => {
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
+  it('says where the user goes back to once signed in', async () => {
+    const user = userEvent.setup();
+    renderFromIntegrations(new FakeSyncController());
+
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    expect(screen.getByText(/You'll go back to Notion once you're signed in/)).toBeInTheDocument();
+  });
+
+  it('goes back to the row without signing in from Back', async () => {
+    const user = userEvent.setup();
+    renderFromIntegrations(new FakeSyncController());
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    await user.click(screen.getByRole('button', { name: 'Back to Notion' }));
+
+    expect(activeHeading('Integrations')).toHaveFocus();
+  });
+
+  it('confirms the sign-in and names the next step on return', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+        'Signed in. Now connect Notion.'
+      )
+    );
+  });
+
+  it('drops the autosave note on Account & Sync, where nothing autosaves', async () => {
+    const user = userEvent.setup();
+    renderFromIntegrations(new FakeSyncController());
+
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    expect(screen.queryByText('Changes save automatically')).not.toBeInTheDocument();
+  });
+
   it("keeps a new account's recovery code on screen instead of returning", async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -270,7 +314,7 @@ describe('SettingsModal', () => {
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
-  it('lists Account & Sync after the other sections in search results', async () => {
+  it('lists the section the query names first in search results', async () => {
     const user = userEvent.setup();
     render(
       <SyncControllerContext.Provider value={new FakeSyncController()}>
@@ -287,7 +331,7 @@ describe('SettingsModal', () => {
     const groups = screen
       .getAllByRole('button', { name: /^(Advanced|Account & Sync|Integrations)$/i })
       .filter((group) => group.closest('nav') === null);
-    expect(groups.map((group) => group.textContent).at(-1)).toMatch(/Account & Sync/i);
+    expect(groups.map((group) => group.textContent)[0]).toMatch(/Account & Sync/i);
   });
 
   it('pins Account & Sync below the other sections', () => {

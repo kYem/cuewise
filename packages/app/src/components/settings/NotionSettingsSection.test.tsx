@@ -38,7 +38,7 @@ describe('Notion settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
 
-    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Notion');
   });
 
   it('says the sign-in expired while sync still reports a session', async () => {
@@ -70,7 +70,7 @@ describe('Notion settings', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
 
-    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Notion');
   });
 
   it('reads the connection once sync signs in', async () => {

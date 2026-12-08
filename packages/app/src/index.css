@@ -552,6 +552,22 @@ html.dark[data-theme="rose"] {
     background-color: rgba(0, 0, 0, 0.45) !important;
   }
 
+  /* Inside a glass dialog the dark chip sinks into the dark panel, so the primary action goes light. */
+  [data-theme="glass"] [role="dialog"] .bg-primary-600 {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+    color: #0f172a !important;
+    text-shadow: none;
+  }
+
+  [data-theme="glass"] [role="dialog"] .bg-primary-600:hover {
+    background-color: #ffffff !important;
+  }
+
+  /* The checked track is near-white in glass, so a dark knob is what reads as "on". */
+  [data-theme="glass"] .peer:checked + .peer::after {
+    background-color: #0f172a !important;
+  }
+
   /* Glass theme - make colored backgrounds semi-transparent */
   [data-theme="glass"] .bg-primary-100,
   .dark[data-theme="glass"] .bg-primary-100,

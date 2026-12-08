@@ -39,7 +39,7 @@ describe('Resend row in Settings › Inbox', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Resend' }));
 
-    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Resend');
   });
 
   it('says Resend will ask for full access before connecting', async () => {
@@ -221,7 +221,7 @@ describe('Resend row in Settings › Inbox', () => {
         'Get a notification when an email arrives in Resend. Your Cuewise sign-in has expired.'
       )
     ).toBeInTheDocument();
-    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
+    expect(onOpenSection).toHaveBeenCalledWith('cloud-sync', 'Resend');
   });
 
   it('offers no sign-in while one is under way', () => {
