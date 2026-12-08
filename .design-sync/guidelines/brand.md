@@ -5,7 +5,7 @@
 ## Identity at a glance
 
 - **Color:** violet primary (`primary-600`), soft near-white surfaces, low-contrast borders. Theme families: purple (default), forest, rose, glass.
-- **Type:** Inter for everything, Poppins for display headings.
+- **Type:** Inter for everything, including headings; Newsreader for quotes and concept cards.
 - **Shape:** rounded — `rounded-xl` cards, `rounded-lg` controls, `rounded-full` pills.
 - **Elevation:** light (`shadow-sm` cards, `shadow-lg` overlays). No heavy drop shadows.
 - **Space:** generous and density-aware (`*-density-*`).

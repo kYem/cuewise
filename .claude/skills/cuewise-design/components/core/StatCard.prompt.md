@@ -8,4 +8,4 @@ import { Flame, Target } from 'lucide-react';
 ```
 
 - **tint**: `primary` (default) / `success` / `warning` / `error` — colors both the chip and the value.
-- Value uses Poppins; keep labels short and Title Case.
+- Value uses Inter; keep labels short and Title Case.

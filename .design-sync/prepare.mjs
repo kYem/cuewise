@@ -27,9 +27,9 @@ const cssIn = resolve(here, 'ds-tailwind.src.css');
 const cssOut = resolve(outDir, 'cuewise.css');
 // Brand fonts ship via Google Fonts in the extension's index.html, not the CSS.
 // Prepend the same @import (leading @import is always valid) so design-bundle
-// previews render in the real Inter/Poppins instead of a fallback face.
+// previews render in the real Inter/Newsreader instead of a fallback face.
 const FONT_IMPORT =
-  "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700;800&display=swap');\n";
+  "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap');\n";
 const cssResult = await postcss([tailwind()]).process(readFileSync(cssIn, 'utf8'), {
   from: cssIn,
   to: cssOut,

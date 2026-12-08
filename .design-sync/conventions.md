@@ -29,7 +29,7 @@ Prefer the semantic token utilities below over Tailwind's built-in palette so th
 | Text | `text-primary` (main), `text-secondary`, `text-tertiary` — note `text-primary` is the body text token, **not** a primary-color shade |
 | Borders | `border-border`, `border-divider` |
 | Status | `bg-success` / `text-success`, `bg-warning` / `text-warning`, `bg-error` / `text-error` |
-| Fonts | `font-sans` (Inter, body), `font-display` (Poppins, headings) |
+| Fonts | `font-sans` (Inter, body), `font-display` (Newsreader, quotes and concept cards) |
 | Density spacing | `p-density-md`, `px-density-lg`, `py-density-sm`, `gap-density-sm`, `space-y-density-md`, `mb-density-lg`, `mt-density-xs` … |
 
 **There is no `accent` token** — `bg-accent` / `text-accent` do not exist and render unstyled. Use `primary-600` for accents.

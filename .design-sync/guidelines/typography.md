@@ -5,9 +5,9 @@ Two families, both loaded at runtime (Google Fonts):
 | Token | Family | Use |
 |---|---|---|
 | `font-sans` | **Inter** (weights 300–700) | body, UI, the default everywhere |
-| `font-display` | **Poppins** (weights 600–800) | display headings, hero numbers |
+| `font-display` | **Newsreader** (weight 500, plus italic) | quote and concept-card text |
 
-Body text defaults to Inter via the base layer; reach for `font-display` on large headings to set the calm, rounded brand tone.
+Body text defaults to Inter via the base layer; headings stay in Inter; reach for `font-display` only for quote and concept-card text.
 
 ## Type scale
 

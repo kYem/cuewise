@@ -107,10 +107,10 @@
   max-width: 19ch;
   margin: 0 auto;
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 500;
   font-size: clamp(38px, 4.9vw, 70px);
   line-height: 1.06;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
   color: #fff;
   text-wrap: balance;
   text-shadow: 0 2px 24px rgba(0, 20, 50, 0.25);
@@ -264,8 +264,8 @@
 /* Sections */
 [data-world="day"] main h2 {
   font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -313,7 +313,6 @@
 }
 [data-world="day"] :is(.feature-rows, .also-rows, .trust-points) strong {
   display: block;
-  font-family: var(--font-display);
   font-weight: 600;
   font-size: 15.5px;
   color: var(--ink);

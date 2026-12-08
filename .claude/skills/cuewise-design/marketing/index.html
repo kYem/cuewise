@@ -39,7 +39,7 @@
   .nav { display: flex; align-items: center; gap: 20px; padding: 12px 14px 12px 20px;
     background: rgba(10,9,20,0.55); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--glass-hairline); border-radius: var(--radius-full); box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
-  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; color: #fff; text-decoration: none; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-sans); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; color: #fff; text-decoration: none; }
   .brand img { width: 30px; height: 30px; }
   .nav-links { display: flex; gap: 4px; margin-left: 8px; }
   .nav-links a { padding: 8px 14px; border-radius: var(--radius-full); color: rgba(255,255,255,0.72); font-size: 14px; font-weight: 500; text-decoration: none; transition: color var(--duration-fast) ease, background var(--duration-fast) ease; }
@@ -64,7 +64,7 @@
     background: rgba(139,92,246,0.16); border: 1px solid rgba(139,92,246,0.4); color: #c4b5fd; font-size: 13px; font-weight: 600;
     font-family: var(--font-sans); margin-bottom: 26px; white-space: nowrap; }
   .eyebrow svg { width: 15px; height: 15px; }
-  h1.hero-title { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04;
+  h1.hero-title { font-family: var(--font-display); font-weight: 500; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.04;
     letter-spacing: -0.03em; color: #fff; text-wrap: balance; margin: 0 auto; max-width: 16ch; }
   .hero-title .accent { background: linear-gradient(120deg, #a78bfa 0%, #c084fc 45%, #f0abfc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero-sub { max-width: 60ch; margin: 26px auto 0; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: rgba(255,255,255,0.78); text-wrap: pretty; }
@@ -96,7 +96,7 @@
   .section-pad { padding: 110px 0; }
   .section-head { text-align: center; max-width: 640px; margin: 0 auto 58px; }
   .kicker { font-family: var(--font-sans); font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #a78bfa; margin-bottom: 14px; }
-  h2.section-title { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+  h2.section-title { font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -0.015em; color: #fff; text-wrap: balance; }
   .section-title .accent { color: #c084fc; }
   .section-desc { margin-top: 18px; font-size: 17px; line-height: 1.6; color: rgba(255,255,255,0.72); text-wrap: pretty; }
 
@@ -106,7 +106,7 @@
   .feat:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.32); background: rgba(0,0,0,0.32); }
   .feat-icon { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; margin-bottom: 20px; }
   .feat-icon svg { width: 26px; height: 26px; color: #fff; }
-  .feat h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: #fff; margin-bottom: 9px; }
+  .feat h3 { font-family: var(--font-sans); font-weight: 600; font-size: 20px; color: #fff; margin-bottom: 9px; }
   .feat p { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.7); }
 
   /* ---------- Showcase (alternating) ---------- */
@@ -116,7 +116,7 @@
   .show-row.reverse .show-media { order: 1; }
   .show-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--radius-full); font-size: 13px; font-weight: 600; margin-bottom: 18px; }
   .show-badge svg { width: 15px; height: 15px; }
-  .show-text h3 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; letter-spacing: -0.02em; color: #fff; }
+  .show-text h3 { font-family: var(--font-display); font-weight: 500; font-size: clamp(26px, 3vw, 34px); line-height: 1.15; letter-spacing: -0.015em; color: #fff; }
   .show-text p { margin-top: 16px; font-size: 16.5px; line-height: 1.65; color: rgba(255,255,255,0.74); }
   .show-list { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
   .show-list li { display: flex; align-items: flex-start; gap: 11px; font-size: 15px; color: rgba(255,255,255,0.82); list-style: none; }
@@ -127,9 +127,9 @@
   /* ---------- How it works ---------- */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
   .step { padding: 32px 28px; text-align: left; position: relative; }
-  .step-num { font-family: var(--font-display); font-weight: 800; font-size: 17px; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+  .step-num { font-family: var(--font-sans); font-weight: 800; font-size: 17px; width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
     border-radius: 50%; background: linear-gradient(135deg, #8B5CF6, #7c3aed); color: #fff; margin-bottom: 20px; box-shadow: 0 8px 20px -6px rgba(124,58,237,0.7); }
-  .step h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: #fff; margin-bottom: 10px; }
+  .step h3 { font-family: var(--font-sans); font-weight: 600; font-size: 20px; color: #fff; margin-bottom: 10px; }
   .step p { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.7); }
   .step-connector { position: absolute; top: 53px; right: -13px; width: 26px; height: 2px; background: linear-gradient(90deg, rgba(167,139,250,0.6), transparent); }
 
@@ -137,7 +137,7 @@
   .final { text-align: center; padding: 70px 32px; overflow: hidden; position: relative; }
   .final::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 120% at 50% 0%, rgba(139,92,246,0.3), transparent 70%); }
   .final-inner { position: relative; }
-  .final h2 { font-family: var(--font-display); font-weight: 800; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -0.025em; color: #fff; text-wrap: balance; max-width: 18ch; margin: 0 auto; }
+  .final h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(30px, 4.4vw, 50px); line-height: 1.08; letter-spacing: -0.015em; color: #fff; text-wrap: balance; max-width: 18ch; margin: 0 auto; }
   .final p { margin-top: 20px; font-size: 17px; color: rgba(255,255,255,0.76); max-width: 48ch; margin-left: auto; margin-right: auto; }
   .final .hero-cta { margin-top: 32px; }
   .final-note { margin-top: 20px; font-size: 13.5px; color: rgba(255,255,255,0.55); }

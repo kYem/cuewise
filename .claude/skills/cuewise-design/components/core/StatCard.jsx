@@ -52,7 +52,7 @@ export function StatCard({
         )}
         <div
           style={{
-            fontFamily: 'var(--font-display)',
+            fontFamily: 'var(--font-sans)',
             fontWeight: 700,
             fontSize: '2rem',
             lineHeight: 1,

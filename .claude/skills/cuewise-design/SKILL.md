@@ -7,7 +7,7 @@ user-invocable: true
 Read the `readme.md` file within this skill, and explore the other available files.
 
 - **Foundations:** `styles.css` (link this) → `tokens/` (colors, typography, spacing, fonts, base). Colors are OKLCH; the brand is a single **violet primary** over near-white neutrals on a soft gradient. Four themes (Purple default, Forest, Rose, Glass) + dark mode + density scales.
-- **Type:** Poppins (display/clock/quotes) + Inter (body). Loaded from Google Fonts via `tokens/fonts.css`.
+- **Type:** Inter for everything, including the clock and headings; Newsreader (500) for quotes and concept cards. Loaded from Google Fonts via `tokens/fonts.css`.
 - **Components:** `components/core/` — Button, IconButton, CategoryBadge, Card, Toggle, StatCard (each with `.jsx`, `.d.ts`, `.prompt.md`).
 - **UI kits:** `ui_kits/new-tab`, `/pomodoro`, `/insights`, `/quotes` — full-screen recreations; `ui_kits/_lib/icons.jsx` is the shared Lucide icon helper.
 - **Icons:** Lucide (2px outline). Emoji only as sparse warmth accents.

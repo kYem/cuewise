@@ -19,7 +19,7 @@ node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules apps/b
 - **`index.ts` re-exports `./styles.css?inline`**, which esbuild can't bundle. `prepare.mjs` regenerates `ds-entry.mjs` from `index.ts` minus that line (rewriting `./` → `../src/`). If a component is added to `index.ts` it's picked up automatically; if the `styles` export line changes, check the `.css` filter in `prepare.mjs`.
 - **Tokens/theme live in `apps/browser-extension/src/index.css`, not in the package.** `.design-sync/ds-tailwind.src.css` imports it and adds `@source` globs for both `packages/ui/src` and `apps/browser-extension/src` so every component utility class compiles. Compiled with the extension's `@tailwindcss/postcss` (resolved from `apps/browser-extension`).
 - **`--node-modules` must be `apps/browser-extension/node_modules`** — root `node_modules` is strict pnpm (no hoisted packages), and `packages/ui/node_modules` lacks `react-dom`. The extension's node_modules has the `@cuewise/ui` symlink + `react` + `react-dom` + `recharts` + `lucide-react`.
-- **Fonts (Inter/Poppins) are remote** — loaded via a Google Fonts `@import` that `prepare.mjs` prepends to the compiled CSS (the app loads them the same way via `index.html`). Validate reports `[FONT_REMOTE]` (expected, not missing). No local woff2 ships.
+- **Fonts (Inter/Newsreader) are remote** — loaded via a Google Fonts `@import` that `prepare.mjs` prepends to the compiled CSS (the app loads them the same way via `index.html`). Validate reports `[FONT_REMOTE]` (expected, not missing). No local woff2 ships.
 - **Two recharts copies (2.15.4 + 3.8.1).** recharts 3 shares chart sizing via a store the preview's separately-bundled copy can't read, so `ChartContainer`'s `ResponsiveContainer` (DS-bundle recharts) can't size a preview `BarChart`. Fix: the `ChartContainer.tsx` preview gives `BarChart` **explicit `width`/`height`** so it renders standalone. Keep this if recharts stays split.
 - **Preview files can't use arbitrary Tailwind classes** (e.g. `h-[260px]`) — `.design-sync/previews/` is not in the CSS `@source` scan. Use inline `style` for preview layout/sizing.
 
@@ -41,7 +41,7 @@ markdown reference docs, not visual swatch cards.
 
 ## Known render warns (re-syncs: treat as clean)
 
-- `[FONT_REMOTE]` "Inter", "Poppins" — runtime remote Google Fonts, by design.
+- `[FONT_REMOTE]` "Inter", "Newsreader" — runtime remote Google Fonts, by design.
 
 ## Re-sync risks (watch list)
 
