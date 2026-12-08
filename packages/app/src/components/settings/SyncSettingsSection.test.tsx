@@ -3553,61 +3553,61 @@ describe('SyncSettingsSectionComponent', () => {
       }
     });
   });
-});
 
-describe('signed in', () => {
-  it('names only the services this build offers', () => {
-    const controller = new FakeSyncController();
-    renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
-    act(() => controller.setStatus('active'));
+  describe('signed in', () => {
+    it('names only the services this build offers', () => {
+      const controller = new FakeSyncController();
+      renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
+      act(() => controller.setStatus('active'));
 
-    expect(screen.getByText(/Notion uses this account/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Inbox' })).not.toBeInTheDocument();
-  });
+      expect(screen.getByText(/Notion uses this account/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Inbox' })).not.toBeInTheDocument();
+    });
 
-  it('points nowhere when no service needs the account', () => {
-    const controller = new FakeSyncController();
-    renderSection(controller);
-    act(() => controller.setStatus('active'));
+    it('points nowhere when no service needs the account', () => {
+      const controller = new FakeSyncController();
+      renderSection(controller);
+      act(() => controller.setStatus('active'));
 
-    expect(screen.queryByText(/this account: connect/)).not.toBeInTheDocument();
-  });
+      expect(screen.queryByText(/this account: connect/)).not.toBeInTheDocument();
+    });
 
-  it('warns which services stop when sync is turned off', async () => {
-    const user = userEvent.setup();
-    const controller = new FakeSyncController();
-    renderSection(controller, { accountSections: ACCOUNT_SECTIONS });
-    act(() => controller.setStatus('active'));
+    it('warns which services stop when sync is turned off', async () => {
+      const user = userEvent.setup();
+      const controller = new FakeSyncController();
+      renderSection(controller, { accountSections: ACCOUNT_SECTIONS });
+      act(() => controller.setStatus('active'));
 
-    await user.click(cloudSyncSwitch());
+      await user.click(cloudSyncSwitch());
 
-    expect(
-      screen.getByText(`Resend and Notion stop on this device too. ${DISABLE_MESSAGE}`)
-    ).toBeInTheDocument();
-  });
+      expect(
+        screen.getByText(`Resend and Notion stop on this device too. ${DISABLE_MESSAGE}`)
+      ).toBeInTheDocument();
+    });
 
-  it('says the one service that stops when sync is turned off', async () => {
-    const user = userEvent.setup();
-    const controller = new FakeSyncController();
-    renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
-    act(() => controller.setStatus('active'));
+    it('says the one service that stops when sync is turned off', async () => {
+      const user = userEvent.setup();
+      const controller = new FakeSyncController();
+      renderSection(controller, { accountSections: [ACCOUNT_SECTIONS[1]] });
+      act(() => controller.setStatus('active'));
 
-    await user.click(cloudSyncSwitch());
+      await user.click(cloudSyncSwitch());
 
-    expect(
-      screen.getByText(`Notion stops on this device too. ${DISABLE_MESSAGE}`)
-    ).toBeInTheDocument();
-  });
+      expect(
+        screen.getByText(`Notion stops on this device too. ${DISABLE_MESSAGE}`)
+      ).toBeInTheDocument();
+    });
 
-  it('points to where Resend and Notion connect', async () => {
-    const user = userEvent.setup();
-    const controller = new FakeSyncController();
-    const onOpenSection = vi.fn();
-    renderSection(controller, { onOpenSection, accountSections: ACCOUNT_SECTIONS });
-    act(() => controller.setStatus('active'));
+    it('points to where Resend and Notion connect', async () => {
+      const user = userEvent.setup();
+      const controller = new FakeSyncController();
+      const onOpenSection = vi.fn();
+      renderSection(controller, { onOpenSection, accountSections: ACCOUNT_SECTIONS });
+      act(() => controller.setStatus('active'));
 
-    await user.click(screen.getByRole('button', { name: 'Integrations' }));
+      await user.click(screen.getByRole('button', { name: 'Integrations' }));
 
-    expect(onOpenSection).toHaveBeenCalledWith('integrations');
+      expect(onOpenSection).toHaveBeenCalledWith('integrations');
+    });
   });
 });

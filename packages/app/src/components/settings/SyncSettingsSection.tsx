@@ -338,14 +338,14 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
   // A sign-in outlives the render that started it; a nav click meanwhile cancels the return.
   const originRef = useRef(origin);
   originRef.current = origin;
-  // A reconnect leaves the server-side links intact, so there is nothing new to connect.
-  const handBack = (again: boolean) => {
+  // Links live on the account, so only a brand-new one (the sign-in that mints a code) has none yet.
+  const handBack = (newAccount: boolean) => {
     const target = originRef.current;
     if (target) {
       target.back();
       useToastStore
         .getState()
-        .success(again ? 'Signed in again.' : `Signed in. Now connect ${target.name}.`);
+        .success(newAccount ? `Signed in. Now connect ${target.name}.` : 'Signed in.');
     }
   };
   const [enrollOpen, setEnrollOpen] = useState(false);
@@ -548,12 +548,12 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       );
   };
 
-  const finishSignIn = (code: string | undefined, again: boolean) => {
+  const finishSignIn = (code: string | undefined) => {
     if (code) {
       returnAfterCode.current = true;
       surfaceRecoveryCode(code);
     } else if (mountedRef.current) {
-      handBack(again);
+      handBack(false);
     }
   };
 
@@ -651,7 +651,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      finishSignIn(result.recoveryCode, source === 'reconnect');
+      finishSignIn(result.recoveryCode);
       return;
     }
     if (result.reason === 'needs-code') {
@@ -760,7 +760,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      finishSignIn(result.recoveryCode, enrollSource === 'reconnect');
+      finishSignIn(result.recoveryCode);
     } else if (result.reason === 'cancelled') {
       routeAbandonedEnable(result.recoveryCode);
     } else if (isCancelledEnable(result)) {
@@ -906,7 +906,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       await takeOverFromChromeSync();
       await adoptNewAccount();
       setEnabling(false);
-      finishSignIn(undefined, enrollSource === 'reconnect');
+      finishSignIn(undefined);
     } catch (error) {
       logger.error('Cloud sync paired enroll failed', error);
       useToastStore.getState().error('Something went wrong enabling sync — please try again.');
@@ -983,7 +983,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
     setUnsavedCode(false);
     if (returnAfterCode.current) {
       returnAfterCode.current = false;
-      handBack(false);
+      handBack(true);
     }
   };
 

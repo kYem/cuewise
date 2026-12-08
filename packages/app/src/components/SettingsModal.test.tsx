@@ -291,7 +291,7 @@ describe('SettingsModal', () => {
     });
 
     expect(useToastStore.getState().toasts.map((toast) => toast.message)).not.toContain(
-      'Signed in. Now connect Notion.'
+      'Signed in.'
     );
   });
 
@@ -313,51 +313,56 @@ describe('SettingsModal', () => {
     expect(activeHeading('Integrations')).toHaveFocus();
   });
 
-  it('says only "Signed in again" after a reconnect from the row', async () => {
+  it('says only "Signed in" when the account already exists, its links with it', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
-    controller.scriptReconnect({ ok: true });
+    controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+    controller.scriptEnrollWithCode({ ok: true });
     renderFromIntegrations(controller);
-    act(() => controller.setStatus('needs_reauth'));
-    await user.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
-
-    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
-
-    await waitFor(() =>
-      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
-        'Signed in again.'
-      )
-    );
-  });
-
-  it('says only "Signed in again" after a reconnect that needed the recovery code', async () => {
-    const user = userEvent.setup();
-    const controller = new FakeSyncController();
-    controller.scriptReconnect({ ok: false, reason: 'needs-code' });
-    controller.scriptReconnect({ ok: true });
-    renderFromIntegrations(controller);
-    act(() => controller.setStatus('needs_reauth'));
-    await user.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
-    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
     await openEnrollCodeInput(user);
     await user.type(screen.getByLabelText(/recovery code/i), RECOVERY_CODE);
 
     await user.click(screen.getByRole('button', { name: 'Enroll' }));
 
     await waitFor(() =>
-      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
-        'Signed in again.'
-      )
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('Signed in.')
     );
   });
 
-  it('confirms the sign-in and names the next step on return', async () => {
+  it('forgets the row that sent the user once Settings closes', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
+    const tree = (isOpen: boolean, initialSection?: string) => (
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal
+          isOpen={isOpen}
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+          initialSection={initialSection}
+        />
+      </SyncControllerContext.Provider>
+    );
+    const { rerender } = render(tree(true, INTEGRATIONS_SECTION_ID));
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    rerender(tree(false));
+
+    rerender(tree(true));
+
+    expect(screen.queryByRole('button', { name: 'Back to Notion' })).not.toBeInTheDocument();
+  });
+
+  it('names the next step on return once a new account has saved its code', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.emitsActiveBeforeEnableResolves = true;
+    controller.scriptEnableWithGoogle({ ok: true, recoveryCode: RECOVERY_CODE });
     renderFromIntegrations(controller);
     await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
-
     await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+
+    await confirmAndSaveRecoveryCode(user);
 
     await waitFor(() =>
       expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
