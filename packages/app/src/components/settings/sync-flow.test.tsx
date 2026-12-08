@@ -143,6 +143,6 @@ describe('dev-flag gating (integration re-assert)', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Settings sections' });
 
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 });

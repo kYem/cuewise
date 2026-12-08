@@ -49,7 +49,7 @@ describe('App sync wiring', () => {
     render(<App />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 
   it('shows the Cloud Sync section in settings when a syncController is provided', async () => {
@@ -57,7 +57,7 @@ describe('App sync wiring', () => {
     render(<App syncController={new FakeSyncController()} />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).getByRole('button', { name: 'Cloud Sync' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Account & Sync' })).toBeInTheDocument();
   });
 
   it('keeps exactly the host-provided extraSections and no Cloud Sync when there is no syncController', async () => {
@@ -66,7 +66,7 @@ describe('App sync wiring', () => {
 
     const nav = await settingsSectionsNav();
     expect(within(nav).getByRole('button', { name: 'Posture' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('button', { name: 'Cloud Sync' })).not.toBeInTheDocument();
+    expect(within(nav).queryByRole('button', { name: 'Account & Sync' })).not.toBeInTheDocument();
   });
 
   it('shows both the Cloud Sync section and host extraSections when a syncController is provided', async () => {
@@ -74,7 +74,7 @@ describe('App sync wiring', () => {
     render(<App syncController={new FakeSyncController()} extraSections={[EXTRA_SECTION]} />);
 
     const nav = await settingsSectionsNav();
-    expect(within(nav).getByRole('button', { name: 'Cloud Sync' })).toBeInTheDocument();
+    expect(within(nav).getByRole('button', { name: 'Account & Sync' })).toBeInTheDocument();
     expect(within(nav).getByRole('button', { name: 'Posture' })).toBeInTheDocument();
   });
 

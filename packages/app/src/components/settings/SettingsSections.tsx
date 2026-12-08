@@ -1066,6 +1066,8 @@ export interface SettingsSection {
   /** Search terms that surface this section. */
   terms: string;
   rows?: readonly { label: string; help?: string; keywords?: string }[];
+  /** Shown apart at the foot of the nav, outside the scrolling list. */
+  pinned?: boolean;
 }
 
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped

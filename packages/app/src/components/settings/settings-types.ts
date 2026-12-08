@@ -17,4 +17,6 @@ export interface SettingsSectionProps {
   onOpenSoundsPanel: () => void;
   /** Open another section by id, clearing any search. */
   onOpenSection: (id: string) => void;
+  /** Go back to the section whose row opened this one; absent when nothing did. */
+  onReturn?: () => void;
 }

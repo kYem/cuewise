@@ -22,7 +22,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     await expect(dialog.getByText('Needs a Cuewise account.')).toBeVisible();
     await shot(page, `${signIns.length * 2 + 1}-${section.toLowerCase()}-signed-out`);
     await dialog.getByRole('button', { name: `Sign in to connect ${service}` }).click();
-    await expect(dialog.getByRole('heading', { name: 'Cloud Sync' })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Account & Sync' })).toBeVisible();
     await shot(page, `${signIns.length * 2 + 2}-${section.toLowerCase()}-to-cloud-sync`);
     signIns.push(service);
   }

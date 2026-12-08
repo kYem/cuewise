@@ -123,7 +123,7 @@ describe('SettingsModal', () => {
     expect(await screen.findByText('No settings match “connect resend again”')).toBeInTheDocument();
   });
 
-  it('opens Cloud Sync, with the search cleared, from a signed-out Sign in', async () => {
+  it('opens Account & Sync, with the search cleared, from a signed-out Sign in', async () => {
     const user = userEvent.setup();
     const inbox = createInboxSettingsSection({ resend: fakeResendHost() });
     render(
@@ -135,8 +135,86 @@ describe('SettingsModal', () => {
     await user.type(searchBox(), 'resend');
     await user.click(await screen.findByRole('button', { name: 'Sign in to connect Resend' }));
 
-    expect(activeHeading('Cloud Sync')).toBeInTheDocument();
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
     expect(searchBox()).toHaveValue('');
+  });
+
+  it('moves focus to the section a Sign in opens', async () => {
+    const user = userEvent.setup();
+    render(
+      <SyncControllerContext.Provider value={new FakeSyncController()}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+          initialSection={INTEGRATIONS_SECTION_ID}
+        />
+      </SyncControllerContext.Provider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    expect(activeHeading('Account & Sync')).toHaveFocus();
+  });
+
+  it('returns to the row that sent the user once signed in', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    render(
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+          initialSection={INTEGRATIONS_SECTION_ID}
+        />
+      </SyncControllerContext.Provider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+
+    act(() => {
+      controller.setStatus('active');
+    });
+
+    expect(activeHeading('Integrations')).toHaveFocus();
+  });
+
+  it('stays on Account & Sync after a sign-in started there', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    render(
+      <SyncControllerContext.Provider value={controller}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+        />
+      </SyncControllerContext.Provider>
+    );
+    await user.click(screen.getByRole('button', { name: /Account & Sync/ }));
+
+    act(() => {
+      controller.setStatus('active');
+    });
+
+    expect(activeHeading('Account & Sync')).toBeInTheDocument();
+  });
+
+  it('pins Account & Sync below the other sections', () => {
+    render(
+      <SyncControllerContext.Provider value={new FakeSyncController()}>
+        <SettingsModal
+          isOpen
+          onClose={vi.fn()}
+          extraSections={[syncSettingsSection, integrations]}
+        />
+      </SyncControllerContext.Provider>
+    );
+
+    const names = within(screen.getByRole('navigation', { name: 'Settings sections' }))
+      .getAllByRole('button')
+      .map((button) => button.textContent);
+    expect(names.at(-1)).toBe('Account & Sync');
   });
 
   it('lists Cloud Sync for a search for "sign in"', async () => {
@@ -165,13 +243,13 @@ describe('SettingsModal', () => {
 
     await user.tab({ shift: true });
 
-    expect(screen.getByRole('button', { name: 'Customize timings' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Request a feature' })).toHaveFocus();
   });
 
   it('wraps Tab from the last control to the first', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);
-    screen.getByRole('button', { name: 'Customize timings' }).focus();
+    screen.getByRole('link', { name: 'Request a feature' }).focus();
 
     await user.tab();
 

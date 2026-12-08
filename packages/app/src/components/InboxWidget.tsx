@@ -2,8 +2,9 @@ import { type InboxAction, type InboxNotice, logger, NO_SUBJECT } from '@cuewise
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Mail, MailOpen, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
+import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
   countNewMail,
   type InboxWidgetEntry,
@@ -71,28 +72,6 @@ export function inboxAddressLabel(emails: InboxNotice[]): { label: string; all: 
 
 function logRefreshFailure(cause: unknown): void {
   logger.warn('Could not refresh the inbox widget', { cause });
-}
-
-/** Whether a scrolled list hides rows below, so it can fade its bottom edge. */
-function useMoreBelow() {
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const [moreBelow, setMoreBelow] = useState(false);
-  const measure = useCallback(() => {
-    const list = listRef.current;
-    setMoreBelow(list !== null && list.scrollTop + list.clientHeight < list.scrollHeight - 1);
-  }, []);
-  const contentRef = useCallback(
-    (content: HTMLDivElement | null) => {
-      if (content === null) {
-        return;
-      }
-      const observer = new ResizeObserver(measure);
-      observer.observe(content);
-      return () => observer.disconnect();
-    },
-    [measure]
-  );
-  return { listRef, contentRef, moreBelow, measure };
 }
 
 const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {

@@ -1,6 +1,6 @@
 import type { JourneyContext } from '../drive.mts';
 
-const SECTIONS = ['Inbox', 'Cloud Sync', 'Home screen', 'Advanced', 'Goals & alerts'];
+const SECTIONS = ['Inbox', 'Account & Sync', 'Home screen', 'Advanced', 'Goals & alerts'];
 
 export async function run({ session, expect, openNewTab, shot }: JourneyContext) {
   const page = await openNewTab(session);

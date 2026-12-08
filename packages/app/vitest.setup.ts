@@ -23,8 +23,13 @@ vi.mock('lottie-web/build/player/lottie_light', () => ({
   },
 }));
 
-// Mock scrollIntoView which is not implemented in JSDOM
+// Mock scrollIntoView and ResizeObserver, which JSDOM doesn't implement
 Element.prototype.scrollIntoView = () => {};
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 // chrome must exist at import time too, so @cuewise/storage self-registers the
 // ChromeKeyValueStore backend (mirroring the real extension) rather than the

@@ -5,6 +5,7 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDialogChrome } from '../hooks/useDialogChrome';
+import { useMoreBelow } from '../hooks/useMoreBelow';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStore } from '../stores/sounds-store';
@@ -143,6 +144,27 @@ function SavedIndicator({ tick }: { tick: number }) {
   );
 }
 
+const SectionNavButton: React.FC<{
+  section: SettingsSection;
+  active: boolean;
+  onSelect: () => void;
+}> = ({ section, active, onSelect }) => (
+  <button
+    aria-current={active ? 'page' : undefined}
+    type="button"
+    onClick={onSelect}
+    className={cn(
+      'flex w-full flex-none items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium transition-colors',
+      active
+        ? 'bg-surface-variant font-semibold text-primary'
+        : 'text-secondary hover:bg-surface-variant hover:text-primary'
+    )}
+  >
+    <section.icon className="h-[15px] w-[15px] flex-none" />
+    {section.label}
+  </button>
+);
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -156,6 +178,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const [active, setActive] = useState<string>('timer');
   const [query, setQuery] = useState('');
+  const [returnTo, setReturnTo] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const navList = useMoreBelow();
+  const focusHeading = useRef(false);
   const [savedTick, setSavedTick] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -285,6 +311,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
+    // A jump from a row unmounts the button that had focus; land it on the new heading.
+    if (focusHeading.current) {
+      focusHeading.current = false;
+      headingRef.current?.focus();
+    }
   }, [active, query]);
 
   if (!isOpen) {
@@ -302,13 +333,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   );
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
-  const jumpToSection = (id: string) => {
+  const jumpToSection = (id: string, from?: string) => {
     setQuery('');
     setActive(id);
+    setReturnTo(from !== undefined && from !== id ? from : null);
+    focusHeading.current = from !== undefined;
+  };
+
+  const returnToOrigin = (origin: string) => () => {
+    setActive(origin);
+    setReturnTo(null);
+    focusHeading.current = true;
   };
 
   const renderSection = (sec: SettingsSection, filter: string) => {
     const Section = sec.component;
+    const onReturn =
+      !searching && sec.id === active && returnTo !== null ? returnToOrigin(returnTo) : undefined;
     return (
       <Section
         s={settings}
@@ -316,7 +357,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         filter={filter}
         onReset={handleReset}
         onOpenSoundsPanel={handleOpenSoundsPanel}
-        onOpenSection={jumpToSection}
+        onOpenSection={(id) => jumpToSection(id, sec.id)}
+        onReturn={onReturn}
       />
     );
   };
@@ -353,49 +395,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="flex min-h-0 flex-1">
           <aside className="flex w-[210px] flex-none flex-col gap-3 border-r border-divider p-3">
             <SettingsSearch inputRef={searchRef} value={query} onChange={setQuery} />
-            <nav aria-label="Settings sections" className="flex flex-col gap-0.5">
-              {allSections.map((sec) => {
-                const isActive = !searching && active === sec.id;
-                return (
-                  <button
-                    key={sec.id}
-                    aria-current={isActive ? 'page' : undefined}
-                    type="button"
-                    onClick={() => jumpToSection(sec.id)}
-                    className={cn(
-                      'flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors',
-                      isActive
-                        ? 'bg-surface-variant font-semibold text-primary'
-                        : 'text-secondary hover:bg-surface-variant hover:text-primary'
-                    )}
-                  >
-                    <sec.icon className="h-[15px] w-[15px] flex-none" />
-                    {sec.label}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="mt-auto px-3 py-1.5 text-[11.5px] text-tertiary">
-              <div>
-                {__APP_NAME__}{' '}
-                <a
-                  href="https://github.com/kYem/cuewise/blob/main/apps/browser-extension/CHANGELOG.md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary transition-colors hover:underline"
-                >
-                  v{__APP_VERSION__}
-                </a>
-              </div>
-              <a
-                href={featureRequestUrl({ source: 'settings' })}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary transition-colors hover:underline"
+            <nav aria-label="Settings sections" className="flex min-h-0 flex-1 flex-col">
+              <div
+                ref={navList.listRef}
+                onScroll={navList.measure}
+                className={cn(
+                  '-mx-1 min-h-0 flex-1 overflow-y-auto px-1',
+                  navList.moreBelow &&
+                    '[mask-image:linear-gradient(to_bottom,#000_calc(100%-2.5rem),transparent)]'
+                )}
               >
-                Request a feature
-              </a>
-            </div>
+                <div ref={navList.contentRef} className="flex flex-col gap-0.5">
+                  {allSections
+                    .filter((sec) => !sec.pinned)
+                    .map((sec) => (
+                      <SectionNavButton
+                        key={sec.id}
+                        section={sec}
+                        active={!searching && active === sec.id}
+                        onSelect={() => jumpToSection(sec.id)}
+                      />
+                    ))}
+                </div>
+              </div>
+              {allSections.some((sec) => sec.pinned) && (
+                <div className="mt-2 flex flex-none flex-col gap-0.5 border-t border-divider pt-2">
+                  {allSections
+                    .filter((sec) => sec.pinned)
+                    .map((sec) => (
+                      <SectionNavButton
+                        key={sec.id}
+                        section={sec}
+                        active={!searching && active === sec.id}
+                        onSelect={() => jumpToSection(sec.id)}
+                      />
+                    ))}
+                </div>
+              )}
+            </nav>
           </aside>
 
           <div ref={bodyRef} className="flex-1 overflow-y-auto px-6 py-5">
@@ -423,14 +460,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </>
             ) : (
               <>
-                <h3 className="mb-2 text-base font-semibold text-primary">{activeSection.label}</h3>
+                <h3
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mb-2 text-base font-semibold text-primary focus:outline-none"
+                >
+                  {activeSection.label}
+                </h3>
                 {renderSection(activeSection, '')}
               </>
             )}
           </div>
         </div>
 
-        <footer className="flex flex-none justify-end border-t border-divider px-5 py-2.5">
+        <footer className="flex flex-none items-center justify-between border-t border-divider px-5 py-2.5">
+          <div className="flex items-center gap-3 text-[11.5px] text-tertiary">
+            <span>
+              {__APP_NAME__}{' '}
+              <a
+                href="https://github.com/kYem/cuewise/blob/main/apps/browser-extension/CHANGELOG.md"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary transition-colors hover:underline"
+              >
+                v{__APP_VERSION__}
+              </a>
+            </span>
+            <a
+              href={featureRequestUrl({ source: 'settings' })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary transition-colors hover:underline"
+            >
+              Request a feature
+            </a>
+          </div>
           <SavedIndicator tick={savedTick} />
         </footer>
       </div>

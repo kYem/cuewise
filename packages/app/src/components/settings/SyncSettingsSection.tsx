@@ -41,7 +41,8 @@ import type { SettingsSectionProps } from './settings-types';
 
 const SYNC_LABEL = 'Cloud Sync — end-to-end encrypted';
 const SYNC_HELP = "Encrypted on this device before it leaves — we can't read your data.";
-const SEARCH_TERMS = 'cloud sync encrypted end-to-end recovery code account device backup';
+const SEARCH_TERMS =
+  'cloud sync encrypted end-to-end recovery code account device backup sign in login';
 const SIGN_IN_LABEL = 'Sign in to Cuewise';
 const SIGN_IN_HELP = "End-to-end encrypted: we can't read your data.";
 // The panels under the top row have no filter of their own, so whichever top row shows must match
@@ -277,7 +278,10 @@ async function takeOverFromChromeSync(): Promise<void> {
   }
 }
 
-export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ filter }) => {
+export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
+  filter,
+  onReturn,
+}) => {
   const controller = useSyncController();
   const [status, setStatus] = useState<SyncUiStatus>(() => controller?.getStatus() ?? 'off');
   const [enabling, setEnabling] = useState(false);
@@ -295,6 +299,12 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   const [confirmDeleteAccountOpen, setConfirmDeleteAccountOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  // Hand back to the row that sent the user only once the recovery code has been seen.
+  useEffect(() => {
+    if ((status === 'active' || status === 'syncing') && recoveryCode === null) {
+      onReturn?.();
+    }
+  }, [status, recoveryCode, onReturn]);
   const [enrollOpen, setEnrollOpen] = useState(false);
   // Which flow opened EnrollCodeModal — reconnect reuses persisted creds; enable/google re-run
   // that same sign-in with the entered code (google re-auths for a fresh id token).
@@ -1281,8 +1291,9 @@ export const CLOUD_SYNC_SECTION_ID = 'cloud-sync';
 
 export const syncSettingsSection: SettingsSection = {
   id: CLOUD_SYNC_SECTION_ID,
-  label: 'Cloud Sync',
+  label: 'Account & Sync',
   icon: CloudUpload,
+  pinned: true,
   component: SyncSettingsSectionComponent,
   rows: [
     { label: SYNC_LABEL, help: SYNC_HELP, keywords: SEARCH_TERMS },
