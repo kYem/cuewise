@@ -329,10 +329,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const sections = extraSections?.length
     ? [...SETTINGS_SECTIONS, ...extraSections]
     : SETTINGS_SECTIONS;
-  const allSections = [
-    ...sections.filter((sec) => !sec.pinned),
-    ...sections.filter((sec) => sec.pinned),
-  ];
+  const unpinned = sections.filter((sec) => !sec.pinned);
+  const pinned = sections.filter((sec) => sec.pinned);
+  const allSections = [...unpinned, ...pinned];
+  const navButtons = (list: SettingsSection[]) =>
+    list.map((sec) => (
+      <SectionNavButton
+        key={sec.id}
+        section={sec}
+        active={!searching && active === sec.id}
+        onSelect={() => jumpToSection(sec.id)}
+      />
+    ));
   // Results follow the nav, except a section named by the query leads.
   const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
   const matched = allSections
@@ -431,30 +439,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               >
                 <div ref={navList.contentRef} className="flex flex-col gap-0.5">
-                  {allSections
-                    .filter((sec) => !sec.pinned)
-                    .map((sec) => (
-                      <SectionNavButton
-                        key={sec.id}
-                        section={sec}
-                        active={!searching && active === sec.id}
-                        onSelect={() => jumpToSection(sec.id)}
-                      />
-                    ))}
+                  {navButtons(unpinned)}
                 </div>
               </div>
-              {allSections.some((sec) => sec.pinned) && (
+              {pinned.length > 0 && (
                 <div className="mt-2 flex flex-none flex-col gap-0.5 border-t border-divider pt-2">
-                  {allSections
-                    .filter((sec) => sec.pinned)
-                    .map((sec) => (
-                      <SectionNavButton
-                        key={sec.id}
-                        section={sec}
-                        active={!searching && active === sec.id}
-                        onSelect={() => jumpToSection(sec.id)}
-                      />
-                    ))}
+                  {navButtons(pinned)}
                 </div>
               )}
             </nav>

@@ -4,7 +4,7 @@ import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
-import { ResendInboxRow, resendSearchRow } from './ResendInboxRow';
+import { RESEND_LABEL, ResendInboxRow, resendSearchRow } from './ResendInboxRow';
 import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
@@ -66,7 +66,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     label: 'Inbox',
     icon: Mail,
     component: Section,
-    accountServices: hosts.resend ? ['Resend'] : [],
+    accountServices: hosts.resend ? [RESEND_LABEL] : [],
     rows: [
       ...(hosts.gmail ? [gmailSearchRow] : []),
       ...(hosts.resend ? [resendSearchRow] : []),

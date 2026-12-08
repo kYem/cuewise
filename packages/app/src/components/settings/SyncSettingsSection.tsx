@@ -19,6 +19,7 @@ import {
 import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { useSyncStatus } from '../../hooks/useSyncSignedIn';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useToastStore } from '../../stores/toast-store';
 import type {
@@ -316,8 +317,9 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
 }) => {
   const serviceNames = accountSections.flatMap((sec) => sec.services);
   const services = listFormat.format(serviceNames);
+  const plural = serviceNames.length > 1;
   const controller = useSyncController();
-  const [status, setStatus] = useState<SyncUiStatus>(() => controller?.getStatus() ?? 'off');
+  const status = useSyncStatus();
   const [enabling, setEnabling] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [deviceName, setDeviceName] = useState(deriveDeviceName);
@@ -516,14 +518,6 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
       }
     );
   }, [controller, status]);
-
-  useEffect(() => {
-    if (!controller) {
-      return undefined;
-    }
-    setStatus(controller.getStatus());
-    return controller.subscribe(setStatus);
-  }, [controller]);
 
   if (!controller) {
     return null;
@@ -1192,8 +1186,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
 
       {(status === 'active' || status === 'syncing') && !origin && accountSections.length > 0 && (
         <p className="mb-2 text-xs text-tertiary">
-          {services} {serviceNames.length > 1 ? 'use' : 'uses'} this account: connect{' '}
-          {serviceNames.length > 1 ? 'them' : 'it'} in{' '}
+          {services} {plural ? 'use' : 'uses'} this account: connect {plural ? 'them' : 'it'} in{' '}
           {accountSections.map((sec, index) => (
             <Fragment key={sec.id}>
               {index > 0 && ' and '}
@@ -1338,7 +1331,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
           unsavedCode
             ? DISABLE_MESSAGE_UNSAVED
             : services
-              ? `${services} ${serviceNames.length > 1 ? 'stop' : 'stops'} on this device too. ${DISABLE_MESSAGE}`
+              ? `${services} ${plural ? 'stop' : 'stops'} on this device too. ${DISABLE_MESSAGE}`
               : DISABLE_MESSAGE
         }
         confirmText="Disable"

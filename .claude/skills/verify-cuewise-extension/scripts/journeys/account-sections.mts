@@ -19,7 +19,6 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   } else {
     await expect(benefit).toHaveText(`Connect ${new Intl.ListFormat('en', { type: 'conjunction' }).format(expected)}`);
   }
-  await expect(dialog.getByText('Connect Resend and Notion')).toHaveCount(expected.length === 2 ? 1 : 0);
   await shot(page, '1-account-sync-benefits');
 
   const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));

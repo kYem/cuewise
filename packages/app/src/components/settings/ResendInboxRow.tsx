@@ -12,7 +12,7 @@ import { SettingRow } from './SettingControls';
 import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOutRow';
 import type { SettingsSectionProps } from './settings-types';
 
-const LABEL = 'Resend';
+export const RESEND_LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
 const PURPOSE = 'Get a notification when an email arrives in Resend.';
 const BUTTON =
@@ -40,7 +40,7 @@ const HELP: Record<ResendView['status'], string> = {
   connected: 'Notifying you about new emails in Resend.',
 };
 export const resendSearchRow = {
-  label: LABEL,
+  label: RESEND_LABEL,
   keywords: KEYWORDS,
   help: [NEEDS_ACCOUNT_HELP, ...Object.values(HELP)].join(' '),
 };
@@ -139,7 +139,7 @@ export const ResendInboxRow: React.FC<{
   if (!signedIn) {
     return (
       <SignedOutRow
-        label={LABEL}
+        label={RESEND_LABEL}
         purpose={PURPOSE}
         keywords={KEYWORDS}
         filter={filter}
@@ -155,7 +155,7 @@ export const ResendInboxRow: React.FC<{
     let outcome: ConnectOutcome;
     try {
       outcome = await connectIntegration({
-        label: LABEL,
+        label: RESEND_LABEL,
         consent: host,
         start: (returnUri, challenge) => api.startIntegration('resend', returnUri, challenge),
         claim: (code, verifier) => api.claimIntegration('resend', code, verifier),
@@ -269,7 +269,7 @@ export const ResendInboxRow: React.FC<{
 
   return (
     <SettingRow
-      label={LABEL}
+      label={RESEND_LABEL}
       help={HELP[view.status]}
       error={problem ?? (view.status === 'reauth' ? REAUTH_PROBLEM : null)}
       keywords={KEYWORDS}
