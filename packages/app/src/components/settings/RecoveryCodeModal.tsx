@@ -8,6 +8,8 @@ import { Modal } from '../Modal';
 export interface RecoveryCodeModalProps {
   isOpen: boolean;
   code: string;
+  /** Names the account in the downloaded file; null when the provider gives no email. */
+  accountEmail?: string | null;
   onSaved: () => void;
   onCancelUnsaved: () => void;
 }
@@ -20,9 +22,28 @@ function normalizeSegment(value: string): string {
   return value.toUpperCase().replace(/\s+/g, '').trim();
 }
 
+function downloadName(accountEmail: string | null | undefined): string {
+  const name = accountEmail?.split('@')[0]?.replace(/[^\w.-]+/g, '-');
+  return name ? `cuewise-recovery-code-${name}.txt` : 'cuewise-recovery-code.txt';
+}
+
+function downloadText(code: string, accountEmail: string | null | undefined): string {
+  return [
+    'Cuewise recovery code',
+    ...(accountEmail ? [`Account: ${accountEmail}`] : []),
+    `Created: ${new Date().toISOString().slice(0, 10)}`,
+    '',
+    code,
+    '',
+    'To get your synced data back on a new device, sign in to Cuewise and enter this code when asked.',
+    '',
+  ].join('\n');
+}
+
 export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
   isOpen,
   code,
+  accountEmail,
   onSaved,
   onCancelUnsaved,
 }) => {
@@ -62,11 +83,13 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
     let url: string | undefined;
     let link: HTMLAnchorElement | undefined;
     try {
-      const blob = new Blob([code], { type: 'text/plain;charset=utf-8;' });
+      const blob = new Blob([downloadText(code, accountEmail)], {
+        type: 'text/plain;charset=utf-8;',
+      });
       url = URL.createObjectURL(blob);
       link = document.createElement('a');
       link.href = url;
-      link.download = 'cuewise-recovery-code.txt';
+      link.download = downloadName(accountEmail);
       document.body.appendChild(link);
       link.click();
     } catch (error) {
@@ -101,9 +124,18 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
           className="flex flex-wrap justify-center gap-x-3 gap-y-2 rounded-lg border border-border bg-surface-variant px-4 py-5 font-mono text-lg tracking-wide text-primary"
           data-testid="recovery-code-display"
         >
-          {groups.map((group, index) => (
-            <span key={`${index}-${group}`}>{group}</span>
-          ))}
+          {groups.map((group, index) =>
+            index === CONFIRM_GROUP_NUMBER - 1 ? (
+              <mark
+                key={`${index}-${group}`}
+                className="rounded bg-accent/10 px-1 text-accent ring-1 ring-accent"
+              >
+                {group}
+              </mark>
+            ) : (
+              <span key={`${index}-${group}`}>{group}</span>
+            )
+          )}
         </div>
 
         <div className="flex gap-2">
@@ -127,14 +159,14 @@ export const RecoveryCodeModal: React.FC<RecoveryCodeModalProps> = ({
 
         <div className="space-y-2 border-t border-border pt-4">
           <label htmlFor="recovery-code-confirm" className="block text-sm font-medium text-primary">
-            To confirm you saved it, retype group {CONFIRM_GROUP_NUMBER} below
+            Type group {CONFIRM_GROUP_NUMBER}, highlighted above, to confirm you saved it
           </label>
           <input
             id="recovery-code-confirm"
             type="text"
             value={confirmInput}
             onChange={(e) => setConfirmInput(e.target.value)}
-            placeholder={`Group ${CONFIRM_GROUP_NUMBER}`}
+            placeholder={'•'.repeat(confirmGroup.length)}
             autoComplete="off"
             spellCheck={false}
             className="w-full rounded-lg border border-border bg-surface px-3 py-2 font-mono text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"

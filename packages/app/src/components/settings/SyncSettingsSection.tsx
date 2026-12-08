@@ -1199,6 +1199,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
       <RecoveryCodeModal
         isOpen={recoveryCode !== null}
         code={recoveryCode ?? ''}
+        accountEmail={details?.accountEmail}
         onSaved={handleRecoverySaved}
         onCancelUnsaved={handleRecoveryCancelUnsaved}
       />

@@ -101,6 +101,29 @@ describe('RecoveryCodeModal', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
   });
 
+  it('names the account in the downloaded file and its name', async () => {
+    const user = userEvent.setup();
+    const h = handlers();
+    const createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = vi.fn();
+    const downloads: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
+      downloads.push(this.download);
+    });
+
+    render(<RecoveryCodeModal isOpen code={CODE} accountEmail="ada@example.com" {...h} />);
+    await user.click(screen.getByRole('button', { name: /download/i }));
+
+    const [blob] = createObjectURL.mock.calls[0] as [Blob];
+    const text = await blob.text();
+    expect(downloads).toEqual(['cuewise-recovery-code-ada.txt']);
+    expect(text).toContain('Account: ada@example.com');
+    expect(text).toContain(CODE);
+  });
+
   it('shows an error toast and does not crash when the download fails', async () => {
     const user = userEvent.setup();
     const h = handlers();
@@ -118,6 +141,12 @@ describe('RecoveryCodeModal', () => {
     expect(toastError).toHaveBeenCalledWith('Failed to download recovery code');
 
     URL.createObjectURL = originalCreateObjectURL;
+  });
+
+  it('highlights the group the confirm step asks for', () => {
+    render(<RecoveryCodeModal isOpen code={CODE} {...handlers()} />);
+
+    expect(screen.getByText(GROUP_3).tagName).toBe('MARK');
   });
 
   it('disables Done until the group-3 segment is typed correctly', async () => {
