@@ -3,20 +3,12 @@ import {
   configurePlatform,
   getHttpFetch,
   getNotifier,
-  getQuoteDeleteQueue,
   getScheduler,
   getStorage,
   getSyncSink,
   resetPlatform,
 } from './registry';
-import type {
-  HttpFetch,
-  KeyValueStore,
-  Notifier,
-  QuoteDeleteQueue,
-  Scheduler,
-  SyncMutationSink,
-} from './types';
+import type { HttpFetch, KeyValueStore, Notifier, Scheduler, SyncMutationSink } from './types';
 
 const fakeScheduler: Scheduler = {
   deliversInBackground: false,
@@ -45,23 +37,10 @@ const fakeSyncSink: SyncMutationSink = {
   markDeleted: async () => {},
 };
 const fakeHttpFetch: HttpFetch = async () => new Response('{}');
-const fakeQuoteDeletes: QuoteDeleteQueue = {
-  schedule: () => {},
-  claim: async () => false,
-};
 
 describe('platform registry', () => {
   beforeEach(() => {
     resetPlatform();
-  });
-
-  it('lets the page claim every delete when no quote-delete queue is configured', async () => {
-    await expect(getQuoteDeleteQueue().claim('any')).resolves.toBe(true);
-  });
-
-  it('returns the configured quote-delete queue', () => {
-    configurePlatform({ quoteDeletes: fakeQuoteDeletes });
-    expect(getQuoteDeleteQueue()).toBe(fakeQuoteDeletes);
   });
 
   it('throws when the scheduler is not configured', () => {

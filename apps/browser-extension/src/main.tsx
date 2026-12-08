@@ -27,7 +27,6 @@ import {
 import { initializeLogger } from './lib/logger-config';
 import { createChromeNotionHost } from './notion/chrome-notion-host';
 import { configureChromePlatform } from './platform';
-import { ChromeQuoteDeleteQueue } from './quote-delete/chrome-quote-delete-queue';
 import { BridgeSyncController } from './sync/bridge-sync-controller';
 import { ChromeRuntimeSyncSink } from './sync/chrome-runtime-sync-sink';
 
@@ -52,9 +51,6 @@ const hasExtensionApis = typeof chrome !== 'undefined' && chrome.storage?.local 
 let syncController: SyncController | undefined;
 let extraSections: SettingsSection[] | undefined;
 let notionHost: NotionHost | undefined;
-if (hasExtensionApis) {
-  configurePlatform({ quoteDeletes: new ChromeQuoteDeleteQueue() });
-}
 if (syncApiBaseUrl && hasExtensionApis) {
   configurePlatform({ syncSink: new ChromeRuntimeSyncSink() });
   // Task 11: the enable-sync UI's control seam, relaying to the SW's handleSyncControlMessage.

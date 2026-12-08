@@ -1,17 +1,12 @@
-import { configurePlatform, resetPlatform } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '../stores/toast-store';
 import { UNDO_WINDOW_MS, usePendingDeletes, useUndoableDelete } from './useUndoableDelete';
 
-async function undoFromToast(): Promise<void> {
+function undoFromToast(): void {
   const action = useToastStore.getState().toasts.at(-1)?.action;
   expect(action?.label).toBe('Undo');
-  await act(async () => action?.onClick());
-}
-
-function lastToastMessage(): string | undefined {
-  return useToastStore.getState().toasts.at(-1)?.message;
+  act(() => action?.onClick());
 }
 
 describe('useUndoableDelete', () => {
@@ -72,136 +67,43 @@ describe('useUndoableDelete', () => {
     act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
     act(() => undo?.onClick());
 
-    expect(lastToastMessage()).toBe('Too late to undo, already deleted');
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+      'Too late to undo, already deleted'
+    );
   });
 
-  it('never deletes once the user undoes', async () => {
+  it('never deletes once the user undoes', () => {
     const commit = vi.fn(async () => true);
     const { result } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
-    await undoFromToast();
-    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
 
     expect(commit).not.toHaveBeenCalled();
     expect(result.current.pendingIds.size).toBe(0);
   });
 
-  it('keeps Undo working after the page that started the delete is gone', async () => {
+  it('keeps Undo working after the page that started the delete is gone', () => {
     const commit = vi.fn(async () => true);
     const { result, unmount } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
     unmount();
-    await undoFromToast();
-    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+    undoFromToast();
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
 
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it('still deletes after the page is gone when nobody undoes', async () => {
+  it('still deletes after the page is gone when nobody undoes', () => {
     const commit = vi.fn(async () => true);
     const { result, unmount } = renderHook(() => useUndoableDelete(commit));
 
     act(() => result.current.remove(['a'], 'Deleting quote'));
     unmount();
-    await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
+    act(() => vi.advanceTimersByTime(UNDO_WINDOW_MS));
 
     expect(commit).toHaveBeenCalledWith(['a']);
-  });
-
-  describe('with a host queue that outlives the page', () => {
-    const queue = { schedule: vi.fn(), claim: vi.fn(async () => true) };
-
-    beforeEach(() => {
-      queue.schedule.mockClear();
-      queue.claim.mockReset().mockResolvedValue(true);
-      configurePlatform({ quoteDeletes: queue });
-    });
-
-    afterEach(() => {
-      resetPlatform();
-    });
-
-    it('hands the delete to the queue with the end of the undo window', () => {
-      vi.setSystemTime(1_000);
-      const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-
-      expect(queue.schedule).toHaveBeenCalledWith(
-        expect.any(String),
-        ['a'],
-        1_000 + UNDO_WINDOW_MS
-      );
-    });
-
-    it('runs the delete on the page once it claims the scheduled key', async () => {
-      const commit = vi.fn(async () => true);
-      const { result } = renderHook(() => useUndoableDelete(commit));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
-
-      const [[scheduledKey]] = queue.schedule.mock.calls;
-      expect(queue.claim).toHaveBeenCalledWith(scheduledKey);
-      expect(commit).toHaveBeenCalledWith(['a']);
-    });
-
-    it('leaves the delete to the queue when the queue already ran it', async () => {
-      queue.claim.mockResolvedValue(false);
-      const commit = vi.fn(async () => true);
-      const { result } = renderHook(() => useUndoableDelete(commit));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
-
-      expect(commit).not.toHaveBeenCalled();
-      expect(result.current.pendingIds.size).toBe(0);
-    });
-
-    it('says it is too late when the queue already ran the delete before Undo', async () => {
-      queue.claim.mockResolvedValue(false);
-      const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await undoFromToast();
-
-      expect(lastToastMessage()).toBe('Too late to undo, already deleted');
-      expect(result.current.pendingIds.size).toBe(0);
-    });
-
-    it('cancels the queued delete on Undo', async () => {
-      const { result } = renderHook(() => useUndoableDelete(vi.fn(async () => true)));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await undoFromToast();
-
-      const [[scheduledKey]] = queue.schedule.mock.calls;
-      expect(queue.claim).toHaveBeenCalledWith(scheduledKey);
-    });
-
-    it('runs the delete on the page when the queue cannot say who owns it', async () => {
-      queue.claim.mockRejectedValue(new Error('no answer'));
-      const commit = vi.fn(async () => true);
-      const { result } = renderHook(() => useUndoableDelete(commit));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await act(() => vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS));
-
-      expect(commit).toHaveBeenCalledWith(['a']);
-    });
-
-    it('finishes the delete and says so when Undo cannot cancel the queued one', async () => {
-      queue.claim.mockRejectedValue(new Error('no answer'));
-      const commit = vi.fn(async () => true);
-      const { result } = renderHook(() => useUndoableDelete(commit));
-
-      act(() => result.current.remove(['a'], 'Deleting quote'));
-      await undoFromToast();
-
-      expect(commit).toHaveBeenCalledWith(['a']);
-      expect(lastToastMessage()).toBe('Could not undo, the delete went ahead');
-    });
   });
 });

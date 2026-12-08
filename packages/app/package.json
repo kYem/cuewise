@@ -7,7 +7,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./delete-quotes": "./src/stores/quote-store/delete-quotes.ts",
     "./keyboard-shortcut": "./src/utils/keyboard-shortcut.ts",
     "./reminder-activity": "./src/services/reminder-activity.ts",
     "./reminder-notifications": "./src/services/reminder-notifications.ts",

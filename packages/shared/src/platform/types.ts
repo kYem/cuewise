@@ -193,13 +193,3 @@ export interface SyncMutationSink {
   markMutatedBulk?(collection: SyncedCollection, entityIds: string[]): Promise<void> | void;
   markDeletedBulk?(collection: SyncedCollection, entityIds: string[]): Promise<void> | void;
 }
-
-/** Holds an undoable delete where it outlives the page. Whoever claims a key first runs or
- * cancels it. */
-export interface QuoteDeleteQueue {
-  /** `dueAt` is epoch milliseconds, when the undo window ends. */
-  schedule(key: string, ids: readonly string[], dueAt: number): void;
-  /** True: the caller now owns the delete. False: it already ran elsewhere. Rejects when
-   * ownership is unknown. */
-  claim(key: string): Promise<boolean>;
-}

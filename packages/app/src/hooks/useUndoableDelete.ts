@@ -1,4 +1,4 @@
-import { getQuoteDeleteQueue, logger } from '@cuewise/shared';
+import { logger } from '@cuewise/shared';
 import { useCallback, useRef } from 'react';
 import { create } from 'zustand';
 import { useToastStore } from '../stores/toast-store';
@@ -10,11 +10,12 @@ interface Batch {
   timer: ReturnType<typeof setTimeout>;
 }
 
-// Module-level so every view hides the same pending ids, and Undo works after the view unmounts.
+// Module-level so every view hides the same pending ids, and the timers outlive the page.
 export const usePendingDeletes = create<{ ids: ReadonlySet<string> }>(() => ({ ids: new Set() }));
-const batches = new Map<string, Batch>();
+const batches = new Map<number, Batch>();
+let nextKey = 0;
 
-function take(key: string): string[] | null {
+function take(key: number): string[] | null {
   const batch = batches.get(key);
   if (batch === undefined) {
     return null;
@@ -34,16 +35,6 @@ function release(ids: string[]): void {
   });
 }
 
-function warnTooLate(): void {
-  useToastStore.getState().warning('Too late to undo, already deleted');
-}
-
-function finishDeleteUndoCouldNotCancel(error: unknown, commit: () => Promise<unknown>) {
-  logger.error('Could not undo the delete', error);
-  useToastStore.getState().warning('Could not undo, the delete went ahead');
-  return commit();
-}
-
 /** Undo has to land before the write: the store write sends sync tombstones, so re-creating
  * the quotes afterwards would not bring them back on other devices. */
 export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
@@ -52,26 +43,19 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
   commitRef.current = commit;
 
   const remove = useCallback((ids: string[], message: string) => {
-    const key = crypto.randomUUID();
-    const queue = getQuoteDeleteQueue();
+    const key = nextKey++;
     usePendingDeletes.setState((state) => ({ ids: new Set([...state.ids, ...ids]) }));
     const timer = setTimeout(() => {
       const taken = take(key);
       if (taken === null) {
         return;
       }
-      queue
-        .claim(key)
-        .catch((error: unknown) => {
-          logger.warn('Could not claim a pending quote delete, running it here', { error });
-          return true;
-        })
-        .then((claimed) => (claimed ? commitRef.current(taken) : undefined))
+      commitRef
+        .current(taken)
         .finally(() => release(taken))
         .catch((error: unknown) => logger.error('Could not delete the quotes', error));
     }, UNDO_WINDOW_MS);
     batches.set(key, { ids, timer });
-    queue.schedule(key, ids, Date.now() + UNDO_WINDOW_MS);
     useToastStore.getState().info(message, {
       duration: UNDO_WINDOW_MS,
       action: {
@@ -79,22 +63,10 @@ export function useUndoableDelete(commit: (ids: string[]) => Promise<unknown>) {
         onClick: () => {
           const taken = take(key);
           if (taken === null) {
-            warnTooLate();
+            useToastStore.getState().warning('Too late to undo, already deleted');
             return;
           }
-          queue
-            .claim(key)
-            .then(
-              (claimed) => {
-                if (!claimed) {
-                  warnTooLate();
-                }
-              },
-              (error: unknown) =>
-                finishDeleteUndoCouldNotCancel(error, () => commitRef.current(taken))
-            )
-            .finally(() => release(taken))
-            .catch((error: unknown) => logger.error('Could not delete the quotes', error));
+          release(taken);
         },
       },
     });
