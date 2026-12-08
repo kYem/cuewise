@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 vi.mock('@cuewise/storage', () => ({
   clearDailyBackground: vi.fn(),
@@ -104,19 +104,35 @@ describe('preloadImages daily background', () => {
     });
   });
 
-  it('redraws a stored Drawn scene that no longer suits the page', async () => {
-    document.documentElement.classList.add('dark');
-    mockGetDaily.mockResolvedValue({
-      url: drawnArtUrl('purple', 'dusk', 1),
-      category: 'drawn',
-      date: 'today',
+  describe('a Drawn scene', () => {
+    afterEach(() => {
+      document.documentElement.classList.remove('dark');
     });
-    mockPreload.mockResolvedValue('loaded');
 
-    await preloadImages('drawn');
+    it('is redrawn when the stored one no longer suits the page', async () => {
+      document.documentElement.classList.add('dark');
+      mockGetDaily.mockResolvedValue({
+        url: drawnArtUrl('purple', 'dusk', 1),
+        category: 'drawn',
+        date: 'today',
+      });
+      mockPreload.mockResolvedValue('loaded');
 
-    expect(getPreloadedCurrentUrl('drawn')).toBe('https://img/next');
-    document.documentElement.classList.remove('dark');
+      await preloadImages('drawn');
+
+      expect(getPreloadedCurrentUrl('drawn')).toBe('https://img/next');
+    });
+
+    it('is redrawn in the same window once the page turns dark', async () => {
+      mockGetDaily.mockResolvedValue(null);
+      mockLoadFallback.mockResolvedValueOnce(drawnArtUrl('purple', 'dusk', 1));
+      await preloadImages('drawn');
+
+      document.documentElement.classList.add('dark');
+      await preloadImages('drawn');
+
+      expect(getPreloadedCurrentUrl('drawn')).toBe('https://img/next');
+    });
   });
 
   it('keeps a valid stored daily background without re-persisting it', async () => {

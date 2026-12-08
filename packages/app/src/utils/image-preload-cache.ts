@@ -72,6 +72,11 @@ async function storedLoadState(url: string): Promise<'loaded' | 'loading' | 'dea
   }
 }
 
+/** A Drawn scene drawn for another theme or time of day than the page now shows. */
+function isStaleDrawnArt(url: string): boolean {
+  return isDrawnArtUrl(url) && !drawnArtFitsPage(url);
+}
+
 interface ResolvedBackground {
   url: string | null;
   stillLoading: boolean;
@@ -85,7 +90,7 @@ interface ResolvedBackground {
  */
 async function resolveDailyBackground(category: FocusImageCategory): Promise<ResolvedBackground> {
   const stored = await getDailyBackground(category);
-  if (stored && (!isDrawnArtUrl(stored.url) || drawnArtFitsPage(stored.url))) {
+  if (stored && !isStaleDrawnArt(stored.url)) {
     const state = await storedLoadState(stored.url);
     if (state !== 'dead') {
       return { url: stored.url, stillLoading: state === 'loading', picked: false };
@@ -124,7 +129,12 @@ export async function preloadImages(category: FocusImageCategory): Promise<void>
     return;
   }
 
-  if (cache.isInitialized && cache.category === category && cache.currentUrl) {
+  if (
+    cache.isInitialized &&
+    cache.category === category &&
+    cache.currentUrl &&
+    !isStaleDrawnArt(cache.currentUrl)
+  ) {
     return;
   }
 

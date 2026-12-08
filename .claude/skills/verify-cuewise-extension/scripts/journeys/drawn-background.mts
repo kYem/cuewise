@@ -34,9 +34,12 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     await chrome.storage.local.set({ 'settings.theme': 'dark' });
     await chrome.storage.sync.set({ 'settings.theme': 'dark' });
   });
-  await page.reload();
-  await credit.click();
-  await page.waitForTimeout(1500);
+  // No reload or refresh: the open tab must redraw the scene for dark on its own.
+  await expect(credit.locator('xpath=preceding-sibling::p')).toHaveText(
+    /Starlit ridges|Northern lights|Rose night|Clear night/,
+    { timeout: 10_000 }
+  );
+  await page.waitForTimeout(1200);
   await shot(page, 'home-dark');
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, 'phone-dark');
