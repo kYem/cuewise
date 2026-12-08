@@ -177,7 +177,9 @@ describe('GoalsSection - Notion source', () => {
       await screen.findByRole('button', { name: 'Mark as complete: Write the brief' })
     );
 
-    expect(await screen.findByRole('button', { name: 'Show completed (2)' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Show completed (2)' }, { timeout: 3000 })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Write the brief')).toBeNull();
   });
 

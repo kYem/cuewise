@@ -129,7 +129,7 @@ function NotionFocusTask({
       <button
         type="button"
         onClick={onToggle}
-        disabled={saving}
+        disabled={saving || next.done}
         aria-label={`Mark as complete: ${next.text}`}
         className="flex items-center gap-4 px-4 py-3 rounded-xl transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-wait"
       >
