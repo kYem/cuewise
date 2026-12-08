@@ -733,23 +733,26 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
 
   return (
     <div>
-      {settingsHomeWidgets().map((widget) => (
-        <Fragment key={widget.key}>
-          <SettingRow {...widgetRow(widget)} filter={filter}>
-            <div className="flex items-center gap-3">
-              <WidgetCorner widget={widget} s={s} set={set} />
-              <Switch
-                label={widget.label}
-                checked={s[widget.key]}
-                onChange={(v) => set(widgetPatch(widget.key, v))}
-              />
-            </div>
-          </SettingRow>
-          {s[widget.key] && HOME_SUBGROUPS[widget.key] && (
-            <SettingSubgroup>{HOME_SUBGROUPS[widget.key]?.({ s, set, filter })}</SettingSubgroup>
-          )}
-        </Fragment>
-      ))}
+      {settingsHomeWidgets().map((widget) => {
+        const renderSubgroup = HOME_SUBGROUPS[widget.key];
+        return (
+          <Fragment key={widget.key}>
+            <SettingRow {...widgetRow(widget)} filter={filter}>
+              <div className="flex items-center gap-3">
+                <WidgetCorner widget={widget} s={s} set={set} />
+                <Switch
+                  label={widget.label}
+                  checked={s[widget.key]}
+                  onChange={(v) => set(widgetPatch(widget.key, v))}
+                />
+              </div>
+            </SettingRow>
+            {s[widget.key] && renderSubgroup && (
+              <SettingSubgroup>{renderSubgroup({ s, set, filter })}</SettingSubgroup>
+            )}
+          </Fragment>
+        );
+      })}
       <SettingDivider />
       <SettingRow {...homeRows.quoteDisplay} filter={filter}>
         <Segmented
