@@ -522,8 +522,6 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
     setPairedEnroll(paired);
   };
 
-  // Every path that lands on a new account: a reconnect can land on a DIFFERENT one, so an in-flight
-  // click must stop being able to paint or toast for the previous one, and both shown facts re-read.
   // The next account may be a DIFFERENT one: drop the shown identity and cycle, re-arm both reads, and
   // invalidate any in flight, so nothing (the recovery file's label included) wears the previous one's.
   const dropAccountState = () => {
