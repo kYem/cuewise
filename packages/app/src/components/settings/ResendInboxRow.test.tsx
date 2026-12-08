@@ -26,7 +26,11 @@ describe('Resend row in Settings › Inbox', () => {
 
     renderResendInboxRow(host, 'off');
 
-    expect(screen.getByText('Needs a Cuewise account.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Get a notification when an email arrives in Resend. Needs a Cuewise account.'
+      )
+    ).toBeInTheDocument();
     expect(host.api.listResendEmails).not.toHaveBeenCalled();
   });
 
@@ -210,14 +214,20 @@ describe('Resend row in Settings › Inbox', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in again to connect Resend' }));
 
-    expect(screen.getByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Get a notification when an email arrives in Resend. Your Cuewise sign-in has expired.'
+      )
+    ).toBeInTheDocument();
     expect(onOpenSection).toHaveBeenCalledWith('cloud-sync');
   });
 
   it('offers no sign-in while one is under way', () => {
     renderResendInboxRow(fakeResendHost(), 'connecting');
 
-    expect(screen.getByText('Signing in to Cuewise…')).toBeInTheDocument();
+    expect(
+      screen.getByText('Get a notification when an email arrives in Resend. Signing in to Cuewise…')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 

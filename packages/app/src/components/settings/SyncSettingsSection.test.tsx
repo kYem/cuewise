@@ -38,7 +38,8 @@ vi.mock('../../stores/settings-store', () => ({
 }));
 
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
-const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
+const DISABLE_MESSAGE =
+  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
 const INCOMPLETE_MESSAGE = "Sync didn't complete — your data is safe on this device.";
 const DEVICE_FAILURE_MESSAGE =
   "Cloud Sync couldn't finish on this device. Your data is safe here and it will keep retrying.";

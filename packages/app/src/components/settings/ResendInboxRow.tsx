@@ -13,6 +13,7 @@ import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOut
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
+const PURPOSE = 'Get a notification when an email arrives in Resend.';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 const CONFIRMING_BUTTON =
@@ -33,8 +34,7 @@ const HELP: Record<ResendView['status'], string> = {
   loading: 'Checking your Resend connection…',
   failed: "Couldn't reach Cuewise to check your Resend connection.",
   unavailable: SESSION_GONE_HELP,
-  disconnected:
-    'Get a notification when an email arrives in Resend. Resend asks for full access, the only kind that can read received mail.',
+  disconnected: `${PURPOSE} Resend asks for full access, the only kind that can read received mail.`,
   reauth: 'Connect Resend again to keep getting notified.',
   connected: 'Notifying you about new emails in Resend.',
 };
@@ -139,6 +139,7 @@ export const ResendInboxRow: React.FC<{
     return (
       <SignedOutRow
         label={LABEL}
+        purpose={PURPOSE}
         keywords={KEYWORDS}
         filter={filter}
         onOpenSection={onOpenSection}

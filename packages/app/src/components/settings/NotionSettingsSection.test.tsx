@@ -27,7 +27,9 @@ describe('Notion settings', () => {
 
     renderNotionSection(host, 'off');
 
-    expect(screen.getByText('Needs a Cuewise account.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Show the tasks from one Notion table in Cuewise. Needs a Cuewise account.')
+    ).toBeInTheDocument();
     expect(host.api.getNotionConnection).not.toHaveBeenCalled();
   });
 
@@ -55,7 +57,9 @@ describe('Notion settings', () => {
   it('offers no sign-in while one is under way', () => {
     renderNotionSection(fakeNotionHost(), 'connecting');
 
-    expect(screen.getByText('Signing in to Cuewise…')).toBeInTheDocument();
+    expect(
+      screen.getByText('Show the tasks from one Notion table in Cuewise. Signing in to Cuewise…')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 

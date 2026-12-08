@@ -44,13 +44,20 @@ const SignInButton: React.FC<{
 
 export const SignedOutRow: React.FC<{
   label: string;
+  /** What the integration does, kept so the row still says why an account is worth it. */
+  purpose: string;
   keywords: string;
   filter: string;
   onOpenSection: (id: string) => void;
-}> = ({ label, keywords, filter, onOpenSection }) => {
+}> = ({ label, purpose, keywords, filter, onOpenSection }) => {
   const status = useSyncStatus();
   return (
-    <SettingRow label={label} help={signedOutHelp(status)} keywords={keywords} filter={filter}>
+    <SettingRow
+      label={label}
+      help={`${purpose} ${signedOutHelp(status)}`}
+      keywords={keywords}
+      filter={filter}
+    >
       <SignInButton status={status} service={label} onOpenSection={onOpenSection} />
     </SettingRow>
   );

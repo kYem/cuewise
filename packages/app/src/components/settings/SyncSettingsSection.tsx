@@ -204,10 +204,11 @@ const ABANDONED_CODE_MESSAGE =
 // will: the buttons below it don't move when the details fetch lands.
 const ACCOUNT_SKELETON_ROW = 'flex h-4 items-center';
 
-const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
+const DISABLE_MESSAGE =
+  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
 
 const DELETE_ACCOUNT_MESSAGE =
-  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion. The data on this device stays. Sign in again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
+  'This deletes everything Cuewise stores for your account on its server, including the copies your other devices sync from, and disconnects Notion and Resend. The data on this device stays. Sign in again to start a fresh account with a new recovery code; your other devices will need that code, or your approval, to rejoin.';
 const DELETE_ACCOUNT_DONE = 'Sync account deleted. Sign in again to start over.';
 const DELETE_ACCOUNT_SIGNED_OUT =
   "Your session ended, so the delete couldn't be confirmed. Sign in again: if the old account is still there, you can delete it then.";

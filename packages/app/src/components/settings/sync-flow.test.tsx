@@ -14,7 +14,8 @@ import type { SettingsSectionProps } from './settings-types';
 // so the dash-separated groups are real and group 3 matches the modal's confirm gate.
 const CODE = 'CW1-MWWJH-3K3QQ-R4RNB-JW1PV-8TRQT-PC14A-R5G5V';
 const CODE_GROUP_3 = '3K3QQ';
-const DISABLE_MESSAGE = 'Re-enabling on this device will need your recovery code.';
+const DISABLE_MESSAGE =
+  'Notion and Resend stop on this device too. Signing in again here will need your recovery code.';
 
 function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSectionProps {
   return {

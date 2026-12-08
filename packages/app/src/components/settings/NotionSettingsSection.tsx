@@ -21,6 +21,8 @@ const KEYWORDS = 'integrations notion connect table database tasks disconnect';
 const BUTTON =
   'rounded-lg border border-border bg-surface px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-50';
 
+const PURPOSE = 'Show the tasks from one Notion table in Cuewise.';
+
 function helpFor(view: NotionView): string {
   switch (view.status) {
     case 'loading':
@@ -30,7 +32,7 @@ function helpFor(view: NotionView): string {
     case 'unavailable':
       return SESSION_GONE_HELP;
     case 'disconnected':
-      return 'Show the tasks from one Notion table in Cuewise.';
+      return PURPOSE;
     case 'connecting':
       return 'Finish connecting in the Notion window.';
     case 'picking':
@@ -74,6 +76,7 @@ const NotionSettings: React.FC<{
     return (
       <SignedOutRow
         label={LABEL}
+        purpose={PURPOSE}
         keywords={KEYWORDS}
         filter={filter}
         onOpenSection={onOpenSection}
