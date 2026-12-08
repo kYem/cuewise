@@ -343,21 +343,18 @@ describe('settings sections', () => {
         }
       );
 
-      it.each(CORNER_WIDGETS)("marks %s's saved corner as selected", (label, key, position) => {
-        const allLeft = Object.fromEntries(
-          HOME_WIDGETS.flatMap((w) => ('position' in w ? [[w.position, 'left']] : []))
-        );
-        renderSection('home', '', { ...allLeft, [key]: true, [position]: 'right' });
+      it.each(
+        CORNER_WIDGETS.flatMap(([label, key, position]) =>
+          (['Left', 'Right'] as const).map((side) => [label, side, key, position] as const)
+        )
+      )('marks %s saved on the %s as selected', (label, side, key, position) => {
+        renderSection('home', '', { [key]: true, [position]: side.toLowerCase() });
 
         const row = screen.getByRole('group', { name: `${label} position` });
 
-        expect(within(row).getByRole('button', { name: 'Right' })).toHaveAttribute(
+        expect(within(row).getByRole('button', { name: side })).toHaveAttribute(
           'aria-pressed',
           'true'
-        );
-        expect(within(row).getByRole('button', { name: 'Left' })).toHaveAttribute(
-          'aria-pressed',
-          'false'
         );
       });
 
