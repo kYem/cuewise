@@ -218,8 +218,20 @@ export const usePomodoroStore = create<PomodoroStore>()(
             }
           } else {
             logger.debug('No active timer to resume');
-            // No running timer or timer was paused
+            // An idle timer shows the full length from settings; a paused one keeps its time.
+            const idleTime =
+              status === 'idle'
+                ? minutesToSeconds(
+                    durationForSession(
+                      get().sessionType,
+                      workDuration,
+                      breakDuration,
+                      longBreakDuration
+                    )
+                  )
+                : null;
             set({
+              ...(idleTime === null ? {} : { timeRemaining: idleTime, totalTime: idleTime }),
               workDuration,
               breakDuration,
               longBreakDuration,

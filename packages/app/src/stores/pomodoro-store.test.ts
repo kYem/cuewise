@@ -428,6 +428,34 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
       const state = usePomodoroStore.getState();
       expect(state.timeRemaining).toBe(originalTimeRemaining - 10); // Adjusted by ~10 seconds
     });
+
+    it('shows the full work length on a timer that has never run', async () => {
+      usePomodoroStore.setState({
+        status: 'idle',
+        sessionType: 'work',
+        timeRemaining: 0,
+        totalTime: 0,
+      });
+
+      await usePomodoroStore.getState().initialize();
+
+      const state = usePomodoroStore.getState();
+      expect(state.timeRemaining).toBe(defaultSettings.pomodoroWorkDuration * 60);
+      expect(state.totalTime).toBe(defaultSettings.pomodoroWorkDuration * 60);
+    });
+
+    it('keeps the time left on a paused timer', async () => {
+      usePomodoroStore.setState({
+        status: 'paused',
+        sessionType: 'work',
+        timeRemaining: 600,
+        totalTime: 25 * 60,
+      });
+
+      await usePomodoroStore.getState().initialize();
+
+      expect(usePomodoroStore.getState().timeRemaining).toBe(600);
+    });
   });
 });
 
