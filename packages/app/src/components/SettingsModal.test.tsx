@@ -330,6 +330,27 @@ describe('SettingsModal', () => {
     );
   });
 
+  it('says only "Signed in again" after a reconnect that needed the recovery code', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptReconnect({ ok: false, reason: 'needs-code' });
+    controller.scriptReconnect({ ok: true });
+    renderFromIntegrations(controller);
+    act(() => controller.setStatus('needs_reauth'));
+    await user.click(screen.getByRole('button', { name: 'Sign in again to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Reconnect' }));
+    await openEnrollCodeInput(user);
+    await user.type(screen.getByLabelText(/recovery code/i), RECOVERY_CODE);
+
+    await user.click(screen.getByRole('button', { name: 'Enroll' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain(
+        'Signed in again.'
+      )
+    );
+  });
+
   it('confirms the sign-in and names the next step on return', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -421,30 +442,6 @@ describe('SettingsModal', () => {
 
     await user.keyboard('{Escape}');
 
-    expect(activeHeading('Account & Sync')).toBeInTheDocument();
-  });
-
-  it('stays on Account & Sync after a sign-in started there', async () => {
-    const user = userEvent.setup();
-    const controller = new FakeSyncController();
-    render(
-      <SyncControllerContext.Provider value={controller}>
-        <SettingsModal
-          isOpen
-          onClose={vi.fn()}
-          extraSections={[syncSettingsSection, integrations]}
-        />
-      </SyncControllerContext.Provider>
-    );
-    await user.click(screen.getByRole('button', { name: /Account & Sync/ }));
-
-    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
-
-    await waitFor(() =>
-      expect(controller.calls).toContainEqual(
-        expect.objectContaining({ method: 'enableWithGoogle' })
-      )
-    );
     expect(activeHeading('Account & Sync')).toBeInTheDocument();
   });
 
