@@ -9,12 +9,7 @@ import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
 import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
-import {
-  NEEDS_ACCOUNT_HELP,
-  SIGN_IN_EXPIRED_HELP,
-  SignInButton,
-  signedOutHelp,
-} from './SignInButton';
+import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignInButton, signedOutHelp } from './SignInButton';
 
 const LABEL = 'Resend';
 const KEYWORDS = 'resend email inbox notifications connect received mail';
@@ -37,7 +32,7 @@ type ResendView =
 const HELP: Record<ResendView['status'], string> = {
   loading: 'Checking your Resend connection…',
   failed: "Couldn't reach Cuewise to check your Resend connection.",
-  unavailable: SIGN_IN_EXPIRED_HELP,
+  unavailable: SESSION_GONE_HELP,
   disconnected:
     'Get a notification when an email arrives in Resend. Resend asks for full access, the only kind that can read received mail.',
   reauth: 'Connect Resend again to keep getting notified.',

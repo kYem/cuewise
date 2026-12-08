@@ -9,6 +9,7 @@ import { SelectControl, SettingRow } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import {
   NEEDS_ACCOUNT_HELP,
+  SESSION_GONE_HELP,
   SIGN_IN_EXPIRED_HELP,
   SignInButton,
   signedOutHelp,
@@ -28,7 +29,7 @@ function helpFor(view: NotionView): string {
     case 'failed':
       return "Couldn't check your Notion connection.";
     case 'unavailable':
-      return SIGN_IN_EXPIRED_HELP;
+      return SESSION_GONE_HELP;
     case 'disconnected':
       return 'Show the tasks from one Notion table in Cuewise.';
     case 'connecting':

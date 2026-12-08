@@ -31,7 +31,7 @@ describe('Notion settings', () => {
     expect(host.api.getNotionConnection).not.toHaveBeenCalled();
   });
 
-  it('opens Cloud Sync from Sign In while signed out', async () => {
+  it('opens Cloud Sync from Sign in while signed out', async () => {
     const { onOpenSection } = renderNotionSection(fakeNotionHost(), 'off');
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
@@ -46,7 +46,9 @@ describe('Notion settings', () => {
     );
     renderNotionSection(host);
 
-    expect(await screen.findByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Your Cuewise sign-in has expired. Sign in again under Cloud Sync.')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 

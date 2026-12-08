@@ -30,7 +30,7 @@ describe('Resend row in Settings › Inbox', () => {
     expect(host.api.listResendEmails).not.toHaveBeenCalled();
   });
 
-  it('opens Cloud Sync from Sign In while signed out', async () => {
+  it('opens Cloud Sync from Sign in while signed out', async () => {
     const { onOpenSection } = renderResendInboxRow(fakeResendHost(), 'off');
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in to connect Resend' }));
@@ -192,14 +192,16 @@ describe('Resend row in Settings › Inbox', () => {
     expect(await inboxNeedsReauth('resend')).toBe(true);
   });
 
-  it('sends the user to Cloud Sync when the Cuewise sign-in expired', async () => {
+  it('says the sign-in expired while sync still reports a session', async () => {
     const host = fakeResendHost();
     host.api.listResendEmails.mockRejectedValue(apiProblem('invalid_token'));
 
     renderResendInboxRow(host);
 
     // Sync still reports a session, so Cloud Sync has nothing to sign in with yet: no button.
-    expect(await screen.findByText('Your Cuewise sign-in has expired.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Your Cuewise sign-in has expired. Sign in again under Cloud Sync.')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sign in/ })).not.toBeInTheDocument();
   });
 

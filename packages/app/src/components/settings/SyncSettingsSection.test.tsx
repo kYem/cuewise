@@ -225,6 +225,31 @@ describe('SyncSettingsSectionComponent', () => {
     expect(screen.getByText('Sign in to Cuewise')).toBeInTheDocument();
   });
 
+  it('keeps the switch row above the account controls when a search matches only sign-in words', () => {
+    const controller = new FakeSyncController();
+    controller.setStatus('active');
+    renderSection(controller, { filter: 'sign in' });
+
+    expect(cloudSyncSwitch()).toBeChecked();
+  });
+
+  it('shows the switch to a search for sign-in words when Google sign-in is unavailable', () => {
+    const controller = new FakeSyncController();
+    controller.googleAvailable = false;
+    renderSection(controller, { filter: 'sign in' });
+
+    expect(cloudSyncSwitch()).not.toBeChecked();
+  });
+
+  it('moves focus to the device name it opens', async () => {
+    const user = userEvent.setup();
+    renderSection(new FakeSyncController());
+
+    await user.click(screen.getByRole('button', { name: 'Change device name' }));
+
+    expect(screen.getByLabelText('Device name')).toHaveFocus();
+  });
+
   it('shows account id and device name inputs for signing in', async () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
@@ -360,7 +385,7 @@ describe('SyncSettingsSectionComponent', () => {
     expect(await screen.findByText('Save your recovery code')).toBeInTheDocument();
     // The modal renders the code in groups, so the rendered text carries no separators.
     expect(screen.getByTestId('recovery-code-display')).toHaveTextContent(CODE.replaceAll('-', ''));
-    // A modal with no explanation, beside a switch still reading on, is not a coherent screen.
+    // A modal with no explanation is not a coherent screen; the sign-in behind it is ready again.
     expect(toastWarning).toHaveBeenCalledWith(expect.stringContaining('disconnected before setup'));
     expect(screen.getByRole('button', { name: 'Sign in with Google', hidden: true })).toBeEnabled();
     expect(toastError).not.toHaveBeenCalled();

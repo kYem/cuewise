@@ -4,6 +4,8 @@ import { CLOUD_SYNC_SECTION_ID } from './SyncSettingsSection';
 
 export const NEEDS_ACCOUNT_HELP = 'Needs a Cuewise account.';
 export const SIGN_IN_EXPIRED_HELP = 'Your Cuewise sign-in has expired.';
+/** For a row whose own call found the session gone while sync still reports one: no button yet. */
+export const SESSION_GONE_HELP = `${SIGN_IN_EXPIRED_HELP} Sign in again under Cloud Sync.`;
 
 /** Help for a row that needs a Cuewise account, while sync reports no live session. */
 export function signedOutHelp(status: SyncUiStatus): string {
