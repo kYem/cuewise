@@ -2,7 +2,6 @@ import {
   ALL_FOCUS_IMAGE_CATEGORIES,
   type ConceptCadence,
   type ConceptFraming,
-  type CornerPosition,
   type FocusImageCategory,
   type FocusPosition,
   formatHourMinute,
@@ -38,6 +37,7 @@ import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { useQuoteStore } from '../../stores/quote-store';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
+import { CornerToggle } from '../widgets/CornerToggle';
 import {
   type HomeWidget,
   type HomeWidgetKey,
@@ -94,11 +94,6 @@ const FOCUS_POSITION_OPTIONS: { value: FocusPosition; label: string }[] = [
 const TIME_FORMAT_OPTIONS: { value: TimeFormat; label: string }[] = [
   { value: '12h', label: '2:30 PM' },
   { value: '24h', label: '14:30' },
-];
-
-const CORNER_OPTIONS: { value: CornerPosition; label: string }[] = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
 ];
 
 const WEATHER_UNITS_OPTIONS: { value: WeatherUnitsPreference; label: string }[] = [
@@ -709,7 +704,7 @@ function positionRow(widget: HomeWidget) {
   return { label, keywords: `${widget.keywords} ${label} corner left right` };
 }
 
-function CornerToggle({
+function WidgetCorner({
   widget,
   s,
   set,
@@ -719,11 +714,10 @@ function CornerToggle({
     return null;
   }
   return (
-    <Segmented
+    <CornerToggle
       label={positionRow(widget).label}
       value={s[key]}
-      options={CORNER_OPTIONS}
-      onChange={(v) => set({ [key]: v })}
+      onChange={(corner) => set({ [key]: corner })}
     />
   );
 }
@@ -743,7 +737,7 @@ function HomeSection({ s, set, filter }: SettingsSectionProps) {
             keywords={widget.position ? positionRow(widget).keywords : widget.keywords}
           >
             <div className="flex items-center gap-3">
-              <CornerToggle widget={widget} s={s} set={set} />
+              <WidgetCorner widget={widget} s={s} set={set} />
               <Switch
                 label={widget.label}
                 checked={s[widget.key]}
