@@ -4,7 +4,7 @@ import type React from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { Switch } from '../settings/SettingControls';
 import { CornerToggle } from './CornerToggle';
-import { offeredHomeWidgets, widgetPatch } from './widget-catalog';
+import { cornerPatch, offeredHomeWidgets, widgetPatch } from './widget-catalog';
 import { matchesPreset, widgetPresets } from './widget-presets';
 
 interface WidgetPickerProps {
@@ -68,7 +68,7 @@ export const WidgetPicker: React.FC<WidgetPickerProps> = ({ showPresets = false 
                 <CornerToggle
                   label={`${widget.label} position`}
                   value={settings[position]}
-                  onChange={(corner) => save({ [position]: corner })}
+                  onChange={(corner) => save(cornerPatch(position, corner))}
                 />
               )}
               <Switch

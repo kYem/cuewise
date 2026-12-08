@@ -1,4 +1,4 @@
-import type { Settings } from '@cuewise/shared';
+import type { CornerPosition, Settings } from '@cuewise/shared';
 import { Calendar, Clock, CloudSun, Globe, LayoutGrid, Mail, NotebookPen } from 'lucide-react';
 import type React from 'react';
 import { inboxWidgetSources } from '../../inbox/inbox-widget';
@@ -138,6 +138,10 @@ export function isWidgetShowing(widget: HomeWidget, s: Settings, world: WidgetWo
 }
 
 export type WidgetPatch = Partial<Record<HomeWidgetKey, boolean>>;
+
+export function cornerPatch(key: PositionKey, corner: CornerPosition): Partial<Settings> {
+  return { [key]: corner };
+}
 
 export function widgetPatch(key: HomeWidgetKey, value: boolean): WidgetPatch {
   return { [key]: value };

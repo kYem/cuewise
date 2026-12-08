@@ -39,6 +39,7 @@ import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { CornerToggle } from '../widgets/CornerToggle';
 import {
+  cornerPatch,
   type HomeWidget,
   type HomeWidgetKey,
   offeredHomeWidgets,
@@ -722,7 +723,7 @@ function WidgetCorner({
     <CornerToggle
       label={`${widget.label} position`}
       value={s[key]}
-      onChange={(corner) => set({ [key]: corner })}
+      onChange={(corner) => set(cornerPatch(key, corner))}
     />
   );
 }

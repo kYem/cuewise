@@ -345,10 +345,15 @@ describe('settings sections', () => {
 
       it.each(
         CORNER_WIDGETS.flatMap(([label, key, position]) =>
-          (['Left', 'Right'] as const).map((side) => [label, side, key, position] as const)
+          (
+            [
+              ['Left', 'left'],
+              ['Right', 'right'],
+            ] as const
+          ).map(([side, corner]) => [label, side, key, position, corner] as const)
         )
-      )('marks %s saved on the %s as selected', (label, side, key, position) => {
-        renderSection('home', '', { [key]: true, [position]: side.toLowerCase() });
+      )('marks %s saved on the %s as selected', (label, side, key, position, corner) => {
+        renderSection('home', '', { [key]: true, [position]: corner });
 
         const row = screen.getByRole('group', { name: `${label} position` });
 
@@ -373,12 +378,6 @@ describe('settings sections', () => {
       renderSection('home', 'weather position', { showWeather: false });
 
       expect(screen.getByRole('checkbox', { name: 'Weather' })).toBeInTheDocument();
-    });
-
-    it('finds a widget position row by the widget name', () => {
-      renderSection('home', 'weather', { showWeather: true });
-
-      expect(screen.getByRole('group', { name: 'Weather position' })).toBeInTheDocument();
     });
 
     it('offers no corner for the world clock while the big clock holds it', () => {

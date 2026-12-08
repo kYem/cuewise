@@ -502,10 +502,10 @@ export interface Settings {
   layoutDensity: LayoutDensity;
   showThemeSwitcher: boolean; // Show live theme switcher sidebar
   showClock: boolean; // Show clock and date on home page (default false)
-  showQuickLinks: boolean; // Show quick-link shortcut tiles top-left on home page (default true)
-  showNotes: boolean; // Show the scratchpad pill top-left on home page (default true)
+  showQuickLinks: boolean; // Show quick-link shortcut tiles on home page (default true)
+  showNotes: boolean; // Show the scratchpad pill on home page (default true)
   showInbox: boolean; // New mail from the connected inboxes (default false)
-  quickLinksPosition: CornerPosition; // Which floating cluster the tiles join (default 'left')
+  quickLinksPosition: CornerPosition;
   notesPosition: CornerPosition;
   inboxPosition: CornerPosition;
   inboxSound: 'none' | 'chime' | 'bell' | 'digital' | 'gentle'; // Played when new mail is announced; 'none' is silent (default 'gentle')
@@ -516,11 +516,11 @@ export interface Settings {
   notesExpanded: boolean; // Scratchpad opens at the larger size (default false)
   notesPinned: boolean; // Scratchpad stays open until explicitly closed (default false)
   showWeather: boolean; // Show the weather chip on the new tab (default false)
-  weatherPosition: WeatherPosition; // Which floating cluster the chip joins
+  weatherPosition: WeatherPosition;
   weatherUnits: WeatherUnitsPreference; // 'auto' resolves from locale (default 'auto')
   showWorldClock: boolean; // Show other cities' times on the new tab (default false)
   worldClocks: WorldClockZone[]; // Up to MAX_WORLD_CLOCKS, first one shows on the chip (default [])
-  worldClockPosition: WorldClockPosition; // Which floating cluster the chip joins (default 'right')
+  worldClockPosition: WorldClockPosition;
   // Goal Transfer
   enableGoalTransfer: boolean; // Enable goal transfer feature (default true)
   goalTransferTime: number; // Hour (0-23) when transfer button appears (default 20 for 8 PM)
