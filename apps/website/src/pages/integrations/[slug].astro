@@ -48,7 +48,7 @@ const shot =
     </section>
 
     {shot && (
-      <section class="section-pad" style="padding-top:0;">
+      <section class="section-pad shot-section">
         <div class="wrap">
           <img class="integration-shot" src={shot.src} alt={integration.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
         </div>
@@ -90,6 +90,9 @@ const shot =
   .steps {
     list-style: none;
     padding: 0;
+  }
+  .shot-section {
+    padding-top: 64px;
   }
   .integration-shot {
     display: block;

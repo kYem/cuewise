@@ -367,24 +367,72 @@
     0 24px 48px -20px rgba(8, 20, 44, 0.7);
 }
 
-.inbox-more {
+.connect-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 26px;
+}
+.connect-tabs button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.connect-tabs button:hover {
+  color: var(--ink);
+  border-color: var(--ink-2);
+}
+.connect-tabs button[aria-selected="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.connect-tabs button:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+/* Every panel takes the same cell, so the column keeps the tallest one's height as tabs change. */
+.connect-panels {
+  display: grid;
+}
+.connect-panels > [role="tabpanel"] {
+  grid-area: 1 / 1;
+}
+.connect-panels > [hidden] {
+  display: block;
+  visibility: hidden;
+}
+.connect-more {
   margin-top: 22px;
   font-size: 15px;
-  color: var(--ink-2);
 }
-.inbox-more a {
+.connect-more a {
   color: var(--violet);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.inbox-shot {
+.connect-shot {
+  display: block;
   width: 100%;
   height: auto;
   border-radius: 14px;
   box-shadow:
     0 0 0 1px rgba(16, 23, 38, 0.08),
     0 36px 72px -40px rgba(16, 40, 90, 0.55);
+}
+.connect-shot[hidden] {
+  display: none;
 }
 
 .also {
