@@ -339,6 +339,24 @@ describe('settings sections', () => {
 
         expect(set).toHaveBeenCalledWith({ [position]: 'right' });
       });
+
+      it.each(
+        HOME_WIDGETS.flatMap((w) =>
+          'position' in w ? [[w.label, w.key, w.position] as const] : []
+        )
+      )("marks %s's saved corner as selected", (label, key, position) => {
+        const allLeft = Object.fromEntries(
+          HOME_WIDGETS.flatMap((w) => ('position' in w ? [[w.position, 'left']] : []))
+        );
+        renderSection('home', '', { ...allLeft, [key]: true, [position]: 'right' });
+
+        const row = screen.getByRole('group', { name: `${label} position` });
+
+        expect(within(row).getByRole('button', { name: 'Right' })).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        );
+      });
     });
 
     it.each(['weather position', 'corner'])('lists Home screen for "%s"', (query) => {
