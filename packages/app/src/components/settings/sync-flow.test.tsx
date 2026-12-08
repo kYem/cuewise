@@ -35,7 +35,20 @@ function renderSection(controller: FakeSyncController) {
   );
 }
 
-const cloudSyncSwitch = () => screen.getByRole('checkbox', { name: 'Cloud Sync' });
+// Signed out with Google available, the sign-in shows at once; without it, the switch opens it.
+const openSignIn = async (user: ReturnType<typeof userEvent.setup>) => {
+  const toggle = screen.queryByRole('checkbox', { name: 'Cloud Sync' });
+  if (toggle !== null) {
+    await user.click(toggle);
+  }
+};
+const deviceNameField = async (user: ReturnType<typeof userEvent.setup>) => {
+  const change = screen.queryByRole('button', { name: 'Change device name' });
+  if (change !== null) {
+    await user.click(change);
+  }
+  return screen.getByLabelText('Device name') as HTMLInputElement;
+};
 
 // Satisfies RecoveryCodeModal's segment-confirm gate and clicks Done.
 const confirmAndSaveRecoveryCode = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -59,9 +72,9 @@ describe('enable-sync UI end-to-end flow', () => {
     controller.scriptEnable({ ok: true, recoveryCode: CODE });
     renderSection(controller);
 
-    await user.click(cloudSyncSwitch());
+    await openSignIn(user);
     await user.type(screen.getByLabelText('Account ID'), 'acct-1');
-    const deviceNameInput = screen.getByLabelText('Device name');
+    const deviceNameInput = await deviceNameField(user);
     await user.clear(deviceNameInput);
     await user.type(deviceNameInput, 'MyMac');
     await user.click(screen.getByRole('button', { name: 'Enable' }));
@@ -121,7 +134,7 @@ describe('enable-sync UI end-to-end flow', () => {
     renderSection(controller);
     act(() => controller.setStatus('active'));
 
-    await user.click(cloudSyncSwitch());
+    await openSignIn(user);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(DISABLE_MESSAGE)).toBeInTheDocument();

@@ -6,7 +6,7 @@ import type {
   SyncOutcome,
 } from '@cuewise/sync-engine';
 import { cn } from '@cuewise/ui';
-import { AlertTriangle, CloudUpload, KeyRound, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Check, CloudUpload, KeyRound, Loader2, RefreshCw } from 'lucide-react';
 import type React from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -42,6 +42,13 @@ import type { SettingsSectionProps } from './settings-types';
 const SYNC_LABEL = 'Cloud Sync — end-to-end encrypted';
 const SYNC_HELP = "Encrypted on this device before it leaves — we can't read your data.";
 const SEARCH_TERMS = 'cloud sync encrypted end-to-end recovery code account device backup';
+const SIGN_IN_LABEL = 'Sign in to Cuewise';
+const SIGN_IN_HELP = "End-to-end encrypted: we can't read your data.";
+const ACCOUNT_BENEFITS = [
+  'Your Cuewise on every device',
+  'An encrypted backup of your data',
+  'Connect Resend and Notion',
+];
 
 // The one surface that renders the "no recovery code" finding, so the one that pays to refresh it.
 const WITH_ENVELOPE: SyncDetailsOptions = { refreshRecoveryEnvelope: true };
@@ -273,6 +280,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   const [enabling, setEnabling] = useState(false);
   const [accountId, setAccountId] = useState('');
   const [deviceName, setDeviceName] = useState(deriveDeviceName);
+  const [editingDeviceName, setEditingDeviceName] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSigningIn, setIsGoogleSigningIn] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -922,6 +930,8 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   };
 
   const switchChecked = status === 'off' ? enabling : true;
+  // Signed out with Google on hand, the section is the sign-in itself: no switch to flip first.
+  const signInFirst = status === 'off' && controller.canEnableWithGoogle();
   // `?? QUIET` so a status this build does not know renders nothing, not an empty pill or prompt.
   const presentation = STATUS_PRESENTATION[status] ?? QUIET;
   const pillLabel = presentation.kind === 'pill' ? presentation.label : null;
@@ -945,14 +955,25 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
   // button drops in next to it later.
   return (
     <div>
-      <SettingRow label={SYNC_LABEL} help={SYNC_HELP} filter={filter} keywords={SEARCH_TERMS}>
-        <Switch
-          id="cloud-sync-switch"
-          label="Cloud Sync"
-          checked={switchChecked}
-          onChange={handleToggle}
-        />
-      </SettingRow>
+      {signInFirst ? (
+        <SettingRow
+          label={SIGN_IN_LABEL}
+          help={SIGN_IN_HELP}
+          filter={filter}
+          keywords={SEARCH_TERMS}
+        >
+          {null}
+        </SettingRow>
+      ) : (
+        <SettingRow label={SYNC_LABEL} help={SYNC_HELP} filter={filter} keywords={SEARCH_TERMS}>
+          <Switch
+            id="cloud-sync-switch"
+            label="Cloud Sync"
+            checked={switchChecked}
+            onChange={handleToggle}
+          />
+        </SettingRow>
+      )}
 
       {unsavedCode && (
         <div
@@ -974,23 +995,42 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
         </div>
       )}
 
-      {status === 'off' && enabling && (
+      {status === 'off' && (enabling || signInFirst) && (
         <SettingSubgroup>
           <div className="flex flex-col gap-3 py-2">
-            <div className="space-y-1.5">
-              <label htmlFor="sync-device-name" className="block text-sm font-medium text-primary">
-                Device name
-              </label>
-              <input
-                id="sync-device-name"
-                type="text"
-                value={deviceName}
-                onChange={(e) => setDeviceName(e.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-              />
-            </div>
+            {signInFirst && (
+              <ul className="flex flex-col gap-1.5">
+                {ACCOUNT_BENEFITS.map((benefit) => (
+                  <li key={benefit} className="flex items-start gap-2 text-sm text-primary">
+                    <Check
+                      className="mt-0.5 h-4 w-4 flex-none text-primary-600"
+                      aria-hidden="true"
+                    />
+                    {benefit}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {(!signInFirst || editingDeviceName) && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="sync-device-name"
+                  className="block text-sm font-medium text-primary"
+                >
+                  Device name
+                </label>
+                <input
+                  id="sync-device-name"
+                  type="text"
+                  value={deviceName}
+                  onChange={(e) => setDeviceName(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-primary placeholder:text-tertiary focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+                />
+              </div>
+            )}
 
             {controller.canEnableWithGoogle() && (
               <div className="flex flex-col gap-2">
@@ -1017,6 +1057,20 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({ f
                   </button>
                 )}
               </div>
+            )}
+
+            {signInFirst && !editingDeviceName && (
+              <p className="text-xs text-secondary">
+                Shown as “{deviceName}” on your other devices.{' '}
+                <button
+                  type="button"
+                  aria-label="Change device name"
+                  onClick={() => setEditingDeviceName(true)}
+                  className="font-medium text-primary-600 hover:underline"
+                >
+                  Change
+                </button>
+              </p>
             )}
 
             {import.meta.env.DEV && (

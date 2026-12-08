@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Resend and Notion settings show a Sign In button when they need a Cuewise account.
+Signing in is easier: Resend and Notion offer a Sign In button, and Cloud Sync opens on Sign in with Google.
