@@ -69,6 +69,10 @@ describe('HOME_WIDGETS', () => {
   it.each(['showQuickLinks', 'showNotes'] as const)('keeps %s in the top left', (key) => {
     expect(catalogued(key).where(DEFAULT_SETTINGS)).toBe('Top left');
   });
+
+  it.each(['showWeather', 'showInbox'] as const)('starts %s in the top right', (key) => {
+    expect(catalogued(key).where(DEFAULT_SETTINGS)).toBe('Top right');
+  });
 });
 
 describe('offeredHomeWidgets', () => {

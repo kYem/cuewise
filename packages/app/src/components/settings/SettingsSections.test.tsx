@@ -6,7 +6,7 @@ import {
 } from '@cuewise/shared';
 import * as storage from '@cuewise/storage';
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '../../stores/settings-store';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
@@ -317,31 +317,35 @@ describe('settings sections', () => {
       expect(screen.queryByText('Cities')).not.toBeInTheDocument();
     });
 
-    it('moves notes to the other corner from its own row', () => {
-      const { set } = renderSection('home', '', { showNotes: true, notesPosition: 'left' });
+    it.each(
+      settingsHomeWidgets().flatMap((w) =>
+        w.position ? [[w.label, w.key, w.position] as const] : []
+      )
+    )('moves %s to the other corner from its own row', (label, key, position) => {
+      const { set } = renderSection('home', '', { [key]: true, [position]: 'left' });
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'Right' })[1] as HTMLElement);
+      const row = screen.getByRole('group', { name: `${label} position` });
+      fireEvent.click(within(row).getByRole('button', { name: 'Right' }));
 
-      expect(set).toHaveBeenCalledWith({ notesPosition: 'right' });
+      expect(set).toHaveBeenCalledWith({ [position]: 'right' });
+    });
+
+    it('finds a widget position row by the widget name', () => {
+      renderSection('home', 'weather', { showWeather: true });
+
+      expect(screen.getByRole('group', { name: 'Weather position' })).toBeInTheDocument();
     });
 
     it('offers no corner for the world clock while the big clock holds it', () => {
-      renderSection('home', '', {
-        showClock: true,
-        showWorldClock: true,
-        showQuickLinks: false,
-        showNotes: false,
-      });
+      renderSection('home', '', { showClock: true, showWorldClock: true });
 
-      expect(screen.queryByRole('button', { name: 'Left' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'World clock position' })).not.toBeInTheDocument();
     });
 
-    it('moves the world clock chip to the other corner', () => {
-      const { set } = renderSection('home', '', { showWorldClock: true });
+    it('keeps the world clock cities under the big clock', () => {
+      renderSection('home', '', { showClock: true, showWorldClock: true });
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'Left' }).at(-1) as HTMLElement);
-
-      expect(set).toHaveBeenCalledWith({ worldClockPosition: 'left' });
+      expect(screen.getByText('Cities')).toBeInTheDocument();
     });
   });
 });

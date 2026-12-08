@@ -504,7 +504,7 @@ export interface Settings {
   showClock: boolean; // Show clock and date on home page (default false)
   showQuickLinks: boolean; // Show quick-link shortcut tiles top-left on home page (default true)
   showNotes: boolean; // Show the scratchpad pill top-left on home page (default true)
-  showInbox: boolean; // New mail from the connected inboxes, top-left (default false)
+  showInbox: boolean; // New mail from the connected inboxes, top-right (default false)
   quickLinksPosition: CornerPosition; // Which floating cluster the tiles join (default 'left')
   notesPosition: CornerPosition;
   inboxPosition: CornerPosition;
@@ -516,7 +516,7 @@ export interface Settings {
   notesExpanded: boolean; // Scratchpad opens at the larger size (default false)
   notesPinned: boolean; // Scratchpad stays open until explicitly closed (default false)
   showWeather: boolean; // Show the weather chip on the new tab (default false)
-  weatherPosition: WeatherPosition; // Which floating cluster the chip joins (default 'left')
+  weatherPosition: WeatherPosition; // Which floating cluster the chip joins (default 'right')
   weatherUnits: WeatherUnitsPreference; // 'auto' resolves from locale (default 'auto')
   showWorldClock: boolean; // Show other cities' times on the new tab (default false)
   worldClocks: WorldClockZone[]; // Up to MAX_WORLD_CLOCKS, first one shows on the chip (default [])

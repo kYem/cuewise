@@ -529,10 +529,6 @@ const homeRows = {
     label: 'Units',
     keywords: 'weather celsius fahrenheit units',
   },
-  position: {
-    label: 'Position',
-    keywords: 'widget corner left right position',
-  },
   cities: {
     label: 'Cities',
     keywords: 'world clock city time zone timezone add remove rename',
@@ -723,8 +719,13 @@ function WidgetSettings({
     <SettingSubgroup>
       {extra}
       {position && (
-        <SettingRow {...homeRows.position} filter={filter}>
+        <SettingRow
+          label={`${widget.label} position`}
+          keywords={`${widget.keywords} corner left right`}
+          filter={filter}
+        >
           <Segmented
+            label={`${widget.label} position`}
             value={s[position]}
             options={CORNER_OPTIONS}
             onChange={(v) => set({ [position]: v })}

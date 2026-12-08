@@ -101,7 +101,9 @@ describe('WidgetPicker', () => {
 
   it('moves a widget to the other top corner', async () => {
     const user = userEvent.setup();
-    const { updateSettings } = mockWidgetPickerStores({ settings: { showInbox: true } });
+    const { updateSettings } = mockWidgetPickerStores({
+      settings: { showInbox: true, inboxPosition: 'left' },
+    });
     render(<WidgetPicker />);
 
     const inbox = screen.getByRole('group', { name: 'Inbox position' });

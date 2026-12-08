@@ -189,12 +189,21 @@ interface SegmentedProps<T extends string> {
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
+  label?: string;
 }
 
 /** Segmented radio-group control for small sets of mutually exclusive options. */
-export function Segmented<T extends string>({ value, options, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: SegmentedProps<T>) {
   return (
-    <div className="inline-flex gap-[2px] rounded-full border border-border bg-surface-variant p-[3px]">
+    <fieldset
+      aria-label={label}
+      className="m-0 inline-flex min-w-0 gap-[2px] rounded-full border border-border bg-surface-variant p-[3px]"
+    >
       {options.map((option) => {
         const active = value === option.value;
         return (
@@ -214,7 +223,7 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }
 
