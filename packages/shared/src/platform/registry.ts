@@ -1,4 +1,11 @@
-import type { HttpFetch, KeyValueStore, Notifier, Scheduler, SyncMutationSink } from './types';
+import type {
+  HttpFetch,
+  KeyValueStore,
+  Notifier,
+  QuoteDeleteQueue,
+  Scheduler,
+  SyncMutationSink,
+} from './types';
 
 /**
  * Bootstrap container for the active platform implementations. `configurePlatform`
@@ -11,6 +18,13 @@ let notifier: Notifier | null = null;
 let storage: KeyValueStore | null = null;
 let httpFetch: HttpFetch | null = null;
 let syncSink: SyncMutationSink | null = null;
+let quoteDeletes: QuoteDeleteQueue | null = null;
+
+/** Without a host queue the page is the only owner of its deletes, so it always wins the claim. */
+const PAGE_ONLY_DELETES: QuoteDeleteQueue = {
+  schedule: () => undefined,
+  claim: async () => true,
+};
 
 export function configurePlatform(impls: {
   scheduler?: Scheduler;
@@ -20,6 +34,7 @@ export function configurePlatform(impls: {
   // Passing `null` explicitly CLEARS the sink (targeted test reset); omitting the key
   // leaves it untouched, same `!== undefined` merge as the other bindings above.
   syncSink?: SyncMutationSink | null;
+  quoteDeletes?: QuoteDeleteQueue;
 }): void {
   if (impls.scheduler !== undefined) {
     scheduler = impls.scheduler;
@@ -35,6 +50,9 @@ export function configurePlatform(impls: {
   }
   if (impls.syncSink !== undefined) {
     syncSink = impls.syncSink;
+  }
+  if (impls.quoteDeletes !== undefined) {
+    quoteDeletes = impls.quoteDeletes;
   }
 }
 
@@ -76,6 +94,10 @@ export function getSyncSink(): SyncMutationSink | null {
   return syncSink;
 }
 
+export function getQuoteDeleteQueue(): QuoteDeleteQueue {
+  return quoteDeletes ?? PAGE_ONLY_DELETES;
+}
+
 /** Clear the active implementations. For test isolation. */
 export function resetPlatform(): void {
   scheduler = null;
@@ -83,4 +105,5 @@ export function resetPlatform(): void {
   storage = null;
   httpFetch = null;
   syncSink = null;
+  quoteDeletes = null;
 }

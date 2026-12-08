@@ -12,6 +12,7 @@ import { getQuotesRaw, setQuotesRaw, updateQuotes, withCollectionLock } from '@c
 import type { StateCreator } from 'zustand';
 import { SEED_QUOTES } from '../../data/seed-quotes';
 import { useToastStore } from '../toast-store';
+import { deleteQuotes } from './delete-quotes';
 import {
   CARD_NOT_REMEMBERED,
   getMissingSeedQuotes,
@@ -37,37 +38,11 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
   bulkDelete: async (quoteIds: string[]) => {
     try {
       const { currentQuote } = get();
-      const quoteIdSet = new Set(quoteIds);
-      // Collected from the locked read: a pull may have removed some of these, and a tombstone
-      // for one this write never deleted is authorship we do not have.
-      const deletedCustomIds: string[] = [];
-      // Not deletedCustomIds.length: seed quotes are deletable too, they are just not announced.
-      let matched = 0;
-
-      const { result, quotes: updatedQuotes } = await updateQuotes((current) => {
-        for (const q of current) {
-          if (!quoteIdSet.has(q.id)) {
-            continue;
-          }
-          matched += 1;
-          if (syncsLocalEdits(q)) {
-            deletedCustomIds.push(q.id);
-          }
-        }
-        return current.filter((q) => !quoteIdSet.has(q.id));
-      });
-      // Ahead of assertPersisted: nothing matched, so a failed write would tell the user to free
-      // space for a delete that has already happened.
-      if (matched > 0) {
-        assertPersisted(result);
-      }
+      const { matched, quotes: updatedQuotes } = await deleteQuotes(quoteIds);
       set({ quotes: updatedQuotes, error: null });
-      for (const id of deletedCustomIds) {
-        notifyDeleted('quotes', id);
-      }
 
       // If current quote was deleted, refresh to a new one
-      if (currentQuote && quoteIdSet.has(currentQuote.id)) {
+      if (currentQuote && quoteIds.includes(currentQuote.id)) {
         await get().refreshQuote();
       }
 

@@ -11,6 +11,8 @@ import { useSettingsStore } from '../settings-store';
 import { useToastStore } from '../toast-store';
 import type { QuoteStore } from './types';
 
+export { syncsLocalEdits } from './delete-quotes';
+
 /** Seed quotes not present in the given list, keyed by id. */
 export function getMissingSeedQuotes(quotes: Quote[]): Quote[] {
   const existingIds = new Set(quotes.map((q) => q.id));
@@ -105,14 +107,6 @@ export async function persistOneQuote(
     assertPersisted(await setQuotes(quotes));
     return { kind: 'saved', quotes, target: hit.target };
   });
-}
-
-/**
- * Seed quotes do reach the account — the enroll backfill claims every stored id — but only a
- * custom quote's edit is announced from here, so a seed edit stays on this device.
- */
-export function syncsLocalEdits(quote: Quote | null): boolean {
-  return quote?.isCustom === true;
 }
 
 /**

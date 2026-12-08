@@ -33,6 +33,8 @@ import { watchInboxBadge } from './inbox/inbox-badge';
 import { isInboxCheckMessage, isInboxPollSoonMessage } from './inbox/inbox-check-message';
 import { playInboxChime } from './inbox/inbox-chime';
 import { configureChromePlatform } from './platform';
+import { isQuoteDeleteMessage } from './quote-delete/quote-delete-messages';
+import { createQuoteDeleteRunner } from './quote-delete/quote-delete-runner';
 import { handleSyncControlMessage } from './sync/handle-sync-control-message';
 import { handleSyncMessage } from './sync/handle-sync-message';
 import { isSyncControlMessage } from './sync/sync-control-messages';
@@ -93,6 +95,24 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       // The popup closes on save and can be dismissed mid-write, so its port is often already
       // gone by the time the reply lands. The write itself has finished either way.
       logger.debug('Could not answer a capture save', { error });
+    });
+  return true;
+});
+
+const quoteDeletes = createQuoteDeleteRunner();
+quoteDeletes
+  .resume()
+  .catch((error: unknown) => logger.error('Could not resume parked quote deletes', error));
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (!isQuoteDeleteMessage(msg)) {
+    return false;
+  }
+  quoteDeletes
+    .handle(msg)
+    .then(sendResponse)
+    .catch((error: unknown) => {
+      logger.error('Could not handle a quote delete message', error);
+      sendResponse(undefined);
     });
   return true;
 });
