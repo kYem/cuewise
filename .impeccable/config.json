@@ -21,6 +21,27 @@
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-12-06T07:20:03.527Z"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": ["apps/website/public/promo/index.html"],
+        "createdAt": "2026-12-08T03:27:48.066Z",
+        "reason": "promo recreates the shipped app UI scene by scene (promo/README.md); file moved unchanged from promo/composition.html; user confirmed wanting the promo as is"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": ["apps/website/public/promo/index.html"],
+        "createdAt": "2026-12-08T03:27:48.092Z",
+        "reason": "promo recreates the shipped app UI scene by scene (promo/README.md); file moved unchanged from promo/composition.html; user confirmed wanting the promo as is"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": ["apps/website/public/promo/index.html"],
+        "createdAt": "2026-12-08T03:27:48.118Z",
+        "reason": "promo recreates the shipped app UI scene by scene (promo/README.md); file moved unchanged from promo/composition.html; user confirmed wanting the promo as is"
       }
     ]
   }
