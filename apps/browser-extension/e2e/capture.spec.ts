@@ -1,20 +1,11 @@
 import type { ConceptCard, Quote } from '@cuewise/shared';
 import { expect, type Page, test, type Worker } from '@playwright/test';
 import type { CaptureDraft } from '../src/capture/capture-draft';
-import {
-  buildExtension,
-  type ExtensionSession,
-  launchExtension,
-  openNewTab,
-} from './extension-harness';
+import { type ExtensionSession, launchExtension, openNewTab } from './extension-harness';
 
 // ENG-133: a native context-menu click cannot be automated, so the worker seeds the draft that
 // click would leave; the handler's unit test covers the click itself.
 const PAGE_URL = 'https://example.com/glossary';
-
-test.beforeAll(() => {
-  buildExtension();
-});
 
 // Retried: a worker caught mid-startup has no chrome.storage yet.
 async function seedDraft(worker: Worker, draft: CaptureDraft): Promise<void> {

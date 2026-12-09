@@ -14,6 +14,7 @@ export default mergeConfig(
     },
     test: {
       environment: 'jsdom',
+      pool: 'threads',
       include: ['src/**/*.test.{ts,tsx}'],
       setupFiles: ['./vitest.setup.ts'],
       // A spy restored after its assertions is skipped when one fails, and the next test in the

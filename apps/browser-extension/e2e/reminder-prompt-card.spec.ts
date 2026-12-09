@@ -2,7 +2,6 @@ import { rmSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
   addReminderFromPage,
-  buildExtension,
   findReminderId,
   launchExtension,
   openNewTab,
@@ -19,7 +18,6 @@ const FIRE_IN_SECONDS = 6;
 let profileDir: string;
 
 test.beforeAll(() => {
-  buildExtension();
   profileDir = tempProfileDir();
 });
 

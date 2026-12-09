@@ -1,13 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { INTEGRATIONS } from '../src/lib/integrations';
 import { SITE } from '../src/lib/site';
+import { siteBuildDir } from './site-build';
 import { startSite } from './static-server';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 4532;
 const BASE = `http://localhost:${PORT}`;
 const PATHS = ['/integrations/', ...INTEGRATIONS.map(({ slug }) => `/integrations/${slug}/`)];
@@ -15,8 +12,7 @@ const PATHS = ['/integrations/', ...INTEGRATIONS.map(({ slug }) => `/integration
 let server: Server;
 
 test.beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@cuewise/website', 'build'], { cwd: ROOT, stdio: 'inherit' });
-  server = await startSite(path.join(ROOT, 'dist'), PORT);
+  server = await startSite(siteBuildDir(), PORT);
 });
 
 test.afterAll(async () => {

@@ -1,17 +1,8 @@
 import { expect, test } from '@playwright/test';
-import {
-  buildExtension,
-  launchExtension,
-  openNewTab,
-  shownNotificationIds,
-} from './extension-harness';
+import { launchExtension, openNewTab, shownNotificationIds } from './extension-harness';
 
 // ENG-119: the Settings "Send test" button creates a real chrome.notifications entry in the
 // REAL built extension — the closest an automated check gets to the OS drawing it.
-test.beforeAll(() => {
-  buildExtension();
-});
-
 test('Send test creates a notification the worker can see', async () => {
   const session = await launchExtension();
   const { context, worker, extensionId } = session;

@@ -3,7 +3,6 @@ import type { ReminderActivityEntry } from '@cuewise/app/reminder-activity';
 import { expect, test } from '@playwright/test';
 import {
   addReminderFromPage,
-  buildExtension,
   bumpManifestVersion,
   copyDist,
   findReminderId,
@@ -24,7 +23,6 @@ let extensionDir: string;
 let profileDir: string;
 
 test.beforeAll(() => {
-  buildExtension();
   extensionDir = copyDist();
   profileDir = tempProfileDir();
 });

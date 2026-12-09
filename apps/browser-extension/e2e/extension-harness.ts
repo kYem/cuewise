@@ -8,7 +8,20 @@ import { type BrowserContext, chromium, expect, type Page, type Worker } from '@
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const EXTENSION_ROOT = path.resolve(__dirname, '..');
-export const EXTENSION_DIST = path.join(EXTENSION_ROOT, 'dist');
+const E2E_BUILD_ENV = 'CUEWISE_E2E_EXTENSION_DIR';
+
+/** The default build, made once by global-setup in a temp dir so it never overwrites `dist`. */
+export function e2eBuildDir(): string {
+  const dir = process.env[E2E_BUILD_ENV];
+  if (!dir) {
+    throw new Error(`${E2E_BUILD_ENV} is unset: run the specs through playwright.config.ts`);
+  }
+  return dir;
+}
+
+export function setE2eBuildDir(dir: string): void {
+  process.env[E2E_BUILD_ENV] = dir;
+}
 
 /**
  * `env` reaches the vite build, e.g. VITE_PLAYER_ORIGIN. Development mode lets the manifest reach a
@@ -40,7 +53,7 @@ export interface ExtensionSession {
 export async function launchExtension(
   options: { extensionDir?: string; profileDir?: string } = {}
 ): Promise<ExtensionSession> {
-  const extensionDir = options.extensionDir ?? EXTENSION_DIST;
+  const extensionDir = options.extensionDir ?? e2eBuildDir();
   const context = await chromium.launchPersistentContext(options.profileDir ?? '', {
     channel: 'chromium',
     headless: true,
@@ -74,7 +87,7 @@ export async function openNewTab(
 /** A copy of dist to mutate — its manifest version can be bumped to stage an update. */
 export function copyDist(): string {
   const dir = mkdtempSync(path.join(tmpdir(), 'cuewise-ext-'));
-  cpSync(EXTENSION_DIST, dir, { recursive: true });
+  cpSync(e2eBuildDir(), dir, { recursive: true });
   return dir;
 }
 

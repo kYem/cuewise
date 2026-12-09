@@ -1,18 +1,11 @@
 import { rmSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import {
-  buildExtension,
-  copyDist,
-  launchExtension,
-  openNewTab,
-  tempProfileDir,
-} from './extension-harness';
+import { copyDist, launchExtension, openNewTab, tempProfileDir } from './extension-harness';
 
 let extensionDir: string;
 let profileDir: string;
 
 test.beforeAll(() => {
-  buildExtension();
   extensionDir = copyDist();
   profileDir = tempProfileDir();
 });
