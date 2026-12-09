@@ -16,6 +16,7 @@ export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
   countNewMail,
+  emptyInboxNote,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxEmailAction,

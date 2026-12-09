@@ -1,10 +1,11 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSource, NOW, notice, poller } from './__fixtures__/inbox.fixtures';
+import { fakeSource, NOW, notice, poller, watchingEntry } from './__fixtures__/inbox.fixtures';
 import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
   countNewMail,
+  emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
   isUnseenEmail,
@@ -126,6 +127,24 @@ function watching(id: 'gmail' | 'resend', ages: number[]): InboxWidgetEntry {
     ),
   };
 }
+
+describe('emptyInboxNote', () => {
+  it('says nothing for an inbox with mail to list', () => {
+    expect(emptyInboxNote(watchingEntry({ emails: [notice('e1')] }), false)).toBeNull();
+  });
+
+  it('says no new mail for a checked inbox with none', () => {
+    expect(emptyInboxNote(watchingEntry(), false)).toBe('No new mail');
+  });
+
+  it('says checking while the first check runs', () => {
+    expect(emptyInboxNote(watchingEntry({ checking: true }), true)).toBe('Checking for mail…');
+  });
+
+  it('says not checked yet once a first check ends without saving mail', () => {
+    expect(emptyInboxNote(watchingEntry({ checking: true }), false)).toBe('Not checked yet');
+  });
+});
 
 describe('countNewMail', () => {
   const seenAt = NOW - 30 * 60_000;

@@ -2,6 +2,7 @@ import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
   countNewMail,
   EmailRow,
+  emptyInboxNote,
   formatReminderClock,
   INBOX_SECTION_ID,
   InboxProviderLogo,
@@ -193,23 +194,22 @@ export const ToolbarOverview: React.FC<{
           {
             entry,
             unseen: countNewMail([entry], seenAt),
-            empty: entry.emails.length === 0,
-            firstCheck: checking && entry.checking,
-            neverChecked: entry.checking,
+            note: emptyInboxNote(entry, checking),
+            address: inboxAddressLabel(entry),
           },
         ]
       : []
   );
-  const hasMail = inboxes.some(({ empty }) => !empty);
-  const firstCheck = inboxes.some((inbox) => inbox.firstCheck);
+  const anyMail = inboxes.some(({ note }) => note === null);
+  const anyFirstCheck = checking && inboxes.some(({ entry }) => entry.checking);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
     !loadFailed &&
     due.length === 0 &&
     snoozedNow.length === 0 &&
-    !hasMail &&
-    !firstCheck &&
+    !anyMail &&
+    !anyFirstCheck &&
     needsKey.length === 0;
 
   return (
@@ -296,7 +296,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ entry, unseen, empty, firstCheck, neverChecked }) => (
+      {inboxes.map(({ entry, unseen, note, address }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -311,26 +311,15 @@ export const ToolbarOverview: React.FC<{
               className="h-3 w-3 flex-none self-center text-secondary"
             />
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
-            <span
-              className="min-w-0 flex-1 truncate text-secondary"
-              title={inboxAddressLabel(entry).all}
-            >
-              {inboxAddressLabel(entry).label}
+            <span className="min-w-0 flex-1 truncate text-secondary" title={address.all}>
+              {address.label}
             </span>
-            {empty && (
-              <span className="flex-none text-secondary">
-                {firstCheck
-                  ? 'Checking for mail…'
-                  : neverChecked
-                    ? 'Not checked yet'
-                    : 'No new mail'}
-              </span>
-            )}
+            {note !== null && <span className="flex-none text-secondary">{note}</span>}
             {unseen.count > 0 && (
               <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
           </h2>
-          {!empty && (
+          {note === null && (
             <ul>
               {entry.emails.slice(0, SHOWN_EACH).map((email) => (
                 <EmailRow

@@ -54,6 +54,17 @@ export type WatchingInboxEntry = Extract<InboxWidgetEntry, { status: 'watching' 
 
 export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
 
+/** What an inbox with no mail says; null while it has mail to list. */
+export function emptyInboxNote(entry: WatchingInboxEntry, checkRunning: boolean): string | null {
+  if (entry.emails.length > 0) {
+    return null;
+  }
+  if (!entry.checking) {
+    return 'No new mail';
+  }
+  return checkRunning ? 'Checking for mail…' : 'Not checked yet';
+}
+
 /** What the watcher last saw in each offered inbox; the widget itself never asks a provider. */
 export async function readInboxWidget(
   storage: KeyValueStore = getStorage()

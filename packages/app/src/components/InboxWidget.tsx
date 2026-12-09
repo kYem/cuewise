@@ -7,6 +7,7 @@ import { senderName } from '../gmail/gmail-inbox-host';
 import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
   countNewMail,
+  emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
   isUnseenEmail,
@@ -317,8 +318,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               {solo?.source.label ?? 'Inbox'}
             </span>
             {solo && (
-              <span className="truncate text-xs text-secondary" title={addresses(solo).join(', ')}>
-                {addressLabel(addresses(solo))}
+              <span className="truncate text-xs text-secondary" title={inboxAddressLabel(solo).all}>
+                {inboxAddressLabel(solo).label}
               </span>
             )}
           </span>
@@ -409,7 +410,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                     )}
                     {entry.emails.length === 0 ? (
                       <p className="px-3 py-2 text-sm text-secondary">
-                        {entry.checking ? 'Checking for mail…' : 'Nothing recent'}
+                        {emptyInboxNote(entry, checking)}
                       </p>
                     ) : (
                       <ul>

@@ -14,8 +14,19 @@ import {
   inboxStateKey,
   startInboxWatch,
 } from '../inbox-watcher';
+import type { WatchingInboxEntry } from '../inbox-widget';
 
 export const NOW = Date.parse('2026-12-05T12:00:00.000Z');
+
+export function watchingEntry(overrides: Partial<WatchingInboxEntry> = {}): WatchingInboxEntry {
+  return {
+    source: fakeSource([]),
+    status: 'watching',
+    emails: [],
+    checking: false,
+    ...overrides,
+  };
+}
 
 export function notice(id: string, overrides: Partial<InboxNotice> = {}): InboxNotice {
   return {
