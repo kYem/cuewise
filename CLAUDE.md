@@ -6,10 +6,12 @@ One React app shipped as a Chrome extension and a macOS (Tauri) app, plus a Clou
 - Verify with `pnpm lint && pnpm type-check && pnpm test` (add `--filter <package>` to narrow).
 - A user-visible change needs a changeset (`pnpm changeset`) of one short sentence.
 - Before building or changing UI, read `DESIGN.md`.
-- Comments: default to none. Keep one only when the code makes no sense without it: behaviour forced by something we can't change (dependency, platform, vendor, protocol), a public API contract, an issue or RFC link, or a license header. A surprise in our own code gets a rename, extract or type instead; a "do not remove" constraint gets a test, type or lint rule. One or two lines, no narration, history or ticket references.
+- Comments: keep one only when the code makes no sense without it, such as behaviour forced by a dependency, platform or protocol, a public API contract, an issue or RFC link, or a license header. Fix a surprise in our own code with a rename, extract or type, and enforce a "do not remove" constraint with a test, type or lint rule. One or two lines, no narration, history or ticket references.
 - Tests: one behaviour per test. Shared data, mocks and presets go in a `__fixtures__/` folder beside the test. Build entities with `@cuewise/test-utils` factories.
 - For service-worker, alarm or notification bugs, reproduce them in the real-extension e2e (`apps/browser-extension/e2e/`).
 
 ## Linear tickets
 
 Several agents work the board at once. Claim a ticket before writing code: add the `in-flight` label, move it to In Progress, and comment `Running in agent session <$CLAUDE_CODE_SESSION_ID> on <hostname -s>, branch <branch>`. Don't take a ticket someone else holds. A ticket with `in-flight`, or In Progress with no branch, is held. A claim whose branch has no commits is stale; name the session you replace. `save_issue.labels` replaces the label set, so pass the full set, and keep `in-flight` outside the `Pickup` group. Branch from the ticket's `gitBranchName`, and drop `in-flight` when the PR opens.
+
+If you can't finish a ticket (a missing secret or credential, a broken harness, an unclear or conflicting ask), comment what blocked you and what you tried, set its `Pickup` label to `human-only`, and drop `in-flight` so the ticket doesn't look held.
