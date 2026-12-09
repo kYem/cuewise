@@ -159,16 +159,15 @@ describe('ToolbarOverview', () => {
     expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
   });
 
-  it('stops saying checking when the first check fails', async () => {
-    offerInboxWidget([GMAIL, RESEND], async () => {
-      throw new Error('offline');
-    });
+  it('says an inbox is not checked yet, not empty, when its first check saves nothing', async () => {
+    offerInboxWidget([GMAIL, RESEND], async () => {});
     await seedUncheckedInbox('gmail');
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
     expect(await screen.findByText('All clear')).toBeInTheDocument();
-    expect(screen.queryByText('Checking for mail…')).not.toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('Not checked yet')).toBeInTheDocument();
   });
 
   it('says all clear with nothing due and no new mail', async () => {

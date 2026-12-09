@@ -195,6 +195,7 @@ export const ToolbarOverview: React.FC<{
             unseen: countNewMail([entry], seenAt),
             empty: entry.emails.length === 0,
             firstCheck: checking && entry.checking,
+            neverChecked: entry.checking,
           },
         ]
       : []
@@ -295,7 +296,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ entry, unseen, empty, firstCheck }) => (
+      {inboxes.map(({ entry, unseen, empty, firstCheck, neverChecked }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -318,7 +319,11 @@ export const ToolbarOverview: React.FC<{
             </span>
             {empty && (
               <span className="flex-none text-secondary">
-                {firstCheck ? 'Checking for mail…' : 'No new mail'}
+                {firstCheck
+                  ? 'Checking for mail…'
+                  : neverChecked
+                    ? 'Not checked yet'
+                    : 'No new mail'}
               </span>
             )}
             {unseen.count > 0 && (
