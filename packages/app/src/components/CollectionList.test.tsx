@@ -94,6 +94,19 @@ describe('CollectionList editing a quote inside a collection', () => {
   });
 });
 
+describe('CollectionList forms', () => {
+  it('drops the create form when a collection is edited instead', async () => {
+    renderList(true);
+    fireEvent.click(screen.getByRole('button', { name: 'New Collection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit collection' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByText('Edit Collection')).not.toBeInTheDocument());
+    expect(screen.queryByText('Create Collection')).not.toBeInTheDocument();
+  });
+});
+
 describe('CollectionList with no collections', () => {
   it('shows the empty state inside the collections panel', () => {
     vi.mocked(useQuoteStore).mockImplementation(

@@ -15,6 +15,7 @@ export interface QuoteSelectionActions {
   handleSelectQuote: (quoteId: string, selected: boolean) => void;
   handleSelectAll: () => void;
   clearSelection: () => void;
+  deselect: (ids: string[]) => void;
 }
 
 export interface UseQuoteSelectionOptions {
@@ -81,6 +82,10 @@ export function useQuoteSelection({
     setSelectedQuoteIds(new Set());
   }, []);
 
+  const deselect = useCallback((ids: string[]) => {
+    setSelectedQuoteIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+  }, []);
+
   return {
     // State
     selectedQuoteIds,
@@ -93,5 +98,6 @@ export function useQuoteSelection({
     handleSelectQuote,
     handleSelectAll,
     clearSelection,
+    deselect,
   };
 }

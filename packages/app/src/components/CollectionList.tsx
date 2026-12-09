@@ -234,8 +234,10 @@ Please generate the CSV data now:`;
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => setShowCreateForm(true)}
-          aria-expanded={showCreateForm}
+          onClick={() => {
+            setEditingCollection(null);
+            setShowCreateForm(true);
+          }}
           className={primaryButton}
         >
           <Plus className="size-4" />
@@ -302,7 +304,10 @@ Please generate the CSV data now:`;
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingCollection(collection)}
+                      onClick={() => {
+                        setShowCreateForm(false);
+                        setEditingCollection(collection);
+                      }}
                       className={iconButton}
                       aria-label="Edit collection"
                       title="Edit collection"

@@ -604,7 +604,7 @@ html.dark[data-theme="rose"] {
   }
 
   [data-theme="glass"] [data-toast] [data-toast-close]:hover {
-    background-color: var(--color-surface-variant);
+    background-color: var(--color-surface-variant) !important;
   }
 
   [data-theme="glass"] [data-toast="success"] [data-toast-icon] {

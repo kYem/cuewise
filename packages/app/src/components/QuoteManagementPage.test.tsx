@@ -1,8 +1,10 @@
 import type { Quote, QuoteCollection } from '@cuewise/shared';
 import { quoteFactory } from '@cuewise/test-utils/factories';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, type Mock, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
+import { usePendingDeletes } from '../hooks/useUndoableQuoteDelete';
 import { useQuoteStore } from '../stores/quote-store';
+import { useToastStore } from '../stores/toast-store';
 import { QuoteManagementPage } from './QuoteManagementPage';
 
 // A failed initialize leaves the quotes empty and isLoading false — the exact shape the effect
@@ -215,6 +217,10 @@ describe('QuoteManagementPage delete rule', () => {
   const own = quoteFactory.build({ id: 'own', text: 'Mine to delete', isCustom: true });
   const seed = quoteFactory.build({ id: 'seed', text: 'A default quote', isCustom: false });
 
+  beforeEach(() => {
+    usePendingDeletes.setState({ ids: new Set() });
+  });
+
   function renderWith(quotes: Quote[]): void {
     useQuoteStore.setState({
       quotes,
@@ -245,5 +251,18 @@ describe('QuoteManagementPage delete rule', () => {
 
     await waitFor(() => expect(screen.queryByText(own.text, { exact: false })).toBeNull());
     expect(screen.getByText(seed.text, { exact: false })).toBeTruthy();
+  });
+
+  it('keeps the skipped default quotes selected and says they can only be hidden', async () => {
+    renderWith([own, seed]);
+
+    fireEvent.click(within(await selectAll()).getByTitle('Delete your quotes'));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        'Deleting 1 quote. Default quotes can only be hidden'
+      )
+    );
+    expect(screen.getByRole('checkbox', { name: new RegExp(seed.text) })).toBeChecked();
   });
 });

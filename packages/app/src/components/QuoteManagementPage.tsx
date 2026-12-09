@@ -156,6 +156,7 @@ export const QuoteManagementPage: React.FC = () => {
     handleSelectQuote,
     handleSelectAll,
     clearSelection,
+    deselect,
   } = useQuoteSelection({ quotes, filteredQuotes });
 
   // Gated on "we have tried", not on the result: a failed initialize leaves quotes empty, and
@@ -175,8 +176,14 @@ export const QuoteManagementPage: React.FC = () => {
   const missingSeedQuoteCount = getMissingSeedQuoteCount();
 
   const handleBulkDelete = () => {
-    clearSelection();
-    removeWithUndo(deletableIds, `Deleting ${quoteCount(deletableIds.length)}`);
+    const keptDefaults = selectedQuoteIds.size > deletableIds.length;
+    deselect(deletableIds);
+    removeWithUndo(
+      deletableIds,
+      keptDefaults
+        ? `Deleting ${quoteCount(deletableIds.length)}. Default quotes can only be hidden`
+        : `Deleting ${quoteCount(deletableIds.length)}`
+    );
   };
 
   const runBulk = async (label: string, action: (ids: string[]) => Promise<unknown>) => {
