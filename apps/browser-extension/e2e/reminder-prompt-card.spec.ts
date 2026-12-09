@@ -6,6 +6,7 @@ import {
   findReminderId,
   launchExtension,
   openNewTab,
+  shownNotificationIds,
   tempProfileDir,
   waitForEvent,
 } from './extension-harness';
@@ -35,6 +36,7 @@ test('a fired reminder raises the in-app card, and Done answers it', async () =>
   await page.getByRole('button', { name: /reminders\. Click to collapse/ }).click();
   const reminderId = await findReminderId(session.worker, REMINDER_TEXT);
   await waitForEvent(session.worker, reminderId, 'fired', (FIRE_IN_SECONDS + 20) * 1000);
+  await expect.poll(() => shownNotificationIds(session.worker)).toContain(`reminder-${reminderId}`);
 
   const card = page.getByRole('region', { name: REMINDER_TEXT });
   await expect(card).toBeVisible();

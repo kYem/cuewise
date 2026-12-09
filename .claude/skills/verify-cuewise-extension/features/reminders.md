@@ -17,13 +17,12 @@ The bell (bottom right) lists reminders; a reminder fires a Chrome notification 
 
 Preconditions: fresh profile.
 
-- Journey: `node scripts/drive.mts reminders` adds one, waits for it to fire, and snoozes it from the card.
 - Add: `addReminderFromPage(page, text, seconds)` from the harness. `findReminderId(session.worker, text)` returns its id.
 - Fire: `waitForEvent(session.worker, id, 'fired', 30_000)` reads the `reminderActivity` log (`failed` if the notification threw). Other events: `armed`, `snoozed`, `done`, `cancelled`, `reconciled`.
 - Card: after a reload, `getByRole('region', { name: text })`; its snooze buttons are named `Snooze 5 minutes` and so on.
-- Reference specs: `apps/browser-extension/e2e/reminder-lifecycle.spec.ts` (prints the activity trace), `reminder-prompt-card.spec.ts` and `reminder-alarms-survive-update.spec.ts`.
+- Specs: `apps/browser-extension/e2e/reminder-lifecycle.spec.ts` (prints the activity trace), `reminder-prompt-card.spec.ts` and `reminder-alarms-survive-update.spec.ts`; copy from them for a one-off journey.
 
 ## Gotchas
 
-- Headless Chrome creates the notification but shows nothing; prove it through `reminderActivity`, not a screenshot.
+- Headless Chrome creates the notification but shows nothing; prove it with `shownNotificationIds(worker)` from the harness and the `reminderActivity` log, not a screenshot.
 - Unpacked extensions have no 30-second alarm clamp, so a reminder a few seconds out fires.

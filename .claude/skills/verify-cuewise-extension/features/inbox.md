@@ -23,7 +23,7 @@ Preconditions: a sync build for Resend. Gmail needs `VITE_GMAIL_INBOX=true` and 
 - Settings rows: `inbox-rows` (Connect Gmail, and Resend's signed-out "Sign in…"; needs the Gmail flags), `inbox-signed-out` (Resend's "Sign in…" opens Account & Sync).
 - Widget with sample data: `inbox-widget`. Worst-case data at 1280, 500 and 320px, 200% text, empty, one email and reconnect: `inbox-worst`.
 - Open the widget with `getByRole('button', { name: /^Inbox/ })`; its popover is `getByRole('dialog')`.
-- Toolbar popup: `popup-overview` seeds mail and two fired reminders, opens `popup.html` as a page, snoozes one, marks one done, and reads the badge with `chrome.action.getBadgeText({})` in the worker.
+- Toolbar popup: `apps/browser-extension/e2e/toolbar-popup.spec.ts` seeds mail and fired reminders, opens `popup.html` as a page, snoozes one, marks one done, reads the badge with `chrome.action.getBadgeText({})` in the worker, and checks an empty inbox's line.
 
 ## Gotchas
 
