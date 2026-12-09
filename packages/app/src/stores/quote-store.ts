@@ -33,11 +33,28 @@ import {
   reportQuoteGone,
   syncsLocalEdits,
 } from './quote-store/helpers';
+import { finishParkedQuoteDeletes } from './quote-store/pending-deletes';
 import type { QuoteStore } from './quote-store/types';
 import { createStaleLatch, createStorageObserver, sameEntities } from './storage-changes';
 import { useToastStore } from './toast-store';
 
 export type { QuoteWriteOutcome } from './quote-store/types';
+
+let parkedDeletesFinished: Promise<void> | null = null;
+
+function finishParkedDeletesOnce(): Promise<void> {
+  parkedDeletesFinished ??= finishParkedQuoteDeletes()
+    .catch((error: unknown) => {
+      logger.error('Could not finish parked quote deletes', error);
+      return 1;
+    })
+    .then((failed) => {
+      if (failed > 0) {
+        useToastStore.getState().warning('Some deleted quotes could not be removed yet');
+      }
+    });
+  return parkedDeletesFinished;
+}
 
 const STALE_QUOTES_MESSAGE =
   "Cuewise couldn't re-read your quotes just now, so what you see may be out of date.";
@@ -83,6 +100,7 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
     quotesObserver.subscribe();
     try {
       set({ isLoading: true, error: null });
+      await finishParkedDeletesOnce();
 
       // Seeding rewrites both quote keys, so it may only run on a read that positively answered
       // "nothing is stored" — getQuotes throws rather than reporting a failed read as empty.
