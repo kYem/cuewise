@@ -40,6 +40,15 @@ export async function seedInbox(source: InboxProviderId, recent: InboxNotice[]):
   );
 }
 
+/** A connected inbox the watcher has not polled yet. */
+export async function seedUncheckedInbox(source: InboxProviderId): Promise<void> {
+  await getStorage().set(
+    inboxStateKey(source),
+    { status: 'watching', links: {}, newestAt: 0 },
+    'local'
+  );
+}
+
 export function offerInboxes(...sources: (typeof GMAIL | typeof RESEND)[]): void {
   offerInboxWidget(sources);
 }

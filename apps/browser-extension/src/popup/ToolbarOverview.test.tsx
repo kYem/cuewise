@@ -19,6 +19,7 @@ import {
   offerInboxes,
   RESEND,
   seedInbox,
+  seedUncheckedInbox,
 } from '../inbox/__fixtures__/inbox-state.fixtures';
 import { fired, noPrompts, STRETCH, WATER } from './__fixtures__/overview.fixtures';
 import { ToolbarOverview } from './ToolbarOverview';
@@ -71,7 +72,18 @@ describe('ToolbarOverview', () => {
     expect(await screen.findByRole('link', { name: /^New:.*Subject fresh/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Subject old/ })).not.toHaveAccessibleName(/^New:/);
     expect(screen.getByText('1 new')).toBeInTheDocument();
-    expect(screen.queryByText('No new mail')).not.toBeInTheDocument();
+  });
+
+  it('says no new mail only on the inbox that is empty', async () => {
+    await seedInbox('gmail', [email('g1', 1)]);
+    await seedInbox('resend', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const resend = await screen.findByRole('region', { name: /Resend/ });
+    expect(within(resend).getByText('No new mail')).toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).queryByText('No new mail')).not.toBeInTheDocument();
   });
 
   it('marks the mail seen once it is shown', async () => {
@@ -126,18 +138,37 @@ describe('ToolbarOverview', () => {
 
   it('says an inbox is being checked, not empty, before its first check', async () => {
     offerInboxWidget([GMAIL, RESEND], () => new Promise<void>(() => {}));
-    await getStorage().set(
-      'inboxWatch:gmail',
-      { status: 'watching', links: {}, newestAt: 0 },
-      'local'
-    );
+    await seedUncheckedInbox('gmail');
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 
     const gmail = await screen.findByRole('region', { name: /Gmail/ });
     expect(within(gmail).getByText('Checking for mail…')).toBeInTheDocument();
-    expect(screen.queryByText('No new mail')).not.toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it('says no new mail once a first check finds none', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => seedInbox('gmail', []));
+    await seedUncheckedInbox('gmail');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
+  });
+
+  it('stops saying checking when the first check fails', async () => {
+    offerInboxWidget([GMAIL, RESEND], async () => {
+      throw new Error('offline');
+    });
+    await seedUncheckedInbox('gmail');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.queryByText('Checking for mail…')).not.toBeInTheDocument();
   });
 
   it('says all clear with nothing due and no new mail', async () => {
@@ -300,11 +331,7 @@ describe('ToolbarOverview', () => {
   it('checks right away when an inbox has not been checked yet', async () => {
     const check = vi.fn(() => seedInbox('gmail', [email('first', 1)]));
     offerInboxWidget([GMAIL, RESEND], check);
-    await getStorage().set(
-      'inboxWatch:gmail',
-      { status: 'watching', links: {}, newestAt: 0 },
-      'local'
-    );
+    await seedUncheckedInbox('gmail');
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 

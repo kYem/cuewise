@@ -191,7 +191,7 @@ export const ToolbarOverview: React.FC<{
     entry.status === 'watching' ? [{ entry, unseen: countNewMail([entry], seenAt) }] : []
   );
   const hasMail = inboxes.some(({ entry }) => entry.emails.length > 0);
-  const firstCheck = inboxes.some(({ entry }) => entry.checking);
+  const firstCheck = checking && inboxes.some(({ entry }) => entry.checking);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
@@ -309,7 +309,7 @@ export const ToolbarOverview: React.FC<{
             </span>
             {entry.emails.length === 0 && (
               <span className="flex-none text-secondary">
-                {entry.checking ? 'Checking for mail…' : 'No new mail'}
+                {checking && entry.checking ? 'Checking for mail…' : 'No new mail'}
               </span>
             )}
             {unseen.count > 0 && (
