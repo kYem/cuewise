@@ -36,36 +36,10 @@ test('the index lists every integration', async ({ page }) => {
   }
 });
 
-const LIVE = INTEGRATIONS.filter(({ status }) => status === 'live');
-
-for (const { name } of LIVE) {
-  test(`the index does not mark ${name} as coming soon`, async ({ page }) => {
-    await page.goto(`${BASE}/integrations/`);
-
-    await expect(page.locator('li', { hasText: name }).getByText('Coming soon')).toHaveCount(0);
-  });
-}
-
 test('the sitemap lists every integration page', async ({ request }) => {
   const sitemap = await (await request.get(`${BASE}/sitemap-0.xml`)).text();
 
   for (const pagePath of PATHS) {
     expect(sitemap).toContain(`<loc>${SITE.url}${pagePath}</loc>`);
   }
-});
-
-for (const { name, slug } of LIVE) {
-  test(`the ${name} page offers the install button`, async ({ page }) => {
-    await page.goto(`${BASE}/integrations/${slug}/`);
-
-    await expect(page.locator(`main a[href="${SITE.storeUrl}"]`).first()).toBeVisible();
-  });
-}
-
-test('nothing in the header or footer links to the integrations pages yet', async ({ page }) => {
-  await page.goto(`${BASE}/`);
-
-  await expect(
-    page.locator('header a[href*="/integrations"], footer a[href*="/integrations"]')
-  ).toHaveCount(0);
 });

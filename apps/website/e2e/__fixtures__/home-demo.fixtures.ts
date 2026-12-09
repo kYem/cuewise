@@ -17,12 +17,10 @@ export const WITH_DEMO = `http://localhost:${WITH_DEMO_PORT}`;
 export const WITHOUT_DEMO = `http://localhost:${WITHOUT_DEMO_PORT}`;
 export const STEPS: readonly StepKey[] = DOCK_STEPS.map((step) => step.key);
 export const STEP_TIMEOUT = { timeout: 15_000 };
-export const GOES_LIVE = { timeout: 15_000 };
+const GOES_LIVE = { timeout: 15_000 };
 
 const PROBLEM_PATTERN = /Content Security Policy|Refused to/;
 const DEMO_FOLDERS = ['demo', 'assets'];
-
-export const TODAY_SHOT_FILE = path.join(ROOT, 'src', 'assets', 'demo', 'today.webp');
 
 function runWebsiteScript(script: string) {
   execFileSync('pnpm', ['--filter', '@cuewise/website', script], { cwd: ROOT, stdio: 'inherit' });
@@ -120,65 +118,8 @@ export async function waitForUpgradeDecision(page: Page) {
   await expect(shotOf(page, 'backgrounds')).toHaveAttribute('src', /.+/);
 }
 
-export async function scrollStageIntoView(page: Page) {
-  await stageOf(page).evaluate((stage) =>
-    stage.scrollIntoView({ block: 'center', behavior: 'instant' })
-  );
-}
-
-export const PAGE_SETTLE_MS = 600;
-
-export async function readPageState(page: Page) {
-  return page.evaluate(() => ({ entries: history.length, scrollY: window.scrollY }));
-}
-
-export async function settledPageState(page: Page) {
-  await page.waitForTimeout(PAGE_SETTLE_MS);
-  return readPageState(page);
-}
-
 export async function selectStep(page: Page, step: StepKey) {
   await dockButtonOf(page, step).click();
   await expect(stageOf(page)).toHaveAttribute('data-live-step', step, STEP_TIMEOUT);
   await expect(stageOf(page)).not.toHaveClass(/is-fallback/, STEP_TIMEOUT);
-}
-
-export interface StageSample {
-  live: number;
-  coverage: number;
-  photo: string;
-}
-
-/** Clicks a dock step and reads, every animation frame, how much of each layer is showing. */
-export async function watchStep(page: Page, step: StepKey, forMs: number): Promise<StageSample[]> {
-  return page.evaluate(
-    ({ stepKey, duration }) =>
-      new Promise<StageSample[]>((resolve) => {
-        const samples: StageSample[] = [];
-        const layer = document.querySelector('[data-stage-live]');
-        const started = performance.now();
-        const sample = () => {
-          const frame = layer?.querySelector('iframe');
-          const shots = [...document.querySelectorAll('.stage-shot')].map((shot) =>
-            Number(getComputedStyle(shot).opacity)
-          );
-          samples.push({
-            live: layer ? Number(getComputedStyle(layer).opacity) : 0,
-            coverage: 1 - shots.reduce((gap, opacity) => gap * (1 - opacity), 1),
-            photo:
-              frame?.contentDocument
-                ?.querySelector('[style*="background-image"]')
-                ?.getAttribute('style') ?? '',
-          });
-          if (performance.now() - started < duration) {
-            requestAnimationFrame(sample);
-          } else {
-            resolve(samples);
-          }
-        };
-        document.querySelector<HTMLButtonElement>(`.dock button[data-step="${stepKey}"]`)?.click();
-        requestAnimationFrame(sample);
-      }),
-    { stepKey: step, duration: forMs }
-  );
 }

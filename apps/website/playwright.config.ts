@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: 'list',
   timeout: 30_000,
   globalSetup: './e2e/global-setup.ts',
-  workers: 1,
+  workers: 3,
   projects: [
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/home-*.spec.ts' },
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testMatch: '**/home-*.spec.ts' },
