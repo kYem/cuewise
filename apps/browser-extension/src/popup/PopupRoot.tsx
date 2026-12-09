@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type CaptureDraft, draftHasContent } from '../capture/capture-draft';
 import { CapturePopup } from './CapturePopup';
 import { type CapturePopupApi, chromeCapturePopupApi } from './capture-popup-api';
-import { ToolbarOverview } from './ToolbarOverview';
+import { type LocalBuild, ToolbarOverview } from './ToolbarOverview';
 
 type View = 'loading' | 'overview' | 'capture';
 
-export const PopupRoot: React.FC<{ api?: CapturePopupApi; onReload?: () => void }> = ({
+export const PopupRoot: React.FC<{ api?: CapturePopupApi; localBuild?: LocalBuild }> = ({
   api = chromeCapturePopupApi,
-  onReload,
+  localBuild,
 }) => {
   const [view, setView] = useState<View>('loading');
   const [overviewMounted, setOverviewMounted] = useState(false);
@@ -70,7 +70,7 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi; onReload?: () => void 
     <>
       {overviewMounted && (
         <div hidden={view !== 'overview'}>
-          <ToolbarOverview onCapture={() => setView('capture')} onReload={onReload} />
+          <ToolbarOverview onCapture={() => setView('capture')} localBuild={localBuild} />
         </div>
       )}
       {view === 'capture' && <CapturePopup api={captureApi} onBack={back} />}

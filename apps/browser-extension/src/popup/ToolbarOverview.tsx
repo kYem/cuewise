@@ -46,12 +46,17 @@ interface Snoozed {
 
 type Load = 'loading' | 'ready' | 'failed';
 
+/** Given only to an unpacked build: reload it without the extensions page, and see what it is. */
+export interface LocalBuild {
+  reload: () => void;
+  label: string;
+}
+
 /** What needs attention now: reminders waiting on an answer and each inbox's recent mail. */
 export const ToolbarOverview: React.FC<{
   onCapture: () => void;
-  /** Given only to an unpacked build, so a developer can reload it without the extensions page. */
-  onReload?: () => void;
-}> = ({ onCapture, onReload }) => {
+  localBuild?: LocalBuild;
+}> = ({ onCapture, localBuild }) => {
   const prompts = useReminderPromptStore((state) => state.prompts);
   const initializePrompts = useReminderPromptStore((state) => state.initialize);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
@@ -355,11 +360,12 @@ export const ToolbarOverview: React.FC<{
         </div>
       )}
 
-      {onReload !== undefined && (
-        <footer className="border-t border-border px-4 py-2 text-right">
+      {localBuild !== undefined && (
+        <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-2">
+          <span className="truncate font-mono text-xs text-secondary">{localBuild.label}</span>
           <button
             type="button"
-            onClick={onReload}
+            onClick={localBuild.reload}
             className="text-xs text-secondary underline-offset-2 hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             Reload extension

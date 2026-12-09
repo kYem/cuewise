@@ -21,7 +21,13 @@ import {
   seedInbox,
   seedUncheckedInbox,
 } from '../inbox/__fixtures__/inbox-state.fixtures';
-import { fired, noPrompts, STRETCH, WATER } from './__fixtures__/overview.fixtures';
+import {
+  fired,
+  LOCAL_BUILD_LABEL,
+  noPrompts,
+  STRETCH,
+  WATER,
+} from './__fixtures__/overview.fixtures';
 import { ToolbarOverview } from './ToolbarOverview';
 
 vi.mock('@cuewise/storage', async (importOriginal) => {
@@ -384,11 +390,24 @@ describe('ToolbarOverview', () => {
 
   it('offers to reload when the build allows it', async () => {
     const reload = vi.fn();
-    render(<ToolbarOverview onCapture={vi.fn()} onReload={reload} />);
+    render(
+      <ToolbarOverview onCapture={vi.fn()} localBuild={{ reload, label: LOCAL_BUILD_LABEL }} />
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Reload extension' }));
 
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('shows which commit a local build came from', () => {
+    render(
+      <ToolbarOverview
+        onCapture={vi.fn()}
+        localBuild={{ reload: vi.fn(), label: LOCAL_BUILD_LABEL }}
+      />
+    );
+
+    expect(screen.getByText(LOCAL_BUILD_LABEL)).toBeInTheDocument();
   });
 
   it('has no reload link otherwise', () => {

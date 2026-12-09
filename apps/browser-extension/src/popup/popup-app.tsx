@@ -38,6 +38,10 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <PopupRoot onReload={isUnpacked ? () => chrome.runtime.reload() : undefined} />
+    <PopupRoot
+      localBuild={
+        isUnpacked ? { reload: () => chrome.runtime.reload(), label: __BUILD_LABEL__ } : undefined
+      }
+    />
   </React.StrictMode>
 );
