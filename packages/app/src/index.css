@@ -590,37 +590,65 @@ html.dark[data-theme="rose"] {
     color: rgba(255, 255, 255, 0.9) !important;
   }
 
-  /* Glass toasts: a frosted dark chip like every other glass surface, tinted only by its icon. */
+  [data-toast] {
+    --toast-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --toast-backdrop: none;
+    --toast-close: var(--toast-icon);
+    --toast-close-hover: rgb(0 0 0 / 0.05);
+  }
+
+  [data-toast="success"] {
+    --toast-bg: var(--color-green-50);
+    --toast-fg: var(--color-green-800);
+    --toast-border: var(--color-green-200);
+    --toast-icon: var(--color-green-600);
+  }
+
+  [data-toast="error"] {
+    --toast-bg: var(--color-red-50);
+    --toast-fg: var(--color-red-800);
+    --toast-border: var(--color-red-200);
+    --toast-icon: var(--color-red-600);
+  }
+
+  [data-toast="warning"] {
+    --toast-bg: var(--color-yellow-50);
+    --toast-fg: var(--color-yellow-800);
+    --toast-border: var(--color-yellow-200);
+    --toast-icon: var(--color-yellow-600);
+  }
+
+  [data-toast="info"] {
+    --toast-bg: var(--color-blue-50);
+    --toast-fg: var(--color-blue-800);
+    --toast-border: var(--color-blue-200);
+    --toast-icon: var(--color-blue-600);
+  }
+
   [data-theme="glass"] [data-toast] {
-    background-color: rgba(0, 0, 0, 0.55) !important;
-    border-color: var(--color-border) !important;
-    color: var(--color-text-primary) !important;
-    backdrop-filter: blur(16px) var(--glass-saturate);
-    box-shadow: var(--glass-edge), var(--glass-drop) !important;
+    --toast-bg: rgba(0, 0, 0, 0.55);
+    --toast-fg: var(--color-text-primary);
+    --toast-border: var(--color-border);
+    --toast-shadow: var(--glass-edge), var(--glass-drop);
+    --toast-backdrop: blur(16px) var(--glass-saturate);
+    --toast-close: var(--color-text-secondary);
+    --toast-close-hover: var(--color-surface-variant);
   }
 
-  [data-theme="glass"] [data-toast] [data-toast-close] {
-    color: var(--color-text-secondary) !important;
+  [data-theme="glass"] [data-toast="success"] {
+    --toast-icon: var(--color-success);
   }
 
-  [data-theme="glass"] [data-toast] [data-toast-close]:hover {
-    background-color: var(--color-surface-variant) !important;
+  [data-theme="glass"] [data-toast="warning"] {
+    --toast-icon: var(--color-warning);
   }
 
-  [data-theme="glass"] [data-toast="success"] [data-toast-icon] {
-    color: var(--color-success) !important;
+  [data-theme="glass"] [data-toast="error"] {
+    --toast-icon: var(--color-error);
   }
 
-  [data-theme="glass"] [data-toast="warning"] [data-toast-icon] {
-    color: var(--color-warning) !important;
-  }
-
-  [data-theme="glass"] [data-toast="error"] [data-toast-icon] {
-    color: var(--color-error) !important;
-  }
-
-  [data-theme="glass"] [data-toast="info"] [data-toast-icon] {
-    color: var(--color-text-primary) !important;
+  [data-theme="glass"] [data-toast="info"] {
+    --toast-icon: var(--color-text-primary);
   }
 
   /* Layout Density Scales - controls both spacing AND font size */
