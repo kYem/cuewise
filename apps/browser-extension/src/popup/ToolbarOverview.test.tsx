@@ -71,6 +71,7 @@ describe('ToolbarOverview', () => {
     expect(await screen.findByRole('link', { name: /^New:.*Subject fresh/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Subject old/ })).not.toHaveAccessibleName(/^New:/);
     expect(screen.getByText('1 new')).toBeInTheDocument();
+    expect(screen.queryByText('No new mail')).not.toBeInTheDocument();
   });
 
   it('marks the mail seen once it is shown', async () => {
@@ -112,6 +113,31 @@ describe('ToolbarOverview', () => {
     const gmail = await screen.findByRole('region', { name: /Gmail/ });
     expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
     expect(within(gmail).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('says all clear under an empty inbox line, naming only the reminders', async () => {
+    await seedInbox('gmail', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.getByText('No reminders due')).toBeInTheDocument();
+  });
+
+  it('says an inbox is being checked, not empty, before its first check', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => new Promise<void>(() => {}));
+    await getStorage().set(
+      'inboxWatch:gmail',
+      { status: 'watching', links: {}, newestAt: 0 },
+      'local'
+    );
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('Checking for mail…')).toBeInTheDocument();
+    expect(screen.queryByText('No new mail')).not.toBeInTheDocument();
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
   });
 
   it('says all clear with nothing due and no new mail', async () => {

@@ -191,6 +191,7 @@ export const ToolbarOverview: React.FC<{
     entry.status === 'watching' ? [{ entry, unseen: countNewMail([entry], seenAt) }] : []
   );
   const hasMail = inboxes.some(({ entry }) => entry.emails.length > 0);
+  const firstCheck = inboxes.some(({ entry }) => entry.checking);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
@@ -198,6 +199,7 @@ export const ToolbarOverview: React.FC<{
     due.length === 0 &&
     snoozedNow.length === 0 &&
     !hasMail &&
+    !firstCheck &&
     needsKey.length === 0;
 
   return (
@@ -306,23 +308,27 @@ export const ToolbarOverview: React.FC<{
               {inboxAddressLabel(entry.emails).label}
             </span>
             {entry.emails.length === 0 && (
-              <span className="flex-none text-secondary">No new mail</span>
+              <span className="flex-none text-secondary">
+                {entry.checking ? 'Checking for mail…' : 'No new mail'}
+              </span>
             )}
             {unseen.count > 0 && (
               <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
           </h2>
-          <ul>
-            {entry.emails.slice(0, SHOWN_EACH).map((email) => (
-              <EmailRow
-                key={email.id}
-                email={email}
-                unseen={isUnseenEmail(entry, email, seenAt)}
-                onAction={withReload(inboxEmailAction(entry, email))}
-                now={now}
-              />
-            ))}
-          </ul>
+          {entry.emails.length > 0 && (
+            <ul>
+              {entry.emails.slice(0, SHOWN_EACH).map((email) => (
+                <EmailRow
+                  key={email.id}
+                  email={email}
+                  unseen={isUnseenEmail(entry, email, seenAt)}
+                  onAction={withReload(inboxEmailAction(entry, email))}
+                  now={now}
+                />
+              ))}
+            </ul>
+          )}
           {entry.emails.length > SHOWN_EACH && (
             <a
               href={entry.source.listUrl}
@@ -340,7 +346,9 @@ export const ToolbarOverview: React.FC<{
         <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
           <CircleCheck aria-hidden="true" className="mb-1 h-6 w-6 text-secondary" />
           <p className="text-sm font-medium">All clear</p>
-          <p className="text-xs text-secondary">No new mail or reminders due</p>
+          <p className="text-xs text-secondary">
+            {inboxes.length > 0 ? 'No reminders due' : 'No new mail or reminders due'}
+          </p>
         </div>
       )}
 
