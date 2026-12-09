@@ -10,6 +10,7 @@ import {
   launchExtension,
   openNewTab,
   readActivity,
+  shownNotificationIds,
   tempProfileDir,
   waitForEvent,
 } from './extension-harness';
@@ -82,6 +83,7 @@ test('a reminder is armed, fired, snoozed, re-armed after an update, and complet
     (FIRE_IN_SECONDS + 20) * 1000
   );
   expect(fired.realm).toBe('worker');
+  await expect.poll(() => shownNotificationIds(first.worker)).toContain(`reminder-${reminderId}`);
 
   step('snooze it 5m from the page');
   await page.getByRole('button', { name: 'Snooze 5 minutes' }).click();

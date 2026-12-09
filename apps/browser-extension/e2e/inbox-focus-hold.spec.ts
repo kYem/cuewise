@@ -105,6 +105,12 @@ async function nextWakeAt(worker: Worker): Promise<number | null> {
   );
 }
 
+async function failedPolls(worker: Worker): Promise<number | undefined> {
+  return worker.evaluate(
+    async () => (await chrome.storage.local.get('inboxFailedPolls')).inboxFailedPolls
+  );
+}
+
 async function readSavedTimer(worker: Worker): Promise<{ status?: string; sessionType?: string }> {
   return worker.evaluate(async () => {
     const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
@@ -145,9 +151,17 @@ async function seedWorkSession(worker: Worker, seconds: number): Promise<number>
 
 let session: ExtensionSession;
 
+// Resend is read through the Cuewise API, which the extension only calls while signed in.
+async function signIn(worker: Worker): Promise<void> {
+  await expect(async () => {
+    await worker.evaluate(() => chrome.storage.local.set({ syncSession: 'e2e-session-token' }));
+  }).toPass({ timeout: 5_000 });
+}
+
 test.beforeEach(async () => {
   offline = false;
   session = await launchExtension({ extensionDir });
+  await signIn(session.worker);
 });
 
 test.afterEach(async () => {
@@ -227,11 +241,9 @@ test('an inbox connected mid-session is recorded then, so its mail arrives at th
 test('an open page brings a backed-off inbox check forward when the network returns', async () => {
   const { worker } = session;
   offline = true;
-  for (let failed = 0; failed < 4; failed += 1) {
+  for (let failed = 1; failed <= 4; failed += 1) {
     await fireInboxWake(worker);
-    await expect
-      .poll(async () => ((await nextWakeAt(worker)) ?? 0) - Date.now())
-      .toBeGreaterThan(30_000);
+    await expect.poll(() => failedPolls(worker), { timeout: 40_000 }).toBe(failed);
   }
   expect(((await nextWakeAt(worker)) ?? 0) - Date.now()).toBeGreaterThan(5 * 60_000);
   const page = await openNewTab(session);

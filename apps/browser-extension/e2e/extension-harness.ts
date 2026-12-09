@@ -91,6 +91,10 @@ export function bumpManifestVersion(extensionDir: string): string {
   return manifest.version;
 }
 
+export async function shownNotificationIds(worker: Worker): Promise<string[]> {
+  return worker.evaluate(async () => Object.keys(await chrome.notifications.getAll()));
+}
+
 export async function readActivity(worker: Worker): Promise<ReminderActivityEntry[]> {
   return worker.evaluate(
     async () =>

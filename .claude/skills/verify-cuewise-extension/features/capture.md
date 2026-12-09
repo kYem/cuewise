@@ -16,11 +16,10 @@ Selecting text on a page and choosing Cuewise › Save as concept (or Save as qu
 
 Preconditions: fresh profile.
 
-- Journey: `node scripts/drive.mts capture` saves a concept and a quote and checks storage and the open `#concepts` tab.
 - Seed the draft the context-menu click would leave: `session.worker.evaluate(v => chrome.storage.session.set({ captureDraft: v }), draft)` with `{ kind: 'concept' | 'quote', text, pageUrl, pageTitle }`. Retry until the worker has storage.
 - Seed first: without a draft that has text, `popup.html` opens the overview, not the form (see `inbox.md`). Then open `chrome-extension://<id>/popup.html` in a new page. `getByLabel('Term')` is focused; Save turns into `getByRole('button', { name: 'Saved' })`.
 - Prove: `stored('conceptCards')` or `stored('customQuotes')` has the entry, `chrome.storage.session.captureDraft` is cleared, and an open `index.html#concepts` tab shows the term.
-- Reference spec: `apps/browser-extension/e2e/capture.spec.ts`.
+- Spec: `apps/browser-extension/e2e/capture.spec.ts` saves a concept and a quote and checks storage and the open `#concepts` tab; copy from it for a one-off journey.
 
 ## Gotchas
 
