@@ -221,7 +221,7 @@ test('held mail arrives, with its chime and badge, when the session ends', async
     .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
     .toEqual(['inbox:resend:held']);
   expect(Date.now() - endsAt).toBeLessThan(10_000);
-  expect(await chimeAttempted(worker)).toBe(true);
+  await expect.poll(() => chimeAttempted(worker)).toBe(true);
   await expect.poll(() => badge(worker)).toBe('1');
 });
 
