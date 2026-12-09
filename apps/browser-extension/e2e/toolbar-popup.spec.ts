@@ -69,7 +69,7 @@ function dueReminders(now: number) {
   };
 }
 
-// popup.html opened as a page, so it can be reloaded; capture.spec.ts covers the real toolbar popup.
+// popup.html opened as a tab so it can be sized and seeded; capture.spec.ts covers the real toolbar popup.
 async function openPopupPage(): Promise<Page> {
   const page = await session.context.newPage();
   await page.setViewportSize({ width: 360, height: 620 });
@@ -77,45 +77,82 @@ async function openPopupPage(): Promise<Page> {
   return page;
 }
 
-test('due reminders are snoozed and done from the popup, and stay that way', async () => {
+async function storedReminder(id: string): Promise<{ dueDate: string; completed: boolean }> {
+  const { reminders } = await session.worker.evaluate(() => chrome.storage.local.get('reminders'));
+  const found = (reminders as { id: string; dueDate: string; completed: boolean }[]).find(
+    (r) => r.id === id
+  );
+  expect(found).toBeDefined();
+  return found as { dueDate: string; completed: boolean };
+}
+
+function gmailWithMail(now: number) {
+  return gmailWatch(now, [['Maya Chen <maya@example.com>', 'Design review notes', 4]]);
+}
+
+test('opening the popup clears the badge for unseen mail', async () => {
   const now = Date.now();
   await seed(session.worker, {
     inboxWidgetSeenAt: now - 60 * MIN,
-    'inboxWatch:gmail': gmailWatch(now, [
-      ['Maya Chen <maya@example.com>', 'Design review notes', 4],
-    ]),
-    ...dueReminders(now),
+    'inboxWatch:gmail': gmailWithMail(now),
   });
   const badge = () => session.worker.evaluate(() => chrome.action.getBadgeText({}));
   await expect.poll(badge).not.toBe('');
 
   const page = await openPopupPage();
+
   await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible();
   await expect.poll(badge).toBe('');
+});
+
+test('mail seen in the popup is not counted as new when it opens again', async () => {
+  const now = Date.now();
+  await seed(session.worker, {
+    inboxWidgetSeenAt: now - 60 * MIN,
+    'inboxWatch:gmail': gmailWithMail(now),
+  });
+  const page = await openPopupPage();
+  await expect(page.getByText(/\d+\+? new/)).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible();
+  await expect(page.getByText(/\d+\+? new/)).toHaveCount(0);
+});
+
+test('Snooze in the popup pushes the reminder out', async () => {
+  const now = Date.now();
+  await seed(session.worker, dueReminders(now));
+  const page = await openPopupPage();
 
   await page
     .getByRole('region', { name: 'Time to drink water' })
     .getByRole('button', { name: 'Snooze 15 minutes' })
     .click();
+
   await expect(page.getByText(/snoozed until/)).toBeVisible();
+  await expect
+    .poll(async () => Date.parse((await storedReminder('water')).dueDate))
+    .toBeGreaterThan(now + 14 * MIN);
+});
+
+test('Done in the popup completes the reminder and clears its prompt', async () => {
+  await seed(session.worker, dueReminders(Date.now()));
+  const page = await openPopupPage();
+
   await page
     .getByRole('region', { name: 'Send the invoice' })
     .getByRole('button', { name: 'Done' })
     .click();
-  await expect(page.getByRole('region', { name: 'Send the invoice' })).toHaveCount(0);
 
-  const stored = await session.worker.evaluate(() =>
-    chrome.storage.local.get(['reminders', 'reminderPrompts'])
+  await expect(page.getByRole('region', { name: 'Send the invoice' })).toHaveCount(0);
+  await expect.poll(async () => (await storedReminder('invoice')).completed).toBe(true);
+  const { reminderPrompts } = await session.worker.evaluate(() =>
+    chrome.storage.local.get('reminderPrompts')
   );
-  const byId = Object.fromEntries(
-    (stored.reminders as { id: string; dueDate: string; completed: boolean }[]).map((r) => [
-      r.id,
-      r,
-    ])
-  );
-  expect(stored.reminderPrompts).toEqual([]);
-  expect(Date.parse(byId.water.dueDate)).toBeGreaterThan(now + 14 * MIN);
-  expect(byId.invoice.completed).toBe(true);
+  expect(reminderPrompts).toEqual([
+    { reminderId: 'water', firedAt: expect.any(String), dueDate: expect.any(String) },
+  ]);
 });
 
 test('going back from capture keeps the snoozed line', async () => {
