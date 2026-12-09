@@ -22,3 +22,5 @@ export async function fired(...reminders: Reminder[]): Promise<void> {
 export function noPrompts(): void {
   useReminderPromptStore.setState({ prompts: [], initialize: async () => {} });
 }
+
+export const LOCAL_BUILD_LABEL = '5233971* · 9 Dec 20:31';
