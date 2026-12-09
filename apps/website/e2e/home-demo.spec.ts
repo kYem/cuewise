@@ -235,6 +235,9 @@ test('Back to Home still does not move the page after the backgrounds step reloa
   page,
 }) => {
   test.setTimeout(60_000);
+  await page.route('**/images.unsplash.com/**', (route) =>
+    route.fulfill({ path: TODAY_SHOT_FILE, contentType: 'image/webp' })
+  );
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await openLiveHomepage(page);
   await scrollStageIntoView(page);
