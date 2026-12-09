@@ -17,8 +17,8 @@ The maintained recipes for proving extension features work. Each file follows th
 | Capture from a web page | [capture.md](capture.md) | `capture` |
 | Settings, its search and Account & Sync | [settings.md](settings.md) | `settings-search`, `settings-tour`, `cloud-sync-signed-out`, `account-sections`, `inbox-signed-out` |
 | Inbox: Settings rows, the new-tab widget and the toolbar popup | [inbox.md](inbox.md) | `inbox-rows`, `inbox-widget`, `inbox-worst`, `popup-overview` |
-| Recall card on the new tab (reveal, grade, details) | none | `recall-card` |
-| Quotes page and the new-tab quote | none | `quotes-flows`, `quotes-critique`, `quotes-theme` |
-| Drawn backgrounds and the glass theme | none | `drawn-background` |
-| Weather widget location | none | `weather-location` |
-| Widget corners: Home screen toggles and the widget picker (Inbox needs the Gmail flags) | none | `widget-corners` |
+| Recall card on the new tab (reveal, grade, details) | [recall.md](recall.md) | `recall-card` |
+| Quotes page and the new-tab quote | [quotes.md](quotes.md) | `quotes-flows`, `quotes-critique`, `quotes-theme` |
+| Drawn backgrounds and the glass theme | [backgrounds.md](backgrounds.md) | `drawn-background` |
+| Weather widget location | [weather.md](weather.md) | `weather-location` |
+| Widget corners: Home screen toggles and the widget picker (Inbox needs the Gmail flags) | [widget-corners.md](widget-corners.md) | `widget-corners` |
