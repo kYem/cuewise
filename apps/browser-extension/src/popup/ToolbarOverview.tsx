@@ -188,10 +188,19 @@ export const ToolbarOverview: React.FC<{
   // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
   // must still be there on the next click.
   const inboxes = entries.flatMap((entry) =>
-    entry.status === 'watching' ? [{ entry, unseen: countNewMail([entry], seenAt) }] : []
+    entry.status === 'watching'
+      ? [
+          {
+            entry,
+            unseen: countNewMail([entry], seenAt),
+            empty: entry.emails.length === 0,
+            firstCheck: checking && entry.checking,
+          },
+        ]
+      : []
   );
-  const hasMail = inboxes.some(({ entry }) => entry.emails.length > 0);
-  const firstCheck = checking && inboxes.some(({ entry }) => entry.checking);
+  const hasMail = inboxes.some(({ empty }) => !empty);
+  const firstCheck = inboxes.some((inbox) => inbox.firstCheck);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
@@ -286,7 +295,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ entry, unseen }) => (
+      {inboxes.map(({ entry, unseen, empty, firstCheck }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -307,16 +316,16 @@ export const ToolbarOverview: React.FC<{
             >
               {inboxAddressLabel(entry.emails).label}
             </span>
-            {entry.emails.length === 0 && (
+            {empty && (
               <span className="flex-none text-secondary">
-                {checking && entry.checking ? 'Checking for mail…' : 'No new mail'}
+                {firstCheck ? 'Checking for mail…' : 'No new mail'}
               </span>
             )}
             {unseen.count > 0 && (
               <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
           </h2>
-          {entry.emails.length > 0 && (
+          {!empty && (
             <ul>
               {entry.emails.slice(0, SHOWN_EACH).map((email) => (
                 <EmailRow
