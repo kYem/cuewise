@@ -392,7 +392,6 @@ export const useQuoteStore = create<QuoteStore>((set, get, api) => ({
       if (syncsLocalEdits(target)) {
         notifyMutated('quotes', quoteId);
       }
-      useToastStore.getState().success('Quote unhidden successfully');
     } catch (error) {
       logger.error('Error unhiding quote', error);
       const errorMessage = 'Failed to unhide quote. Please try again.';

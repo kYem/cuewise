@@ -210,3 +210,40 @@ describe('QuoteManagementPage new-tab collections', () => {
     expect(setActiveCollectionIds).toHaveBeenCalledWith([]);
   });
 });
+
+describe('QuoteManagementPage delete rule', () => {
+  const own = quoteFactory.build({ id: 'own', text: 'Mine to delete', isCustom: true });
+  const seed = quoteFactory.build({ id: 'seed', text: 'A default quote', isCustom: false });
+
+  function renderWith(quotes: Quote[]): void {
+    useQuoteStore.setState({
+      quotes,
+      isLoading: false,
+      error: null,
+      initialize: vi.fn(async () => undefined),
+    });
+    render(<QuoteManagementPage />);
+  }
+
+  async function selectAll(): Promise<HTMLElement> {
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select all shown quotes' }));
+    return screen.getByRole('toolbar', { name: 'Bulk actions' });
+  }
+
+  it('offers no bulk delete when only default quotes are selected', async () => {
+    renderWith([seed]);
+
+    const toolbar = await selectAll();
+
+    expect(within(toolbar).queryByTitle('Delete your quotes')).toBeNull();
+  });
+
+  it('bulk deletes only your own quotes from a mixed selection', async () => {
+    renderWith([own, seed]);
+
+    fireEvent.click(within(await selectAll()).getByTitle('Delete your quotes'));
+
+    await waitFor(() => expect(screen.queryByText(own.text, { exact: false })).toBeNull());
+    expect(screen.getByText(seed.text, { exact: false })).toBeTruthy();
+  });
+});

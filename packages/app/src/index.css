@@ -590,6 +590,39 @@ html.dark[data-theme="rose"] {
     color: rgba(255, 255, 255, 0.9) !important;
   }
 
+  /* Glass toasts: a frosted dark chip like every other glass surface, tinted only by its icon. */
+  [data-theme="glass"] [data-toast] {
+    background-color: rgba(0, 0, 0, 0.55) !important;
+    border-color: var(--color-border) !important;
+    color: var(--color-text-primary) !important;
+    backdrop-filter: blur(16px) var(--glass-saturate);
+    box-shadow: var(--glass-edge), var(--glass-drop) !important;
+  }
+
+  [data-theme="glass"] [data-toast] [data-toast-close] {
+    color: var(--color-text-secondary) !important;
+  }
+
+  [data-theme="glass"] [data-toast] [data-toast-close]:hover {
+    background-color: var(--color-surface-variant);
+  }
+
+  [data-theme="glass"] [data-toast="success"] [data-toast-icon] {
+    color: var(--color-success) !important;
+  }
+
+  [data-theme="glass"] [data-toast="warning"] [data-toast-icon] {
+    color: var(--color-warning) !important;
+  }
+
+  [data-theme="glass"] [data-toast="error"] [data-toast-icon] {
+    color: var(--color-error) !important;
+  }
+
+  [data-theme="glass"] [data-toast="info"] [data-toast-icon] {
+    color: var(--color-text-primary) !important;
+  }
+
   /* Layout Density Scales - controls both spacing AND font size */
   [data-density="compact"] {
     --font-scale: 0.875; /* 14px base */

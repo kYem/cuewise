@@ -5,6 +5,7 @@ import {
   QUOTE_CATEGORIES,
   type Quote,
   type QuoteCategory,
+  quoteCount,
 } from '@cuewise/shared';
 import { cn, Select } from '@cuewise/ui';
 import { FolderOpen, Plus, Search } from 'lucide-react';
@@ -151,6 +152,7 @@ export const QuoteManagementPage: React.FC = () => {
     hasSelectedUnfavorited,
     hasSelectedHidden,
     hasSelectedVisible,
+    deletableIds,
     handleSelectQuote,
     handleSelectAll,
     clearSelection,
@@ -173,9 +175,8 @@ export const QuoteManagementPage: React.FC = () => {
   const missingSeedQuoteCount = getMissingSeedQuoteCount();
 
   const handleBulkDelete = () => {
-    const ids = Array.from(selectedQuoteIds);
     clearSelection();
-    removeWithUndo(ids, `Deleting ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'}`);
+    removeWithUndo(deletableIds, `Deleting ${quoteCount(deletableIds.length)}`);
   };
 
   const runBulk = async (label: string, action: (ids: string[]) => Promise<unknown>) => {
@@ -440,7 +441,7 @@ export const QuoteManagementPage: React.FC = () => {
               }
               onBulkHide={handleBulkHide}
               onBulkUnhide={() => runBulk('Bulk unhide', (ids) => bulkToggleHidden(ids, false))}
-              onBulkDelete={handleBulkDelete}
+              onBulkDelete={deletableIds.length > 0 ? handleBulkDelete : undefined}
               onBulkAddToCollection={(collectionId) =>
                 runBulk('Bulk add to collection', (ids) => addQuotesToCollection(ids, collectionId))
               }

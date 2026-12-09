@@ -1,7 +1,7 @@
 import type { QuoteCollection } from '@cuewise/shared';
 import { createSelectorMock } from '@cuewise/test-utils';
 import { quoteFactory } from '@cuewise/test-utils/factories';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useQuoteStore } from '../stores/quote-store';
 import { CollectionList } from './CollectionList';
@@ -91,5 +91,18 @@ describe('CollectionList editing a quote inside a collection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit quote' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit Quote' })).toBeInTheDocument();
+  });
+});
+
+describe('CollectionList with no collections', () => {
+  it('shows the empty state inside the collections panel', () => {
+    vi.mocked(useQuoteStore).mockImplementation(
+      createSelectorMock({ collections: [], quotes: [], bulkDelete: vi.fn() })
+    );
+    render(<CollectionList />);
+
+    expect(
+      within(screen.getByRole('region', { name: 'Collections' })).getByText('No collections yet')
+    ).toBeInTheDocument();
   });
 });

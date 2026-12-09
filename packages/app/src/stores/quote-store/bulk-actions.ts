@@ -6,6 +6,7 @@ import {
   notifyDeleted,
   notifyMutatedBulk,
   type Quote,
+  quoteCount,
   storageWriteErrorMessage,
 } from '@cuewise/shared';
 import { getQuotesRaw, setQuotesRaw, updateQuotes, withCollectionLock } from '@cuewise/storage';
@@ -50,7 +51,7 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
         useToastStore.getState().warning('Those quotes no longer exist');
         return true;
       }
-      useToastStore.getState().success(`Deleted ${matched} ${matched === 1 ? 'quote' : 'quotes'}`);
+      useToastStore.getState().success(`Deleted ${quoteCount(matched)}`);
       return true;
     } catch (error) {
       logger.error('Error bulk deleting quotes', error, { quoteIds, count: quoteIds.length });
@@ -100,7 +101,7 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
         return true;
       }
       const action = setFavorite ? 'added to favorites' : 'removed from favorites';
-      useToastStore.getState().success(`${matched} quotes ${action}`);
+      useToastStore.getState().success(`${quoteCount(matched)} ${action}`);
       return true;
     } catch (error) {
       logger.error('Error bulk toggling favorites', error, {
@@ -155,7 +156,7 @@ export const createBulkActions: StateCreator<QuoteStore, [], [], BulkActions> = 
         return true;
       }
       const action = setHidden ? 'hidden' : 'unhidden';
-      useToastStore.getState().success(`${matched} quotes ${action}`);
+      useToastStore.getState().success(`${quoteCount(matched)} ${action}`);
       return true;
     } catch (error) {
       logger.error('Error bulk toggling hidden', error, {

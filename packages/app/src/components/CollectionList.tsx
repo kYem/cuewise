@@ -3,8 +3,10 @@ import {
   QUOTE_CATEGORIES,
   type Quote,
   type QuoteCollection,
+  quoteCount,
 } from '@cuewise/shared';
-import { ArrowLeft, Copy, Edit2, FolderOpen, ListPlus, Plus, Trash2 } from 'lucide-react';
+import { cn } from '@cuewise/ui';
+import { ArrowLeft, Copy, Edit2, ListPlus, Plus, Trash2 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { useUndoableQuoteDelete } from '../hooks/useUndoableQuoteDelete';
@@ -14,7 +16,7 @@ import { AddQuotesToCollectionModal } from './AddQuotesToCollectionModal';
 import { CollectionForm } from './CollectionForm';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { EditQuoteModal } from './EditQuoteModal';
-import { QuoteRow } from './QuoteRow';
+import { iconButton, QuoteRow, REVEAL } from './QuoteRow';
 
 export const CollectionList: React.FC = () => {
   const {
@@ -148,68 +150,66 @@ Please generate the CSV data now:`;
     }
   };
 
-  // Show quotes in selected collection
   if (selectedCollection) {
     const collectionQuotes = getQuotesInCollection(selectedCollection.id);
 
     return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-3">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleBackToCollections}
-            className="focus-ring p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
+            className={iconButton}
+            aria-label="Back to collections"
             title="Back to collections"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="size-5" />
           </button>
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-primary">{selectedCollection.name}</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-lg font-semibold text-primary">
+              {selectedCollection.name}
+            </h3>
             {selectedCollection.description && (
-              <p className="text-sm text-secondary">{selectedCollection.description}</p>
+              <p className="truncate text-sm text-secondary">{selectedCollection.description}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleCopyAIPrompt(selectedCollection, collectionQuotes)}
-              className="focus-ring flex items-center gap-2 px-3 py-2 text-secondary hover:text-primary border border-border rounded-lg hover:bg-surface-variant transition-colors text-sm"
-              title="Copy AI prompt to generate more quotes for this collection"
-            >
-              <Copy className="w-4 h-4" />
-              <span className="hidden sm:inline">Copy AI Prompt</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAddingToCollection(selectedCollection)}
-              className="focus-ring flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
-            >
-              <ListPlus className="w-4 h-4" />
-              Add Quotes
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyAIPrompt(selectedCollection, collectionQuotes)}
+            className="focus-ring flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-secondary backdrop-blur-md transition-colors hover:text-primary"
+            title="Copy AI prompt to generate more quotes for this collection"
+          >
+            <Copy className="size-4" />
+            <span className="hidden sm:inline">Copy AI Prompt</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAddingToCollection(selectedCollection)}
+            className={primaryButton}
+          >
+            <ListPlus className="size-4" />
+            Add Quotes
+          </button>
         </div>
 
-        {collectionQuotes.length === 0 ? (
-          <div className="text-center py-8">
-            <FolderOpen className="w-12 h-12 mx-auto text-tertiary mb-3" />
-            <p className="text-secondary">No quotes in this collection</p>
-            <p className="text-sm text-tertiary mt-1">Add quotes to get started</p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-divider overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md">
-            {collectionQuotes.map((quote) => (
-              <QuoteRow
-                key={quote.id}
-                quote={quote}
-                onEdit={setEditingQuote}
-                onDelete={(id) => removeWithUndo([id], 'Deleting quote')}
-                onToggleFavorite={toggleFavorite}
-                onToggleHidden={handleToggleHidden}
-              />
-            ))}
-          </ul>
-        )}
+        <section aria-label={`Quotes in ${selectedCollection.name}`} className={panel}>
+          {collectionQuotes.length === 0 ? (
+            <EmptyPanel title="No quotes here yet" hint="Use Add Quotes to fill this collection." />
+          ) : (
+            <ul className="divide-y divide-divider">
+              {collectionQuotes.map((quote) => (
+                <QuoteRow
+                  key={quote.id}
+                  quote={quote}
+                  onEdit={setEditingQuote}
+                  onDelete={(id) => removeWithUndo([id], 'Deleting quote')}
+                  onToggleFavorite={toggleFavorite}
+                  onToggleHidden={handleToggleHidden}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
 
         {editingQuote && (
           <EditQuoteModal
@@ -230,123 +230,108 @@ Please generate the CSV data now:`;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-primary">Collections</h3>
+    <div>
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={() => setShowCreateForm(true)}
-          className="focus-ring flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors text-sm font-medium"
+          aria-expanded={showCreateForm}
+          className={primaryButton}
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="size-4" />
           New Collection
         </button>
       </div>
 
-      {showCreateForm && (
-        <div className="bg-surface-variant rounded-lg p-4 border border-border">
-          <CollectionForm onClose={() => setShowCreateForm(false)} />
+      {(showCreateForm || editingCollection) && (
+        <div className="mt-4 rounded-xl border border-border bg-surface-elevated p-6 backdrop-blur-md">
+          {editingCollection ? (
+            <CollectionForm
+              collection={editingCollection}
+              onClose={() => setEditingCollection(null)}
+            />
+          ) : (
+            <CollectionForm onClose={() => setShowCreateForm(false)} />
+          )}
         </div>
       )}
 
-      {editingCollection && (
-        <div className="bg-surface-variant rounded-lg p-4 border border-border">
-          <CollectionForm
-            collection={editingCollection}
-            onClose={() => setEditingCollection(null)}
+      <section aria-label="Collections" className={panel}>
+        {collections.length === 0 ? (
+          <EmptyPanel
+            title="No collections yet"
+            hint="Group quotes into a collection, then show only that collection on new tabs."
           />
-        </div>
-      )}
-
-      {!editingCollection && collections.length === 0 && (
-        <div className="text-center py-8">
-          <FolderOpen className="w-12 h-12 mx-auto text-tertiary mb-3" />
-          <p className="text-secondary">No collections yet</p>
-          <p className="text-sm text-tertiary mt-1">Create a collection to organize your quotes</p>
-        </div>
-      )}
-      {!editingCollection && collections.length > 0 && (
-        <div className="grid gap-3">
-          {collections.map((collection) => {
-            const quoteCount = getQuoteCount(collection.id);
-
-            return (
-              // biome-ignore lint/a11y/useSemanticElements: Card with nested action buttons requires div wrapper
-              <div
-                key={collection.id}
-                className="focus-ring group flex items-center justify-between p-4 rounded-lg border transition-all cursor-pointer bg-surface border-border hover:bg-surface-variant"
-                onClick={() => handleCollectionSelect(collection.id)}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    handleCollectionSelect(collection.id);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <FolderOpen className="w-5 h-5 flex-shrink-0 text-tertiary" />
-                    <h4 className="font-medium text-primary truncate">{collection.name}</h4>
-                    <span className="text-sm text-secondary">
-                      ({quoteCount} {quoteCount === 1 ? 'quote' : 'quotes'})
+        ) : (
+          <ul className="divide-y divide-divider">
+            {collections.map((collection) => {
+              const count = getQuoteCount(collection.id);
+              return (
+                <li
+                  key={collection.id}
+                  className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-variant focus-within:bg-surface-variant"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleCollectionSelect(collection.id)}
+                    className="focus-ring min-w-0 flex-1 rounded-md text-left"
+                  >
+                    <span className="block truncate text-base font-medium text-primary">
+                      {collection.name}
                     </span>
-                  </div>
-                  {collection.description && (
-                    <p className="text-sm text-secondary mt-1 ml-7 truncate">
-                      {collection.description}
-                    </p>
-                  )}
-                </div>
+                    <span className="mt-0.5 flex min-w-0 gap-2 text-xs text-secondary">
+                      <span className="shrink-0 tabular-nums">{quoteCount(count)}</span>
+                      {collection.description && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="truncate">{collection.description}</span>
+                        </>
+                      )}
+                    </span>
+                  </button>
 
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setAddingToCollection(collection);
-                    }}
-                    className="focus-ring p-2 text-secondary hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors"
-                    title="Add quotes to collection"
-                  >
-                    <ListPlus className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingCollection(collection);
-                    }}
-                    className="focus-ring p-2 text-secondary hover:text-primary hover:bg-surface-variant rounded-lg transition-colors"
-                    title="Edit collection"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeletingCollection(collection);
-                    }}
-                    className="p-2 text-secondary focus-ring hover:text-error hover:bg-error/10 rounded-lg transition-colors"
-                    title="Delete collection"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  <div className={cn('flex shrink-0 items-center gap-0.5', REVEAL)}>
+                    <button
+                      type="button"
+                      onClick={() => setAddingToCollection(collection)}
+                      className={iconButton}
+                      aria-label="Add quotes to collection"
+                      title="Add quotes to collection"
+                    >
+                      <ListPlus className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCollection(collection)}
+                      className={iconButton}
+                      aria-label="Edit collection"
+                      title="Edit collection"
+                    >
+                      <Edit2 className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeletingCollection(collection)}
+                      className={cn(iconButton, 'hover:text-error')}
+                      aria-label="Delete collection"
+                      title="Delete collection"
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <ConfirmationDialog
         isOpen={!!deletingCollection}
         onClose={() => setDeletingCollection(null)}
         onConfirm={handleDelete}
         title="Delete Collection"
-        message={`Are you sure you want to delete "${deletingCollection?.name}"? Quotes in this collection will not be deleted, only removed from the collection.`}
+        message={`Delete "${deletingCollection?.name}"? Its quotes stay in your library; they just leave the collection.`}
         confirmText="Delete"
         variant="danger"
         isLoading={isDeleting}
@@ -361,3 +346,18 @@ Please generate the CSV data now:`;
     </div>
   );
 };
+
+const panel =
+  'mt-5 overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md';
+
+const primaryButton =
+  'focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700';
+
+function EmptyPanel({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="px-4 py-12 text-center">
+      <p className="text-base font-medium text-primary">{title}</p>
+      <p className="mt-1 text-sm text-secondary">{hint}</p>
+    </div>
+  );
+}

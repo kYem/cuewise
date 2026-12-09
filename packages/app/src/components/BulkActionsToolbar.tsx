@@ -13,7 +13,8 @@ interface BulkActionsToolbarProps {
   onBulkUnfavorite: () => void;
   onBulkHide: () => void;
   onBulkUnhide: () => void;
-  onBulkDelete: () => void;
+  /** Absent when nothing selected can be deleted. */
+  onBulkDelete?: () => void;
   onBulkAddToCollection?: (collectionId: string) => void;
   collections?: QuoteCollection[];
   hasSelectedFavorites: boolean;
@@ -153,16 +154,18 @@ export const BulkActionsToolbar: React.FC<BulkActionsToolbarProps> = ({
           </Popover>
         )}
 
-        <button
-          type="button"
-          onClick={onBulkDelete}
-          disabled={isLoading}
-          className={cn(action, 'text-error')}
-          title="Delete quotes"
-        >
-          <Trash2 className="size-4" />
-          Delete
-        </button>
+        {onBulkDelete && (
+          <button
+            type="button"
+            onClick={onBulkDelete}
+            disabled={isLoading}
+            className={cn(action, 'text-error')}
+            title="Delete your quotes"
+          >
+            <Trash2 className="size-4" />
+            Delete
+          </button>
+        )}
 
         <button
           type="button"

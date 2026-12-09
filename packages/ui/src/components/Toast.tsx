@@ -94,6 +94,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
   return (
     <div
       role={role}
+      data-toast={toast.type}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
       className={cn(
@@ -102,7 +103,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
       )}
     >
-      <div className={cn('flex-shrink-0', getIconColor())} aria-hidden="true">
+      <div data-toast-icon className={cn('flex-shrink-0', getIconColor())} aria-hidden="true">
         {getIcon()}
       </div>
       <p className="flex-1 text-sm font-medium">{toast.message}</p>
@@ -121,6 +122,7 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
       <button
         type="button"
         onClick={handleClose}
+        data-toast-close
         className={cn(
           'flex-shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors',
           getIconColor()

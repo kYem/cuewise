@@ -302,6 +302,17 @@ describe('Quote Store', () => {
     });
   });
 
+  describe('unhideQuote', () => {
+    it('leaves the message to the page', async () => {
+      const quote = quoteFactory.build({ isHidden: true });
+      useQuoteStore.setState({ quotes: [quote] });
+
+      await useQuoteStore.getState().unhideQuote(quote.id);
+
+      expect(mockToastSuccess).not.toHaveBeenCalled();
+    });
+  });
+
   describe('incrementViewCount', () => {
     it('should increment view count and update lastViewed', async () => {
       const mockQuotes = quoteFactory.buildList(3);
@@ -1072,12 +1083,12 @@ describe('writers read storage, not their own snapshot', () => {
       [
         'bulkToggleFavorite',
         () => useQuoteStore.getState().bulkToggleFavorite(['kept', 'gone'], true),
-        '1 quotes added to favorites',
+        '1 quote added to favorites',
       ],
       [
         'bulkToggleHidden',
         () => useQuoteStore.getState().bulkToggleHidden(['kept', 'gone'], true),
-        '1 quotes hidden',
+        '1 quote hidden',
       ],
     ])(
       '%s counts what the locked read matched, not what was asked',

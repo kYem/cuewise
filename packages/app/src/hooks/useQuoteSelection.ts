@@ -7,6 +7,8 @@ export interface QuoteSelectionState {
   hasSelectedUnfavorited: boolean;
   hasSelectedHidden: boolean;
   hasSelectedVisible: boolean;
+  /** Only your own quotes can be deleted; a default one is hidden instead. */
+  deletableIds: string[];
 }
 
 export interface QuoteSelectionActions {
@@ -52,6 +54,10 @@ export function useQuoteSelection({
   const hasSelectedUnfavorited = selectedQuotes.some((q) => !q.isFavorite);
   const hasSelectedHidden = selectedQuotes.some((q) => q.isHidden);
   const hasSelectedVisible = selectedQuotes.some((q) => !q.isHidden);
+  const deletableIds = useMemo(
+    () => selectedQuotes.filter((q) => q.isCustom).map((q) => q.id),
+    [selectedQuotes]
+  );
 
   // Selection handlers
   const handleSelectQuote = useCallback((quoteId: string, selected: boolean) => {
@@ -82,6 +88,7 @@ export function useQuoteSelection({
     hasSelectedUnfavorited,
     hasSelectedHidden,
     hasSelectedVisible,
+    deletableIds,
     // Actions
     handleSelectQuote,
     handleSelectAll,
