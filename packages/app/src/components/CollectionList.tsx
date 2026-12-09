@@ -249,6 +249,7 @@ Please generate the CSV data now:`;
         <div className="mt-4 rounded-xl border border-border bg-surface-elevated p-6 backdrop-blur-md">
           {editingCollection ? (
             <CollectionForm
+              key={editingCollection.id}
               collection={editingCollection}
               onClose={() => setEditingCollection(null)}
             />

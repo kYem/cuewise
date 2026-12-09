@@ -107,6 +107,17 @@ describe('CollectionList forms', () => {
   });
 });
 
+describe('CollectionList switching from create to edit', () => {
+  it('fills the edit form with the collection, not the create form state', () => {
+    renderList(true);
+    fireEvent.click(screen.getByRole('button', { name: 'New Collection' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit collection' }));
+
+    expect(screen.getByDisplayValue(mine.name)).toBeInTheDocument();
+  });
+});
+
 describe('CollectionList with no collections', () => {
   it('shows the empty state inside the collections panel', () => {
     vi.mocked(useQuoteStore).mockImplementation(
