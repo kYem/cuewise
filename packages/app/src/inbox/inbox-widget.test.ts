@@ -1,7 +1,14 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSource, NOW, notice, poller, watchingEntry } from './__fixtures__/inbox.fixtures';
+import {
+  fakeSource,
+  NOW,
+  notice,
+  poller,
+  seedUncheckedInbox,
+  watchingEntry,
+} from './__fixtures__/inbox.fixtures';
 import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
   countNewMail,
@@ -79,11 +86,7 @@ describe('readInboxWidget', () => {
     const source = fakeSource([]);
     offerInboxWidget([source]);
     localStorage.clear();
-    await getStorage().set(
-      'inboxWatch:resend',
-      { status: 'watching', links: {}, newestAt: 0 },
-      'local'
-    );
+    await seedUncheckedInbox();
 
     expect(await readInboxWidget()).toEqual([
       expect.objectContaining({ status: 'watching', checking: true }),

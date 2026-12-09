@@ -189,10 +189,15 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const refresh = useCallback(async () => {
     let next = await readInboxWidget();
     if (next.some((entry) => entry.status === 'watching' && entry.checking)) {
-      await requestInboxCheck().catch((error: unknown) => {
-        logger.debug('Inbox check on open failed; the next wake retries', { error });
-      });
-      next = await readInboxWidget();
+      setChecking(true);
+      try {
+        await requestInboxCheck().catch((error: unknown) => {
+          logger.debug('Inbox check on open failed; the next wake retries', { error });
+        });
+        next = await readInboxWidget();
+      } finally {
+        setChecking(false);
+      }
     }
     setEntries(next);
     setNow(Date.now());
