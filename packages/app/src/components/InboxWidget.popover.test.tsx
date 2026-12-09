@@ -27,3 +27,25 @@ it('says checking while opening it retries a first check that saved nothing', as
   expect(await screen.findByText('Checking for mail…')).toBeInTheDocument();
   expect(screen.queryByText('Not checked yet')).not.toBeInTheDocument();
 });
+
+it('keeps saying checking while another check is still running', async () => {
+  let finishFirst = () => {};
+  const check = vi
+    .fn<() => Promise<void>>()
+    .mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishFirst = resolve;
+      })
+    )
+    .mockReturnValue(new Promise<void>(() => {}));
+  offerInboxWidget([fakeSource([])], check);
+  render(<InboxWidget onOpenSettings={vi.fn()} />);
+  await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+  await userEvent.click(screen.getByRole('button', { name: /^Inbox/ }));
+  await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(2));
+
+  finishFirst();
+
+  expect(await screen.findByText('Checking for mail…')).toBeInTheDocument();
+  expect(screen.queryByText('Not checked yet')).not.toBeInTheDocument();
+});

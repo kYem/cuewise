@@ -182,21 +182,22 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
   const [open, setOpen] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [checksRunning, setChecksRunning] = useState(0);
+  const checking = checksRunning > 0;
   const [now, setNow] = useState(() => Date.now());
   const position = useSettingsStore((state) => state.settings.inboxPosition);
 
   const refresh = useCallback(async () => {
     let next = await readInboxWidget();
     if (next.some((entry) => entry.status === 'watching' && entry.checking)) {
-      setChecking(true);
+      setChecksRunning((running) => running + 1);
       try {
         await requestInboxCheck().catch((error: unknown) => {
           logger.debug('Inbox check on open failed; the next wake retries', { error });
         });
         next = await readInboxWidget();
       } finally {
-        setChecking(false);
+        setChecksRunning((running) => running - 1);
       }
     }
     setEntries(next);
@@ -248,12 +249,12 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     });
 
   const checkNow = () => {
-    setChecking(true);
+    setChecksRunning((running) => running + 1);
     requestInboxCheck()
       .catch((error: unknown) => logger.warn('Inbox check from the widget failed', { error }))
       .then(refreshAndMarkSeen)
       .catch(logRefreshFailure)
-      .finally(() => setChecking(false));
+      .finally(() => setChecksRunning((running) => running - 1));
   };
 
   const handleOpenChange = (next: boolean) => {
