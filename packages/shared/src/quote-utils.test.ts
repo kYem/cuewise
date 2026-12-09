@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getRandomQuote } from './quote-utils';
+import { getRandomQuote, quoteCount } from './quote-utils';
 
 describe('getRandomQuote with category filtering', () => {
   it('should filter quotes by enabled categories', () => {
@@ -287,5 +287,15 @@ describe('getRandomQuote with favorites filtering (OR logic)', () => {
 
     expect(result).not.toBeNull();
     expect(result?.id).toBe('2'); // Should get the non-hidden favorite
+  });
+});
+
+describe('quoteCount', () => {
+  it.each([
+    [0, '0 quotes'],
+    [1, '1 quote'],
+    [2, '2 quotes'],
+  ])('labels %i as %s', (count, label) => {
+    expect(quoteCount(count)).toBe(label);
   });
 });

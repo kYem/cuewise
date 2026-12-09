@@ -62,47 +62,22 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
     }
   };
 
-  const getStyles = () => {
-    switch (toast.type) {
-      case 'success':
-        return 'bg-green-50 text-green-800 border-green-200';
-      case 'error':
-        return 'bg-red-50 text-red-800 border-red-200';
-      case 'warning':
-        return 'bg-yellow-50 text-yellow-800 border-yellow-200';
-      case 'info':
-        return 'bg-blue-50 text-blue-800 border-blue-200';
-    }
-  };
-
-  const getIconColor = () => {
-    switch (toast.type) {
-      case 'success':
-        return 'text-green-600';
-      case 'error':
-        return 'text-red-600';
-      case 'warning':
-        return 'text-yellow-600';
-      case 'info':
-        return 'text-blue-600';
-    }
-  };
-
   // Use role="alert" for errors (assertive), role="status" for others (polite)
   const role = toast.type === 'error' ? 'alert' : 'status';
 
   return (
     <div
       role={role}
+      data-toast={toast.type}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
       aria-atomic="true"
       className={cn(
-        'flex items-start gap-3 p-4 rounded-lg border shadow-lg transition-all duration-300 min-w-[300px] max-w-[500px]',
-        getStyles(),
+        'flex items-start gap-3 p-4 rounded-lg border transition-all duration-300 min-w-[300px] max-w-[500px]',
+        'border-(--toast-border) bg-(--toast-bg) text-(--toast-fg) [backdrop-filter:var(--toast-backdrop)] [box-shadow:var(--toast-shadow)]',
         isVisible ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
       )}
     >
-      <div className={cn('flex-shrink-0', getIconColor())} aria-hidden="true">
+      <div data-toast-icon className="flex-shrink-0 text-(--toast-icon)" aria-hidden="true">
         {getIcon()}
       </div>
       <p className="flex-1 text-sm font-medium">{toast.message}</p>
@@ -121,10 +96,8 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
       <button
         type="button"
         onClick={handleClose}
-        className={cn(
-          'flex-shrink-0 rounded-md p-1 hover:bg-black/5 transition-colors',
-          getIconColor()
-        )}
+        data-toast-close
+        className="flex-shrink-0 rounded-md p-1 text-(--toast-close) transition-colors hover:bg-(--toast-close-hover)"
         aria-label="Close notification"
       >
         <X className="h-4 w-4" />

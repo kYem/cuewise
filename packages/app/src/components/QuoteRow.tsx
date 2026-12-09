@@ -16,10 +16,10 @@ export interface QuoteRowProps {
   selectionActive?: boolean;
 }
 
-const REVEAL =
+export const REVEAL =
   'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100';
 
-const iconButton =
+export const iconButton =
   'p-1.5 [@media(pointer:coarse)]:p-2.5 rounded-md text-secondary hover:text-primary hover:bg-surface-variant transition-colors focus-ring';
 
 function excerpt(text: string): string {

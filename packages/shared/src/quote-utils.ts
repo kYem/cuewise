@@ -87,3 +87,7 @@ export function getRandomQuote(
 
   return getRandomItem(visibleQuotes);
 }
+
+export function quoteCount(count: number): string {
+  return `${count} ${count === 1 ? 'quote' : 'quotes'}`;
+}

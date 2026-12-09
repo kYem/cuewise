@@ -29,7 +29,7 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   await page.getByRole('button', { name: /New Collection/ }).click();
   await page.getByPlaceholder('e.g., Morning Motivation').fill(COLLECTION);
   await page.getByRole('button', { name: 'Create Collection' }).click();
-  const collectionRow = page.getByRole('button', { name: new RegExp(`^${COLLECTION} \\(`) });
+  const collectionRow = page.getByRole('button', { name: new RegExp(`^${COLLECTION}\\s*\\d+ quotes?$`) });
   await expect(collectionRow).toBeVisible();
 
   await page.getByRole('tab', { name: 'Quotes' }).click();

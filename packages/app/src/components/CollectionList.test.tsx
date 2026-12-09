@@ -1,7 +1,7 @@
 import type { QuoteCollection } from '@cuewise/shared';
 import { createSelectorMock } from '@cuewise/test-utils';
 import { quoteFactory } from '@cuewise/test-utils/factories';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useQuoteStore } from '../stores/quote-store';
 import { CollectionList } from './CollectionList';
@@ -91,5 +91,42 @@ describe('CollectionList editing a quote inside a collection', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit quote' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit Quote' })).toBeInTheDocument();
+  });
+});
+
+describe('CollectionList forms', () => {
+  it('drops the create form when a collection is edited instead', async () => {
+    renderList(true);
+    fireEvent.click(screen.getByRole('button', { name: 'New Collection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit collection' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByText('Edit Collection')).not.toBeInTheDocument());
+    expect(screen.queryByText('Create Collection')).not.toBeInTheDocument();
+  });
+});
+
+describe('CollectionList switching from create to edit', () => {
+  it('fills the edit form with the collection, not the create form state', () => {
+    renderList(true);
+    fireEvent.click(screen.getByRole('button', { name: 'New Collection' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit collection' }));
+
+    expect(screen.getByDisplayValue(mine.name)).toBeInTheDocument();
+  });
+});
+
+describe('CollectionList with no collections', () => {
+  it('shows the empty state inside the collections panel', () => {
+    vi.mocked(useQuoteStore).mockImplementation(
+      createSelectorMock({ collections: [], quotes: [], bulkDelete: vi.fn() })
+    );
+    render(<CollectionList />);
+
+    expect(
+      within(screen.getByRole('region', { name: 'Collections' })).getByText('No collections yet')
+    ).toBeInTheDocument();
   });
 });

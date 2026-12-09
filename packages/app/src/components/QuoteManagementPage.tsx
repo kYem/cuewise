@@ -5,6 +5,7 @@ import {
   QUOTE_CATEGORIES,
   type Quote,
   type QuoteCategory,
+  quoteCount,
 } from '@cuewise/shared';
 import { cn, Select } from '@cuewise/ui';
 import { FolderOpen, Plus, Search } from 'lucide-react';
@@ -151,9 +152,11 @@ export const QuoteManagementPage: React.FC = () => {
     hasSelectedUnfavorited,
     hasSelectedHidden,
     hasSelectedVisible,
+    deletableIds,
     handleSelectQuote,
     handleSelectAll,
     clearSelection,
+    deselect,
   } = useQuoteSelection({ quotes, filteredQuotes });
 
   // Gated on "we have tried", not on the result: a failed initialize leaves quotes empty, and
@@ -173,9 +176,14 @@ export const QuoteManagementPage: React.FC = () => {
   const missingSeedQuoteCount = getMissingSeedQuoteCount();
 
   const handleBulkDelete = () => {
-    const ids = Array.from(selectedQuoteIds);
-    clearSelection();
-    removeWithUndo(ids, `Deleting ${ids.length} ${ids.length === 1 ? 'quote' : 'quotes'}`);
+    const keptDefaults = selectedQuoteIds.size > deletableIds.length;
+    deselect(deletableIds);
+    removeWithUndo(
+      deletableIds,
+      keptDefaults
+        ? `Deleting ${quoteCount(deletableIds.length)}. Default quotes can only be hidden`
+        : `Deleting ${quoteCount(deletableIds.length)}`
+    );
   };
 
   const runBulk = async (label: string, action: (ids: string[]) => Promise<unknown>) => {
@@ -440,7 +448,7 @@ export const QuoteManagementPage: React.FC = () => {
               }
               onBulkHide={handleBulkHide}
               onBulkUnhide={() => runBulk('Bulk unhide', (ids) => bulkToggleHidden(ids, false))}
-              onBulkDelete={handleBulkDelete}
+              onBulkDelete={deletableIds.length > 0 ? handleBulkDelete : undefined}
               onBulkAddToCollection={(collectionId) =>
                 runBulk('Bulk add to collection', (ids) => addQuotesToCollection(ids, collectionId))
               }
