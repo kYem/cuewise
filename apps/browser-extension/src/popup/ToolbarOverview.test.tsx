@@ -104,6 +104,16 @@ describe('ToolbarOverview', () => {
     expect(await readInboxSeen()).toBeNull();
   });
 
+  it('keeps a watched inbox line when it has no mail', async () => {
+    await seedInbox('gmail', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
+    expect(within(gmail).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('says all clear with nothing due and no new mail', async () => {
     render(<ToolbarOverview onCapture={vi.fn()} />);
 

@@ -188,17 +188,16 @@ export const ToolbarOverview: React.FC<{
   // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
   // must still be there on the next click.
   const inboxes = entries.flatMap((entry) =>
-    entry.status === 'watching' && entry.emails.length > 0
-      ? [{ entry, unseen: countNewMail([entry], seenAt) }]
-      : []
+    entry.status === 'watching' ? [{ entry, unseen: countNewMail([entry], seenAt) }] : []
   );
+  const hasMail = inboxes.some(({ entry }) => entry.emails.length > 0);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
     !loadFailed &&
     due.length === 0 &&
     snoozedNow.length === 0 &&
-    inboxes.length === 0 &&
+    !hasMail &&
     needsKey.length === 0;
 
   return (
@@ -306,6 +305,9 @@ export const ToolbarOverview: React.FC<{
             >
               {inboxAddressLabel(entry.emails).label}
             </span>
+            {entry.emails.length === 0 && (
+              <span className="flex-none text-secondary">No new mail</span>
+            )}
             {unseen.count > 0 && (
               <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
