@@ -44,7 +44,6 @@ export async function seedInbox(
   );
 }
 
-/** A connected inbox the watcher has not polled yet. */
 export async function seedUncheckedInbox(source: InboxProviderId): Promise<void> {
   await getStorage().set(
     inboxStateKey(source),

@@ -66,7 +66,7 @@ function addressLabel(all: string[]): string {
   return all.length <= 1 ? first : `${first} +${all.length - 1}`;
 }
 
-/** The short label and, for its title, every address the inbox's mail went to. */
+/** The short label and, for its title, every address the mail went to, else the account's own. */
 export function inboxAddressLabel(entry: WatchingInboxEntry): { label: string; all: string } {
   const all = addresses(entry);
   return { label: addressLabel(all), all: all.join(', ') };
