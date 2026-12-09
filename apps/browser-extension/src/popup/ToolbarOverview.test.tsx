@@ -19,6 +19,7 @@ import {
   offerInboxes,
   RESEND,
   seedInbox,
+  seedUncheckedInbox,
 } from '../inbox/__fixtures__/inbox-state.fixtures';
 import { fired, noPrompts, STRETCH, WATER } from './__fixtures__/overview.fixtures';
 import { ToolbarOverview } from './ToolbarOverview';
@@ -73,6 +74,27 @@ describe('ToolbarOverview', () => {
     expect(screen.getByText('1 new')).toBeInTheDocument();
   });
 
+  it('names the connected account on an empty inbox line', async () => {
+    await seedInbox('gmail', [], 'kes@example.com');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('kes@example.com')).toBeInTheDocument();
+  });
+
+  it('says no new mail only on the inbox that is empty', async () => {
+    await seedInbox('gmail', [email('g1', 1)]);
+    await seedInbox('resend', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const resend = await screen.findByRole('region', { name: /Resend/ });
+    expect(within(resend).getByText('No new mail')).toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).queryByText('No new mail')).not.toBeInTheDocument();
+  });
+
   it('marks the mail seen once it is shown', async () => {
     await seedInbox('resend', [email('r1', 1)]);
 
@@ -102,6 +124,59 @@ describe('ToolbarOverview', () => {
     expect(row).not.toHaveAccessibleName(/^New:/);
     getMany.mockRestore();
     expect(await readInboxSeen()).toBeNull();
+  });
+
+  it('keeps a watched inbox line when it has no mail', async () => {
+    await seedInbox('gmail', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
+    expect(within(gmail).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('says all clear under an empty inbox line, naming only the reminders', async () => {
+    await seedInbox('gmail', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    expect(screen.getByText('No reminders due')).toBeInTheDocument();
+  });
+
+  it('says an inbox is being checked, not empty, before its first check', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => new Promise<void>(() => {}));
+    await seedUncheckedInbox('gmail');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('Checking for mail…')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText('All clear')).not.toBeInTheDocument();
+  });
+
+  it('says no new mail once a first check finds none', async () => {
+    offerInboxWidget([GMAIL, RESEND], () => seedInbox('gmail', []));
+    await seedUncheckedInbox('gmail');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
+  });
+
+  it('says an inbox is not checked yet, not empty, when its first check saves nothing', async () => {
+    offerInboxWidget([GMAIL, RESEND], async () => {});
+    await seedUncheckedInbox('gmail');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    expect(await screen.findByText('All clear')).toBeInTheDocument();
+    const gmail = screen.getByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('Not checked yet')).toBeInTheDocument();
   });
 
   it('says all clear with nothing due and no new mail', async () => {
@@ -264,11 +339,7 @@ describe('ToolbarOverview', () => {
   it('checks right away when an inbox has not been checked yet', async () => {
     const check = vi.fn(() => seedInbox('gmail', [email('first', 1)]));
     offerInboxWidget([GMAIL, RESEND], check);
-    await getStorage().set(
-      'inboxWatch:gmail',
-      { status: 'watching', links: {}, newestAt: 0 },
-      'local'
-    );
+    await seedUncheckedInbox('gmail');
 
     render(<ToolbarOverview onCapture={vi.fn()} />);
 

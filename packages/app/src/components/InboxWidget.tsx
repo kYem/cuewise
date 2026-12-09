@@ -7,6 +7,7 @@ import { senderName } from '../gmail/gmail-inbox-host';
 import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
   countNewMail,
+  emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
   isUnseenEmail,
@@ -16,6 +17,7 @@ import {
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
+  type WatchingInboxEntry,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
 import { InboxProviderLogo } from './InboxProviderLogo';
@@ -55,8 +57,9 @@ export function shortAddress(address: string): string {
   return `${address.slice(0, ADDRESS_HEAD)}…${address.slice(-ADDRESS_TAIL)}`;
 }
 
-function addresses(emails: InboxNotice[]): string[] {
-  return [...new Set(emails.flatMap((email) => (email.to ? [email.to] : [])))];
+function addresses(entry: WatchingInboxEntry): string[] {
+  const all = [...new Set(entry.emails.flatMap((email) => (email.to ? [email.to] : [])))];
+  return all.length === 0 && entry.address !== undefined ? [entry.address] : all;
 }
 
 function addressLabel(all: string[]): string {
@@ -64,9 +67,9 @@ function addressLabel(all: string[]): string {
   return all.length <= 1 ? first : `${first} +${all.length - 1}`;
 }
 
-/** The short label and, for its title, every address the inbox's mail went to. */
-export function inboxAddressLabel(emails: InboxNotice[]): { label: string; all: string } {
-  const all = addresses(emails);
+/** The short label and, for its title, every address the mail went to, else the account's own. */
+export function inboxAddressLabel(entry: WatchingInboxEntry): { label: string; all: string } {
+  const all = addresses(entry);
   return { label: addressLabel(all), all: all.join(', ') };
 }
 
@@ -179,17 +182,23 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
   const [open, setOpen] = useState(false);
-  const [checking, setChecking] = useState(false);
+  const [checksRunning, setChecksRunning] = useState(0);
+  const checking = checksRunning > 0;
   const [now, setNow] = useState(() => Date.now());
   const position = useSettingsStore((state) => state.settings.inboxPosition);
 
   const refresh = useCallback(async () => {
     let next = await readInboxWidget();
     if (next.some((entry) => entry.status === 'watching' && entry.checking)) {
-      await requestInboxCheck().catch((error: unknown) => {
-        logger.debug('Inbox check on open failed; the next wake retries', { error });
-      });
-      next = await readInboxWidget();
+      setChecksRunning((running) => running + 1);
+      try {
+        await requestInboxCheck().catch((error: unknown) => {
+          logger.debug('Inbox check on open failed; the next wake retries', { error });
+        });
+        next = await readInboxWidget();
+      } finally {
+        setChecksRunning((running) => running - 1);
+      }
     }
     setEntries(next);
     setNow(Date.now());
@@ -240,12 +249,12 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     });
 
   const checkNow = () => {
-    setChecking(true);
+    setChecksRunning((running) => running + 1);
     requestInboxCheck()
       .catch((error: unknown) => logger.warn('Inbox check from the widget failed', { error }))
       .then(refreshAndMarkSeen)
       .catch(logRefreshFailure)
-      .finally(() => setChecking(false));
+      .finally(() => setChecksRunning((running) => running - 1));
   };
 
   const handleOpenChange = (next: boolean) => {
@@ -315,11 +324,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               {solo?.source.label ?? 'Inbox'}
             </span>
             {solo && (
-              <span
-                className="truncate text-xs text-secondary"
-                title={addresses(solo.emails).join(', ')}
-              >
-                {addressLabel(addresses(solo.emails))}
+              <span className="truncate text-xs text-secondary" title={inboxAddressLabel(solo).all}>
+                {inboxAddressLabel(solo).label}
               </span>
             )}
           </span>
@@ -386,7 +392,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           >
             <div ref={list.contentRef}>
               {watching.map((entry) => {
-                const all = addresses(entry.emails);
+                const all = addresses(entry);
                 return (
                   <section
                     key={entry.source.id}
@@ -410,7 +416,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                     )}
                     {entry.emails.length === 0 ? (
                       <p className="px-3 py-2 text-sm text-secondary">
-                        {entry.checking ? 'Checking for mail…' : 'Nothing recent'}
+                        {emptyInboxNote(entry, checking)}
                       </p>
                     ) : (
                       <ul>

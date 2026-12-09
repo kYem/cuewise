@@ -2,6 +2,7 @@ import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
   countNewMail,
   EmailRow,
+  emptyInboxNote,
   formatReminderClock,
   INBOX_SECTION_ID,
   InboxProviderLogo,
@@ -188,17 +189,27 @@ export const ToolbarOverview: React.FC<{
   // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
   // must still be there on the next click.
   const inboxes = entries.flatMap((entry) =>
-    entry.status === 'watching' && entry.emails.length > 0
-      ? [{ entry, unseen: countNewMail([entry], seenAt) }]
+    entry.status === 'watching'
+      ? [
+          {
+            entry,
+            unseen: countNewMail([entry], seenAt),
+            note: emptyInboxNote(entry, checking),
+            address: inboxAddressLabel(entry),
+          },
+        ]
       : []
   );
+  const anyMail = inboxes.some(({ note }) => note === null);
+  const anyFirstCheck = checking && inboxes.some(({ entry }) => entry.checking);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
     !loadFailed &&
     due.length === 0 &&
     snoozedNow.length === 0 &&
-    inboxes.length === 0 &&
+    !anyMail &&
+    !anyFirstCheck &&
     needsKey.length === 0;
 
   return (
@@ -285,7 +296,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ entry, unseen }) => (
+      {inboxes.map(({ entry, unseen, note, address }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -300,27 +311,27 @@ export const ToolbarOverview: React.FC<{
               className="h-3 w-3 flex-none self-center text-secondary"
             />
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
-            <span
-              className="min-w-0 flex-1 truncate text-secondary"
-              title={inboxAddressLabel(entry.emails).all}
-            >
-              {inboxAddressLabel(entry.emails).label}
+            <span className="min-w-0 flex-1 truncate text-secondary" title={address.all}>
+              {address.label}
             </span>
+            {note !== null && <span className="flex-none text-secondary">{note}</span>}
             {unseen.count > 0 && (
               <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
             )}
           </h2>
-          <ul>
-            {entry.emails.slice(0, SHOWN_EACH).map((email) => (
-              <EmailRow
-                key={email.id}
-                email={email}
-                unseen={isUnseenEmail(entry, email, seenAt)}
-                onAction={withReload(inboxEmailAction(entry, email))}
-                now={now}
-              />
-            ))}
-          </ul>
+          {note === null && (
+            <ul>
+              {entry.emails.slice(0, SHOWN_EACH).map((email) => (
+                <EmailRow
+                  key={email.id}
+                  email={email}
+                  unseen={isUnseenEmail(entry, email, seenAt)}
+                  onAction={withReload(inboxEmailAction(entry, email))}
+                  now={now}
+                />
+              ))}
+            </ul>
+          )}
           {entry.emails.length > SHOWN_EACH && (
             <a
               href={entry.source.listUrl}
@@ -338,7 +349,9 @@ export const ToolbarOverview: React.FC<{
         <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
           <CircleCheck aria-hidden="true" className="mb-1 h-6 w-6 text-secondary" />
           <p className="text-sm font-medium">All clear</p>
-          <p className="text-xs text-secondary">No new mail or reminders due</p>
+          <p className="text-xs text-secondary">
+            {inboxes.length > 0 ? 'No reminders due' : 'No new mail or reminders due'}
+          </p>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { age, shortAddress } from './InboxWidget';
+import { notice, watchingEntry } from '../inbox/__fixtures__/inbox.fixtures';
+import { age, inboxAddressLabel, shortAddress } from './InboxWidget';
 
 const NOW = new Date(2026, 11, 6, 12, 0).getTime();
 
@@ -26,5 +27,20 @@ describe('inbox widget address', () => {
     expect(
       shortAddress('aleksandra.wisniewska.kowalczyk@northwind-industries-holdings.example.com')
     ).toBe('aleksandra.wis…ldings.example.com');
+  });
+
+  it('names the account address when the inbox has no mail', () => {
+    expect(inboxAddressLabel(watchingEntry({ address: 'kes@example.com' })).label).toBe(
+      'kes@example.com'
+    );
+  });
+
+  it('names the addresses the mail went to over the account address', () => {
+    const entry = watchingEntry({
+      address: 'kes@example.com',
+      emails: [notice('e1', { to: 'alias@example.com' })],
+    });
+
+    expect(inboxAddressLabel(entry).label).toBe('alias@example.com');
   });
 });

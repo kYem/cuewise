@@ -46,12 +46,24 @@ export type InboxWidgetEntry =
       checking: boolean;
       /** Mail received up to this time was already there when the inbox was connected. */
       baselineAt?: number;
+      address?: string;
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
 export type WatchingInboxEntry = Extract<InboxWidgetEntry, { status: 'watching' }>;
 
 export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
+
+/** What an inbox with no mail says; null while it has mail to list. */
+export function emptyInboxNote(entry: WatchingInboxEntry, checkRunning: boolean): string | null {
+  if (entry.emails.length > 0) {
+    return null;
+  }
+  if (!entry.checking) {
+    return 'No new mail';
+  }
+  return checkRunning ? 'Checking for mail…' : 'Not checked yet';
+}
 
 /** What the watcher last saw in each offered inbox; the widget itself never asks a provider. */
 export async function readInboxWidget(
@@ -67,6 +79,7 @@ export async function readInboxWidget(
           emails: state.recent ?? [],
           checking: state.recent === undefined,
           baselineAt: state.baselineAt,
+          address: state.address,
         };
       }
       return { source, status: 'not-connected', reauth: state?.reauth === true };

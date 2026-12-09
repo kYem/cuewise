@@ -32,10 +32,22 @@ export function email(
 }
 
 /** What the watcher saves after a poll, newest first. */
-export async function seedInbox(source: InboxProviderId, recent: InboxNotice[]): Promise<void> {
+export async function seedInbox(
+  source: InboxProviderId,
+  recent: InboxNotice[],
+  address?: string
+): Promise<void> {
   await getStorage().set(
     inboxStateKey(source),
-    { status: 'watching', links: {}, newestAt: recent[0]?.receivedAt ?? 0, recent },
+    { status: 'watching', links: {}, newestAt: recent[0]?.receivedAt ?? 0, recent, address },
+    'local'
+  );
+}
+
+export async function seedUncheckedInbox(source: InboxProviderId): Promise<void> {
+  await getStorage().set(
+    inboxStateKey(source),
+    { status: 'watching', links: {}, newestAt: 0 },
     'local'
   );
 }

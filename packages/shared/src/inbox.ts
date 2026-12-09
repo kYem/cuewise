@@ -20,7 +20,12 @@ export interface InboxNotice {
 export type InboxAction = 'read' | 'trash';
 
 export type InboxFeed =
-  | { kind: 'emails'; emails: InboxNotice[] }
+  | {
+      kind: 'emails';
+      emails: InboxNotice[];
+      /** The connected account's own address, where the provider has exactly one. */
+      address?: string;
+    }
   /** Nothing connected, or no session can ask. */
   | { kind: 'not-connected' }
   | { kind: 'reauth' };

@@ -1,10 +1,18 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeSource, NOW, notice, poller } from './__fixtures__/inbox.fixtures';
+import {
+  fakeSource,
+  NOW,
+  notice,
+  poller,
+  seedUncheckedInbox,
+  watchingEntry,
+} from './__fixtures__/inbox.fixtures';
 import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
   countNewMail,
+  emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
   isUnseenEmail,
@@ -36,6 +44,34 @@ describe('readInboxWidget', () => {
     ]);
   });
 
+  it('keeps the account address the provider reports', async () => {
+    const source = fakeSource([]);
+    source.list.mockResolvedValue({ kind: 'emails', emails: [], address: 'kes@example.com' });
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+
+    expect(await readInboxWidget()).toEqual([
+      expect.objectContaining({ status: 'watching', address: 'kes@example.com' }),
+    ]);
+  });
+
+  it('saves the account address even when the mail has not changed', async () => {
+    const source = fakeSource([notice('e1')]);
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+    source.list.mockResolvedValue({
+      kind: 'emails',
+      emails: [notice('e1')],
+      address: 'kes@example.com',
+    });
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await readInboxWidget()).toEqual([
+      expect.objectContaining({ address: 'kes@example.com' }),
+    ]);
+  });
+
   it('keeps only the newest five', async () => {
     const source = fakeSource(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => notice(id)));
     offerInboxWidget([source]);
@@ -50,11 +86,7 @@ describe('readInboxWidget', () => {
     const source = fakeSource([]);
     offerInboxWidget([source]);
     localStorage.clear();
-    await getStorage().set(
-      'inboxWatch:resend',
-      { status: 'watching', links: {}, newestAt: 0 },
-      'local'
-    );
+    await seedUncheckedInbox();
 
     expect(await readInboxWidget()).toEqual([
       expect.objectContaining({ status: 'watching', checking: true }),
@@ -98,6 +130,24 @@ function watching(id: 'gmail' | 'resend', ages: number[]): InboxWidgetEntry {
     ),
   };
 }
+
+describe('emptyInboxNote', () => {
+  it('says nothing for an inbox with mail to list', () => {
+    expect(emptyInboxNote(watchingEntry({ emails: [notice('e1')] }), false)).toBeNull();
+  });
+
+  it('says no new mail for a checked inbox with none', () => {
+    expect(emptyInboxNote(watchingEntry(), false)).toBe('No new mail');
+  });
+
+  it('says checking while the first check runs', () => {
+    expect(emptyInboxNote(watchingEntry({ checking: true }), true)).toBe('Checking for mail…');
+  });
+
+  it('says not checked yet once a first check ends without saving mail', () => {
+    expect(emptyInboxNote(watchingEntry({ checking: true }), false)).toBe('Not checked yet');
+  });
+});
 
 describe('countNewMail', () => {
   const seenAt = NOW - 30 * 60_000;
