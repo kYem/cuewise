@@ -10,8 +10,7 @@ export default defineConfig({
   testMatch: '**/*.spec.ts',
   reporter: 'list',
   timeout: 30_000,
-  // Every spec runs its own `astro build` against the shared dist/ dir in
-  // beforeAll — parallel workers would race and corrupt each other's build.
+  globalSetup: './e2e/global-setup.ts',
   workers: 1,
   projects: [
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/home-*.spec.ts' },

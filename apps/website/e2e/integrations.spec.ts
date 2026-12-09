@@ -1,13 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { INTEGRATIONS } from '../src/lib/integrations';
 import { SITE } from '../src/lib/site';
+import { siteBuildDir } from './site-build';
 import { startSite } from './static-server';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 4532;
 const BASE = `http://localhost:${PORT}`;
 const PATHS = ['/integrations/', ...INTEGRATIONS.map(({ slug }) => `/integrations/${slug}/`)];
@@ -15,8 +12,7 @@ const PATHS = ['/integrations/', ...INTEGRATIONS.map(({ slug }) => `/integration
 let server: Server;
 
 test.beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@cuewise/website', 'build'], { cwd: ROOT, stdio: 'inherit' });
-  server = await startSite(path.join(ROOT, 'dist'), PORT);
+  server = await startSite(siteBuildDir(), PORT);
 });
 
 test.afterAll(async () => {
@@ -32,14 +28,23 @@ for (const integration of INTEGRATIONS) {
   });
 }
 
-test('the index lists every integration and marks Notion as coming soon', async ({ page }) => {
+test('the index lists every integration', async ({ page }) => {
   await page.goto(`${BASE}/integrations/`);
 
   for (const { name } of INTEGRATIONS) {
     await expect(page.getByRole('link', { name })).toBeVisible();
   }
-  await expect(page.locator('li', { hasText: 'Notion' })).toContainText('Coming soon');
 });
+
+const LIVE = INTEGRATIONS.filter(({ status }) => status === 'live');
+
+for (const { name } of LIVE) {
+  test(`the index does not mark ${name} as coming soon`, async ({ page }) => {
+    await page.goto(`${BASE}/integrations/`);
+
+    await expect(page.locator('li', { hasText: name }).getByText('Coming soon')).toHaveCount(0);
+  });
+}
 
 test('the sitemap lists every integration page', async ({ request }) => {
   const sitemap = await (await request.get(`${BASE}/sitemap-0.xml`)).text();
@@ -49,11 +54,13 @@ test('the sitemap lists every integration page', async ({ request }) => {
   }
 });
 
-test('the Notion page offers no install button', async ({ page }) => {
-  await page.goto(`${BASE}/integrations/notion/`);
+for (const { name, slug } of LIVE) {
+  test(`the ${name} page offers the install button`, async ({ page }) => {
+    await page.goto(`${BASE}/integrations/${slug}/`);
 
-  await expect(page.locator(`main a[href="${SITE.storeUrl}"]`)).toHaveCount(0);
-});
+    await expect(page.locator(`main a[href="${SITE.storeUrl}"]`).first()).toBeVisible();
+  });
+}
 
 test('nothing in the header or footer links to the integrations pages yet', async ({ page }) => {
   await page.goto(`${BASE}/`);

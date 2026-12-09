@@ -1,4 +1,4 @@
-import clips from './clips.json';
+import clips from './clips.json' with { type: 'json' };
 import { SITE } from './site';
 
 export type StepKey = 'today' | 'pomodoro' | 'focus' | 'recall' | 'insights' | 'backgrounds';

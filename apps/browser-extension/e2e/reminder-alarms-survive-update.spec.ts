@@ -1,7 +1,6 @@
 import { rmSync } from 'node:fs';
 import { expect, test, type Worker } from '@playwright/test';
 import {
-  buildExtension,
   bumpManifestVersion,
   copyDist,
   type ExtensionSession,
@@ -20,7 +19,6 @@ let extensionDir: string;
 let profileDir: string;
 
 test.beforeAll(() => {
-  buildExtension();
   extensionDir = copyDist();
 });
 

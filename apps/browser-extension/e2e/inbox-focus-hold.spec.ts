@@ -43,7 +43,9 @@ test.beforeAll(async () => {
       return;
     }
     if (offline) {
-      res.writeHead(503).end();
+      // A tiny retryAfter skips the client's 0.5-2s retry backoff, so a failed poll ends at once.
+      res.writeHead(503, { 'Content-Type': 'application/problem+json' });
+      res.end(JSON.stringify({ code: 'unavailable', retryAfter: 0.01 }));
       return;
     }
     if (req.url === '/v1/integrations/resend/emails') {
@@ -208,7 +210,7 @@ test('a session started from the timer holds mail, even after a new tab opens', 
 test('held mail arrives, with its chime and badge, when the session ends', async () => {
   const { worker } = session;
   await baseline(session);
-  const endsAt = await seedWorkSession(worker, 20);
+  const endsAt = await seedWorkSession(worker, 8);
   emails = [...emails, email('held')];
 
   await fireInboxWake(worker);
@@ -219,13 +221,13 @@ test('held mail arrives, with its chime and badge, when the session ends', async
     .poll(() => inboxNotificationIds(worker), { timeout: 40_000, intervals: [250] })
     .toEqual(['inbox:resend:held']);
   expect(Date.now() - endsAt).toBeLessThan(10_000);
-  expect(await chimeAttempted(worker)).toBe(true);
+  await expect.poll(() => chimeAttempted(worker)).toBe(true);
   await expect.poll(() => badge(worker)).toBe('1');
 });
 
 test('an inbox connected mid-session is recorded then, so its mail arrives at the end', async () => {
   const { worker } = session;
-  const endsAt = await seedWorkSession(worker, 20);
+  const endsAt = await seedWorkSession(worker, 8);
   emails = [email('old')];
 
   await fireInboxWake(worker);

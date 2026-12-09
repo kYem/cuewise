@@ -6,10 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type FrameLocator, type Page } from '@playwright/test';
 import { DOCK_STEPS, type StepKey } from '../../src/lib/home-content';
+import { buildSite } from '../site-build';
 import { startSite } from '../static-server';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const DIST_DIR = path.join(ROOT, 'dist');
 
 const WITH_DEMO_PORT = 4537;
 const WITHOUT_DEMO_PORT = 4538;
@@ -38,24 +38,26 @@ export interface DemoSites {
 
 export async function startDemoSites(): Promise<DemoSites> {
   runWebsiteScript('demo:fetch');
-  runWebsiteScript('build');
-  if (!existsSync(path.join(DIST_DIR, 'demo', 'index.html'))) {
-    throw new Error('dist/demo/index.html is missing, so nothing here would prove the demo runs');
+  const withDemoDir = mkdtempSync(path.join(tmpdir(), 'cuewise-site-with-demo-'));
+  buildSite(withDemoDir);
+  if (!existsSync(path.join(withDemoDir, 'demo', 'index.html'))) {
+    throw new Error('demo/index.html is missing, so nothing here would prove the demo runs');
   }
 
   const withoutDemoDir = mkdtempSync(path.join(tmpdir(), 'cuewise-site-without-demo-'));
-  cpSync(DIST_DIR, withoutDemoDir, {
+  cpSync(withDemoDir, withoutDemoDir, {
     recursive: true,
-    filter: (source) => !DEMO_FOLDERS.some((folder) => source === path.join(DIST_DIR, folder)),
+    filter: (source) => !DEMO_FOLDERS.some((folder) => source === path.join(withDemoDir, folder)),
   });
   const servers = [
-    await startSite(DIST_DIR, WITH_DEMO_PORT),
+    await startSite(withDemoDir, WITH_DEMO_PORT),
     await startSite(withoutDemoDir, WITHOUT_DEMO_PORT),
   ];
 
   return {
     async stop() {
       await Promise.all(servers.map(close));
+      rmSync(withDemoDir, { recursive: true, force: true });
       rmSync(withoutDemoDir, { recursive: true, force: true });
     },
   };

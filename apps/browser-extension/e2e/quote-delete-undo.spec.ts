@@ -1,11 +1,6 @@
 import type { Quote } from '@cuewise/shared';
 import { expect, type Page, test, type Worker } from '@playwright/test';
-import {
-  buildExtension,
-  type ExtensionSession,
-  launchExtension,
-  openNewTab,
-} from './extension-harness';
+import { type ExtensionSession, launchExtension, openNewTab } from './extension-harness';
 
 const UNDO_WINDOW_MS = 5_000;
 
@@ -22,10 +17,6 @@ function customQuote(id: string, text: string): Quote {
     viewCount: 0,
   };
 }
-
-test.beforeAll(() => {
-  buildExtension();
-});
 
 async function readCustomQuotes(worker: Worker): Promise<Quote[]> {
   return worker.evaluate(

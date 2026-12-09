@@ -1,17 +1,12 @@
-import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { siteBuildDir } from './site-build';
 import { startAttacker, startSite } from './static-server';
 
 // ENG-48: proves the player's real frame-ancestors header actually blocks a
 // stranger, not just that the header string looks right. The "attacker" page is
 // served from a different PORT than the player — different port means different
 // origin, so it is genuinely outside frame-ancestors' allowlist.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT, 'dist');
 const PLAYER_PORT = 4527;
 const ATTACKER_PORT = 4528;
 const VIDEO_ID = 'jfKfPfyJRdk';
@@ -20,8 +15,7 @@ let playerServer: Server;
 let attackerServer: Server;
 
 test.beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@cuewise/website', 'build'], { cwd: ROOT, stdio: 'inherit' });
-  playerServer = await startSite(DIST_DIR, PLAYER_PORT);
+  playerServer = await startSite(siteBuildDir(), PLAYER_PORT);
   attackerServer = await startAttacker(
     `<!doctype html><iframe id="target" src="http://localhost:${PLAYER_PORT}/player.html?v=${VIDEO_ID}"></iframe>`,
     ATTACKER_PORT

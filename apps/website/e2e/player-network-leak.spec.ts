@@ -1,19 +1,14 @@
-import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { siteBuildDir } from './site-build';
 import { startPlainSite } from './static-server';
 
 // ENG-48: proves the youtube-nocookie switch itself stops the ad/tracking leak,
 // against the REAL network (not a stub) — the whole point is to see what the embed
 // really contacts. No CSP header here on purpose: frame-src would also block a
 // youtube.com iframe and mask whether the nocookie switch is what's doing the work
-// (CSP's frame-ancestors/frame-src enforcement has its own spec). Builds fresh in
-// beforeAll so this checks what actually ships.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT, 'dist');
+// (CSP's frame-ancestors/frame-src enforcement has its own spec). Runs against a fresh
+// build so this checks what actually ships.
 const PORT = 4517;
 const BASE_URL = `http://localhost:${PORT}`;
 const VIDEO_ID = 'jfKfPfyJRdk';
@@ -23,8 +18,7 @@ const AD_TRACKING_HOST_PATTERNS = [/doubleclick/i, /googleads/i, /googlesyndicat
 let server: Server;
 
 test.beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@cuewise/website', 'build'], { cwd: ROOT, stdio: 'inherit' });
-  server = await startPlainSite(DIST_DIR, PORT);
+  server = await startPlainSite(siteBuildDir(), PORT);
 });
 
 test.afterAll(async () => {

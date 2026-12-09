@@ -1,6 +1,6 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { inboxNeedsReauth, markInboxReauth } from '../../inbox/inbox-watcher';
@@ -53,6 +53,7 @@ describe('Resend row in Settings › Inbox', () => {
     renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Resend' }));
+    await waitFor(() => expect(host.api.claimIntegration).toHaveBeenCalledOnce());
 
     const [[, returnUri, challenge]] = host.api.startIntegration.mock.calls;
     const [[, code, verifier]] = host.api.claimIntegration.mock.calls;

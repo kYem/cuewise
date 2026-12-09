@@ -1,13 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import type { Server } from 'node:http';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { siteBuildDir } from './site-build';
 import { startSite } from './static-server';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
-const DIST_DIR = path.join(ROOT, 'dist');
 const PORT = 4531;
 
 const API = '**/api/feedback/request';
@@ -15,9 +10,8 @@ const API = '**/api/feedback/request';
 let server: Server;
 
 test.beforeAll(async () => {
-  execFileSync('pnpm', ['--filter', '@cuewise/website', 'build'], { cwd: ROOT, stdio: 'inherit' });
   // Real middleware headers, so a CSP that blocked the form's script would fail these.
-  server = await startSite(DIST_DIR, PORT);
+  server = await startSite(siteBuildDir(), PORT);
 });
 
 test.afterAll(async () => {

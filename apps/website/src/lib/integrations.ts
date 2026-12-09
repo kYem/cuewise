@@ -1,4 +1,4 @@
-import clips from './clips.json';
+import clips from './clips.json' with { type: 'json' };
 
 export interface Integration {
   slug: string;
