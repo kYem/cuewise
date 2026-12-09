@@ -113,17 +113,17 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
 
   return (
     <div className="photo-text w-full max-w-2xl mx-auto text-center text-primary">
-      <div className="flex items-center justify-center gap-3 mb-3">
+      <div className="mx-auto mb-3 flex w-fit items-center justify-center gap-3 rounded-full px-3 py-1 photo-chip">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-primary">
           <Brain className="h-3.5 w-3.5" /> Recall
         </span>
         {topic && (
-          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-secondary">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-photo-secondary">
             <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
             {topic}
           </span>
         )}
-        {meta && <span className="text-[13px] text-secondary">· {meta}</span>}
+        {meta && <span className="text-[13px] text-photo-secondary">· {meta}</span>}
       </div>
 
       <h2 className="font-display font-medium tracking-tight text-[clamp(28px,4vw,46px)] leading-tight m-0">
@@ -210,7 +210,7 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
           )}
         </section>
       ) : (
-        <p className="mt-3 mb-0 text-[clamp(14px,1.4vw,16px)] text-secondary">
+        <p className="mt-3 mb-0 text-[clamp(14px,1.4vw,16px)] text-photo-secondary">
           Bring it to mind, then reveal
         </p>
       )}
