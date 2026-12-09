@@ -1,3 +1,5 @@
+import clips from './clips.json';
+
 export interface Integration {
   slug: string;
   name: string;
@@ -10,6 +12,8 @@ export interface Integration {
   faqs: { q: string; a: string }[];
   /** Alt text for src/assets/integrations/<slug>.webp; absent when there is no real screenshot. */
   shotAlt?: string;
+  /** Plays in place of the screenshot, which becomes its poster. */
+  clip?: { src: string; label: string };
 }
 
 export const INTEGRATIONS: readonly Integration[] = [
@@ -84,6 +88,11 @@ export const INTEGRATIONS: readonly Integration[] = [
     ],
     shotAlt:
       'Cuewise new tab in focus view with the Inbox list open, showing three emails from a Resend inbox',
+    clip: {
+      src: clips['resend-zoom'],
+      label:
+        'A new email arrives, the Inbox list opens under the mail icon, and the view zooms in on the Resend inbox with the new email at the top',
+    },
   },
   {
     slug: 'notion',

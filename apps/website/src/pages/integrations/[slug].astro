@@ -50,7 +50,11 @@ const shot =
     {shot && (
       <section class="section-pad shot-section">
         <div class="wrap">
-          <img class="integration-shot" src={shot.src} alt={integration.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
+          {integration.clip ? (
+            <video class="integration-shot" src={integration.clip.src} poster={shot.src} autoplay muted loop playsinline preload="metadata" width="1920" height="1080" aria-label={integration.clip.label}></video>
+          ) : (
+            <img class="integration-shot" src={shot.src} alt={integration.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
+          )}
         </div>
       </section>
     )}
