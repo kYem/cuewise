@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
 import sharp from 'sharp';
-import { buildDemoSeed } from '../public/scripts/demo-seed.js';
+import { buildDemoSeed, dailyBackgroundFor } from '../public/scripts/demo-seed.js';
 import { FPS, publishClip, startClip } from './lib/clip.mts';
 import { downloadRelease, sha256Hex } from './lib/demo-artifact.mts';
 import { extractZip } from './lib/unzip.mts';
@@ -134,6 +134,8 @@ async function main() {
     const now = Date.now();
     await worker.evaluate((entries) => chrome.storage.local.set(entries), {
       ...buildDemoSeed(new Date(now)),
+      dailyBackground: dailyBackgroundFor('forest', new Date(now)),
+      'settings.focusModeImageCategory': 'forest',
       syncSession: 'demo',
       'cuewise.sync.status': 'active',
       'settings.showInbox': true,
