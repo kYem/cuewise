@@ -16,6 +16,7 @@ import {
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
+  type WatchingInboxEntry,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
 import { InboxProviderLogo } from './InboxProviderLogo';
@@ -55,8 +56,9 @@ export function shortAddress(address: string): string {
   return `${address.slice(0, ADDRESS_HEAD)}…${address.slice(-ADDRESS_TAIL)}`;
 }
 
-function addresses(emails: InboxNotice[]): string[] {
-  return [...new Set(emails.flatMap((email) => (email.to ? [email.to] : [])))];
+function addresses(entry: WatchingInboxEntry): string[] {
+  const all = [...new Set(entry.emails.flatMap((email) => (email.to ? [email.to] : [])))];
+  return all.length === 0 && entry.address !== undefined ? [entry.address] : all;
 }
 
 function addressLabel(all: string[]): string {
@@ -65,8 +67,8 @@ function addressLabel(all: string[]): string {
 }
 
 /** The short label and, for its title, every address the inbox's mail went to. */
-export function inboxAddressLabel(emails: InboxNotice[]): { label: string; all: string } {
-  const all = addresses(emails);
+export function inboxAddressLabel(entry: WatchingInboxEntry): { label: string; all: string } {
+  const all = addresses(entry);
   return { label: addressLabel(all), all: all.join(', ') };
 }
 
@@ -315,11 +317,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               {solo?.source.label ?? 'Inbox'}
             </span>
             {solo && (
-              <span
-                className="truncate text-xs text-secondary"
-                title={addresses(solo.emails).join(', ')}
-              >
-                {addressLabel(addresses(solo.emails))}
+              <span className="truncate text-xs text-secondary" title={addresses(solo).join(', ')}>
+                {addressLabel(addresses(solo))}
               </span>
             )}
           </span>
@@ -386,7 +385,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
           >
             <div ref={list.contentRef}>
               {watching.map((entry) => {
-                const all = addresses(entry.emails);
+                const all = addresses(entry);
                 return (
                   <section
                     key={entry.source.id}

@@ -36,6 +36,34 @@ describe('readInboxWidget', () => {
     ]);
   });
 
+  it('keeps the account address the provider reports', async () => {
+    const source = fakeSource([]);
+    source.list.mockResolvedValue({ kind: 'emails', emails: [], address: 'kes@example.com' });
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+
+    expect(await readInboxWidget()).toEqual([
+      expect.objectContaining({ status: 'watching', address: 'kes@example.com' }),
+    ]);
+  });
+
+  it('saves the account address even when the mail has not changed', async () => {
+    const source = fakeSource([notice('e1')]);
+    offerInboxWidget([source]);
+    await pollInboxes(poller([source]).deps);
+    source.list.mockResolvedValue({
+      kind: 'emails',
+      emails: [notice('e1')],
+      address: 'kes@example.com',
+    });
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await readInboxWidget()).toEqual([
+      expect.objectContaining({ address: 'kes@example.com' }),
+    ]);
+  });
+
   it('keeps only the newest five', async () => {
     const source = fakeSource(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => notice(id)));
     offerInboxWidget([source]);

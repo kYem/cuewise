@@ -74,6 +74,15 @@ describe('ToolbarOverview', () => {
     expect(screen.getByText('1 new')).toBeInTheDocument();
   });
 
+  it('names the connected account on an empty inbox line', async () => {
+    await seedInbox('gmail', [], 'kes@example.com');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByText('kes@example.com')).toBeInTheDocument();
+  });
+
   it('says no new mail only on the inbox that is empty', async () => {
     await seedInbox('gmail', [email('g1', 1)]);
     await seedInbox('resend', []);

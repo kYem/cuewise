@@ -46,6 +46,7 @@ export type InboxWidgetEntry =
       checking: boolean;
       /** Mail received up to this time was already there when the inbox was connected. */
       baselineAt?: number;
+      address?: string;
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
@@ -67,6 +68,7 @@ export async function readInboxWidget(
           emails: state.recent ?? [],
           checking: state.recent === undefined,
           baselineAt: state.baselineAt,
+          address: state.address,
         };
       }
       return { source, status: 'not-connected', reauth: state?.reauth === true };

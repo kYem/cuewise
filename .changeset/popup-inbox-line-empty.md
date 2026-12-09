@@ -1,5 +1,7 @@
 ---
 "@cuewise/browser-extension": patch
+"@cuewise/app": patch
+"@cuewise/macos": patch
 ---
 
-The toolbar popup keeps each connected inbox's line, saying "No new mail" when it is empty.
+Each connected inbox keeps its line in the toolbar popup, and an empty Gmail still shows its account address.

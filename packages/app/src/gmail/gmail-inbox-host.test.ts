@@ -83,6 +83,7 @@ describe('Gmail unread list', () => {
           to: 'kes@example.com',
         },
       ],
+      address: 'kes@example.com',
     });
   });
 
@@ -102,7 +103,11 @@ describe('Gmail unread list', () => {
     });
     const { host, fetchFn } = await gmailHost([], { auth, statuses: [401] });
 
-    expect(await host.listUnread()).toEqual({ kind: 'emails', emails: [] });
+    expect(await host.listUnread()).toEqual({
+      kind: 'emails',
+      emails: [],
+      address: 'kes@example.com',
+    });
     expect(auth.forget).toHaveBeenCalledExactlyOnceWith('token-1');
     expect(fetchFn.mock.calls.at(-1)?.[1]?.headers).toEqual({ Authorization: 'Bearer token-2' });
   });

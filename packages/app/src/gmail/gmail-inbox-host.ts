@@ -249,7 +249,11 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
         return { kind: 'not-connected' };
       }
       try {
-        return { kind: 'emails', emails: await fetchNotices(account.email) };
+        return {
+          kind: 'emails',
+          emails: await fetchNotices(account.email),
+          address: account.email,
+        };
       } catch (error) {
         if (!(error instanceof GmailAuthRequiredError)) {
           throw error;

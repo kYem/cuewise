@@ -313,9 +313,9 @@ export const ToolbarOverview: React.FC<{
             <span className="flex-none font-medium text-primary">{entry.source.label}</span>
             <span
               className="min-w-0 flex-1 truncate text-secondary"
-              title={inboxAddressLabel(entry.emails).all}
+              title={inboxAddressLabel(entry).all}
             >
-              {inboxAddressLabel(entry.emails).label}
+              {inboxAddressLabel(entry).label}
             </span>
             {empty && (
               <span className="flex-none text-secondary">
