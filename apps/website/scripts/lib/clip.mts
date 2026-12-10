@@ -245,6 +245,36 @@ export function uploadClip(name: ClipName, file: string): string {
   return `${ASSETS_ORIGIN}/${key}`;
 }
 
+/** Encodes a clip's frames through an ffmpeg filter into an MP4 at `file`. */
+export function encodeClip(files: string[], filter: string, file: string): void {
+  const dir = path.dirname(files[0] ?? '');
+  execFileSync('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-framerate',
+    String(FPS),
+    '-i',
+    path.join(dir, 'f%04d.png'),
+    '-vf',
+    filter,
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-tune',
+    'animation',
+    '-pix_fmt',
+    'yuv420p',
+    '-crf',
+    '20',
+    '-movflags',
+    '+faststart',
+    '-an',
+    file,
+  ]);
+}
+
 /**
  * Encodes frames once per `[ffmpeg filter, clip]` output, uploads each video to the assets
  * bucket under a content-hashed name, and points the site's clip manifest at it.
@@ -254,31 +284,7 @@ export function publishClip(files: string[], outputs: [filter: string, name: Cli
   const manifest: Record<string, string> = JSON.parse(readFileSync(MANIFEST, 'utf8'));
   for (const [filter, name] of outputs) {
     const file = path.join(dir, `${name}.mp4`);
-    execFileSync('ffmpeg', [
-      '-y',
-      '-loglevel',
-      'error',
-      '-framerate',
-      String(FPS),
-      '-i',
-      path.join(dir, 'f%04d.png'),
-      '-vf',
-      filter,
-      '-c:v',
-      'libx264',
-      '-preset',
-      'slow',
-      '-tune',
-      'animation',
-      '-pix_fmt',
-      'yuv420p',
-      '-crf',
-      '20',
-      '-movflags',
-      '+faststart',
-      '-an',
-      file,
-    ]);
+    encodeClip(files, filter, file);
     manifest[name] = uploadClip(name, file);
     console.log(`${name} ${files.length} frames -> ${manifest[name]}`);
   }
