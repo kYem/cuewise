@@ -13,13 +13,7 @@ import { playStartSound } from '@cuewise/app/toolbar-overview';
 import '@cuewise/app/styles.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
-import {
-  configurePlatform,
-  getNotifier,
-  type InboxSource,
-  logger,
-  NoopScheduler,
-} from '@cuewise/shared';
+import { configurePlatform, getNotifier, logger, NoopScheduler } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
@@ -31,7 +25,6 @@ import { createTauriNotionHost, NOTION_RETURN_URI } from './notion/tauri-notion-
 import { createTauriConsentWindow, RESEND_RETURN_URI } from './oauth/tauri-consent-window';
 import { TauriNotifier, TauriScheduler, WebNotifier } from './platform';
 import { installExternalLinks } from './platform/external-links';
-import { openClickedNotification } from './platform/inbox-notification-click';
 import { createTauriOAuthDriver } from './platform/oauth-driver';
 import { initPosture } from './posture/posture-controller';
 import { createDirectSyncController, GOOGLE_RETURN_URI } from './sync/direct-sync-controller';
@@ -59,11 +52,10 @@ if (window.location.hash === '#glow') {
 
   const scheduler = inTauri ? new TauriScheduler() : new NoopScheduler();
   const storage = new LocalStorageKeyValueStore();
-  const tauriNotifier = inTauri ? new TauriNotifier() : null;
 
   configurePlatform({
     storage,
-    notifier: tauriNotifier ?? new WebNotifier(),
+    notifier: inTauri ? new TauriNotifier() : new WebNotifier(),
     scheduler,
     // Same reason sync passes `fetchFn` below — the production CSP and API CORS both
     // block webview fetch to api.cuewise.app.
@@ -80,16 +72,6 @@ if (window.location.hash === '#glow') {
   // we deliver the reminder here (the webview stays alive behind the tray). This
   // mirrors the extension's service worker. No-op under NoopScheduler.
   scheduler.onFire(handleReminderFire);
-
-  // Inbox polling waits for this, since only notifications sent after it report their clicks.
-  const clickedInboxSources: InboxSource[] = [];
-  const clicksHeard = (
-    tauriNotifier?.listenForClicks((id) => openClickedNotification(id, clickedInboxSources)) ??
-    Promise.resolve()
-  ).then(
-    () => undefined,
-    (error: unknown) => logger.error('Could not listen for notification clicks', error)
-  );
 
   // ENG-45 cloud sync: off by default. Set VITE_SYNC_API_BASE_URL locally (pointed at
   // `wrangler dev`, e.g. localhost:8787) to enable the Cloud Sync settings section and
@@ -161,8 +143,7 @@ if (window.location.hash === '#glow') {
     };
     window.addEventListener('focus', pollSoon);
     window.addEventListener('online', pollSoon);
-    clickedInboxSources.push(resendSource);
-    clicksHeard.then(pollSoon);
+    pollSoon();
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

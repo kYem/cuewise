@@ -1,25 +1,14 @@
-import { logger, NotificationBlockedError } from '@cuewise/shared';
+import { NotificationBlockedError } from '@cuewise/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const isPermissionGrantedMock = vi.fn<() => Promise<boolean>>();
 const requestPermissionMock = vi.fn<() => Promise<'granted' | 'denied' | 'default'>>();
 const sendNotificationMock = vi.fn();
-type ActionHandler = (event: {
-  actionId: string;
-  inputValue: string | null;
-  notification: { id: number } | null;
-}) => Promise<void>;
-const actionHandlers: ActionHandler[] = [];
-const unregisterMock = vi.fn(async () => {});
 
 vi.mock('@tauri-apps/plugin-notification', () => ({
   isPermissionGranted: () => isPermissionGrantedMock(),
   requestPermission: () => requestPermissionMock(),
   sendNotification: (options: unknown) => sendNotificationMock(options),
-  onAction: async (handler: ActionHandler) => {
-    actionHandlers.push(handler);
-    return { unregister: unregisterMock };
-  },
 }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }));
@@ -28,7 +17,6 @@ import { TauriNotifier, WebNotifier } from './index';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  actionHandlers.length = 0;
 });
 
 afterEach(() => {
@@ -57,11 +45,7 @@ describe('TauriNotifier.notify', () => {
     await new TauriNotifier().notify({ id: 'reminder-1', title: 'T', body: 'B' });
 
     expect(requestPermissionMock).not.toHaveBeenCalled();
-    expect(sendNotificationMock).toHaveBeenCalledWith({
-      id: expect.any(Number),
-      title: 'T',
-      body: 'B',
-    });
+    expect(sendNotificationMock).toHaveBeenCalledWith({ title: 'T', body: 'B' });
   });
 
   it('asks for permission once when it is missing, then sends', async () => {
@@ -71,11 +55,7 @@ describe('TauriNotifier.notify', () => {
     await new TauriNotifier().notify({ id: 'reminder-1', title: 'T', body: 'B' });
 
     expect(requestPermissionMock).toHaveBeenCalledOnce();
-    expect(sendNotificationMock).toHaveBeenCalledWith({
-      id: expect.any(Number),
-      title: 'T',
-      body: 'B',
-    });
+    expect(sendNotificationMock).toHaveBeenCalledWith({ title: 'T', body: 'B' });
   });
 
   it('sends nothing and rejects as blocked when permission is refused', async () => {
@@ -86,106 +66,6 @@ describe('TauriNotifier.notify', () => {
       new TauriNotifier().notify({ id: 'reminder-1', title: 'T', body: 'B' })
     ).rejects.toBeInstanceOf(NotificationBlockedError);
     expect(sendNotificationMock).not.toHaveBeenCalled();
-  });
-});
-
-function sentNumber(call: number): number {
-  const sent = sendNotificationMock.mock.calls[call];
-  expect(sent).toBeDefined();
-  return (sent?.[0] as { id: number } | undefined)?.id ?? -1;
-}
-
-async function tap(number: number | null, actionId = 'tap'): Promise<void> {
-  await Promise.all(
-    actionHandlers.map((handler) =>
-      handler({ actionId, inputValue: null, notification: number === null ? null : { id: number } })
-    )
-  );
-}
-
-describe('TauriNotifier.listenForClicks', () => {
-  beforeEach(() => {
-    isPermissionGrantedMock.mockResolvedValue(true);
-  });
-
-  it('hands a clicked notification its own id', async () => {
-    const notifier = new TauriNotifier();
-    const clicked = vi.fn();
-    await notifier.listenForClicks(clicked);
-    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
-    await notifier.notify({ id: 'inbox:resend:b', title: 'B', body: '' });
-
-    await tap(sentNumber(1));
-
-    expect(clicked).toHaveBeenCalledExactlyOnceWith('inbox:resend:b');
-  });
-
-  it('ignores an action other than a click on the notification', async () => {
-    const notifier = new TauriNotifier();
-    const clicked = vi.fn();
-    await notifier.listenForClicks(clicked);
-    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
-
-    await tap(sentNumber(0), 'snooze');
-
-    expect(clicked).not.toHaveBeenCalled();
-  });
-
-  it('hands null for a click it cannot match to a notification it sent', async () => {
-    const notifier = new TauriNotifier();
-    const clicked = vi.fn();
-    await notifier.listenForClicks(clicked);
-
-    await tap(null);
-    await tap(99);
-
-    expect(clicked.mock.calls).toEqual([[null], [null]]);
-  });
-
-  it('matches each notification to its id for its first click only', async () => {
-    const notifier = new TauriNotifier();
-    const clicked = vi.fn();
-    await notifier.listenForClicks(clicked);
-    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
-
-    await tap(sentNumber(0));
-    await tap(sentNumber(0));
-
-    expect(clicked.mock.calls).toEqual([['inbox:resend:a'], [null]]);
-  });
-
-  it('logs a failing handler instead of passing the failure to the plugin', async () => {
-    const notifier = new TauriNotifier();
-    const logged = vi.spyOn(logger, 'error').mockImplementation(() => {});
-    await notifier.listenForClicks(async () => {
-      throw new Error('open failed');
-    });
-    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
-
-    await expect(tap(sentNumber(0))).resolves.toBeUndefined();
-    expect(logged).toHaveBeenCalledOnce();
-  });
-
-  it('forgets the oldest notification once a hundred newer ones were sent', async () => {
-    const notifier = new TauriNotifier();
-    const clicked = vi.fn();
-    await notifier.listenForClicks(clicked);
-    for (let n = 0; n <= 100; n++) {
-      await notifier.notify({ id: `inbox:resend:${n}`, title: 'T', body: '' });
-    }
-
-    await tap(sentNumber(0));
-    await tap(sentNumber(100));
-
-    expect(clicked.mock.calls).toEqual([[null], ['inbox:resend:100']]);
-  });
-
-  it('stops listening when disposed', async () => {
-    const dispose = await new TauriNotifier().listenForClicks(vi.fn());
-
-    dispose();
-
-    expect(unregisterMock).toHaveBeenCalledOnce();
   });
 });
 

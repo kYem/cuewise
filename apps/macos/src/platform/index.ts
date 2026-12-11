@@ -10,7 +10,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
   isPermissionGranted,
-  onAction,
   requestPermission,
   sendNotification,
 } from '@tauri-apps/plugin-notification';
@@ -44,12 +43,6 @@ export class WebNotifier implements Notifier {
   }
 }
 
-// The plugin reports a click by number; only the last this many sent can be matched to their id.
-const CLICKABLE_KEPT = 100;
-// Numbers start at a random point below 2^30, so after a reload a click on an older notification
-// is unlikely to match a new one.
-const firstNumber = (): number => 1 + Math.floor(Math.random() * 2 ** 30);
-
 /**
  * Native OS notifications via the Tauri notification plugin — these fire even
  * when the window is hidden, which the extension's tab-scoped web notifications
@@ -57,9 +50,6 @@ const firstNumber = (): number => 1 + Math.floor(Math.random() * 2 ** 30);
  * gesture-restricted web API).
  */
 export class TauriNotifier implements Notifier {
-  private nextNumber = firstNumber();
-  private readonly clickable = new Map<number, string>();
-
   async notify(opts: NotifyOptions): Promise<void> {
     let granted = await isPermissionGranted();
     if (!granted) {
@@ -68,40 +58,7 @@ export class TauriNotifier implements Notifier {
     if (!granted) {
       throw new NotificationBlockedError();
     }
-    const number = this.nextNumber++;
-    this.clickable.set(number, opts.id);
-    if (this.clickable.size > CLICKABLE_KEPT) {
-      this.clickable.delete(this.clickable.keys().next().value as number);
-    }
-    sendNotification({ id: number, title: opts.title, body: opts.body });
-  }
-
-  /**
-   * Only notifications sent after the listener is registered report their clicks; `null` for one
-   * this webview can no longer match to its id.
-   */
-  async listenForClicks(handler: (id: string | null) => void | Promise<void>): Promise<() => void> {
-    const listener = await onAction(async (event) => {
-      if (event.actionId !== 'tap') {
-        return;
-      }
-      const number = event.notification?.id;
-      let id: string | null = null;
-      if (number !== undefined) {
-        id = this.clickable.get(number) ?? null;
-        this.clickable.delete(number);
-      }
-      try {
-        await handler(id);
-      } catch (error) {
-        logger.error('Notification click handler failed', { id, error });
-      }
-    });
-    return () => {
-      listener.unregister().catch((error: unknown) => {
-        logger.warn('Could not stop listening for notification clicks', { error });
-      });
-    };
+    sendNotification({ title: opts.title, body: opts.body });
   }
 
   async clear(_id: string): Promise<void> {

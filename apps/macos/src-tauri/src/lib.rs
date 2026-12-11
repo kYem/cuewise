@@ -24,11 +24,6 @@ fn reveal(app: &AppHandle, hash: Option<&str>) {
     }
 }
 
-#[tauri::command]
-fn reveal_main_window(app: AppHandle) {
-    reveal(&app, None);
-}
-
 /// Build and run the Cuewise desktop app. It stays resident like a menu-bar
 /// companion: the window's close button hides to the tray (so nudges keep
 /// firing), the tray offers quick actions, and re-opening from the Dock reveals
@@ -58,8 +53,7 @@ pub fn run() {
             posture::calibrate_posture,
             posture::set_posture_sensitivity,
             glow::show_glow,
-            glow::hide_glow,
-            reveal_main_window
+            glow::hide_glow
         ])
         .setup(|app| {
             // The one tray menu: created once here with the fixed items, then only
