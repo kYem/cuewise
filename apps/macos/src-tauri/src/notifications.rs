@@ -63,8 +63,8 @@ impl Delegate {
     }
 }
 
-/// The notification center raises an Objective-C exception, which aborts us, outside an app
-/// bundle, as under `tauri dev`.
+/// None outside an `.app` bundle (as under `tauri dev`), where the center raises an
+/// Objective-C exception that aborts the app.
 fn center() -> Option<Retained<UNUserNotificationCenter>> {
     let in_bundle = NSBundle::mainBundle()
         .bundlePath()
@@ -73,7 +73,8 @@ fn center() -> Option<Retained<UNUserNotificationCenter>> {
     in_bundle.then(UNUserNotificationCenter::currentNotificationCenter)
 }
 
-/// Must run on the main thread before the app finishes launching, so launch clicks arrive.
+/// Call from Tauri's `setup` (inside `applicationDidFinishLaunching:`); a later delegate
+/// misses the click that launched the app.
 pub fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
     let Some(center) = center() else {
@@ -86,7 +87,10 @@ pub fn init(app: &AppHandle) {
     std::mem::forget(delegate);
 }
 
-fn reply<T: 'static>() -> (impl Fn(T) + 'static, oneshot::Receiver<T>) {
+const NO_BUNDLE: &str = "notifications need the app bundle";
+const NO_REPLY: &str = "macOS dropped the notification request without replying";
+
+fn reply<T: Send + 'static>() -> (impl Fn(T) + Send + Sync + 'static, oneshot::Receiver<T>) {
     let (tx, rx) = oneshot::channel();
     let tx = Mutex::new(Some(tx));
     let send = move |value| {
@@ -117,31 +121,45 @@ pub async fn notification_permission() -> Permission {
         });
         center.getNotificationSettingsWithCompletionHandler(&done);
     }
-    match rx.await {
-        Ok(UNAuthorizationStatus::Denied) => Permission::Denied,
-        Ok(UNAuthorizationStatus::NotDetermined) | Err(_) => Permission::Unknown,
-        Ok(_) => Permission::Granted,
+    rx.await.map_or(Permission::Unknown, permission_from)
+}
+
+fn permission_from(status: UNAuthorizationStatus) -> Permission {
+    match status {
+        UNAuthorizationStatus::Denied => Permission::Denied,
+        UNAuthorizationStatus::NotDetermined => Permission::Unknown,
+        _ => Permission::Granted,
     }
 }
 
 #[tauri::command]
-pub async fn request_notification_permission() -> bool {
+pub async fn request_notification_permission() -> Result<bool, String> {
     let (send, rx) = reply();
     {
         let Some(center) = center() else {
-            return false;
+            return Err(NO_BUNDLE.into());
         };
-        let done = RcBlock::new(move |granted: Bool, _error: *mut NSError| send(granted.as_bool()));
+        let done = RcBlock::new(move |granted: Bool, error: *mut NSError| {
+            send(match unsafe { error.as_ref() } {
+                Some(e) => Err(e.localizedDescription().to_string()),
+                None => Ok(granted.as_bool()),
+            })
+        });
         let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
         center.requestAuthorizationWithOptions_completionHandler(options, &done);
     }
-    rx.await.unwrap_or(false)
+    rx.await.map_err(|_| NO_REPLY.to_string())?
 }
 
 /// Hands the notification to macOS; `done` gets the error, if any.
-pub fn post(id: &str, title: &str, body: &str, done: impl Fn(Option<String>) + 'static) {
+pub fn post(
+    id: &str,
+    title: &str,
+    body: &str,
+    done: impl Fn(Option<String>) + Send + Sync + 'static,
+) {
     let Some(center) = center() else {
-        done(Some("notifications need the app bundle".into()));
+        done(Some(NO_BUNDLE.into()));
         return;
     };
     let content = UNMutableNotificationContent::new();
@@ -162,7 +180,9 @@ pub fn post(id: &str, title: &str, body: &str, done: impl Fn(Option<String>) + '
 pub async fn show_notification(id: String, title: String, body: String) -> Result<(), String> {
     let (send, rx) = reply();
     post(&id, &title, &body, send);
-    rx.await.map_err(|e| e.to_string())?.map_or(Ok(()), Err)
+    rx.await
+        .map_err(|_| NO_REPLY.to_string())?
+        .map_or(Ok(()), Err)
 }
 
 #[tauri::command]
@@ -171,5 +191,30 @@ pub fn clear_notification(id: String) {
         let ids = NSArray::from_retained_slice(&[NSString::from_str(&id)]);
         center.removeDeliveredNotificationsWithIdentifiers(&ids);
         center.removePendingNotificationRequestsWithIdentifiers(&ids);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_refusal_reads_as_denied() {
+        assert!(matches!(
+            permission_from(UNAuthorizationStatus::Denied),
+            Permission::Denied
+        ));
+        assert!(matches!(
+            permission_from(UNAuthorizationStatus::NotDetermined),
+            Permission::Unknown
+        ));
+        assert!(matches!(
+            permission_from(UNAuthorizationStatus::Authorized),
+            Permission::Granted
+        ));
+        assert!(matches!(
+            permission_from(UNAuthorizationStatus::Provisional),
+            Permission::Granted
+        ));
     }
 }

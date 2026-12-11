@@ -38,11 +38,7 @@ export class WebNotifier implements Notifier {
   }
 }
 
-/**
- * Native macOS notifications through the Rust core (`src-tauri/src/notifications.rs`). They
- * fire while the window is hidden, and a newer one with the same id replaces the delivered one.
- * Permission is requested on first use.
- */
+/** Native macOS notifications that fire while the window is hidden; a newer one with the same id replaces the delivered one. */
 export class TauriNotifier implements Notifier {
   async notify(opts: NotifyOptions): Promise<void> {
     let permission = await this.permission();

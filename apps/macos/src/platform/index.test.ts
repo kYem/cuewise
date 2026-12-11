@@ -26,7 +26,7 @@ function commandsSent(): string[] {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 afterEach(() => {
@@ -48,12 +48,19 @@ describe('TauriNotifier.permission', () => {
 describe('TauriNotifier.notify', () => {
   const reminder = { id: 'reminder-1', title: 'T', body: 'B' };
 
-  it('sends with its id, without asking, when permission is already granted', async () => {
+  it('sends without asking when permission is already granted', async () => {
     nativeCore('granted');
 
     await new TauriNotifier().notify(reminder);
 
-    expect(commandsSent()).not.toContain('request_notification_permission');
+    expect(commandsSent()).toEqual(['notification_permission', 'show_notification']);
+  });
+
+  it('sends with its id, so a newer one replaces the delivered one', async () => {
+    nativeCore('granted');
+
+    await new TauriNotifier().notify(reminder);
+
     expect(invokeMock).toHaveBeenCalledWith('show_notification', reminder);
   });
 
@@ -84,24 +91,33 @@ describe('TauriNotifier.notify', () => {
     expect(commandsSent()).toEqual(['notification_permission']);
   });
 
-  it('rejects when macOS does not accept the notification', async () => {
+  it('rejects with the reason when macOS does not accept the notification', async () => {
+    const reason = 'Notifications are not allowed for this application';
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'show_notification') {
-        throw 'notifications need the app bundle';
+        throw reason;
       }
       return 'granted';
     });
 
-    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(
-      'notifications need the app bundle'
-    );
+    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(reason);
+  });
+
+  it('rejects with the reason when the permission request fails', async () => {
+    const reason = 'notifications need the app bundle';
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'request_notification_permission') {
+        throw reason;
+      }
+      return 'unknown';
+    });
+
+    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(reason);
   });
 });
 
 describe('TauriNotifier.clear', () => {
   it('removes the notification with that id', async () => {
-    nativeCore('granted');
-
     await new TauriNotifier().clear('reminder-1');
 
     expect(invokeMock).toHaveBeenCalledWith('clear_notification', { id: 'reminder-1' });
