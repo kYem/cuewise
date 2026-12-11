@@ -9,7 +9,14 @@ async function openedInBrowser(id: string, sources: readonly InboxSource[]): Pro
   }
   try {
     const url = await inboxNotificationUrl(id, sources);
-    return url !== null && (await openExternal(url));
+    if (url === null) {
+      return false;
+    }
+    if (!(await openExternal(url))) {
+      logger.warn('Refused to open a non-web link from an inbox notification', { id });
+      return false;
+    }
+    return true;
   } catch (error) {
     logger.warn('Could not open the page an inbox notification points at', { id, error });
     return false;
