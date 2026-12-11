@@ -11,17 +11,17 @@ vi.mock('@cuewise/app', () => ({
   inboxNotificationUrl: () => urlMock(),
 }));
 
-import { openInboxNotification } from './inbox-notification-click';
+import { openClickedNotification } from './inbox-notification-click';
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('openInboxNotification', () => {
+describe('openClickedNotification', () => {
   it('opens the email a clicked notification points at', async () => {
     urlMock.mockResolvedValue('https://resend.com/emails/e1');
 
-    await openInboxNotification('inbox:resend:e1', []);
+    await openClickedNotification('inbox:resend:e1', []);
 
     expect(openMock).toHaveBeenCalledExactlyOnceWith('https://resend.com/emails/e1');
     expect(invokeMock).not.toHaveBeenCalled();
@@ -30,7 +30,7 @@ describe('openInboxNotification', () => {
   it('brings Cuewise forward when the notification points at nothing outside it', async () => {
     urlMock.mockResolvedValue(null);
 
-    await openInboxNotification('inbox:resend:reauth', []);
+    await openClickedNotification('inbox:resend:reauth', []);
 
     expect(invokeMock).toHaveBeenCalledExactlyOnceWith('reveal_main_window');
     expect(openMock).not.toHaveBeenCalled();
@@ -39,17 +39,26 @@ describe('openInboxNotification', () => {
   it('brings Cuewise forward instead of handing a non-web URL to the OS', async () => {
     urlMock.mockResolvedValue('file:///etc/passwd');
 
-    await openInboxNotification('inbox:resend:e1', []);
+    await openClickedNotification('inbox:resend:e1', []);
 
     expect(openMock).not.toHaveBeenCalled();
     expect(invokeMock).toHaveBeenCalledExactlyOnceWith('reveal_main_window');
   });
 
-  it('leaves a click on any other notification alone', async () => {
-    await openInboxNotification('reminder-1', []);
+  it('brings Cuewise forward when the browser cannot be opened', async () => {
+    urlMock.mockResolvedValue('https://resend.com/emails/e1');
+    openMock.mockRejectedValueOnce(new Error('no browser'));
+
+    await openClickedNotification('inbox:resend:e1', []);
+
+    expect(invokeMock).toHaveBeenCalledExactlyOnceWith('reveal_main_window');
+  });
+
+  it('brings Cuewise forward for a reminder or an unmatched click', async () => {
+    await openClickedNotification('reminder-1', []);
+    await openClickedNotification(null, []);
 
     expect(urlMock).not.toHaveBeenCalled();
-    expect(openMock).not.toHaveBeenCalled();
-    expect(invokeMock).not.toHaveBeenCalled();
+    expect(invokeMock).toHaveBeenCalledTimes(2);
   });
 });

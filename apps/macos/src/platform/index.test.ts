@@ -131,7 +131,7 @@ describe('TauriNotifier.listenForClicks', () => {
     expect(clicked).not.toHaveBeenCalled();
   });
 
-  it('ignores a click it cannot match to a notification it sent', async () => {
+  it('hands null for a click it cannot match to a notification it sent', async () => {
     const notifier = new TauriNotifier();
     const clicked = vi.fn();
     await notifier.listenForClicks(clicked);
@@ -139,10 +139,10 @@ describe('TauriNotifier.listenForClicks', () => {
     await tap(null);
     await tap(99);
 
-    expect(clicked).not.toHaveBeenCalled();
+    expect(clicked.mock.calls).toEqual([[null], [null]]);
   });
 
-  it('hands each notification to the handler for its first click only', async () => {
+  it('matches each notification to its id for its first click only', async () => {
     const notifier = new TauriNotifier();
     const clicked = vi.fn();
     await notifier.listenForClicks(clicked);
@@ -151,7 +151,7 @@ describe('TauriNotifier.listenForClicks', () => {
     await tap(sentNumber(0));
     await tap(sentNumber(0));
 
-    expect(clicked).toHaveBeenCalledOnce();
+    expect(clicked.mock.calls).toEqual([['inbox:resend:a'], [null]]);
   });
 
   it('logs a failing handler instead of passing the failure to the plugin', async () => {
@@ -177,7 +177,7 @@ describe('TauriNotifier.listenForClicks', () => {
     await tap(sentNumber(0));
     await tap(sentNumber(100));
 
-    expect(clicked).toHaveBeenCalledExactlyOnceWith('inbox:resend:100');
+    expect(clicked.mock.calls).toEqual([[null], ['inbox:resend:100']]);
   });
 
   it('stops listening when disposed', async () => {

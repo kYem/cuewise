@@ -3,20 +3,26 @@ import { type InboxSource, logger } from '@cuewise/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { openExternal } from './external-links';
 
-/** Opens what a clicked inbox notification points at, or brings Cuewise forward. */
-export async function openInboxNotification(
-  id: string,
+async function openedInBrowser(id: string, sources: readonly InboxSource[]): Promise<boolean> {
+  if (!isInboxNotification(id)) {
+    return false;
+  }
+  try {
+    const url = await inboxNotificationUrl(id, sources);
+    return url !== null && (await openExternal(url));
+  } catch (error) {
+    logger.warn('Could not open the page an inbox notification points at', { id, error });
+    return false;
+  }
+}
+
+/** Opens the email a clicked inbox notification points at; any other click brings Cuewise forward. */
+export async function openClickedNotification(
+  id: string | null,
   sources: readonly InboxSource[]
 ): Promise<void> {
-  if (!isInboxNotification(id)) {
+  if (id !== null && (await openedInBrowser(id, sources))) {
     return;
-  }
-  const url = await inboxNotificationUrl(id, sources);
-  if (url !== null && (await openExternal(url))) {
-    return;
-  }
-  if (url !== null) {
-    logger.warn('Refused to open a non-web link from an inbox notification', { id });
   }
   await invoke('reveal_main_window');
 }

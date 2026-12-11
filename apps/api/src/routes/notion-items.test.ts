@@ -230,6 +230,21 @@ describe('GET /v1/integrations/notion/items', () => {
     });
   });
 
+  it('asks for a reconnect when a concurrent request refused the grant during this one', async () => {
+    const { headers, store, userId } = await connectedNotionUser();
+    const stored = await store.getProviderConnection(userId, 'notion');
+    const queryRows = vi.fn(async () => {
+      await store.refuseProviderConnection(userId, 'notion', {
+        tokenFingerprint: stored?.tokenFingerprint ?? '',
+      });
+      throw new NotionAuthError('revoked');
+    });
+
+    const res = await getItems(headers, stubNotionClient({ queryRows }));
+
+    expect(((await res.json()) as { code: string }).code).toBe('provider_reauth_required');
+  });
+
   it('answers 500 and keeps the grant when the client throws something that is not a notion fault', async () => {
     const errorSpy = spyOnLoggerError();
     const queryRows = vi.fn(async () => {

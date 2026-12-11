@@ -25,7 +25,7 @@ import { createTauriNotionHost, NOTION_RETURN_URI } from './notion/tauri-notion-
 import { createTauriConsentWindow, RESEND_RETURN_URI } from './oauth/tauri-consent-window';
 import { TauriNotifier, TauriScheduler, WebNotifier } from './platform';
 import { installExternalLinks } from './platform/external-links';
-import { openInboxNotification } from './platform/inbox-notification-click';
+import { openClickedNotification } from './platform/inbox-notification-click';
 import { createTauriOAuthDriver } from './platform/oauth-driver';
 import { initPosture } from './posture/posture-controller';
 import { createDirectSyncController, GOOGLE_RETURN_URI } from './sync/direct-sync-controller';
@@ -147,7 +147,7 @@ if (window.location.hash === '#glow') {
     window.addEventListener('online', pollSoon);
     // Registered before the first poll, since only later notifications report their clicks.
     (
-      tauriNotifier?.listenForClicks((id) => openInboxNotification(id, [resendSource])) ??
+      tauriNotifier?.listenForClicks((id) => openClickedNotification(id, [resendSource])) ??
       Promise.resolve()
     )
       .catch((error: unknown) => logger.error('Could not listen for notification clicks', error))

@@ -76,19 +76,20 @@ export class TauriNotifier implements Notifier {
     sendNotification({ id: number, title: opts.title, body: opts.body });
   }
 
-  /** Only notifications sent after the listener is registered report their clicks. */
-  async listenForClicks(handler: (id: string) => void | Promise<void>): Promise<() => void> {
+  /**
+   * Only notifications sent after the listener is registered report their clicks; `null` for one
+   * this webview can no longer match to its id.
+   */
+  async listenForClicks(handler: (id: string | null) => void | Promise<void>): Promise<() => void> {
     const listener = await onAction(async (event) => {
       if (event.actionId !== 'tap') {
         return;
       }
       const number = event.notification?.id;
-      const id = number === undefined ? undefined : this.clickable.get(number);
-      if (number === undefined || id === undefined) {
-        logger.debug('A notification click matched no notification still kept', { number });
-        return;
+      const id = (number === undefined ? undefined : this.clickable.get(number)) ?? null;
+      if (number !== undefined) {
+        this.clickable.delete(number);
       }
-      this.clickable.delete(number);
       try {
         await handler(id);
       } catch (error) {
