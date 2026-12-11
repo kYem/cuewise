@@ -62,8 +62,8 @@ impl Delegate {
     }
 }
 
-/// Fails outside an `.app` bundle (as under `tauri dev`), where the center raises an
-/// Objective-C exception that aborts the app.
+/// Outside an `.app` bundle (as under `tauri dev`) the center raises an Objective-C exception
+/// that aborts the app, so this returns `NotificationsUnavailable` instead.
 fn center() -> Result<Retained<UNUserNotificationCenter>, Error> {
     static IN_BUNDLE: OnceLock<bool> = OnceLock::new();
     let in_bundle = *IN_BUNDLE.get_or_init(|| {
@@ -121,9 +121,11 @@ pub enum Permission {
 
 fn permission_from(status: UNAuthorizationStatus) -> Permission {
     match status {
+        UNAuthorizationStatus::Authorized
+        | UNAuthorizationStatus::Provisional
+        | UNAuthorizationStatus::Ephemeral => Permission::Granted,
         UNAuthorizationStatus::Denied => Permission::Denied,
-        UNAuthorizationStatus::NotDetermined => Permission::Unknown,
-        _ => Permission::Granted,
+        _ => Permission::Unknown,
     }
 }
 
@@ -174,7 +176,12 @@ async fn add(id: &str, title: &str, body: &str) -> Result<(), Error> {
 
 #[tauri::command]
 pub async fn notification_permission() -> Permission {
-    permission().await.unwrap_or(Permission::Unknown)
+    permission().await.unwrap_or_else(|e| {
+        if !matches!(e, Error::NotificationsUnavailable) {
+            eprintln!("notification permission check failed: {e}");
+        }
+        Permission::Unknown
+    })
 }
 
 /// While permission is undecided this returns at once and macOS shows its prompt; the
@@ -231,5 +238,21 @@ mod tests {
             permission_from(UNAuthorizationStatus::Provisional),
             Permission::Granted
         ));
+    }
+
+    #[test]
+    fn the_frontend_reads_permission_and_blocked_as_agreed() {
+        assert_eq!(
+            serde_json::to_value(Permission::Granted).unwrap(),
+            "granted"
+        );
+        assert_eq!(
+            serde_json::to_value(Permission::Unknown).unwrap(),
+            "unknown"
+        );
+        assert_eq!(
+            serde_json::to_value(Error::NotificationsBlocked).unwrap()["kind"],
+            "notifications_blocked"
+        );
     }
 }

@@ -12,9 +12,8 @@ import { isCommandError } from './command-error';
 
 /**
  * Platform adapters for the Tauri build. Storage is `LocalStorageKeyValueStore`
- * (wired in main.tsx — the WKWebView has localStorage), notifications go through
- * the Rust core, and scheduling delegates to the Rust core so wakes fire while
- * the window is hidden.
+ * (wired in main.tsx — the WKWebView has localStorage). In the Tauri shell, notifications
+ * and scheduling go through the Rust core so they fire while the window is hidden.
  */
 
 /** Web Notification API notifier — works inside the Tauri WKWebView. */
