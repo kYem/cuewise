@@ -207,6 +207,14 @@ pub async fn show_notification(id: String, title: String, body: String) -> Resul
     }
 }
 
+/// Never asks: a prompt the app restarts under, as after an update, leaves it reading denied.
+pub async fn show_if_allowed(id: &str, title: &str, body: &str) -> Result<(), Error> {
+    match permission().await? {
+        Permission::Granted => add(id, title, body).await,
+        _ => Ok(()),
+    }
+}
+
 #[tauri::command]
 pub fn clear_notification(id: String) {
     if let Ok(center) = center() {

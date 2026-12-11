@@ -40,7 +40,7 @@ async fn check_and_install(app: &AppHandle) -> tauri_plugin_updater::Result<()> 
 fn notify(title: &str, body: &str) {
     let (title, body) = (title.to_owned(), body.to_owned());
     tauri::async_runtime::spawn(async move {
-        let shown = crate::notifications::show_notification("update".into(), title, body).await;
+        let shown = crate::notifications::show_if_allowed("update", &title, &body).await;
         if let Err(e) = shown {
             eprintln!("failed to show update notification: {e}");
         }
