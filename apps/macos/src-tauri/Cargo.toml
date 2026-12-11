@@ -26,6 +26,8 @@ tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
 tauri-plugin-deep-link = "2"
 tauri-plugin-http = "2"
 tauri-plugin-notification = "2"
+# A floor only: before 4.19, a click on a notification without buttons is never reported.
+notify-rust = { version = "4.19", default-features = false }
 tauri-plugin-shell = "2"
 tauri-plugin-updater = "2"
 serde = { version = "1", features = ["derive"] }
