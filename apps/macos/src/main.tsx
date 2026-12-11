@@ -13,7 +13,13 @@ import { playStartSound } from '@cuewise/app/toolbar-overview';
 import '@cuewise/app/styles.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
-import { configurePlatform, getNotifier, logger, NoopScheduler } from '@cuewise/shared';
+import {
+  configurePlatform,
+  getNotifier,
+  type InboxSource,
+  logger,
+  NoopScheduler,
+} from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { createSessionApiClient, SYNC_PULL_WAKE_ID } from '@cuewise/sync-client';
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http';
@@ -74,6 +80,16 @@ if (window.location.hash === '#glow') {
   // we deliver the reminder here (the webview stays alive behind the tray). This
   // mirrors the extension's service worker. No-op under NoopScheduler.
   scheduler.onFire(handleReminderFire);
+
+  // Registered before anything notifies, since only later notifications report their clicks.
+  const clickedInboxSources: InboxSource[] = [];
+  const clicksHeard = (
+    tauriNotifier?.listenForClicks((id) => openClickedNotification(id, clickedInboxSources)) ??
+    Promise.resolve()
+  ).then(
+    () => undefined,
+    (error: unknown) => logger.error('Could not listen for notification clicks', error)
+  );
 
   // ENG-45 cloud sync: off by default. Set VITE_SYNC_API_BASE_URL locally (pointed at
   // `wrangler dev`, e.g. localhost:8787) to enable the Cloud Sync settings section and
@@ -145,13 +161,8 @@ if (window.location.hash === '#glow') {
     };
     window.addEventListener('focus', pollSoon);
     window.addEventListener('online', pollSoon);
-    // Registered before the first poll, since only later notifications report their clicks.
-    (
-      tauriNotifier?.listenForClicks((id) => openClickedNotification(id, [resendSource])) ??
-      Promise.resolve()
-    )
-      .catch((error: unknown) => logger.error('Could not listen for notification clicks', error))
-      .finally(pollSoon);
+    clickedInboxSources.push(resendSource);
+    clicksHeard.then(pollSoon);
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

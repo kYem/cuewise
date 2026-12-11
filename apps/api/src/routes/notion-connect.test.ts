@@ -1315,11 +1315,7 @@ describe('GET /v1/integrations/notion', () => {
 
   it('asks for a reconnect once the grant was refused', async () => {
     const { headers, store, userId } = await connectedNotionUser();
-    const connection = await store.getProviderConnection(userId, 'notion');
-    expect(connection).not.toBeNull();
-    await store.refuseProviderConnection(userId, 'notion', {
-      tokenFingerprint: connection?.tokenFingerprint ?? '',
-    });
+    await store.refuseProviderConnection(userId, 'notion', await currentToken(store, userId));
 
     const res = await status(headers);
 

@@ -232,11 +232,9 @@ describe('GET /v1/integrations/notion/items', () => {
 
   it('asks for a reconnect when a concurrent request refused the grant during this one', async () => {
     const { headers, store, userId } = await connectedNotionUser();
-    const stored = await store.getProviderConnection(userId, 'notion');
+    const token = await currentToken(store, userId);
     const queryRows = vi.fn(async () => {
-      await store.refuseProviderConnection(userId, 'notion', {
-        tokenFingerprint: stored?.tokenFingerprint ?? '',
-      });
+      await store.refuseProviderConnection(userId, 'notion', token);
       throw new NotionAuthError('revoked');
     });
 

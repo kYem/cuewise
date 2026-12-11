@@ -1,4 +1,6 @@
 ---
+"@cuewise/browser-extension": patch
+"@cuewise/app": patch
 "@cuewise/macos": patch
 "@cuewise/api": patch
 ---

@@ -911,18 +911,16 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
     provider: string,
     used: FingerprintedToken
   ): Promise<boolean> {
+    const holdsToken = 'WHERE user_id = ? AND provider = ? AND token_fingerprint = ?';
     const [, dropped] = await this.db.batch([
       this.db
         .prepare(
           `INSERT OR REPLACE INTO provider_refusals (user_id, provider, refused_at)
-           SELECT user_id, provider, ? FROM provider_tokens
-            WHERE user_id = ? AND provider = ? AND token_fingerprint = ?`
+           SELECT user_id, provider, ? FROM provider_tokens ${holdsToken}`
         )
         .bind(this.now(), userId, provider, used.tokenFingerprint),
       this.db
-        .prepare(
-          'DELETE FROM provider_tokens WHERE user_id = ? AND provider = ? AND token_fingerprint = ?'
-        )
+        .prepare(`DELETE FROM provider_tokens ${holdsToken}`)
         .bind(userId, provider, used.tokenFingerprint),
     ]);
     return (dropped.meta.changes ?? 0) > 0;
@@ -930,7 +928,7 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
 
   async isProviderRefused(userId: string, provider: string): Promise<boolean> {
     const row = await this.db
-      .prepare('SELECT 1 AS refused FROM provider_refusals WHERE user_id = ? AND provider = ?')
+      .prepare('SELECT 1 FROM provider_refusals WHERE user_id = ? AND provider = ?')
       .bind(userId, provider)
       .first();
     return row !== null;

@@ -86,8 +86,9 @@ export class TauriNotifier implements Notifier {
         return;
       }
       const number = event.notification?.id;
-      const id = (number === undefined ? undefined : this.clickable.get(number)) ?? null;
+      let id: string | null = null;
       if (number !== undefined) {
+        id = this.clickable.get(number) ?? null;
         this.clickable.delete(number);
       }
       try {
