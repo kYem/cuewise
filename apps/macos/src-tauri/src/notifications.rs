@@ -2,7 +2,7 @@
 //! notifier id, so a newer notification with the same id replaces the delivered one.
 
 use std::ptr::NonNull;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
@@ -88,6 +88,8 @@ pub fn init(app: &AppHandle) {
 }
 
 const NO_BUNDLE: &str = "notifications need the app bundle";
+/// The reply `show_notification` gives when the user has refused notifications.
+const BLOCKED: &str = "notifications-blocked";
 const NO_REPLY: &str = "macOS dropped the notification request without replying";
 
 fn reply<T: Send + 'static>() -> (impl Fn(T) + Send + Sync + 'static, oneshot::Receiver<T>) {
@@ -132,26 +134,7 @@ fn permission_from(status: UNAuthorizationStatus) -> Permission {
     }
 }
 
-#[tauri::command]
-pub async fn request_notification_permission() -> Result<bool, String> {
-    let (send, rx) = reply();
-    {
-        let Some(center) = center() else {
-            return Err(NO_BUNDLE.into());
-        };
-        let done = RcBlock::new(move |granted: Bool, error: *mut NSError| {
-            send(match unsafe { error.as_ref() } {
-                Some(e) => Err(e.localizedDescription().to_string()),
-                None => Ok(granted.as_bool()),
-            })
-        });
-        let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
-        center.requestAuthorizationWithOptions_completionHandler(options, &done);
-    }
-    rx.await.map_err(|_| NO_REPLY.to_string())?
-}
-
-/// Hands the notification to macOS; `done` gets the error, if any.
+/// Asks for permission first: macOS prompts only while undecided, and refuses with `BLOCKED` after.
 pub fn post(
     id: &str,
     title: &str,
@@ -162,6 +145,24 @@ pub fn post(
         done(Some(NO_BUNDLE.into()));
         return;
     };
+    let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
+    let done: Reply = Arc::new(done);
+    let asked = RcBlock::new(move |granted: Bool, error: *mut NSError| {
+        if let Some(e) = unsafe { error.as_ref() } {
+            done(Some(e.localizedDescription().to_string()));
+        } else if !granted.as_bool() {
+            done(Some(BLOCKED.into()));
+        } else {
+            add(&id, &title, &body, Arc::clone(&done));
+        }
+    });
+    let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
+    center.requestAuthorizationWithOptions_completionHandler(options, &asked);
+}
+
+type Reply = Arc<dyn Fn(Option<String>) + Send + Sync>;
+
+fn add(id: &str, title: &str, body: &str, done: Reply) {
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(title));
     content.setBody(&NSString::from_str(body));
@@ -170,10 +171,11 @@ pub fn post(
         &content,
         None,
     );
-    let done = RcBlock::new(move |error: *mut NSError| {
+    let added = RcBlock::new(move |error: *mut NSError| {
         done(unsafe { error.as_ref() }.map(|e| e.localizedDescription().to_string()))
     });
-    center.addNotificationRequest_withCompletionHandler(&request, Some(&done));
+    UNUserNotificationCenter::currentNotificationCenter()
+        .addNotificationRequest_withCompletionHandler(&request, Some(&added));
 }
 
 #[tauri::command]

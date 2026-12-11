@@ -9,22 +9,6 @@ import { TauriNotifier, WebNotifier } from './index';
 
 const invokeMock = vi.mocked(invoke);
 
-function nativeCore(permission: 'granted' | 'denied' | 'unknown', grantOnRequest = false): void {
-  invokeMock.mockImplementation(async (command: string) => {
-    if (command === 'notification_permission') {
-      return permission;
-    }
-    if (command === 'request_notification_permission') {
-      return grantOnRequest;
-    }
-    return undefined;
-  });
-}
-
-function commandsSent(): string[] {
-  return invokeMock.mock.calls.map(([command]) => command);
-}
-
 beforeEach(() => {
   vi.resetAllMocks();
 });
@@ -38,7 +22,7 @@ describe('TauriNotifier.permission', () => {
   it.each(['granted', 'denied', 'unknown'] as const)(
     'reports %s as the core does',
     async (permission) => {
-      nativeCore(permission);
+      invokeMock.mockResolvedValue(permission);
 
       expect(await new TauriNotifier().permission()).toBe(permission);
     }
@@ -48,71 +32,28 @@ describe('TauriNotifier.permission', () => {
 describe('TauriNotifier.notify', () => {
   const reminder = { id: 'reminder-1', title: 'T', body: 'B' };
 
-  it('sends without asking when permission is already granted', async () => {
-    nativeCore('granted');
-
-    await new TauriNotifier().notify(reminder);
-
-    expect(commandsSent()).toEqual(['notification_permission', 'show_notification']);
-  });
-
   it('sends with its id, so a newer one replaces the delivered one', async () => {
-    nativeCore('granted');
+    invokeMock.mockResolvedValue(undefined);
 
     await new TauriNotifier().notify(reminder);
 
     expect(invokeMock).toHaveBeenCalledWith('show_notification', reminder);
   });
 
-  it('asks for permission once when it is unknown, then sends', async () => {
-    nativeCore('unknown', true);
-
-    await new TauriNotifier().notify(reminder);
-
-    expect(commandsSent().filter((c) => c === 'request_notification_permission')).toHaveLength(1);
-    expect(invokeMock).toHaveBeenCalledWith('show_notification', reminder);
-  });
-
-  it('sends nothing and rejects as blocked when the request is refused', async () => {
-    nativeCore('unknown', false);
+  it('rejects as blocked when the user has refused notifications', async () => {
+    invokeMock.mockRejectedValue('notifications-blocked');
 
     await expect(new TauriNotifier().notify(reminder)).rejects.toBeInstanceOf(
       NotificationBlockedError
     );
-    expect(commandsSent()).not.toContain('show_notification');
-  });
-
-  it('rejects as blocked without asking again when permission is denied', async () => {
-    nativeCore('denied');
-
-    await expect(new TauriNotifier().notify(reminder)).rejects.toBeInstanceOf(
-      NotificationBlockedError
-    );
-    expect(commandsSent()).toEqual(['notification_permission']);
   });
 
   it('rejects with the reason when macOS does not accept the notification', async () => {
-    const reason = 'Notifications are not allowed for this application';
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'show_notification') {
-        throw reason;
-      }
-      return 'granted';
-    });
+    invokeMock.mockRejectedValue('notifications need the app bundle');
 
-    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(reason);
-  });
-
-  it('rejects with the reason when the permission request fails', async () => {
-    const reason = 'notifications need the app bundle';
-    invokeMock.mockImplementation(async (command: string) => {
-      if (command === 'request_notification_permission') {
-        throw reason;
-      }
-      return 'unknown';
-    });
-
-    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(reason);
+    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(
+      'notifications need the app bundle'
+    );
   });
 });
 

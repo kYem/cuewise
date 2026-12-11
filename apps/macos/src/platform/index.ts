@@ -38,18 +38,16 @@ export class WebNotifier implements Notifier {
   }
 }
 
+const NOTIFICATIONS_BLOCKED = 'notifications-blocked';
+
 /** Native macOS notifications that fire while the window is hidden; a newer one with the same id replaces the delivered one. */
 export class TauriNotifier implements Notifier {
   async notify(opts: NotifyOptions): Promise<void> {
-    let permission = await this.permission();
-    if (permission === 'unknown') {
-      const granted = await invoke<boolean>('request_notification_permission');
-      permission = granted ? 'granted' : 'denied';
-    }
-    if (permission !== 'granted') {
-      throw new NotificationBlockedError();
-    }
-    await invoke('show_notification', { id: opts.id, title: opts.title, body: opts.body });
+    await invoke('show_notification', { id: opts.id, title: opts.title, body: opts.body }).catch(
+      (error: unknown) => {
+        throw error === NOTIFICATIONS_BLOCKED ? new NotificationBlockedError() : error;
+      }
+    );
   }
 
   async clear(id: string): Promise<void> {

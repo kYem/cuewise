@@ -55,7 +55,6 @@ pub fn run() {
             glow::show_glow,
             glow::hide_glow,
             notifications::notification_permission,
-            notifications::request_notification_permission,
             notifications::show_notification,
             notifications::clear_notification
         ])
