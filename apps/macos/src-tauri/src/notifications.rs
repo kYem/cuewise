@@ -2,12 +2,12 @@
 //! notifier id, so a newer notification with the same id replaces the delivered one.
 
 use std::ptr::NonNull;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock};
 
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, ProtocolObject};
-use objc2::{define_class, msg_send, AllocAnyThread};
+use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
 use objc2_foundation::{NSArray, NSBundle, NSError, NSObject, NSObjectProtocol, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent, UNNotification,
@@ -18,11 +18,12 @@ use serde::Serialize;
 use tauri::AppHandle;
 use tokio::sync::oneshot;
 
-static APP: OnceLock<AppHandle> = OnceLock::new();
+use crate::error::Error;
 
 define_class!(
     #[unsafe(super(NSObject))]
     #[name = "CuewiseNotificationDelegate"]
+    #[ivars = AppHandle]
     struct Delegate;
 
     unsafe impl NSObjectProtocol for Delegate {}
@@ -35,9 +36,7 @@ define_class!(
             _response: &UNNotificationResponse,
             completion: &DynBlock<dyn Fn()>,
         ) {
-            if let Some(app) = APP.get() {
-                crate::reveal(app, Some(""));
-            }
+            crate::reveal(self.ivars(), Some(""));
             completion.call(());
         }
 
@@ -57,40 +56,41 @@ define_class!(
 );
 
 impl Delegate {
-    fn new() -> Retained<Self> {
-        let this = Self::alloc().set_ivars(());
+    fn new(app: &AppHandle) -> Retained<Self> {
+        let this = Self::alloc().set_ivars(app.clone());
         unsafe { msg_send![super(this), init] }
     }
 }
 
-/// None outside an `.app` bundle (as under `tauri dev`), where the center raises an
+/// Fails outside an `.app` bundle (as under `tauri dev`), where the center raises an
 /// Objective-C exception that aborts the app.
-fn center() -> Option<Retained<UNUserNotificationCenter>> {
-    let in_bundle = NSBundle::mainBundle()
-        .bundlePath()
-        .to_string()
-        .ends_with(".app");
-    in_bundle.then(UNUserNotificationCenter::currentNotificationCenter)
+fn center() -> Result<Retained<UNUserNotificationCenter>, Error> {
+    static IN_BUNDLE: OnceLock<bool> = OnceLock::new();
+    let in_bundle = *IN_BUNDLE.get_or_init(|| {
+        NSBundle::mainBundle()
+            .bundlePath()
+            .to_string()
+            .ends_with(".app")
+    });
+    if in_bundle {
+        Ok(UNUserNotificationCenter::currentNotificationCenter())
+    } else {
+        Err(Error::NotificationsUnavailable)
+    }
 }
 
 /// Call from Tauri's `setup` (inside `applicationDidFinishLaunching:`); a later delegate
 /// misses the click that launched the app.
 pub fn init(app: &AppHandle) {
-    let _ = APP.set(app.clone());
-    let Some(center) = center() else {
+    let Ok(center) = center() else {
         eprintln!("notifications are off outside an app bundle");
         return;
     };
-    let delegate = Delegate::new();
+    let delegate = Delegate::new(app);
     center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     // The center holds its delegate weakly.
     std::mem::forget(delegate);
 }
-
-const NO_BUNDLE: &str = "notifications need the app bundle";
-/// The reply `show_notification` gives when the user has refused notifications.
-const BLOCKED: &str = "notifications-blocked";
-const NO_REPLY: &str = "macOS dropped the notification request without replying";
 
 fn reply<T: Send + 'static>() -> (impl Fn(T) + Send + Sync + 'static, oneshot::Receiver<T>) {
     let (tx, rx) = oneshot::channel();
@@ -103,27 +103,20 @@ fn reply<T: Send + 'static>() -> (impl Fn(T) + Send + Sync + 'static, oneshot::R
     (send, rx)
 }
 
+fn dropped<E>(_: E) -> Error {
+    Error::Notification("macOS dropped the request without replying".into())
+}
+
+fn described(error: *mut NSError) -> Option<String> {
+    unsafe { error.as_ref() }.map(|e| e.localizedDescription().to_string())
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Permission {
     Granted,
     Denied,
     Unknown,
-}
-
-#[tauri::command]
-pub async fn notification_permission() -> Permission {
-    let (send, rx) = reply();
-    {
-        let Some(center) = center() else {
-            return Permission::Unknown;
-        };
-        let done = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
-            send(unsafe { settings.as_ref().authorizationStatus() })
-        });
-        center.getNotificationSettingsWithCompletionHandler(&done);
-    }
-    rx.await.map_or(Permission::Unknown, permission_from)
 }
 
 fn permission_from(status: UNAuthorizationStatus) -> Permission {
@@ -134,87 +127,82 @@ fn permission_from(status: UNAuthorizationStatus) -> Permission {
     }
 }
 
-/// While permission is undecided this replies at once and macOS shows its prompt; the
-/// notification follows only if the user allows it.
-pub fn post(
-    id: &str,
-    title: &str,
-    body: &str,
-    done: impl Fn(Option<String>) + Send + Sync + 'static,
-) {
-    let Some(center) = center() else {
-        done(Some(NO_BUNDLE.into()));
-        return;
-    };
-    let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
-    let done: Reply = Arc::new(done);
-    let checked = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
-        match permission_from(unsafe { settings.as_ref().authorizationStatus() }) {
-            Permission::Granted => add(&id, &title, &body, Arc::clone(&done)),
-            Permission::Denied => done(Some(BLOCKED.into())),
-            Permission::Unknown => {
-                done(None);
-                ask_then_add(&id, &title, &body);
-            }
-        }
-    });
-    center.getNotificationSettingsWithCompletionHandler(&checked);
-}
-
-fn ask_then_add(id: &str, title: &str, body: &str) {
-    let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
-    let asked = RcBlock::new(move |granted: Bool, error: *mut NSError| {
-        if let Some(e) = unsafe { error.as_ref() } {
-            eprintln!(
-                "notification permission request failed: {}",
-                e.localizedDescription()
-            );
-        }
-        if granted.as_bool() {
-            add(&id, &title, &body, Arc::new(log_failure));
-        }
-    });
-    let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
-    UNUserNotificationCenter::currentNotificationCenter()
-        .requestAuthorizationWithOptions_completionHandler(options, &asked);
-}
-
-pub fn log_failure(error: Option<String>) {
-    if let Some(e) = error {
-        eprintln!("failed to show notification: {e}");
+async fn permission() -> Result<Permission, Error> {
+    let (send, rx) = reply();
+    {
+        let center = center()?;
+        let done = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+            send(unsafe { settings.as_ref().authorizationStatus() })
+        });
+        center.getNotificationSettingsWithCompletionHandler(&done);
     }
+    rx.await.map(permission_from).map_err(dropped)
 }
 
-type Reply = Arc<dyn Fn(Option<String>) + Send + Sync>;
+async fn ask() -> Result<bool, Error> {
+    let (send, rx) = reply();
+    {
+        let center = center()?;
+        let done = RcBlock::new(move |granted: Bool, error: *mut NSError| {
+            send(described(error).map_or(Ok(granted.as_bool()), Err))
+        });
+        let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
+        center.requestAuthorizationWithOptions_completionHandler(options, &done);
+    }
+    rx.await.map_err(dropped)?.map_err(Error::Notification)
+}
 
-fn add(id: &str, title: &str, body: &str, done: Reply) {
-    let content = UNMutableNotificationContent::new();
-    content.setTitle(&NSString::from_str(title));
-    content.setBody(&NSString::from_str(body));
-    let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-        &NSString::from_str(id),
-        &content,
-        None,
-    );
-    let added = RcBlock::new(move |error: *mut NSError| {
-        done(unsafe { error.as_ref() }.map(|e| e.localizedDescription().to_string()))
-    });
-    UNUserNotificationCenter::currentNotificationCenter()
-        .addNotificationRequest_withCompletionHandler(&request, Some(&added));
+async fn add(id: &str, title: &str, body: &str) -> Result<(), Error> {
+    let (send, rx) = reply();
+    {
+        let center = center()?;
+        let content = UNMutableNotificationContent::new();
+        content.setTitle(&NSString::from_str(title));
+        content.setBody(&NSString::from_str(body));
+        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+            &NSString::from_str(id),
+            &content,
+            None,
+        );
+        let done = RcBlock::new(move |error: *mut NSError| send(described(error)));
+        center.addNotificationRequest_withCompletionHandler(&request, Some(&done));
+    }
+    rx.await
+        .map_err(dropped)?
+        .map_or(Ok(()), |e| Err(Error::Notification(e)))
 }
 
 #[tauri::command]
-pub async fn show_notification(id: String, title: String, body: String) -> Result<(), String> {
-    let (send, rx) = reply();
-    post(&id, &title, &body, send);
-    rx.await
-        .map_err(|_| NO_REPLY.to_string())?
-        .map_or(Ok(()), Err)
+pub async fn notification_permission() -> Permission {
+    permission().await.unwrap_or(Permission::Unknown)
+}
+
+/// While permission is undecided this returns at once and macOS shows its prompt; the
+/// notification follows only if the user allows it.
+#[tauri::command]
+pub async fn show_notification(id: String, title: String, body: String) -> Result<(), Error> {
+    match permission().await? {
+        Permission::Granted => add(&id, &title, &body).await,
+        Permission::Denied => Err(Error::NotificationsBlocked),
+        Permission::Unknown => {
+            tauri::async_runtime::spawn(async move {
+                let shown = match ask().await {
+                    Ok(true) => add(&id, &title, &body).await,
+                    Ok(false) => Ok(()),
+                    Err(e) => Err(e),
+                };
+                if let Err(e) = shown {
+                    eprintln!("failed to show notification {id}: {e}");
+                }
+            });
+            Ok(())
+        }
+    }
 }
 
 #[tauri::command]
 pub fn clear_notification(id: String) {
-    if let Some(center) = center() {
+    if let Ok(center) = center() {
         let ids = NSArray::from_retained_slice(&[NSString::from_str(&id)]);
         center.removeDeliveredNotificationsWithIdentifiers(&ids);
         center.removePendingNotificationRequestsWithIdentifiers(&ids);

@@ -8,6 +8,7 @@ import {
 } from '@cuewise/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { isCommandError } from './command-error';
 
 /**
  * Platform adapters for the Tauri build. Storage is `LocalStorageKeyValueStore`
@@ -38,16 +39,15 @@ export class WebNotifier implements Notifier {
   }
 }
 
-const NOTIFICATIONS_BLOCKED = 'notifications-blocked';
-
 /** Native macOS notifications that fire while the window is hidden; a newer one with the same id replaces the delivered one. */
 export class TauriNotifier implements Notifier {
   async notify(opts: NotifyOptions): Promise<void> {
     await invoke('show_notification', { id: opts.id, title: opts.title, body: opts.body }).catch(
       (error: unknown) => {
-        throw error === NOTIFICATIONS_BLOCKED
-          ? new NotificationBlockedError()
-          : new Error(`show_notification failed: ${String(error)}`, { cause: error });
+        if (isCommandError(error) && error.kind === 'notifications_blocked') {
+          throw new NotificationBlockedError();
+        }
+        throw new Error('Could not show the notification', { cause: error });
       }
     );
   }

@@ -30,6 +30,12 @@ pub enum Error {
     /// the sidecar's stdin line protocol.
     #[error("unknown sensitivity preset")]
     UnknownPreset,
+    #[error("the user has refused notifications")]
+    NotificationsBlocked,
+    #[error("notifications need the app bundle")]
+    NotificationsUnavailable,
+    #[error("notification failed: {0}")]
+    Notification(String),
 }
 
 impl Error {
@@ -41,6 +47,9 @@ impl Error {
             Error::NoMonitors => "no_monitors",
             Error::TrayNotInitialized => "tray_not_initialized",
             Error::UnknownPreset => "unknown_preset",
+            Error::NotificationsBlocked => "notifications_blocked",
+            Error::NotificationsUnavailable => "notifications_unavailable",
+            Error::Notification(_) => "notification",
         }
     }
 }
