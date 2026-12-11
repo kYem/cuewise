@@ -16,6 +16,7 @@ import {
 import { registerOAuthConnectRoutes } from '../oauth/connect-routes';
 import {
   type GrantContext,
+  missingGrantProblem,
   type OpenGrant,
   openGrant,
   withFreshToken,
@@ -141,11 +142,11 @@ export function registerNotionRoutes(
 
   // No Notion call: settings reads the connection without spending the integration's rate limit.
   app.get('/v1/integrations/notion', async (c) => {
-    const connection = await deps
-      .storeFactory(c.env.DB)
-      .getProviderConnection(c.get('userId'), PROVIDER);
+    const store = deps.storeFactory(c.env.DB);
+    const userId = c.get('userId');
+    const connection = await store.getProviderConnection(userId, PROVIDER);
     if (connection === null) {
-      return problem('provider_not_connected');
+      return missingGrantProblem(store, userId, PROVIDER);
     }
     return c.json({
       workspace: connection.workspace,

@@ -3,7 +3,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
 import { useTapToConfirm } from '../../hooks/useTapToConfirm';
-import { inboxNeedsReauth, markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
+import { markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import { type ConnectOutcome, connectIntegration } from '../../integrations/connect-integration';
 import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
@@ -104,15 +104,10 @@ export const ResendInboxRow: React.FC<{
     setView({ status: 'loading' });
     api
       .listResendEmails()
-      .then(async (emails): Promise<ResendView> => {
-        if (emails !== null) {
-          return { status: 'connected', recent: emails };
-        }
-        // The API answers "reauth" once, then "not connected"; the watcher may have taken that answer.
-        return (await inboxNeedsReauth('resend'))
-          ? { status: 'reauth' }
-          : { status: 'disconnected' };
-      })
+      .then(
+        (emails): ResendView =>
+          emails === null ? { status: 'disconnected' } : { status: 'connected', recent: emails }
+      )
       .catch(async (error: unknown): Promise<ResendView> => {
         const fault = viewForFault(error);
         if (fault === null) {

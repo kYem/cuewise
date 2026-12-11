@@ -165,6 +165,19 @@ export interface OpenGrant<C> {
   readonly accessToken: string;
 }
 
+/** No grant stored: a refused one still asks for a reconnect, so every device hears of it. */
+export async function missingGrantProblem(
+  store: SyncStore,
+  userId: string,
+  providerId: string
+): Promise<Response> {
+  return problem(
+    (await store.isProviderRefused(userId, providerId))
+      ? 'provider_reauth_required'
+      : 'provider_not_connected'
+  );
+}
+
 // Nothing is deleted on a decrypt failure: a rotated or mis-deployed key makes every grant
 // unreadable at once, and putting it back must find them all. A reconnect replaces the row anyway.
 export async function openGrant<C>(
@@ -179,7 +192,7 @@ export async function openGrant<C>(
   }
   const connection = await store.getProviderConnection(userId, provider.id);
   if (connection === null) {
-    return problem('provider_not_connected');
+    return missingGrantProblem(store, userId, provider.id);
   }
   let accessToken: string;
   try {
@@ -218,7 +231,7 @@ async function providerProblem<C>(
   if (error instanceof ProviderAuthError) {
     // Logged before the store call, so a D1 fault cannot erase the provider's reason.
     logger.warn(`${label} auth fault`, { userId, reason: error.message });
-    const dropped = await store.deleteProviderConnectionIfUnchanged(userId, provider.id, used);
+    const dropped = await store.refuseProviderConnection(userId, provider.id, used);
     if (dropped) {
       logger.warn(`Dropped the ${label} grant after an auth fault`, { userId });
       // A grant renewed moments ago may still be live upstream despite the fault.
@@ -227,9 +240,9 @@ async function providerProblem<C>(
     }
     const current = await store.getProviderConnection(userId, provider.id);
     if (current === null) {
-      // Disconnected mid-request: nothing to drop, and "reconnect" would be the wrong prompt.
+      // Gone mid-request: a concurrent refusal still asks for a reconnect, a disconnect does not.
       logger.warn(`${label} auth fault on a grant already disconnected`, { userId });
-      return problem('provider_not_connected');
+      return missingGrantProblem(store, userId, provider.id);
     }
     logger.warn(`${label} grant was renewed by a concurrent request; not dropping it`, { userId });
     return problem('upstream_unavailable', { detail: 'Please retry.' });
@@ -304,7 +317,7 @@ async function renewGrant<C>(
   if (claimedAt === null) {
     if ((await store.getProviderConnection(userId, provider.id)) === null) {
       logger.warn(`${label} grant was disconnected before renewal`, { userId });
-      return problem('provider_not_connected');
+      return missingGrantProblem(store, userId, provider.id);
     }
     // Another request holds the renewal, or already replaced the token this one opened; this
     // request's refresh token is about to be, or already is, the one the provider rotated away.
@@ -372,7 +385,7 @@ async function renewGrant<C>(
       logger.warn(`${label} grant was disconnected during renewal; revoked the new token`, {
         userId,
       });
-      return problem('provider_not_connected');
+      return missingGrantProblem(store, userId, provider.id);
     }
     logger.warn(`${label} grant was replaced during renewal; revoked the new token`, { userId });
     return problem('upstream_unavailable', { detail: 'Please retry.' });

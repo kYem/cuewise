@@ -1313,6 +1313,15 @@ describe('GET /v1/integrations/notion', () => {
     expect(body.code).toBe('provider_not_connected');
   });
 
+  it('asks for a reconnect once the grant was refused', async () => {
+    const { headers, store, userId } = await connectedNotionUser();
+    await store.refuseProviderConnection(userId, 'notion', await currentToken(store, userId));
+
+    const res = await status(headers);
+
+    expect(((await res.json()) as { code: string }).code).toBe('provider_reauth_required');
+  });
+
   it('answers the workspace with no table before one is picked', async () => {
     const { headers } = await connectedNotionUser({ dataSourceId: null });
 

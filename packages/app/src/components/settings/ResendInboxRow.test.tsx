@@ -3,7 +3,7 @@ import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { inboxNeedsReauth, markInboxReauth } from '../../inbox/inbox-watcher';
+import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
 import { computeCodeChallenge } from '../../utils/pkce';
 import {
   apiProblem,
@@ -167,14 +167,6 @@ describe('Resend row in Settings › Inbox', () => {
 
     expect(await screen.findByText(/Resend stopped accepting/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
-  });
-
-  it('still offers Reconnect once the API has dropped the refused grant', async () => {
-    await markInboxReauth('resend');
-
-    renderResendInboxRow(fakeResendHost(null));
-
-    expect(await screen.findByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
   });
 
   it('still offers Reconnect when the refused grant cannot be remembered', async () => {
