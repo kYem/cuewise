@@ -81,7 +81,7 @@ if (window.location.hash === '#glow') {
   // mirrors the extension's service worker. No-op under NoopScheduler.
   scheduler.onFire(handleReminderFire);
 
-  // Registered before anything notifies, since only later notifications report their clicks.
+  // Inbox polling waits for this, since only notifications sent after it report their clicks.
   const clickedInboxSources: InboxSource[] = [];
   const clicksHeard = (
     tauriNotifier?.listenForClicks((id) => openClickedNotification(id, clickedInboxSources)) ??

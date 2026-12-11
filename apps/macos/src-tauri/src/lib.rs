@@ -24,7 +24,6 @@ fn reveal(app: &AppHandle, hash: Option<&str>) {
     }
 }
 
-/// A clicked notification that points at nothing outside Cuewise, such as a reminder.
 #[tauri::command]
 fn reveal_main_window(app: AppHandle) {
     reveal(&app, None);
