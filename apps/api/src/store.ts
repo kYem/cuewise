@@ -195,15 +195,16 @@ export interface SyncStore {
   // in a client-only key. No whole-row writer, so a renewal and a selection cannot clobber.
   getProviderConnection(userId: string, provider: string): Promise<ProviderConnection | null>;
   // Deletes and returns the row in one statement, so a disconnect revokes exactly the token it
-  // removed and cannot leave a token nobody holds live at the provider.
+  // removed and cannot leave a token nobody holds live at the provider. Forgets a refusal too.
   takeProviderConnection(userId: string, provider: string): Promise<ProviderConnection | null>;
-  // Drops the row only while it still holds that token, in one statement: the loser of a
-  // renewal race must not delete the winner's grant.
-  deleteProviderConnectionIfUnchanged(
+  // Drops the row only while it still holds that token, and remembers the refusal with it until
+  // a reconnect or disconnect: the loser of a renewal race must not delete the winner's grant.
+  refuseProviderConnection(
     userId: string,
     provider: string,
     used: FingerprintedToken
   ): Promise<boolean>;
+  isProviderRefused(userId: string, provider: string): Promise<boolean>;
   // One renewal per grant at a time, keyed on the token the caller opened: a provider that rotates
   // refresh tokens answers a second refresh with the same one invalid_grant.
   claimProviderRenewal(

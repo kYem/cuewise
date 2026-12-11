@@ -88,7 +88,7 @@ export function registerResendRoutes(
     }
     if (grant.connection.refreshCiphertext === null) {
       // A pasted API key from before OAuth: no refresh token, and no longer a way to connect.
-      await store.deleteProviderConnectionIfUnchanged(userId, PROVIDER, grant.connection);
+      await store.refuseProviderConnection(userId, PROVIDER, grant.connection);
       return problem('provider_reauth_required');
     }
     const emails = await withFreshToken(grant, (token) =>

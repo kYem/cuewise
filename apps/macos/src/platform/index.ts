@@ -10,6 +10,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
   isPermissionGranted,
+  onAction,
   requestPermission,
   sendNotification,
 } from '@tauri-apps/plugin-notification';
@@ -49,7 +50,13 @@ export class WebNotifier implements Notifier {
  * cannot. Permission is requested lazily on first use (a native prompt, not the
  * gesture-restricted web API).
  */
+// The plugin numbers notifications and reports a click by number; macOS shows them regardless.
+const CLICKABLE_KEPT = 100;
+
 export class TauriNotifier implements Notifier {
+  private nextNumber = 1;
+  private readonly clickable = new Map<number, string>();
+
   async notify(opts: NotifyOptions): Promise<void> {
     let granted = await isPermissionGranted();
     if (!granted) {
@@ -58,7 +65,34 @@ export class TauriNotifier implements Notifier {
     if (!granted) {
       throw new NotificationBlockedError();
     }
-    sendNotification({ title: opts.title, body: opts.body });
+    const number = this.nextNumber++;
+    this.clickable.set(number, opts.id);
+    if (this.clickable.size > CLICKABLE_KEPT) {
+      this.clickable.delete(this.clickable.keys().next().value as number);
+    }
+    sendNotification({ id: number, title: opts.title, body: opts.body });
+  }
+
+  /** Only notifications sent after the listener is registered report their clicks. */
+  async onClick(handler: (id: string) => void | Promise<void>): Promise<() => void> {
+    const listener = await onAction(async (event) => {
+      const number = event.notification?.id;
+      const id = number === undefined ? undefined : this.clickable.get(number);
+      if (event.actionId !== 'tap' || number === undefined || id === undefined) {
+        return;
+      }
+      this.clickable.delete(number);
+      try {
+        await handler(id);
+      } catch (error) {
+        logger.error('Notification click handler failed', error);
+      }
+    });
+    return () => {
+      listener.unregister().catch((error: unknown) => {
+        logger.warn('Could not stop listening for notification clicks', { error });
+      });
+    };
   }
 
   async clear(_id: string): Promise<void> {

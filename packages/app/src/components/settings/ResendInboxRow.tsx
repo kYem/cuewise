@@ -108,7 +108,6 @@ export const ResendInboxRow: React.FC<{
         if (emails !== null) {
           return { status: 'connected', recent: emails };
         }
-        // The API answers "reauth" once, then "not connected"; the watcher may have taken that answer.
         return (await inboxNeedsReauth('resend'))
           ? { status: 'reauth' }
           : { status: 'disconnected' };

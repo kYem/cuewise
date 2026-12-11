@@ -25,6 +25,7 @@ import { createTauriNotionHost, NOTION_RETURN_URI } from './notion/tauri-notion-
 import { createTauriConsentWindow, RESEND_RETURN_URI } from './oauth/tauri-consent-window';
 import { TauriNotifier, TauriScheduler, WebNotifier } from './platform';
 import { installExternalLinks } from './platform/external-links';
+import { openInboxNotification } from './platform/inbox-notification-click';
 import { createTauriOAuthDriver } from './platform/oauth-driver';
 import { initPosture } from './posture/posture-controller';
 import { createDirectSyncController, GOOGLE_RETURN_URI } from './sync/direct-sync-controller';
@@ -52,10 +53,11 @@ if (window.location.hash === '#glow') {
 
   const scheduler = inTauri ? new TauriScheduler() : new NoopScheduler();
   const storage = new LocalStorageKeyValueStore();
+  const tauriNotifier = inTauri ? new TauriNotifier() : null;
 
   configurePlatform({
     storage,
-    notifier: inTauri ? new TauriNotifier() : new WebNotifier(),
+    notifier: tauriNotifier ?? new WebNotifier(),
     scheduler,
     // Same reason sync passes `fetchFn` below — the production CSP and API CORS both
     // block webview fetch to api.cuewise.app.
@@ -143,7 +145,10 @@ if (window.location.hash === '#glow') {
     };
     window.addEventListener('focus', pollSoon);
     window.addEventListener('online', pollSoon);
-    pollSoon();
+    // Registered before the first poll, since only later notifications report their clicks.
+    (tauriNotifier?.onClick((id) => openInboxNotification(id, [resendSource])) ?? Promise.resolve())
+      .catch((error: unknown) => logger.error('Could not listen for notification clicks', error))
+      .finally(pollSoon);
   }
 
   // Restore posture tracking if it was left on last session (macOS-only, opt-in).

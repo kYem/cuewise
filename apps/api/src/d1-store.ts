@@ -657,6 +657,7 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
       this.db.prepare('DELETE FROM identities WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM key_envelopes WHERE user_id = ?').bind(userId),
       this.db.prepare('DELETE FROM pairings WHERE user_id = ?').bind(userId),
+      this.db.prepare('DELETE FROM provider_refusals WHERE user_id = ?').bind(userId),
       grants,
       this.db.prepare('DELETE FROM users WHERE id = ?').bind(userId),
     ];
@@ -751,14 +752,23 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
     userId: string,
     provider: string
   ): Promise<ProviderConnection | null> {
-    const row = await this.db
-      .prepare(
-        `DELETE FROM provider_tokens WHERE user_id = ? AND provider = ?
-         RETURNING ${PROVIDER_CONNECTION_COLUMNS}`
-      )
-      .bind(userId, provider)
-      .first<ProviderConnectionRow>();
-    return row === null ? null : toProviderConnection(row);
+    const [, taken] = await this.db.batch<ProviderConnectionRow>([
+      this.forgetRefusal(userId, provider),
+      this.db
+        .prepare(
+          `DELETE FROM provider_tokens WHERE user_id = ? AND provider = ?
+           RETURNING ${PROVIDER_CONNECTION_COLUMNS}`
+        )
+        .bind(userId, provider),
+    ]);
+    const row = taken.results[0];
+    return row === undefined ? null : toProviderConnection(row);
+  }
+
+  private forgetRefusal(userId: string, provider: string): D1PreparedStatement {
+    return this.db
+      .prepare('DELETE FROM provider_refusals WHERE user_id = ? AND provider = ?')
+      .bind(userId, provider);
   }
 
   async claimProviderRenewal(
@@ -849,7 +859,8 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
   ): Promise<ReplacedGrant | null> {
     // One batch, so the read sees the row this write is about to replace and no concurrent
     // (re)connect can slip a grant in between and have it leaked instead.
-    const [displaced] = await this.db.batch<ReplacedGrant>([
+    const [, displaced] = await this.db.batch<ReplacedGrant>([
+      this.forgetRefusal(userId, provider),
       this.db
         .prepare(
           `SELECT ciphertext, iv, refresh_ciphertext AS refreshCiphertext, refresh_iv AS refreshIv,
@@ -895,18 +906,34 @@ export class D1SyncStore extends D1PairingStore implements SyncStore {
     return displaced.results[0] ?? null;
   }
 
-  async deleteProviderConnectionIfUnchanged(
+  async refuseProviderConnection(
     userId: string,
     provider: string,
     used: FingerprintedToken
   ): Promise<boolean> {
-    const res = await this.db
-      .prepare(
-        'DELETE FROM provider_tokens WHERE user_id = ? AND provider = ? AND token_fingerprint = ?'
-      )
-      .bind(userId, provider, used.tokenFingerprint)
-      .run();
-    return (res.meta.changes ?? 0) > 0;
+    const [, dropped] = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT OR REPLACE INTO provider_refusals (user_id, provider, refused_at)
+           SELECT user_id, provider, ? FROM provider_tokens
+            WHERE user_id = ? AND provider = ? AND token_fingerprint = ?`
+        )
+        .bind(this.now(), userId, provider, used.tokenFingerprint),
+      this.db
+        .prepare(
+          'DELETE FROM provider_tokens WHERE user_id = ? AND provider = ? AND token_fingerprint = ?'
+        )
+        .bind(userId, provider, used.tokenFingerprint),
+    ]);
+    return (dropped.meta.changes ?? 0) > 0;
+  }
+
+  async isProviderRefused(userId: string, provider: string): Promise<boolean> {
+    const row = await this.db
+      .prepare('SELECT 1 AS refused FROM provider_refusals WHERE user_id = ? AND provider = ?')
+      .bind(userId, provider)
+      .first();
+    return row !== null;
   }
 
   // Single UPDATE...RETURNING with CASE keeps the reset-or-increment atomic within D1's

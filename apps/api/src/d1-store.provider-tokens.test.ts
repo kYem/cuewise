@@ -128,17 +128,52 @@ describe('provider connections', () => {
     await expect(store.getProviderConnection(userId, 'outlook')).resolves.toBeNull();
   });
 
-  it('deleteProviderConnectionIfUnchanged drops the row only while it holds that token', async () => {
+  it('refuseProviderConnection drops the row only while it holds that token', async () => {
     await store.putProviderGrant(userId, 'notion', grant({ tokenFingerprint: 'fp-1' }));
 
     await expect(
-      store.deleteProviderConnectionIfUnchanged(userId, 'notion', { tokenFingerprint: 'fp-other' })
+      store.refuseProviderConnection(userId, 'notion', { tokenFingerprint: 'fp-other' })
     ).resolves.toBe(false);
     await expect(store.getProviderConnection(userId, 'notion')).resolves.not.toBeNull();
     await expect(
-      store.deleteProviderConnectionIfUnchanged(userId, 'notion', { tokenFingerprint: 'fp-1' })
+      store.refuseProviderConnection(userId, 'notion', { tokenFingerprint: 'fp-1' })
     ).resolves.toBe(true);
     await expect(store.getProviderConnection(userId, 'notion')).resolves.toBeNull();
+  });
+
+  it('remembers a refusal only when it dropped the grant', async () => {
+    await store.putProviderGrant(userId, 'notion', grant());
+
+    await store.refuseProviderConnection(userId, 'notion', { tokenFingerprint: 'fp-other' });
+    await expect(store.isProviderRefused(userId, 'notion')).resolves.toBe(false);
+    await store.refuseProviderConnection(userId, 'notion', FP);
+    await expect(store.isProviderRefused(userId, 'notion')).resolves.toBe(true);
+    await expect(store.isProviderRefused(userId, 'resend')).resolves.toBe(false);
+  });
+
+  it('putProviderGrant forgets the refusal of the grant it replaces', async () => {
+    await store.putProviderGrant(userId, 'notion', grant());
+    await store.refuseProviderConnection(userId, 'notion', FP);
+
+    await store.putProviderGrant(userId, 'notion', grant());
+
+    await expect(store.isProviderRefused(userId, 'notion')).resolves.toBe(false);
+  });
+
+  it('takeProviderConnection forgets a refusal even with no grant left', async () => {
+    await store.putProviderGrant(userId, 'notion', grant());
+    await store.refuseProviderConnection(userId, 'notion', FP);
+
+    await expect(store.takeProviderConnection(userId, 'notion')).resolves.toBeNull();
+    await expect(store.isProviderRefused(userId, 'notion')).resolves.toBe(false);
+  });
+
+  it('deleteUser removes a remembered refusal with the account', async () => {
+    await store.putProviderGrant(userId, 'notion', grant());
+    await store.refuseProviderConnection(userId, 'notion', FP);
+
+    await expect(store.deleteUser(userId)).resolves.toEqual([]);
+    await expect(store.isProviderRefused(userId, 'notion')).resolves.toBe(false);
   });
 
   it('putProviderGrant clears the refresh pair when the new grant carries none', async () => {
