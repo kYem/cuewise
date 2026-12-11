@@ -1,5 +1,5 @@
 import { inboxNotificationUrl, isInboxNotification } from '@cuewise/app';
-import type { InboxSource } from '@cuewise/shared';
+import { type InboxSource, logger } from '@cuewise/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { openExternal } from './external-links';
 
@@ -12,9 +12,11 @@ export async function openInboxNotification(
     return;
   }
   const url = await inboxNotificationUrl(id, sources);
-  if (url === null) {
-    await invoke('reveal_main_window');
+  if (url !== null && (await openExternal(url))) {
     return;
   }
-  await openExternal(url);
+  if (url !== null) {
+    logger.warn('Refused to open a non-web link from an inbox notification', { id });
+  }
+  await invoke('reveal_main_window');
 }

@@ -3,7 +3,7 @@ import type { ConsentWindow, IntegrationConnectApi } from '../integrations/conne
 
 /** The Resend routes of the sync API client, declared structurally so this package stays off it. */
 export interface ResendInboxApi extends IntegrationConnectApi {
-  /** Null when Resend is not connected; rejects `provider_reauth_required` once for a grant Resend dropped. */
+  /** Null when Resend is not connected; rejects `provider_reauth_required` until a grant Resend refused is reconnected or disconnected. */
   listResendEmails(): Promise<ResendNotice[] | null>;
   actOnResendThread(request: ResendThreadAct): Promise<void>;
 }

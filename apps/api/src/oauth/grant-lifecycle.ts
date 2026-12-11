@@ -240,7 +240,7 @@ async function providerProblem<C>(
     }
     const current = await store.getProviderConnection(userId, provider.id);
     if (current === null) {
-      // Disconnected mid-request: nothing to drop, and "reconnect" would be the wrong prompt.
+      // Gone mid-request: a concurrent refusal still asks for a reconnect, a disconnect does not.
       logger.warn(`${label} auth fault on a grant already disconnected`, { userId });
       return missingGrantProblem(store, userId, provider.id);
     }

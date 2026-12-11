@@ -44,17 +44,20 @@ export class WebNotifier implements Notifier {
   }
 }
 
+// The plugin reports a click by number; only the last this many sent can be matched to their id.
+const CLICKABLE_KEPT = 100;
+// Numbers start anywhere in the plugin's i32 range, so a reloaded webview cannot match a click on a
+// notification sent before the reload to a new one.
+const firstNumber = (): number => 1 + Math.floor(Math.random() * 2 ** 30);
+
 /**
  * Native OS notifications via the Tauri notification plugin — these fire even
  * when the window is hidden, which the extension's tab-scoped web notifications
  * cannot. Permission is requested lazily on first use (a native prompt, not the
  * gesture-restricted web API).
  */
-// The plugin numbers notifications and reports a click by number; macOS shows them regardless.
-const CLICKABLE_KEPT = 100;
-
 export class TauriNotifier implements Notifier {
-  private nextNumber = 1;
+  private nextNumber = firstNumber();
   private readonly clickable = new Map<number, string>();
 
   async notify(opts: NotifyOptions): Promise<void> {
@@ -74,18 +77,22 @@ export class TauriNotifier implements Notifier {
   }
 
   /** Only notifications sent after the listener is registered report their clicks. */
-  async onClick(handler: (id: string) => void | Promise<void>): Promise<() => void> {
+  async listenForClicks(handler: (id: string) => void | Promise<void>): Promise<() => void> {
     const listener = await onAction(async (event) => {
+      if (event.actionId !== 'tap') {
+        return;
+      }
       const number = event.notification?.id;
       const id = number === undefined ? undefined : this.clickable.get(number);
-      if (event.actionId !== 'tap' || number === undefined || id === undefined) {
+      if (number === undefined || id === undefined) {
+        logger.debug('A notification click matched no notification still kept', { number });
         return;
       }
       this.clickable.delete(number);
       try {
         await handler(id);
       } catch (error) {
-        logger.error('Notification click handler failed', error);
+        logger.error('Notification click handler failed', { id, error });
       }
     });
     return () => {

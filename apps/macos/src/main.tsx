@@ -146,7 +146,10 @@ if (window.location.hash === '#glow') {
     window.addEventListener('focus', pollSoon);
     window.addEventListener('online', pollSoon);
     // Registered before the first poll, since only later notifications report their clicks.
-    (tauriNotifier?.onClick((id) => openInboxNotification(id, [resendSource])) ?? Promise.resolve())
+    (
+      tauriNotifier?.listenForClicks((id) => openInboxNotification(id, [resendSource])) ??
+      Promise.resolve()
+    )
       .catch((error: unknown) => logger.error('Could not listen for notification clicks', error))
       .finally(pollSoon);
   }

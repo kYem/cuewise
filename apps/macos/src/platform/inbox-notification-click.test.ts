@@ -36,12 +36,13 @@ describe('openInboxNotification', () => {
     expect(openMock).not.toHaveBeenCalled();
   });
 
-  it('never hands a non-web URL to the OS', async () => {
+  it('brings Cuewise forward instead of handing a non-web URL to the OS', async () => {
     urlMock.mockResolvedValue('file:///etc/passwd');
 
     await openInboxNotification('inbox:resend:e1', []);
 
     expect(openMock).not.toHaveBeenCalled();
+    expect(invokeMock).toHaveBeenCalledExactlyOnceWith('reveal_main_window');
   });
 
   it('leaves a click on any other notification alone', async () => {

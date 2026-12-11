@@ -1,4 +1,4 @@
-import { NotificationBlockedError } from '@cuewise/shared';
+import { logger, NotificationBlockedError } from '@cuewise/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const isPermissionGrantedMock = vi.fn<() => Promise<boolean>>();
@@ -57,7 +57,11 @@ describe('TauriNotifier.notify', () => {
     await new TauriNotifier().notify({ id: 'reminder-1', title: 'T', body: 'B' });
 
     expect(requestPermissionMock).not.toHaveBeenCalled();
-    expect(sendNotificationMock).toHaveBeenCalledWith({ id: 1, title: 'T', body: 'B' });
+    expect(sendNotificationMock).toHaveBeenCalledWith({
+      id: expect.any(Number),
+      title: 'T',
+      body: 'B',
+    });
   });
 
   it('asks for permission once when it is missing, then sends', async () => {
@@ -67,7 +71,11 @@ describe('TauriNotifier.notify', () => {
     await new TauriNotifier().notify({ id: 'reminder-1', title: 'T', body: 'B' });
 
     expect(requestPermissionMock).toHaveBeenCalledOnce();
-    expect(sendNotificationMock).toHaveBeenCalledWith({ id: 1, title: 'T', body: 'B' });
+    expect(sendNotificationMock).toHaveBeenCalledWith({
+      id: expect.any(Number),
+      title: 'T',
+      body: 'B',
+    });
   });
 
   it('sends nothing and rejects as blocked when permission is refused', async () => {
@@ -95,7 +103,7 @@ async function tap(number: number | null, actionId = 'tap'): Promise<void> {
   );
 }
 
-describe('TauriNotifier.onClick', () => {
+describe('TauriNotifier.listenForClicks', () => {
   beforeEach(() => {
     isPermissionGrantedMock.mockResolvedValue(true);
   });
@@ -103,7 +111,7 @@ describe('TauriNotifier.onClick', () => {
   it('hands a clicked notification its own id', async () => {
     const notifier = new TauriNotifier();
     const clicked = vi.fn();
-    await notifier.onClick(clicked);
+    await notifier.listenForClicks(clicked);
     await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
     await notifier.notify({ id: 'inbox:resend:b', title: 'B', body: '' });
 
@@ -115,7 +123,7 @@ describe('TauriNotifier.onClick', () => {
   it('ignores an action other than a click on the notification', async () => {
     const notifier = new TauriNotifier();
     const clicked = vi.fn();
-    await notifier.onClick(clicked);
+    await notifier.listenForClicks(clicked);
     await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
 
     await tap(sentNumber(0), 'snooze');
@@ -126,7 +134,7 @@ describe('TauriNotifier.onClick', () => {
   it('ignores a click it cannot match to a notification it sent', async () => {
     const notifier = new TauriNotifier();
     const clicked = vi.fn();
-    await notifier.onClick(clicked);
+    await notifier.listenForClicks(clicked);
 
     await tap(null);
     await tap(99);
@@ -134,8 +142,46 @@ describe('TauriNotifier.onClick', () => {
     expect(clicked).not.toHaveBeenCalled();
   });
 
+  it('hands each notification to the handler for its first click only', async () => {
+    const notifier = new TauriNotifier();
+    const clicked = vi.fn();
+    await notifier.listenForClicks(clicked);
+    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
+
+    await tap(sentNumber(0));
+    await tap(sentNumber(0));
+
+    expect(clicked).toHaveBeenCalledOnce();
+  });
+
+  it('logs a failing handler instead of passing the failure to the plugin', async () => {
+    const notifier = new TauriNotifier();
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    await notifier.listenForClicks(async () => {
+      throw new Error('open failed');
+    });
+    await notifier.notify({ id: 'inbox:resend:a', title: 'A', body: '' });
+
+    await expect(tap(sentNumber(0))).resolves.toBeUndefined();
+    expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it('forgets the oldest notification once a hundred newer ones were sent', async () => {
+    const notifier = new TauriNotifier();
+    const clicked = vi.fn();
+    await notifier.listenForClicks(clicked);
+    for (let n = 0; n <= 100; n++) {
+      await notifier.notify({ id: `inbox:resend:${n}`, title: 'T', body: '' });
+    }
+
+    await tap(sentNumber(0));
+    await tap(sentNumber(100));
+
+    expect(clicked).toHaveBeenCalledExactlyOnceWith('inbox:resend:100');
+  });
+
   it('stops listening when disposed', async () => {
-    const dispose = await new TauriNotifier().onClick(vi.fn());
+    const dispose = await new TauriNotifier().listenForClicks(vi.fn());
 
     dispose();
 

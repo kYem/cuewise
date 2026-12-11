@@ -21,14 +21,14 @@ function externalHref(anchor: HTMLAnchorElement): string | null {
   return webHref(anchor.href, window.location.href);
 }
 
-/** Opens an http(s) URL in the default browser; anything else is refused and logged. */
-export async function openExternal(href: string): Promise<void> {
+/** Opens an http(s) URL in the default browser; false when it refused anything else. */
+export async function openExternal(href: string): Promise<boolean> {
   const url = webHref(href);
   if (url === null) {
-    logger.warn('Refused to open a non-web URL');
-    return;
+    return false;
   }
   await open(url);
+  return true;
 }
 
 /**

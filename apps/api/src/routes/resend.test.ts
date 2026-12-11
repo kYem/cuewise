@@ -194,6 +194,24 @@ describe('GET /v1/integrations/resend/emails', () => {
     expect(await storedGrant(userId, RESEND_CASE)).toBeNull();
   });
 
+  it('keeps asking to reconnect after dropping a pasted key', async () => {
+    const server = new FakeAuthorizationServer('resend');
+    const { token, userId } = await signedInToken();
+    const sealed = await encryptSecret('re_legacy_key', TEST_PROVIDER_KEY);
+    await new D1SyncStore(env.DB).putProviderGrant(userId, 'resend', {
+      ...sealed,
+      refreshCiphertext: null,
+      refreshIv: null,
+      workspace: null,
+      tokenFingerprint: await sha256Hex('re_legacy_key'),
+    });
+    await read(appFor(server), RESEND_CASE, token);
+
+    const res = await read(appFor(server), RESEND_CASE, token);
+
+    expect((await res.json<{ code: string }>()).code).toBe('provider_reauth_required');
+  });
+
   it('answers not connected without a grant', async () => {
     const { token } = await signedInToken();
 

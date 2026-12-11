@@ -117,6 +117,18 @@ describe.each(CASES)('$id OAuth conformance', (p) => {
     expect((await res.json<{ code: string }>()).code).toBe('provider_reauth_required');
   });
 
+  it('reads again once the user reconnects after a refusal', async () => {
+    const { app, server, token } = await connected(p);
+    server.revokeEveryGrant();
+    await read(app, p, token);
+    const returned = await consent(app, server, p, token);
+    await claim(app, p, token, returned.searchParams.get('code') ?? '');
+
+    const res = await read(app, p, token);
+
+    expect(res.status).toBe(200);
+  });
+
   it('stops asking for a reconnect once the user disconnects', async () => {
     const { app, server, token } = await connected(p);
     server.revokeEveryGrant();

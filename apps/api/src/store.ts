@@ -194,11 +194,12 @@ export interface SyncStore {
   // The only credential the server decrypts itself: a provider token is useless to us wrapped
   // in a client-only key. No whole-row writer, so a renewal and a selection cannot clobber.
   getProviderConnection(userId: string, provider: string): Promise<ProviderConnection | null>;
-  // Deletes and returns the row in one statement, so a disconnect revokes exactly the token it
-  // removed and cannot leave a token nobody holds live at the provider. Forgets a refusal too.
+  // Deletes and returns the row in one batch, so a disconnect revokes exactly the token it
+  // removed and cannot leave a token nobody holds live at the provider. Forgets a refusal in the
+  // same batch.
   takeProviderConnection(userId: string, provider: string): Promise<ProviderConnection | null>;
-  // Drops the row only while it still holds that token, and remembers the refusal with it until
-  // a reconnect or disconnect: the loser of a renewal race must not delete the winner's grant.
+  // Drops the row only while it still holds that token (a renewal race's loser must not delete the
+  // winner's grant), recording the refusal in the same batch until a reconnect or disconnect.
   refuseProviderConnection(
     userId: string,
     provider: string,
