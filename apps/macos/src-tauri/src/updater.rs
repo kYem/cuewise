@@ -4,7 +4,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::AppHandle;
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::UpdaterExt;
 
 static CHECKING: AtomicBool = AtomicBool::new(false);
@@ -40,7 +39,15 @@ async fn check_and_install(app: &AppHandle) -> tauri_plugin_updater::Result<()> 
 }
 
 fn notify(app: &AppHandle, title: &str, body: &str) {
-    if let Err(e) = app.notification().builder().title(title).body(body).show() {
+    let (title, body) = (title.to_string(), body.to_string());
+    let posted = app.run_on_main_thread(move || {
+        crate::notifications::post("update", &title, &body, |error| {
+            if let Some(e) = error {
+                eprintln!("failed to show update notification: {e}");
+            }
+        });
+    });
+    if let Err(e) = posted {
         eprintln!("failed to show update notification: {e}");
     }
 }

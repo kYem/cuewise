@@ -8,16 +8,11 @@ import {
 } from '@cuewise/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import {
-  isPermissionGranted,
-  requestPermission,
-  sendNotification,
-} from '@tauri-apps/plugin-notification';
 
 /**
  * Platform adapters for the Tauri build. Storage is `LocalStorageKeyValueStore`
  * (wired in main.tsx — the WKWebView has localStorage), notifications go through
- * the Tauri plugin, and scheduling delegates to the Rust core so wakes fire while
+ * the Rust core, and scheduling delegates to the Rust core so wakes fire while
  * the window is hidden.
  */
 
@@ -44,31 +39,29 @@ export class WebNotifier implements Notifier {
 }
 
 /**
- * Native OS notifications via the Tauri notification plugin — these fire even
- * when the window is hidden, which the extension's tab-scoped web notifications
- * cannot. Permission is requested lazily on first use (a native prompt, not the
- * gesture-restricted web API).
+ * Native macOS notifications through the Rust core (`src-tauri/src/notifications.rs`). They
+ * fire while the window is hidden, and a newer one with the same id replaces the delivered one.
+ * Permission is requested on first use.
  */
 export class TauriNotifier implements Notifier {
   async notify(opts: NotifyOptions): Promise<void> {
-    let granted = await isPermissionGranted();
-    if (!granted) {
-      granted = (await requestPermission()) === 'granted';
+    let permission = await this.permission();
+    if (permission === 'unknown') {
+      const granted = await invoke<boolean>('request_notification_permission');
+      permission = granted ? 'granted' : 'denied';
     }
-    if (!granted) {
+    if (permission !== 'granted') {
       throw new NotificationBlockedError();
     }
-    sendNotification({ title: opts.title, body: opts.body });
+    await invoke('show_notification', { id: opts.id, title: opts.title, body: opts.body });
   }
 
-  async clear(_id: string): Promise<void> {
-    // The plugin exposes no programmatic clear for delivered notifications.
+  async clear(id: string): Promise<void> {
+    await invoke('clear_notification', { id });
   }
 
-  // Never 'denied': the desktop plugin hard-codes granted, so an OS-level denial is invisible
-  // here, and a false could as well mean unasked.
-  async permission(): Promise<NotifierPermission> {
-    return (await isPermissionGranted()) ? 'granted' : 'unknown';
+  permission(): Promise<NotifierPermission> {
+    return invoke<NotifierPermission>('notification_permission');
   }
 }
 
