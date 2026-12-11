@@ -6,6 +6,7 @@ mod tray;
 mod updater;
 
 use tauri::{tray::TrayIconBuilder, AppHandle, Emitter, Manager, RunEvent, WindowEvent};
+use tauri_plugin_notification::NotificationExt;
 
 /// Show + focus the main window, optionally routing the hash-routed UI to a page.
 fn reveal(app: &AppHandle, hash: Option<&str>) {
@@ -56,6 +57,14 @@ pub fn run() {
             glow::hide_glow
         ])
         .setup(|app| {
+            // A notification click only activates the app, and the window may be hidden to the tray.
+            let clicked = app.handle().clone();
+            app.notification().on_action(move |action| {
+                if action.action_id() == "tap" {
+                    reveal(&clicked, Some(""));
+                }
+            })?;
+
             // The one tray menu: created once here with the fixed items, then only
             // mutated in place by `set_tray_menu` — never replaced (ENG-55).
             let menu = tray::init_tray_menu(app.handle())?;
