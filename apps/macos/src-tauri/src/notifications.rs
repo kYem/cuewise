@@ -134,7 +134,8 @@ fn permission_from(status: UNAuthorizationStatus) -> Permission {
     }
 }
 
-/// Asks for permission first: macOS prompts only while undecided, and refuses with `BLOCKED` after.
+/// While permission is undecided this replies at once and macOS shows its prompt; the
+/// notification follows only if the user allows it.
 pub fn post(
     id: &str,
     title: &str,
@@ -147,17 +148,29 @@ pub fn post(
     };
     let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
     let done: Reply = Arc::new(done);
-    let asked = RcBlock::new(move |granted: Bool, error: *mut NSError| {
-        if let Some(e) = unsafe { error.as_ref() } {
-            done(Some(e.localizedDescription().to_string()));
-        } else if !granted.as_bool() {
-            done(Some(BLOCKED.into()));
-        } else {
-            add(&id, &title, &body, Arc::clone(&done));
+    let checked = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
+        match permission_from(unsafe { settings.as_ref().authorizationStatus() }) {
+            Permission::Granted => add(&id, &title, &body, Arc::clone(&done)),
+            Permission::Denied => done(Some(BLOCKED.into())),
+            Permission::Unknown => {
+                done(None);
+                ask_then_add(&id, &title, &body);
+            }
+        }
+    });
+    center.getNotificationSettingsWithCompletionHandler(&checked);
+}
+
+fn ask_then_add(id: &str, title: &str, body: &str) {
+    let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
+    let asked = RcBlock::new(move |granted: Bool, _error: *mut NSError| {
+        if granted.as_bool() {
+            add(&id, &title, &body, Arc::new(|_| {}));
         }
     });
     let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
-    center.requestAuthorizationWithOptions_completionHandler(options, &asked);
+    UNUserNotificationCenter::currentNotificationCenter()
+        .requestAuthorizationWithOptions_completionHandler(options, &asked);
 }
 
 type Reply = Arc<dyn Fn(Option<String>) + Send + Sync>;

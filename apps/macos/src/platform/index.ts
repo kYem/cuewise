@@ -45,7 +45,9 @@ export class TauriNotifier implements Notifier {
   async notify(opts: NotifyOptions): Promise<void> {
     await invoke('show_notification', { id: opts.id, title: opts.title, body: opts.body }).catch(
       (error: unknown) => {
-        throw error === NOTIFICATIONS_BLOCKED ? new NotificationBlockedError() : error;
+        throw error === NOTIFICATIONS_BLOCKED
+          ? new NotificationBlockedError()
+          : new Error(`show_notification failed: ${String(error)}`);
       }
     );
   }

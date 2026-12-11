@@ -25,6 +25,7 @@ describe('TauriNotifier.permission', () => {
       invokeMock.mockResolvedValue(permission);
 
       expect(await new TauriNotifier().permission()).toBe(permission);
+      expect(invokeMock).toHaveBeenCalledWith('notification_permission');
     }
   );
 });
@@ -51,7 +52,7 @@ describe('TauriNotifier.notify', () => {
   it('rejects with the reason when macOS does not accept the notification', async () => {
     invokeMock.mockRejectedValue('notifications need the app bundle');
 
-    await expect(new TauriNotifier().notify(reminder)).rejects.toBe(
+    await expect(new TauriNotifier().notify(reminder)).rejects.toThrow(
       'notifications need the app bundle'
     );
   });
