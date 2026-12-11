@@ -47,7 +47,7 @@ export class TauriNotifier implements Notifier {
       (error: unknown) => {
         throw error === NOTIFICATIONS_BLOCKED
           ? new NotificationBlockedError()
-          : new Error(`show_notification failed: ${String(error)}`);
+          : new Error(`show_notification failed: ${String(error)}`, { cause: error });
       }
     );
   }

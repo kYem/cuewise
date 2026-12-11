@@ -163,14 +163,26 @@ pub fn post(
 
 fn ask_then_add(id: &str, title: &str, body: &str) {
     let (id, title, body) = (id.to_owned(), title.to_owned(), body.to_owned());
-    let asked = RcBlock::new(move |granted: Bool, _error: *mut NSError| {
+    let asked = RcBlock::new(move |granted: Bool, error: *mut NSError| {
+        if let Some(e) = unsafe { error.as_ref() } {
+            eprintln!(
+                "notification permission request failed: {}",
+                e.localizedDescription()
+            );
+        }
         if granted.as_bool() {
-            add(&id, &title, &body, Arc::new(|_| {}));
+            add(&id, &title, &body, Arc::new(log_failure));
         }
     });
     let options = UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound;
     UNUserNotificationCenter::currentNotificationCenter()
         .requestAuthorizationWithOptions_completionHandler(options, &asked);
+}
+
+pub fn log_failure(error: Option<String>) {
+    if let Some(e) = error {
+        eprintln!("failed to show notification: {e}");
+    }
 }
 
 type Reply = Arc<dyn Fn(Option<String>) + Send + Sync>;
