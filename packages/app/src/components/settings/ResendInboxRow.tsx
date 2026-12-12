@@ -200,10 +200,6 @@ export const ResendInboxRow: React.FC<{
     try {
       await api.disconnectIntegration('resend');
     } catch (error) {
-      if (problemCode(error) === 'provider_not_connected') {
-        await finishDisconnect();
-        return;
-      }
       const next = viewForFault(error);
       if (next === null) {
         logger.warn('Resend disconnect failed', { error });
@@ -215,10 +211,6 @@ export const ResendInboxRow: React.FC<{
     } finally {
       setBusy(null);
     }
-    await finishDisconnect();
-  };
-
-  const finishDisconnect = async (): Promise<void> => {
     setView({ status: 'disconnected' });
     await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after disconnecting', { error });
