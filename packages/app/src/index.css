@@ -570,6 +570,18 @@ html.dark[data-theme="rose"] {
     background-color: #ffffff !important;
   }
 
+  /* A fired reminder must read over a bright photo, so it sits on darker glass with lighter reds. */
+  [data-theme="glass"] .reminder-alert {
+    --color-surface-elevated: rgba(12, 10, 20, 0.62);
+    --color-text-secondary: var(--photo-text-secondary);
+    --color-text-tertiary: rgba(255, 255, 255, 0.75);
+    --color-red-400: var(--color-red-200);
+  }
+
+  [data-theme="glass"] .reminder-alert .bg-primary-600 {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+  }
+
   /* In a glass dialog the checked track is near-white, so a dark knob is what reads as "on". */
   [data-theme="glass"] [role="dialog"] .peer:checked + .peer::after {
     background-color: #0f172a !important;
