@@ -348,13 +348,6 @@ export const CURATED_PHOTOS: Record<
       username: 'sotti',
       location: 'Maldives',
     },
-    // Beach sunset
-    {
-      id: 'photo-1507525428034-b723cf961d3e',
-      photographer: 'Sean Oulashin',
-      username: 'oulashin',
-      location: 'North Shore, Waialua, United States',
-    },
     // Calm sea
     {
       id: 'photo-1439405326854-014607f694d7',
@@ -369,13 +362,6 @@ export const CURATED_PHOTOS: Record<
       username: 'matthardy',
       location: 'Bondi Beach, Australia',
     },
-    // Ocean horizon
-    {
-      id: 'photo-1484291470158-b8f8d608850d',
-      photographer: 'Christoffer Engström',
-      username: 'christoffere',
-      location: null,
-    },
     // Beach aerial
     {
       id: 'photo-1506929562872-bb421503ef21',
@@ -383,34 +369,12 @@ export const CURATED_PHOTOS: Record<
       username: 'gaddafirusli',
       location: 'Perhentian Islands, Malaysia',
     },
-    // Coastal rocks
-    {
-      id: 'photo-1468413253725-0d5181091126',
-      photographer: 'Rowan Heuvel',
-      username: 'insolitus',
-      location: 'Playa Blanca, Saboga, Panama',
-    },
     // Sea waves
     {
       id: 'photo-1494791368093-85217fbbf8de',
       photographer: 'Michael Dam',
       username: 'michaeldam',
       location: 'Faroe Islands',
-    },
-    // dunes meet ocean
-    {
-      id: 'photo-1744024400385-462f45c02633',
-      photographer: 'Max Böhme',
-      username: 'max_boehme',
-      location:
-        'Spiaggia di Torre Guaceto, Riserva Naturale Torre Guaceto, Carovigno, Brindisi, Italien',
-    },
-    // pastel beach calm
-    {
-      id: 'photo-1744783720264-a7c4d54b155c',
-      photographer: 'Karl Moore',
-      username: 'karl333',
-      location: null,
     },
     // ocean sunset horizon
     {
@@ -440,13 +404,6 @@ export const CURATED_PHOTOS: Record<
       username: 'photoken123',
       location: null,
     },
-    // waves washing shore
-    {
-      id: 'photo-1770110628704-86ba8c7b3b1c',
-      photographer: 'Ahmed Saeed',
-      username: 'anmadezzzzz',
-      location: null,
-    },
     // aerial beach waves
     {
       id: 'photo-1758213755328-c4b3912bf5cb',
@@ -468,6 +425,27 @@ export const CURATED_PHOTOS: Record<
       username: 'raymondpetrik',
       location: null,
     },
+    // Moonlit beach
+    {
+      id: 'photo-1566342088293-38debd381c63',
+      photographer: 'Davide Sibilio',
+      username: 'idevid',
+      location: null,
+    },
+    // Moonlit sea
+    {
+      id: 'photo-1437751059337-ea72d4f73fcf',
+      photographer: 'Lukas Robertson',
+      username: 'lukas_onthewind',
+      location: null,
+    },
+    // Dark waves
+    {
+      id: 'photo-1484387436194-cf7cb70800ce',
+      photographer: 'Michael Benz',
+      username: 'michaelbenz',
+      location: 'Seattle, United States',
+    },
   ],
   mountains: [
     // Mountain peak
@@ -483,13 +461,6 @@ export const CURATED_PHOTOS: Record<
       photographer: 'Sam Ferrara',
       username: 'samferrara',
       location: 'Weisshorn, Randa, Switzerland',
-    },
-    // Mountain range
-    {
-      id: 'photo-1454496522488-7a8e488e8606',
-      photographer: 'Rohit Tandon',
-      username: 'sepoys',
-      location: 'Amadablam Expedition, काठमाडौँ, Nepal',
     },
     // Starry mountains
     {
@@ -525,13 +496,6 @@ export const CURATED_PHOTOS: Record<
       photographer: 'Cagatay Orhan',
       username: 'cagatayorhan',
       location: null,
-    },
-    // Swiss Alps
-    {
-      id: 'photo-1458668383970-8ddd3927deed',
-      photographer: 'samsommer',
-      username: 'samsommer',
-      location: 'Bunderspitz, Adelboden, Switzerland',
     },
     // Misty mountains
     {
@@ -582,20 +546,6 @@ export const CURATED_PHOTOS: Record<
       username: 'marekpiwnicki',
       location: 'Dolomiti, Rocca Pietore, Province of Belluno, Italy',
     },
-    // dolomites sunset glow
-    {
-      id: 'photo-1727976971228-ee2e309c90c1',
-      photographer: 'Marek Piwnicki',
-      username: 'marekpiwnicki',
-      location: 'Dolomites',
-    },
-    // fog-covered mountains
-    {
-      id: 'photo-1483354483454-4cd359948304',
-      photographer: 'Paul Earle',
-      username: 'paulearlephotography',
-      location: 'Snowdonia National Park, United Kingdom',
-    },
     // mountain near water
     {
       id: 'photo-1523248948644-586f1ab2a83e',
@@ -617,20 +567,6 @@ export const CURATED_PHOTOS: Record<
       username: 'timowielink',
       location: 'Lake Wenatchee, Washington, USA',
     },
-    // snowy peaks reflected
-    {
-      id: 'photo-1787117754799-75c2b97d66a8',
-      photographer: 'Gabor Koszegi',
-      username: 'gabor_koszegi',
-      location: 'Two Jack Lake, Improvement District No. 9, AB, Canada',
-    },
-    // Moraine Lake
-    {
-      id: 'photo-1506104489822-562ca25152fe',
-      photographer: 'Redd Francisco',
-      username: 'reddfrancisco',
-      location: 'Moraine Lake, Canada',
-    },
   ],
   minimal: [
     // Gradient purple
@@ -640,25 +576,11 @@ export const CURATED_PHOTOS: Record<
       username: 'lukechesser',
       location: null,
     },
-    // Abstract waves
-    {
-      id: 'photo-1558591710-4b4a1ae0f04d',
-      photographer: 'Jean-Philippe Delberghe',
-      username: 'jipy32',
-      location: 'Clerkenwell, London, UK',
-    },
     // Minimal gradient
     {
       id: 'photo-1557683316-973673baf926',
       photographer: 'Luke Chesser',
       username: 'lukechesser',
-      location: null,
-    },
-    // Colorful gradient
-    {
-      id: 'photo-1579546929518-9e396f3cc809',
-      photographer: 'Codioful (Formerly Gradienta)',
-      username: 'codioful',
       location: null,
     },
     // Abstract blue
@@ -668,39 +590,11 @@ export const CURATED_PHOTOS: Record<
       username: 'lukechesser',
       location: null,
     },
-    // Soft pastel
-    {
-      id: 'photo-1528459801416-a9e53bbf4e17',
-      photographer: 'Annie Spratt',
-      username: 'anniespratt',
-      location: null,
-    },
     // blue white gradient
     {
       id: 'photo-1760865245520-21b0786f5236',
       photographer: 'Philipp Hubert',
       username: 'philipphubert',
-      location: null,
-    },
-    // white wavy lines
-    {
-      id: 'photo-1741806914386-c60073a0fed3',
-      photographer: 'Pawel Czerwinski',
-      username: 'pawel_czerwinski',
-      location: null,
-    },
-    // white sand dunes
-    {
-      id: 'photo-1765498067720-6ff6847f8f85',
-      photographer: 'Royce Fonseca',
-      username: 'casunshine0508',
-      location: 'White Sands National Park, New Mexico, USA',
-    },
-    // soft dune curves
-    {
-      id: 'photo-1698471058817-a280ddf07704',
-      photographer: 'Zetong Li',
-      username: 'zetong',
       location: null,
     },
     // dunes blue hour
@@ -738,20 +632,6 @@ export const CURATED_PHOTOS: Record<
       username: 'fakurian',
       location: 'Colorado, USA',
     },
-    // calm grey sea
-    {
-      id: 'photo-1760294750422-07572513d0de',
-      photographer: 'Anna Hunko',
-      username: 'annahunko',
-      location: 'Ireland, Cliffs of Moher',
-    },
-    // snow-covered pine
-    {
-      id: 'photo-1518972734183-c5b490a7c637',
-      photographer: 'Cristina Gottardi',
-      username: 'cristina_gottardi',
-      location: null,
-    },
     // lone tree on hill
     {
       id: 'photo-1705435896415-933b94be4ea5',
@@ -766,32 +646,32 @@ export const CURATED_PHOTOS: Record<
       username: 'echogolf',
       location: null,
     },
-    // lone house in snow
-    {
-      id: 'photo-1641247940945-b8329abedc00',
-      photographer: 'Luca Pozzoli',
-      username: 'pozlu0',
-      location: null,
-    },
-    // grayscale lone tree
-    {
-      id: 'photo-1609668627336-4fee026204f7',
-      photographer: 'Jan Huber',
-      username: 'jan_huber',
-      location: null,
-    },
-    // white dunes, distant range
-    {
-      id: 'photo-1765498069280-b863094c17bf',
-      photographer: 'Royce Fonseca',
-      username: 'casunshine0508',
-      location: 'White Sands National Park, New Mexico, USA',
-    },
     // white concrete house
     {
       id: 'photo-1503450843813-359b7b07bd36',
       photographer: 'Raychan',
       username: 'wx1993',
+      location: null,
+    },
+    // Dark sand ripples
+    {
+      id: 'photo-1533134486753-c833f0ed4866',
+      photographer: 'Adrien Olichon',
+      username: 'adrienolichon',
+      location: 'Karekare, New Zealand',
+    },
+    // Palm leaf on black
+    {
+      id: 'photo-1527607976958-7cbb4a6d0131',
+      photographer: 'Ronaldo de Oliveira',
+      username: 'ronaldordeoliveira',
+      location: 'São Paulo, Brazil',
+    },
+    // Dark raised texture
+    {
+      id: 'photo-1762343264418-1467f9394f49',
+      photographer: 'Andrew Kliatskyi',
+      username: 'kirp',
       location: null,
     },
   ],
@@ -952,20 +832,6 @@ export const CURATED_PHOTOS: Record<
       username: 'peek_a_boo_who',
       location: 'lanqab, Inner Mongolia',
     },
-    // clouds above open field
-    {
-      id: 'photo-1778294411660-5dd9e24daa03',
-      photographer: 'Ryan Wu',
-      username: 'nzw897',
-      location: null,
-    },
-    // trees under white clouds
-    {
-      id: 'photo-1597216101660-cae6b98ae212',
-      photographer: 'Kirill Yermakov',
-      username: 'kirkarma',
-      location: null,
-    },
     // dirt path through grassy field
     {
       id: 'photo-1758612181584-ea4fad017752',
@@ -1029,6 +895,13 @@ export const CURATED_PHOTOS: Record<
       username: 'chazmabunga',
       location: null,
     },
+    // Horse below blue hills at dusk
+    {
+      id: 'photo-1700681425736-b49540a855ca',
+      photographer: 'Bernd Dittrich',
+      username: 'hdbernd',
+      location: 'Höfn, Iceland',
+    },
   ],
   cars: [
     // vintage cream car, desert road
@@ -1036,13 +909,6 @@ export const CURATED_PHOTOS: Record<
       id: 'photo-1765211003784-a82564cb8d3d',
       photographer: 'Wesley Tingey',
       username: 'wesleyphotography',
-      location: null,
-    },
-    // turquoise convertible on road
-    {
-      id: 'photo-1779226871405-843a391c70bc',
-      photographer: 'Roger Starnes Sr',
-      username: 'rstar50',
       location: null,
     },
     // orange Challenger, gravel road
@@ -1129,13 +995,6 @@ export const CURATED_PHOTOS: Record<
       username: 'nathananderson',
       location: 'US National Park Road, Grand Lake, United States',
     },
-    // vintage sports car, Alpine road
-    {
-      id: 'photo-1794083123054-8a13c2f928ef',
-      photographer: 'Rafael Peier',
-      username: 'rafaelpeier',
-      location: 'Berninapass, Poschiavo, Schweiz',
-    },
     // car at mountain overlook
     {
       id: 'photo-1758311177480-62d7920cd01d',
@@ -1152,13 +1011,6 @@ export const CURATED_PHOTOS: Record<
     },
   ],
   ai: [
-    // crystal vase, pink flowers
-    {
-      id: 'photo-1717501218385-55bc3a95be94',
-      photographer: 'Google DeepMind',
-      username: 'googledeepmind',
-      location: null,
-    },
     // water droplets
     {
       id: 'photo-1717501219417-bb1803e95c77',
@@ -1183,20 +1035,6 @@ export const CURATED_PHOTOS: Record<
     // colorful abstract
     {
       id: 'photo-1717503159960-bf398715c19e',
-      photographer: 'Google DeepMind',
-      username: 'googledeepmind',
-      location: null,
-    },
-    // green plant mobile
-    {
-      id: 'photo-1718011087751-e82f1792aa32',
-      photographer: 'Google DeepMind',
-      username: 'googledeepmind',
-      location: null,
-    },
-    // circular object
-    {
-      id: 'photo-1717501219604-cc1902b5d845',
       photographer: 'Google DeepMind',
       username: 'googledeepmind',
       location: null,
@@ -1243,13 +1081,6 @@ export const CURATED_PHOTOS: Record<
       username: 'loganvoss',
       location: null,
     },
-    // cluster of spheres
-    {
-      id: 'photo-1738082956213-aa554ba67bda',
-      photographer: 'Logan Voss',
-      username: 'loganvoss',
-      location: null,
-    },
     // dark blue squares
     {
       id: 'photo-1709626011485-6fe000ea2dbc',
@@ -1263,6 +1094,27 @@ export const CURATED_PHOTOS: Record<
       photographer: 'Milad Fakurian',
       username: 'fakurian',
       location: 'London, UK',
+    },
+    // glass molecules
+    {
+      id: 'photo-1717501217986-f2c4842edfd7',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
+    },
+    // glass bubble cluster
+    {
+      id: 'photo-1717501218037-2a88e2cbd2f6',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
+    },
+    // protein on blue
+    {
+      id: 'photo-1717501805972-6f44905bc53c',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
     },
   ],
   classical: [
@@ -1308,40 +1160,12 @@ export const CURATED_PHOTOS: Record<
       username: 'reddfrancisco',
       location: null,
     },
-    // statue with laurel wreath
-    {
-      id: 'photo-1772230398112-0419b5f6ca57',
-      photographer: 'Everson Vansoski',
-      username: 'eversonvansoski',
-      location: 'Belo Horizonte, MG, Brasil',
-    },
-    // Socrates, Athens
-    {
-      id: 'photo-1776719316358-f3b246e88f3d',
-      photographer: 'Vidar Nordli-Mathisen',
-      username: 'vidarnm',
-      location: null,
-    },
-    // Plato with Athena
-    {
-      id: 'photo-1776719315528-b793722cac9d',
-      photographer: 'Vidar Nordli-Mathisen',
-      username: 'vidarnm',
-      location: null,
-    },
     // Plato statue by column
     {
       id: 'photo-1787753774415-bfa2537f43ff',
       photographer: 'Alberto Domingo Carreiro',
       username: 'betitop',
       location: 'Athens, Grecia',
-    },
-    // Admont Abbey library
-    {
-      id: 'photo-1562932831-afcfe48b5786',
-      photographer: 'Valdemaras D.',
-      username: 'deko_photo4',
-      location: null,
     },
     // ornate library
     {
@@ -1485,20 +1309,6 @@ export const CURATED_PHOTOS: Record<
       username: 'katzenbus',
       location: 'Lake Kawaguchi, Fujikawaguchiko, Japan',
     },
-    // cherry trees beside water
-    {
-      id: 'photo-1526344966-89049886b28d',
-      photographer: 'Mark Tegethoff',
-      username: 'tegethoff',
-      location: null,
-    },
-    // torii on calm water
-    {
-      id: 'photo-1639056496887-3caaa605609b',
-      photographer: 'Wu Hsien Yu',
-      username: 'heyywh',
-      location: null,
-    },
     // torii at sunset
     {
       id: 'photo-1762018920776-67af60705fee',
@@ -1514,26 +1324,12 @@ export const CURATED_PHOTOS: Record<
       username: 'tianshu',
       location: '箱根神社 平和の鳥居, 箱根町, Japan',
     },
-    // torii in the sea
-    {
-      id: 'photo-1708009254530-2b3c1ee00cfe',
-      photographer: 'Lucius Hunter',
-      username: 'lucius_x14',
-      location: null,
-    },
     // Itsukushima torii
     {
       id: 'photo-1504109586057-7a2ae83d1338',
       photographer: 'Nicki Eliza Schinow',
       username: 'nicki_schinow',
       location: 'Itsukushima Shrine, Hatsukaichi-shi, Japan',
-    },
-    // torii on a rocky outcrop
-    {
-      id: 'photo-1651910853503-b77731a6e718',
-      photographer: 'Masaaki Komori',
-      username: 'gaspanik',
-      location: null,
     },
     // red torii tunnel
     {

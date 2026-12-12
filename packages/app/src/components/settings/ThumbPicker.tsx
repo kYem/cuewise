@@ -33,7 +33,7 @@ const CATEGORY_THUMBS: Record<FocusImageCategory, { imageId: string; fallback: s
     fallback: 'linear-gradient(135deg, #3e5d43, #1d3322)',
   },
   ocean: {
-    imageId: 'photo-1507525428034-b723cf961d3e',
+    imageId: 'photo-1556117182-70eb78020e91',
     fallback: 'linear-gradient(135deg, #4a7d9d, #1d3d52)',
   },
   mountains: {
@@ -41,8 +41,8 @@ const CATEGORY_THUMBS: Record<FocusImageCategory, { imageId: string; fallback: s
     fallback: 'linear-gradient(135deg, #6b7a8e, #2e3a4a)',
   },
   minimal: {
-    imageId: 'photo-1518972734183-c5b490a7c637',
-    fallback: 'linear-gradient(135deg, #d8dbe2, #aab0bf)',
+    imageId: 'photo-1705435896415-933b94be4ea5',
+    fallback: 'linear-gradient(135deg, #5c5f66, #24262b)',
   },
   dark: {
     imageId: 'photo-1531366936337-7c912a4589a7',
