@@ -1173,7 +1173,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
                   type="button"
                   onClick={handleEnable}
                   disabled={isSubmitting || accountId.trim().length === 0}
-                  className="flex w-fit items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-fit items-center justify-center gap-2 rounded-lg bg-primary-fill px-4 py-2 text-sm font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   {isSubmitting ? 'Enabling…' : 'Enable'}
@@ -1296,7 +1296,7 @@ export const SyncSettingsSectionComponent: React.FC<SettingsSectionProps> = ({
                 type="button"
                 onClick={handleReconnect}
                 disabled={isReconnecting}
-                className="flex w-fit items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-fit items-center justify-center gap-2 rounded-lg bg-primary-fill px-4 py-2 text-sm font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isReconnecting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isReconnecting ? 'Reconnecting…' : 'Reconnect'}

@@ -357,7 +357,7 @@ const panel =
   'mt-5 overflow-hidden rounded-xl border border-border bg-surface-elevated backdrop-blur-md';
 
 const primaryButton =
-  'focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700';
+  'focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-fill px-4 text-sm font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover';
 
 function EmptyPanel({ title, hint }: { title: string; hint: string }) {
   return (

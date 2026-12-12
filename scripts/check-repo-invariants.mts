@@ -153,6 +153,12 @@ const LINE_RULES: { applies: (file: string) => boolean; pattern: RegExp; message
     pattern: /from '(\.\.\/){2,}.*(packages|apps)\/[a-z-]+\/src/,
     message: 'import another workspace through its @cuewise/* name, not a relative path.',
   },
+  {
+    applies: (file) => /^packages\/(app|ui)\/src\/.*\.tsx?$/.test(file),
+    pattern: /(?<![\w:/-])(hover:|focus:)?bg-primary-600(?![\w/-])|dark:[\w:-]*-primary-\d/,
+    message:
+      'fill with bg-primary-fill and text-on-primary-fill (Glass gives the fill its own colour), and skip dark:*-primary-*: the scale already handles dark mode, and a dark: class beats Glass.',
+  },
 ];
 
 /** Plain line scans: GritQL plugins cost Biome several seconds a run for rules this simple. */

@@ -34,7 +34,7 @@ export const ConceptDeckToolbar: React.FC<ConceptDeckToolbarProps> = ({
             className={cn(
               'text-xs px-2.5 py-1 rounded-full transition-colors',
               activeTag === tag
-                ? 'bg-primary-600 text-white'
+                ? 'bg-primary-fill text-on-primary-fill'
                 : 'bg-surface-variant text-secondary hover:text-primary'
             )}
           >

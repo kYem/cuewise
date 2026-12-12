@@ -123,7 +123,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   currentPage === item.page
                     ? transparent
                       ? 'bg-white/25 text-white shadow-sm'
-                      : 'bg-primary-600 text-white shadow-sm'
+                      : 'bg-primary-fill text-on-primary-fill shadow-sm'
                     : transparent
                       ? 'text-white/80 hover:text-white hover:bg-white/20'
                       : 'text-secondary hover:text-text-primary hover:bg-surface'

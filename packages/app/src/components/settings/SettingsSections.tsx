@@ -652,7 +652,7 @@ function chipClass(active: boolean): string {
   return cn(
     'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
     active
-      ? 'border-transparent bg-primary-600 text-white'
+      ? 'border-transparent bg-primary-fill text-on-primary-fill'
       : 'border-border bg-surface text-secondary hover:bg-surface-variant hover:text-primary'
   );
 }

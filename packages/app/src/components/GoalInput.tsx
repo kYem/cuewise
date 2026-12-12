@@ -425,7 +425,7 @@ export function GoalInput({
         <button
           type="submit"
           disabled={!text.trim()}
-          className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 font-medium shadow-sm hover:shadow-md"
+          className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 font-medium shadow-sm hover:shadow-md"
         >
           <Plus className="w-5 h-5" />
           <span>Add</span>

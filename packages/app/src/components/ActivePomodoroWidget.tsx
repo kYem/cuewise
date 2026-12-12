@@ -70,7 +70,7 @@ export const ActivePomodoroWidget: React.FC = () => {
           'p-1 rounded-full transition-all hover:scale-110',
           status === 'running'
             ? 'bg-orange-500 text-white hover:bg-orange-600'
-            : 'bg-primary-600 text-white hover:bg-primary-700'
+            : 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover'
         )}
         title={status === 'running' ? 'Pause timer' : 'Resume timer'}
       >
@@ -85,7 +85,7 @@ export const ActivePomodoroWidget: React.FC = () => {
       {status === 'running' && (
         <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-600"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-fill"></span>
         </span>
       )}
     </div>

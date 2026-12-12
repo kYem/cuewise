@@ -50,7 +50,7 @@ export const UpcomingTasks: React.FC<UpcomingTasksProps> = ({
         >
           <CalendarClock className="w-3.5 h-3.5" />
           <span>Upcoming</span>
-          <span className="ml-0.5 text-[10px] bg-primary-600 text-white px-1.5 py-0.5 rounded-full">
+          <span className="ml-0.5 text-[10px] bg-primary-fill text-on-primary-fill px-1.5 py-0.5 rounded-full">
             {upcoming.length}
           </span>
           {expanded ? (

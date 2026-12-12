@@ -157,7 +157,7 @@ export const AddQuotesToCollectionModal: React.FC<AddQuotesToCollectionModalProp
                   className={cn(
                     'w-full flex items-start gap-3 p-3 rounded-lg border text-left transition-all',
                     isSelected
-                      ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-300 dark:border-primary-700'
+                      ? 'bg-primary-50 border-primary-300'
                       : 'bg-surface border-border hover:bg-surface-variant',
                     hasChange && 'ring-2 ring-primary-500/50'
                   )}
@@ -165,10 +165,10 @@ export const AddQuotesToCollectionModal: React.FC<AddQuotesToCollectionModalProp
                   <div
                     className={cn(
                       'w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors',
-                      isSelected ? 'bg-primary-600 border-primary-600' : 'border-border'
+                      isSelected ? 'bg-primary-fill border-primary-600' : 'border-border'
                     )}
                   >
-                    {isSelected && <Check className="w-3 h-3 text-white" />}
+                    {isSelected && <Check className="w-3 h-3 text-on-primary-fill" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-primary line-clamp-2">"{quote.text}"</p>
@@ -209,7 +209,7 @@ export const AddQuotesToCollectionModal: React.FC<AddQuotesToCollectionModalProp
               type="button"
               onClick={handleApplyChanges}
               disabled={changeCount === 0 || isSubmitting}
-              className="px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSubmitting
                 ? 'Saving...'

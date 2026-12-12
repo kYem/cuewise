@@ -172,7 +172,7 @@ const Autocomplete = React.forwardRef<HTMLInputElement, AutocompleteProps>(
                 onMouseEnter={() => setHighlightedIndex(index)}
                 className={cn(
                   'cursor-pointer px-4 py-2 text-primary transition-colors',
-                  highlightedIndex === index && 'bg-primary-100 dark:bg-primary-900/30'
+                  highlightedIndex === index && 'bg-primary-100'
                 )}
               >
                 {suggestion}

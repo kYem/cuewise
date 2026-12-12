@@ -43,7 +43,7 @@ export const ConceptFormPreview: React.FC<ConceptFormPreviewProps> = ({
             </span>
             {category && (
               <span className="inline-flex items-center gap-1.5 text-[11px] text-white/80">
-                <span className="h-1.5 w-1.5 rounded-full bg-primary-600" /> {category}
+                <span className="h-1.5 w-1.5 rounded-full bg-primary-fill" /> {category}
               </span>
             )}
           </div>

@@ -258,7 +258,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
                   isImporting ||
                   (!options.importGoals && !options.importQuotes && !options.importPomodoroSessions)
                 }
-                className="flex-1 py-3 px-4 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-600/50 text-white font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
+                className="flex-1 py-3 px-4 bg-primary-fill hover:bg-primary-fill-hover disabled:bg-primary-fill/50 text-on-primary-fill font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
               >
                 {isImporting ? 'Importing...' : 'Import Selected'}
               </button>

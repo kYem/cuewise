@@ -79,8 +79,8 @@ export const CustomBackgroundPicker: React.FC = () => {
     <div className="flex flex-col gap-2 w-full">
       <div className="flex items-center gap-3">
         <label
-          className={`px-3 py-1.5 text-sm rounded-md bg-primary-600 text-white transition-colors ${
-            isBusy ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-primary-700'
+          className={`px-3 py-1.5 text-sm rounded-md bg-primary-fill text-on-primary-fill transition-colors ${
+            isBusy ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:bg-primary-fill-hover'
           }`}
         >
           {busy === 'save' ? 'Saving…' : 'Choose image'}

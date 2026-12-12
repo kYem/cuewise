@@ -81,17 +81,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
               </h3>
               <div className="space-y-2">
                 <QuickStartItem
-                  icon={<Target className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<Target className="w-5 h-5 text-primary-600" />}
                   title="Add a goal"
                   description="Type in the goals section and press Enter"
                 />
                 <QuickStartItem
-                  icon={<CheckCircle2 className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<CheckCircle2 className="w-5 h-5 text-primary-600" />}
                   title="Browse quotes"
                   description="Click the arrows or refresh for new inspiration"
                 />
                 <QuickStartItem
-                  icon={<Timer className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<Timer className="w-5 h-5 text-primary-600" />}
                   title="Start a Pomodoro"
                   description="Click Pomodoro in the top-right to focus"
                 />
@@ -120,7 +120,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="flex-1 rounded-lg bg-primary-600 px-4 py-3 font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                className="flex-1 rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
               >
                 Next
               </button>
@@ -129,7 +129,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-lg bg-primary-600 px-4 py-3 font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+              className="w-full rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
             >
               Done
             </button>

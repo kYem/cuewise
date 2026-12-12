@@ -124,7 +124,7 @@ const chipClass = (active: boolean): string =>
   cn(
     'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
     active
-      ? 'border-transparent bg-primary-600 text-white'
+      ? 'border-transparent bg-primary-fill text-on-primary-fill'
       : 'border-border bg-surface text-secondary hover:bg-surface-variant hover:text-primary'
   );
 
@@ -403,7 +403,7 @@ export const ReminderFormBody: React.FC<ReminderFormBodyProps> = ({
         <button
           type="submit"
           disabled={!text.trim() || ((!date || !time) && !isInterval) || isSubmitting}
-          className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium shadow-sm hover:shadow-md"
+          className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium shadow-sm hover:shadow-md"
         >
           {isSubmitting ? 'Saving...' : submitLabel}
         </button>

@@ -67,7 +67,7 @@ export const ConceptInsights: React.FC = () => {
             <div key={day.date} className="flex flex-1 flex-col items-center gap-1">
               <span className="text-xs text-tertiary tabular-nums">{day.count}</span>
               <div
-                className="w-full rounded-t bg-primary-600"
+                className="w-full rounded-t bg-primary-fill"
                 style={{ height: `${(day.count / maxForecast) * 80}px` }}
               />
               <span className="text-[10px] text-tertiary">{day.date.slice(5)}</span>

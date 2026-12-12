@@ -88,7 +88,6 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  // The Glass theme overrides bg-primary-600 to translucent black — invisible on a photo.
   it('keeps the playing indicator visible over a photo rather than on theme fill', () => {
     mockStores({ isPlaying: true });
 
@@ -96,7 +95,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
 
     const indicator = renderedClasses(screen.getByTestId('playing-indicator'));
     expect(indicator).toContain('bg-white');
-    expect(indicator).not.toContain('bg-primary-600');
+    expect(indicator).not.toContain('bg-primary-fill');
   });
 
   it('marks the play button as playing without the fill the glass theme flattens', () => {
@@ -105,7 +104,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
     render(<SoundsMiniPlayer />);
 
     expect(screen.getByTitle('Pause')).toHaveClass('bg-white/25');
-    expect(screen.getByTitle('Pause')).not.toHaveClass('bg-primary-600');
+    expect(screen.getByTitle('Pause')).not.toHaveClass('bg-primary-fill');
   });
 
   it('fills the playing button with the theme colour on the surface variant', () => {
@@ -113,7 +112,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
 
     render(<SoundsMiniPlayer variant="surface" />);
 
-    expect(screen.getByTitle('Pause')).toHaveClass('bg-primary-600');
+    expect(screen.getByTitle('Pause')).toHaveClass('bg-primary-fill');
   });
 
   it('tints the playing indicator with the theme on the surface variant', () => {
@@ -121,7 +120,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
 
     render(<SoundsMiniPlayer variant="surface" />);
 
-    expect(renderedClasses(screen.getByTestId('playing-indicator'))).toContain('bg-primary-600');
+    expect(renderedClasses(screen.getByTestId('playing-indicator'))).toContain('bg-primary-fill');
   });
 
   it.each([undefined, 'surface'] as const)(

@@ -95,7 +95,7 @@ export const ConceptTemplateGrid: React.FC<ConceptTemplateGridProps> = ({ onAdde
               className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
             >
               <div className="flex items-start gap-3">
-                <div className="rounded-lg bg-primary-100 p-2 dark:bg-primary-900/30">
+                <div className="rounded-lg bg-primary-100 p-2">
                   <Icon className="h-5 w-5 text-primary-600" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -113,7 +113,7 @@ export const ConceptTemplateGrid: React.FC<ConceptTemplateGridProps> = ({ onAdde
                   type="button"
                   onClick={() => handleAdd(template)}
                   disabled={fullyAdded}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-fill px-3 py-1.5 text-sm font-medium text-on-primary-fill shadow-sm transition-all hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {fullyAdded

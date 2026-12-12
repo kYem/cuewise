@@ -36,8 +36,13 @@ html.dark[data-theme="rose"] {
   --color-primary-900: oklch(0.34 0.14 285);
 
   /* COLOR_THEMES defines each theme's accent as the 600 shade of its primary, so this
-     follows every theme and mode override for free. Glass reassigns it (photo backdrop). */
+     follows every theme and mode override for free. */
   --color-accent: var(--color-primary-600);
+
+  --color-primary-fill: var(--color-primary-600);
+  --color-primary-fill-hover: var(--color-primary-700);
+  --color-on-primary-fill: white;
+  --color-toggle-knob-on: var(--color-surface);
 
   /* Semantic colors - Light mode defaults */
   --color-background: white;
@@ -483,18 +488,23 @@ html.dark[data-theme="rose"] {
   .dark[data-theme="glass"] {
     /* Neutral white/gray primary scale - works on any image */
     --color-primary-50: rgba(255, 255, 255, 0.05);
-    --color-primary-100: rgba(255, 255, 255, 0.1);
+    --color-primary-100: rgba(255, 255, 255, 0.15);
     --color-primary-200: rgba(255, 255, 255, 0.15);
     --color-primary-300: rgba(255, 255, 255, 0.25);
     --color-primary-400: rgba(255, 255, 255, 0.4);
     --color-primary-500: rgba(255, 255, 255, 0.6);
-    --color-primary-600: rgba(255, 255, 255, 0.8);
+    --color-primary-600: rgba(255, 255, 255, 0.9);
     --color-primary-700: rgba(255, 255, 255, 0.9);
     --color-primary-800: rgba(255, 255, 255, 0.95);
     --color-primary-900: rgba(255, 255, 255, 1);
 
-    /* Glass's accent is a brighter white than its primary, not a deeper one. */
-    --color-accent: var(--color-primary-700);
+    /* A white fill would vanish on a bright photo, so primary actions sit on dark glass. */
+    --color-primary-fill: rgba(0, 0, 0, 0.35);
+    --color-primary-fill-hover: rgba(0, 0, 0, 0.45);
+
+    --color-green-100: var(--color-primary-100);
+    --color-blue-100: var(--color-primary-100);
+    --color-blue-600: var(--color-primary-600);
 
     /* Transparent/glass surfaces */
     --color-background: transparent;
@@ -544,30 +554,17 @@ html.dark[data-theme="rose"] {
     background: #0f172a;
   }
 
-  /* Glass theme button overrides - dark background for primary buttons */
-  [data-theme="glass"] .bg-primary-600,
-  .dark[data-theme="glass"] .bg-primary-600 {
-    background-color: rgba(0, 0, 0, 0.35) !important;
-  }
-
-  [data-theme="glass"] .bg-primary-600:hover,
-  .dark[data-theme="glass"] .bg-primary-600:hover {
-    background-color: rgba(0, 0, 0, 0.45) !important;
-  }
-
   /* Inside a glass dialog the dark chip sinks into the dark panel, so the primary action goes light. */
-  [data-theme="glass"] [role="dialog"] .bg-primary-600,
-  [data-theme="glass"] [role="dialog"] .bg-primary-600 .text-white {
-    color: #0f172a !important;
+  [data-theme="glass"] [role="dialog"] {
+    --color-primary-fill: rgba(255, 255, 255, 0.92);
+    --color-primary-fill-hover: #ffffff;
+    --color-on-primary-fill: #0f172a;
+    /* The checked track is near-white here, so a dark knob is what reads as "on". */
+    --color-toggle-knob-on: var(--color-on-primary-fill);
   }
 
-  [data-theme="glass"] [role="dialog"] .bg-primary-600 {
-    background-color: rgba(255, 255, 255, 0.92) !important;
+  [data-theme="glass"] [role="dialog"] .bg-primary-fill {
     text-shadow: none;
-  }
-
-  [data-theme="glass"] [role="dialog"] .bg-primary-600:hover {
-    background-color: #ffffff !important;
   }
 
   /* A fired reminder must read over a bright photo, so it sits on darker glass with lighter reds. */
@@ -578,31 +575,8 @@ html.dark[data-theme="rose"] {
     --color-red-400: var(--color-red-200);
   }
 
-  [data-theme="glass"] .reminder-alert .bg-primary-600 {
+  [data-theme="glass"] .reminder-alert .bg-primary-fill {
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
-  }
-
-  /* In a glass dialog the checked track is near-white, so a dark knob is what reads as "on". */
-  [data-theme="glass"] [role="dialog"] .peer:checked + .peer::after {
-    background-color: #0f172a !important;
-  }
-
-  /* Glass theme - make colored backgrounds semi-transparent */
-  [data-theme="glass"] .bg-primary-100,
-  .dark[data-theme="glass"] .bg-primary-100,
-  [data-theme="glass"] .bg-green-100,
-  .dark[data-theme="glass"] .bg-green-100,
-  [data-theme="glass"] .bg-blue-100,
-  .dark[data-theme="glass"] .bg-blue-100 {
-    background-color: rgba(255, 255, 255, 0.15) !important;
-  }
-
-  /* Glass theme - icon colors to white */
-  [data-theme="glass"] .text-primary-600,
-  .dark[data-theme="glass"] .text-primary-600,
-  [data-theme="glass"] .text-blue-600,
-  .dark[data-theme="glass"] .text-blue-600 {
-    color: rgba(255, 255, 255, 0.9) !important;
   }
 
   [data-toast] {

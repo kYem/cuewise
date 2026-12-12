@@ -483,7 +483,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             <button
               type="button"
               onClick={start}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-md hover:shadow-lg"
+              className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors shadow-md hover:shadow-lg"
               title="Start timer"
             >
               <Play className="w-4 h-4" />
@@ -507,7 +507,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             <button
               type="button"
               onClick={resume}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-md hover:shadow-lg"
+              className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors shadow-md hover:shadow-lg"
               title="Resume timer"
             >
               <Play className="w-4 h-4" />

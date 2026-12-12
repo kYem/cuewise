@@ -80,7 +80,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
           'rounded-full transition-all',
           compact ? 'p-2 hover:scale-105' : 'p-density-sm hover:scale-110 hover:shadow-lg',
           isOpen || !allEnabled
-            ? 'bg-primary-600 text-white'
+            ? 'bg-primary-fill text-on-primary-fill'
             : compact
               ? 'bg-surface/60 text-secondary hover:bg-surface'
               : 'bg-surface text-secondary hover:bg-surface-variant'
@@ -121,7 +121,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                 'flex-1 px-3 py-1.5 text-xs font-medium rounded transition-colors',
                 allEnabled
                   ? 'bg-surface-variant text-tertiary cursor-not-allowed'
-                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200 dark:bg-primary-900 dark:text-primary-300 dark:hover:bg-primary-800'
+                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200'
               )}
             >
               Select All
@@ -152,11 +152,11 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                 className={cn(
                   'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
                   showCustomQuotes
-                    ? 'border-primary-600 bg-primary-600'
+                    ? 'border-primary-600 bg-primary-fill'
                     : 'border-border bg-surface'
                 )}
               >
-                {showCustomQuotes && <Check className="w-3 h-3 text-white" />}
+                {showCustomQuotes && <Check className="w-3 h-3 text-on-primary-fill" />}
               </div>
 
               <Sparkles
@@ -181,11 +181,11 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                 className={cn(
                   'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
                   showFavoritesOnly
-                    ? 'border-primary-600 bg-primary-600'
+                    ? 'border-primary-600 bg-primary-fill'
                     : 'border-border bg-surface'
                 )}
               >
-                {showFavoritesOnly && <Check className="w-3 h-3 text-white" />}
+                {showFavoritesOnly && <Check className="w-3 h-3 text-on-primary-fill" />}
               </div>
 
               <Heart
@@ -225,11 +225,11 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                         className={cn(
                           'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
                           isEnabled
-                            ? 'border-primary-600 bg-primary-600'
+                            ? 'border-primary-600 bg-primary-fill'
                             : 'border-border bg-surface'
                         )}
                       >
-                        {isEnabled && <Check className="w-3 h-3 text-white" />}
+                        {isEnabled && <Check className="w-3 h-3 text-on-primary-fill" />}
                       </div>
                       <FolderOpen
                         className={cn(
@@ -279,10 +279,10 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                   <div
                     className={cn(
                       'w-5 h-5 rounded border-2 flex items-center justify-center transition-all',
-                      isEnabled ? 'border-primary-600 bg-primary-600' : 'border-border bg-surface'
+                      isEnabled ? 'border-primary-600 bg-primary-fill' : 'border-border bg-surface'
                     )}
                   >
-                    {isEnabled && <Check className="w-3 h-3 text-white" />}
+                    {isEnabled && <Check className="w-3 h-3 text-on-primary-fill" />}
                   </div>
 
                   <span

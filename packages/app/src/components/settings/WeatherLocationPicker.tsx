@@ -138,7 +138,7 @@ export const WeatherLocationPicker: React.FC<{
             'flex-shrink-0',
             display === 'text'
               ? 'h-3 w-3 opacity-70 group-hover:opacity-100'
-              : 'h-4 w-4 text-primary-600 dark:text-primary-400'
+              : 'h-4 w-4 text-primary-600'
           )}
         />
         <span className="truncate">{shortLocation(location)}</span>

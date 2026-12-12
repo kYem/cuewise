@@ -90,7 +90,7 @@ function MenuToggleItem({
     >
       <Icon className="w-4 h-4" />
       <span className="flex-1 text-left">{label}</span>
-      <span className="min-w-[18px] px-1 text-center text-[10px] font-bold rounded-full bg-primary-600 text-white">
+      <span className="min-w-[18px] px-1 text-center text-[10px] font-bold rounded-full bg-primary-fill text-on-primary-fill">
         {count}
       </span>
     </button>
@@ -353,7 +353,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                 aria-label="Show calendar"
                 className={cn(
                   'relative w-8 h-[18px] rounded-full transition-colors flex-shrink-0',
-                  settings.newTabShowCalendar ? 'bg-primary-600' : 'bg-divider'
+                  settings.newTabShowCalendar ? 'bg-primary-fill' : 'bg-divider'
                 )}
               >
                 <span
@@ -402,7 +402,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
               <span
                 className={cn(
                   'relative w-8 h-[18px] rounded-full transition-colors flex-shrink-0',
-                  settings.showCompletedGoals ? 'bg-primary-600' : 'bg-divider'
+                  settings.showCompletedGoals ? 'bg-primary-fill' : 'bg-divider'
                 )}
               >
                 <span

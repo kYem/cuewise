@@ -317,7 +317,7 @@ export const QuoteManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowAddForm(!showAddForm)}
                 aria-expanded={showAddForm}
-                className="focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-600 px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700"
+                className="focus-ring flex h-10 items-center gap-2 rounded-lg bg-primary-fill px-4 text-sm font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover"
               >
                 <Plus className="size-4" />
                 Add Quote

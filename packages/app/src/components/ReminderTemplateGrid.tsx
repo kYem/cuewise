@@ -81,7 +81,7 @@ export const ReminderTemplateGrid: React.FC<ReminderTemplateGridProps> = ({ onSe
             onClick={() => setSelectedCategory(category)}
             className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
               selectedCategory === category
-                ? 'bg-primary-600 text-white'
+                ? 'bg-primary-fill text-on-primary-fill'
                 : 'bg-surface-secondary text-secondary hover:bg-surface-tertiary'
             }`}
           >
