@@ -4,8 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // Regression guard for ENG-47: a CSP without Tauri's own IPC sources breaks
-// invoke() and plugin calls (e.g. the notification plugin's `is_permission_granted`)
-// on macOS. tauri.conf.json is strict JSON (no config-json5 feature enabled, so it
+// invoke() calls (e.g. `notification_permission`) on macOS. tauri.conf.json is strict JSON (no config-json5 feature enabled, so it
 // can't hold a comment — confirmed: adding one fails the Rust build) — this test
 // carries the explanation and the enforcement `git blame`/PR review otherwise would.
 // `ipc:` covers macOS/iOS (`ipc://localhost/{cmd}`); `http://ipc.localhost` covers
