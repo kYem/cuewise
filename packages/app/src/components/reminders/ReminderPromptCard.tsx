@@ -174,7 +174,7 @@ export function ReminderPromptCard({
       {...shown}
       className={cn(
         'fixed bottom-20 z-[60] w-96 max-w-[calc(100vw-2rem)] rounded-2xl border-2 p-4 shadow-2xl',
-        'bg-surface-elevated backdrop-blur-xl border-red-400/40 animate-slide-up reminder-glow-pulse',
+        'reminder-alert bg-surface-elevated backdrop-blur-xl border-red-400/40 animate-slide-up reminder-glow-pulse',
         rightPosition
       )}
     />
