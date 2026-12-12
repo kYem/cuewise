@@ -200,6 +200,10 @@ export const ResendInboxRow: React.FC<{
     try {
       await api.disconnectIntegration('resend');
     } catch (error) {
+      if (problemCode(error) === 'provider_not_connected') {
+        await finishDisconnect();
+        return;
+      }
       const next = viewForFault(error);
       if (next === null) {
         logger.warn('Resend disconnect failed', { error });
@@ -211,11 +215,30 @@ export const ResendInboxRow: React.FC<{
     } finally {
       setBusy(null);
     }
+    await finishDisconnect();
+  };
+
+  const finishDisconnect = async (): Promise<void> => {
     setView({ status: 'disconnected' });
     await resetInboxWatch('resend').catch((error: unknown) => {
       logger.warn('Could not reset the Resend inbox watch after disconnecting', { error });
     });
   };
+
+  const disconnectButton = (
+    <button
+      ref={disconnectRef}
+      type="button"
+      aria-label={
+        confirmDisconnect.confirming ? 'Tap again to disconnect Resend' : 'Disconnect Resend'
+      }
+      className={confirmDisconnect.confirming ? CONFIRMING_BUTTON : BUTTON}
+      disabled={busy !== null}
+      onClick={confirmDisconnect.tap}
+    >
+      {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
+    </button>
+  );
 
   let controls: React.ReactNode = null;
   if (view.status === 'disconnected' || view.status === 'reauth') {
@@ -237,23 +260,11 @@ export const ResendInboxRow: React.FC<{
             Cancel
           </button>
         )}
+        {view.status === 'reauth' && disconnectButton}
       </div>
     );
   } else if (view.status === 'connected') {
-    controls = (
-      <button
-        ref={disconnectRef}
-        type="button"
-        aria-label={
-          confirmDisconnect.confirming ? 'Tap again to disconnect Resend' : 'Disconnect Resend'
-        }
-        className={confirmDisconnect.confirming ? CONFIRMING_BUTTON : BUTTON}
-        disabled={busy !== null}
-        onClick={confirmDisconnect.tap}
-      >
-        {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
-      </button>
-    );
+    controls = disconnectButton;
   } else if (view.status === 'failed') {
     controls = (
       <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>
