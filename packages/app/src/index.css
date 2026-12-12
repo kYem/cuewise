@@ -502,9 +502,9 @@ html.dark[data-theme="rose"] {
     --color-primary-fill: rgba(0, 0, 0, 0.35);
     --color-primary-fill-hover: rgba(0, 0, 0, 0.45);
 
-    --color-green-100: rgba(255, 255, 255, 0.15);
-    --color-blue-100: rgba(255, 255, 255, 0.15);
-    --color-blue-600: rgba(255, 255, 255, 0.9);
+    --color-green-100: var(--color-primary-100);
+    --color-blue-100: var(--color-primary-100);
+    --color-blue-600: var(--color-primary-600);
 
     /* Transparent/glass surfaces */
     --color-background: transparent;
@@ -560,7 +560,7 @@ html.dark[data-theme="rose"] {
     --color-primary-fill-hover: #ffffff;
     --color-on-primary-fill: #0f172a;
     /* The checked track is near-white here, so a dark knob is what reads as "on". */
-    --color-toggle-knob-on: #0f172a;
+    --color-toggle-knob-on: var(--color-on-primary-fill);
   }
 
   [data-theme="glass"] [role="dialog"] .bg-primary-fill {
