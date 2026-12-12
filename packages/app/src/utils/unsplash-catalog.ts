@@ -425,6 +425,27 @@ export const CURATED_PHOTOS: Record<
       username: 'raymondpetrik',
       location: null,
     },
+    // Moonlit beach
+    {
+      id: 'photo-1566342088293-38debd381c63',
+      photographer: 'Davide Sibilio',
+      username: 'idevid',
+      location: null,
+    },
+    // Moonlit sea
+    {
+      id: 'photo-1437751059337-ea72d4f73fcf',
+      photographer: 'Lukas Robertson',
+      username: 'lukas_onthewind',
+      location: null,
+    },
+    // Dark waves
+    {
+      id: 'photo-1484387436194-cf7cb70800ce',
+      photographer: 'Michael Benz',
+      username: 'michaelbenz',
+      location: 'Seattle, United States',
+    },
   ],
   mountains: [
     // Mountain peak
@@ -630,6 +651,27 @@ export const CURATED_PHOTOS: Record<
       id: 'photo-1503450843813-359b7b07bd36',
       photographer: 'Raychan',
       username: 'wx1993',
+      location: null,
+    },
+    // Dark sand ripples
+    {
+      id: 'photo-1533134486753-c833f0ed4866',
+      photographer: 'Adrien Olichon',
+      username: 'adrienolichon',
+      location: 'Karekare, New Zealand',
+    },
+    // Palm leaf on black
+    {
+      id: 'photo-1527607976958-7cbb4a6d0131',
+      photographer: 'Ronaldo de Oliveira',
+      username: 'ronaldordeoliveira',
+      location: 'São Paulo, Brazil',
+    },
+    // Dark raised texture
+    {
+      id: 'photo-1762343264418-1467f9394f49',
+      photographer: 'Andrew Kliatskyi',
+      username: 'kirp',
       location: null,
     },
   ],
@@ -853,6 +895,13 @@ export const CURATED_PHOTOS: Record<
       username: 'chazmabunga',
       location: null,
     },
+    // Horse below blue hills at dusk
+    {
+      id: 'photo-1700681425736-b49540a855ca',
+      photographer: 'Bernd Dittrich',
+      username: 'hdbernd',
+      location: 'Höfn, Iceland',
+    },
   ],
   cars: [
     // vintage cream car, desert road
@@ -1045,6 +1094,27 @@ export const CURATED_PHOTOS: Record<
       photographer: 'Milad Fakurian',
       username: 'fakurian',
       location: 'London, UK',
+    },
+    // glass molecules
+    {
+      id: 'photo-1717501217986-f2c4842edfd7',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
+    },
+    // glass bubble cluster
+    {
+      id: 'photo-1717501218037-2a88e2cbd2f6',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
+    },
+    // protein on blue
+    {
+      id: 'photo-1717501805972-6f44905bc53c',
+      photographer: 'Google DeepMind',
+      username: 'googledeepmind',
+      location: null,
     },
   ],
   classical: [
