@@ -68,7 +68,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
             <button
               type="button"
               onClick={() => setIsFormOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all font-medium"
+              className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-all font-medium"
             >
               <Plus className="w-4 h-4" />
               <span>New Goal</span>
@@ -96,7 +96,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
           <button
             type="button"
             onClick={() => setIsFormOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all font-medium"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-all font-medium"
           >
             <Plus className="w-4 h-4" />
             <span>New Goal</span>

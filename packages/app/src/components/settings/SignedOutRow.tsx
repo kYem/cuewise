@@ -34,7 +34,7 @@ const SignInButton: React.FC<{
     <button
       type="button"
       aria-label={`${again ? 'Sign in again' : 'Sign in'} to connect ${service}`}
-      className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
+      className="rounded-lg bg-primary-fill px-3 py-2 text-xs font-semibold text-on-primary-fill transition-colors hover:bg-primary-fill-hover"
       onClick={() => onOpenSection(CLOUD_SYNC_SECTION_ID, service)}
     >
       {again ? 'Sign in again…' : 'Sign in…'}

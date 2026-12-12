@@ -120,7 +120,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="flex-1 rounded-lg bg-primary-600 px-4 py-3 font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                className="flex-1 rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
               >
                 Next
               </button>
@@ -129,7 +129,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-lg bg-primary-600 px-4 py-3 font-medium text-white transition-colors hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+              className="w-full rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
             >
               Done
             </button>

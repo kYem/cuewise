@@ -65,7 +65,7 @@ export const ReviewPromptModal: React.FC<ReviewPromptModalProps> = ({
           <button
             type="button"
             onClick={onReview}
-            className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+            className="w-full py-3 px-4 bg-primary-fill hover:bg-primary-fill-hover text-on-primary-fill font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
           >
             Leave a review
           </button>

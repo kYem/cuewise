@@ -331,7 +331,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="px-6 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors"
           >
             Done
           </button>
@@ -485,7 +485,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
                   type="button"
                   onClick={handleParsePastedText}
                   disabled={!pastedText.trim()}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Parse CSV
                 </button>
@@ -657,7 +657,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
                 (collectionMode === 'new' && !newCollectionName.trim()) ||
                 (collectionMode === 'existing' && !selectedCollectionId)
               }
-              className="px-4 py-2 text-sm font-medium bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isImporting ? 'Importing...' : `Import ${parseResult?.valid.length ?? 0} Quotes`}
             </button>

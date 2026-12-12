@@ -143,7 +143,7 @@ export const GoalsPage: React.FC = () => {
             className={cn(
               'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
               activeTab === 'tasks'
-                ? 'bg-primary-600 text-white shadow-md'
+                ? 'bg-primary-fill text-on-primary-fill shadow-md'
                 : 'bg-surface-variant text-secondary hover:text-primary hover:bg-surface'
             )}
           >
@@ -157,7 +157,7 @@ export const GoalsPage: React.FC = () => {
             className={cn(
               'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all',
               activeTab === 'goals'
-                ? 'bg-primary-600 text-white shadow-md'
+                ? 'bg-primary-fill text-on-primary-fill shadow-md'
                 : 'bg-surface-variant text-secondary hover:text-primary hover:bg-surface'
             )}
           >
@@ -185,7 +185,7 @@ export const GoalsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!newGoalText.trim()}
-                  className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium"
+                  className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium"
                 >
                   Add Task
                 </button>
@@ -203,7 +203,7 @@ export const GoalsPage: React.FC = () => {
                     className={cn(
                       'px-4 py-2 rounded-md text-sm font-medium transition-all capitalize',
                       completionFilter === filter
-                        ? 'bg-primary-600 text-white shadow-md'
+                        ? 'bg-primary-fill text-on-primary-fill shadow-md'
                         : 'text-secondary hover:text-primary hover:bg-surface'
                     )}
                   >

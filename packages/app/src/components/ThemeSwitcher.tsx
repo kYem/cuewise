@@ -79,7 +79,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
               onClick={() => updateSettings({ theme: 'light' })}
               className={`p-3 rounded-lg transition-all flex flex-col items-center gap-2 ${
                 settings.theme === 'light'
-                  ? 'bg-primary-600 text-white shadow-md'
+                  ? 'bg-primary-fill text-on-primary-fill shadow-md'
                   : 'bg-surface-variant text-primary hover:bg-border'
               }`}
             >
@@ -91,7 +91,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
               onClick={() => updateSettings({ theme: 'dark' })}
               className={`p-3 rounded-lg transition-all flex flex-col items-center gap-2 ${
                 settings.theme === 'dark'
-                  ? 'bg-primary-600 text-white shadow-md'
+                  ? 'bg-primary-fill text-on-primary-fill shadow-md'
                   : 'bg-surface-variant text-primary hover:bg-border'
               }`}
             >
@@ -103,7 +103,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
               onClick={() => updateSettings({ theme: 'auto' })}
               className={`p-3 rounded-lg transition-all flex flex-col items-center gap-2 ${
                 settings.theme === 'auto'
-                  ? 'bg-primary-600 text-white shadow-md'
+                  ? 'bg-primary-fill text-on-primary-fill shadow-md'
                   : 'bg-surface-variant text-primary hover:bg-border'
               }`}
             >
@@ -160,7 +160,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
               </span>
               <span
                 className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition-colors ${
-                  settings.glassEnhanced ? 'bg-primary-600' : 'bg-border'
+                  settings.glassEnhanced ? 'bg-primary-fill' : 'bg-border'
                 }`}
               >
                 <span
@@ -185,7 +185,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
                   onClick={() => updateSettings({ layoutDensity: density.value })}
                   className={`p-3 rounded-lg transition-all flex flex-col items-center gap-2 ${
                     settings.layoutDensity === density.value
-                      ? 'bg-primary-600 text-white shadow-md'
+                      ? 'bg-primary-fill text-on-primary-fill shadow-md'
                       : 'bg-surface-variant text-primary hover:bg-border'
                   }`}
                 >

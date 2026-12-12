@@ -17,7 +17,7 @@ export const ConceptNudge: React.FC<ConceptNudgeProps> = ({ onAdd, onDismiss }) 
       <button
         type="button"
         onClick={onAdd}
-        className="ml-auto inline-flex flex-none items-center gap-1 rounded-full bg-primary-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-primary-700"
+        className="ml-auto inline-flex flex-none items-center gap-1 rounded-full bg-primary-fill px-3 py-1 text-xs font-semibold text-on-primary-fill transition-colors hover:bg-primary-fill-hover"
       >
         <Plus className="h-3.5 w-3.5" /> Add a concept
       </button>

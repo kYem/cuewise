@@ -111,8 +111,8 @@ export const ThumbPicker: React.FC<ThumbPickerProps> = ({ value, onChange }) => 
             {FOCUS_IMAGE_CATEGORIES[category]}
           </span>
           {active && (
-            <span className="absolute right-1 top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-600">
-              <Check className="h-2 w-2 text-white" />
+            <span className="absolute right-1 top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-primary-fill">
+              <Check className="h-2 w-2 text-on-primary-fill" />
             </span>
           )}
         </button>

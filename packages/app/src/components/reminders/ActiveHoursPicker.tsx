@@ -153,7 +153,7 @@ export const ActiveHoursPicker: React.FC<ActiveHoursPickerProps> = ({ value, onC
                   className={cn(
                     'h-8 w-8 rounded-full text-xs font-medium transition-colors',
                     active
-                      ? 'bg-primary-600 text-white'
+                      ? 'bg-primary-fill text-on-primary-fill'
                       : 'border border-border bg-surface text-secondary hover:text-primary'
                   )}
                 >

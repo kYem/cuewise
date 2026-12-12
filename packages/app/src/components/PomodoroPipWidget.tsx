@@ -40,7 +40,9 @@ export const PomodoroPipWidget: React.FC = () => {
           onClick={running ? pause : resume}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-white transition-colors',
-            running ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-primary-600 hover:bg-primary-700'
+            running
+              ? 'bg-yellow-500 hover:bg-yellow-600'
+              : 'bg-primary-fill hover:bg-primary-fill-hover'
           )}
         >
           {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

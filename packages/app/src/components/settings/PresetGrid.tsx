@@ -86,10 +86,12 @@ export const PresetGrid: React.FC<PresetGridProps> = ({
 const PresetCheck: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
   <span
     className={cn(
-      'absolute flex items-center justify-center rounded-full bg-primary-600',
+      'absolute flex items-center justify-center rounded-full bg-primary-fill',
       compact ? 'right-1 top-1 h-[14px] w-[14px]' : 'right-2 top-2 h-[18px] w-[18px]'
     )}
   >
-    <Check className={compact ? 'h-2.5 w-2.5 text-white' : 'h-3 w-3 text-white'} />
+    <Check
+      className={compact ? 'h-2.5 w-2.5 text-on-primary-fill' : 'h-3 w-3 text-on-primary-fill'}
+    />
   </span>
 );

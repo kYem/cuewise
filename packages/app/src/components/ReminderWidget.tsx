@@ -190,7 +190,9 @@ export const ReminderWidget: React.FC = () => {
               className={cn(
                 'absolute -top-1 -right-1 min-w-[20px] h-5 flex items-center justify-center',
                 'text-xs font-bold rounded-full',
-                hasOverdue ? 'bg-red-400 text-white' : 'bg-primary-600 text-white'
+                hasOverdue
+                  ? 'bg-red-400 text-on-primary-fill'
+                  : 'bg-primary-fill text-on-primary-fill'
               )}
             >
               {totalCount > 9 ? '9+' : totalCount}

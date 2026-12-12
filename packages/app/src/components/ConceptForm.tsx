@@ -188,7 +188,7 @@ export const ConceptForm: React.FC<ConceptFormProps> = ({ card, onSuccess, onCan
         <button
           type="submit"
           disabled={!canSave || isSubmitting}
-          className="rounded-lg bg-primary-600 px-5 py-2.5 font-medium text-white shadow-sm transition-all hover:bg-primary-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-primary-fill px-5 py-2.5 font-medium text-on-primary-fill shadow-sm transition-all hover:bg-primary-fill-hover hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSubmitting ? 'Saving…' : isEdit ? 'Save changes' : 'Save concept'}
         </button>

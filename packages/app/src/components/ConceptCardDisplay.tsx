@@ -119,7 +119,7 @@ export const ConceptCardDisplay: React.FC<ConceptCardDisplayProps> = ({
         </span>
         {topic && (
           <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-photo-secondary">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary-600" />
+            <span className="h-1.5 w-1.5 rounded-full bg-primary-fill" />
             {topic}
           </span>
         )}

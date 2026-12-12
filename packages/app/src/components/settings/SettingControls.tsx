@@ -118,7 +118,7 @@ export const Switch: React.FC<SwitchProps> = ({
       onChange={(e) => onChange(e.target.checked)}
       className="peer sr-only"
     />
-    <div className="peer h-6 w-11 rounded-full bg-divider after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-border after:bg-surface after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300" />
+    <div className="peer h-6 w-11 rounded-full bg-divider after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-border after:bg-surface after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:bg-toggle-knob-on peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300" />
   </label>
 );
 
@@ -206,7 +206,7 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
             className={cn(
               'rounded-full px-3 py-[5px] text-xs font-medium transition-colors',
               active
-                ? 'bg-primary-600 font-semibold text-white'
+                ? 'bg-primary-fill font-semibold text-on-primary-fill'
                 : 'text-secondary hover:text-primary'
             )}
           >

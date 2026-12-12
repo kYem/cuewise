@@ -113,7 +113,7 @@ export const ConceptTemplateGrid: React.FC<ConceptTemplateGridProps> = ({ onAdde
                   type="button"
                   onClick={() => handleAdd(template)}
                   disabled={fullyAdded}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary-fill px-3 py-1.5 text-sm font-medium text-on-primary-fill shadow-sm transition-all hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   {fullyAdded

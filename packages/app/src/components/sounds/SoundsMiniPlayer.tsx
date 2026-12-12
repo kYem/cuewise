@@ -36,7 +36,7 @@ const ambientIcons: Record<string, React.FC<{ className?: string }>> = {
 };
 
 // 'overlay' is white-on-dark for the Glass photo; 'surface' uses theme tokens and is only
-// ever used off Glass, where bg-primary-600 is a real colour rather than translucent black.
+// ever used off Glass, where bg-primary-fill is a real colour rather than translucent black.
 const CHROME = {
   overlay: {
     pill: 'bg-black/40 backdrop-blur-sm',
@@ -58,10 +58,10 @@ const CHROME = {
     label: 'text-primary',
     muted: 'text-secondary',
     button: 'bg-surface-variant text-primary hover:bg-surface-variant/70',
-    buttonActive: 'bg-primary-600 text-white hover:bg-primary-700',
+    buttonActive: 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover',
     ring: 'ring-primary-600',
     ringHover: 'hover:ring-primary-700',
-    dot: 'bg-primary-600',
+    dot: 'bg-primary-fill',
   },
 } as const;
 

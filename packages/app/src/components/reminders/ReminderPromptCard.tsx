@@ -125,7 +125,7 @@ export function ReminderPromptBody({
             answer({ kind: 'done' }, () => respondToReminder(reminder.id, REMINDER_DONE_BUTTON))
           }
           disabled={answering}
-          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-600 text-white hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-fill text-on-primary-fill hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
           <Check className="w-3.5 h-3.5" />
           Done

@@ -155,7 +155,7 @@ export const AddQuoteForm: React.FC<AddQuoteFormProps> = ({ onSuccess, onCancel 
         <button
           type="submit"
           disabled={!text.trim() || !author.trim() || isSubmitting}
-          className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium shadow-sm hover:shadow-md"
+          className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium shadow-sm hover:shadow-md"
         >
           {isSubmitting ? 'Adding...' : 'Add Quote'}
         </button>

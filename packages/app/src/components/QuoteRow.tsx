@@ -61,7 +61,7 @@ export const SelectBox: React.FC<SelectBoxProps> = ({
         'flex size-4 items-center justify-center rounded border transition-colors',
         'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-disabled:opacity-50',
         checked
-          ? 'border-primary-600 bg-primary-600 text-white'
+          ? 'border-primary-600 bg-primary-fill text-on-primary-fill'
           : 'border-border bg-surface hover:border-primary-400'
       )}
     >

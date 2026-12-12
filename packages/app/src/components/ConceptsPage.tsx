@@ -92,7 +92,7 @@ export const ConceptsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAdding(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all font-medium shadow-sm"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-all font-medium shadow-sm"
             >
               <Plus className="w-4 h-4" /> Add concept
             </button>
@@ -113,7 +113,7 @@ export const ConceptsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAdding(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 text-white rounded-lg hover:bg-primary-700 font-medium shadow-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover font-medium shadow-sm"
               >
                 <Plus className="w-4 h-4" /> Add your first concept
               </button>

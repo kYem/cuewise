@@ -237,7 +237,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
                 // Refresh to get a new quote with the restored filters
                 await refreshQuote({ userInitiated: true });
               }}
-              className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors"
             >
               Show All Categories
             </button>
@@ -248,7 +248,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
             <button
               type="button"
               onClick={handleRefreshClick}
-              className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              className="px-6 py-3 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors"
             >
               Try Again
             </button>

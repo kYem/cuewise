@@ -210,7 +210,7 @@ export const PairingRequestCard: React.FC<PairingRequestCardProps> = ({ request,
               primary.onClick().catch(logActionFailure);
             }}
             disabled={busy}
-            className="rounded-lg bg-primary-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-primary-fill px-3 py-2 text-xs font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {primary.label}
           </button>

@@ -94,10 +94,10 @@ export const CollectionPicker: React.FC<CollectionPickerProps> = ({ quote, trigg
                   <div
                     className={cn(
                       'w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors',
-                      isInCollection ? 'bg-primary-600 border-primary-600' : 'border-border'
+                      isInCollection ? 'bg-primary-fill border-primary-600' : 'border-border'
                     )}
                   >
-                    {isInCollection && <Check className="w-3 h-3 text-white" />}
+                    {isInCollection && <Check className="w-3 h-3 text-on-primary-fill" />}
                   </div>
                   <span className="truncate">{collection.name}</span>
                 </button>
@@ -131,7 +131,7 @@ export const CollectionPicker: React.FC<CollectionPickerProps> = ({ quote, trigg
               <button
                 type="submit"
                 disabled={!newCollectionName.trim() || isSubmitting}
-                className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-3 py-1.5 text-sm bg-primary-fill text-on-primary-fill rounded-md hover:bg-primary-fill-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? 'Creating...' : 'Create'}
               </button>

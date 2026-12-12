@@ -122,7 +122,7 @@ export const CollectionForm: React.FC<CollectionFormProps> = ({ collection, onCl
         <button
           type="submit"
           disabled={isSubmitting || !name.trim()}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+          className="px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
         >
           {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Collection'}
         </button>

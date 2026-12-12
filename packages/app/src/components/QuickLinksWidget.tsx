@@ -108,7 +108,7 @@ const QuickLinkForm: React.FC<QuickLinkFormProps> = ({
         <button
           type="submit"
           disabled={submitting}
-          className="flex items-center gap-1 px-2.5 py-1 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-60 transition-colors"
+          className="flex items-center gap-1 px-2.5 py-1 text-sm font-medium text-on-primary-fill bg-primary-fill rounded-lg hover:bg-primary-fill-hover disabled:opacity-60 transition-colors"
         >
           <Check className="h-3.5 w-3.5" />
           {submitLabel}

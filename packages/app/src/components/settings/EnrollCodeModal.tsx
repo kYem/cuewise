@@ -162,7 +162,7 @@ export const EnrollCodeModal: React.FC<EnrollCodeModalProps> = ({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting || code.trim() === ''}
-              className="w-full rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-lg bg-primary-fill px-4 py-2 text-sm font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? (
                 <span className="flex items-center justify-center gap-2">

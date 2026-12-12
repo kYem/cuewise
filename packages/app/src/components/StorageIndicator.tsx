@@ -72,7 +72,7 @@ export const StorageIndicator: React.FC<StorageIndicatorProps> = ({ mode = 'full
       };
     }
     return {
-      bg: 'bg-primary-600',
+      bg: 'bg-primary-fill',
       text: 'text-primary-700',
       border: 'border-primary-200',
       bgLight: 'bg-primary-50',

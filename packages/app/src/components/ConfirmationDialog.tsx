@@ -20,15 +20,16 @@ interface ConfirmationDialogProps {
 
 const variantStyles: Record<ConfirmationVariant, { button: string; icon: string }> = {
   danger: {
-    button: 'bg-red-600 hover:bg-red-700 focus:ring-red-500',
+    button: 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
     icon: 'text-red-600',
   },
   warning: {
-    button: 'bg-yellow-600 hover:bg-yellow-700 focus:ring-yellow-500',
+    button: 'bg-yellow-600 text-white hover:bg-yellow-700 focus:ring-yellow-500',
     icon: 'text-yellow-600',
   },
   primary: {
-    button: 'bg-primary-600 hover:bg-primary-700 focus:ring-primary-500',
+    button:
+      'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover focus:ring-primary-500',
     icon: 'text-primary-600',
   },
 };
@@ -112,7 +113,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
               onClick={onConfirm}
               disabled={isLoading}
               className={cn(
-                'px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50',
+                'px-4 py-2 text-sm font-medium rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50',
                 styles.button
               )}
             >
