@@ -217,6 +217,21 @@ export const ResendInboxRow: React.FC<{
     });
   };
 
+  const disconnectButton = (
+    <button
+      ref={disconnectRef}
+      type="button"
+      aria-label={
+        confirmDisconnect.confirming ? 'Tap again to disconnect Resend' : 'Disconnect Resend'
+      }
+      className={confirmDisconnect.confirming ? CONFIRMING_BUTTON : BUTTON}
+      disabled={busy !== null}
+      onClick={confirmDisconnect.tap}
+    >
+      {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
+    </button>
+  );
+
   let controls: React.ReactNode = null;
   if (view.status === 'disconnected' || view.status === 'reauth') {
     controls = (
@@ -237,23 +252,11 @@ export const ResendInboxRow: React.FC<{
             Cancel
           </button>
         )}
+        {view.status === 'reauth' && disconnectButton}
       </div>
     );
   } else if (view.status === 'connected') {
-    controls = (
-      <button
-        ref={disconnectRef}
-        type="button"
-        aria-label={
-          confirmDisconnect.confirming ? 'Tap again to disconnect Resend' : 'Disconnect Resend'
-        }
-        className={confirmDisconnect.confirming ? CONFIRMING_BUTTON : BUTTON}
-        disabled={busy !== null}
-        onClick={confirmDisconnect.tap}
-      >
-        {confirmDisconnect.confirming ? 'Tap again to disconnect' : 'Disconnect'}
-      </button>
-    );
+    controls = disconnectButton;
   } else if (view.status === 'failed') {
     controls = (
       <button type="button" className={BUTTON} onClick={() => setAttempt((n) => n + 1)}>

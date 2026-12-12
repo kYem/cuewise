@@ -179,6 +179,19 @@ describe('Resend row in Settings › Inbox', () => {
     expect(await screen.findByRole('button', { name: 'Reconnect Resend' })).toBeInTheDocument();
   });
 
+  it('disconnects a refused grant, so devices stop asking to reconnect', async () => {
+    const host = fakeResendHost();
+    host.api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
+    renderResendInboxRow(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tap again to disconnect Resend' }));
+
+    expect(host.api.disconnectIntegration).toHaveBeenCalledWith('resend');
+    expect(await screen.findByRole('button', { name: 'Connect Resend' })).toBeInTheDocument();
+    expect(await inboxNeedsReauth('resend')).toBe(false);
+  });
+
   it('remembers a refused grant it was told about, so the notification is not repeated', async () => {
     const host = fakeResendHost();
     host.api.listResendEmails.mockRejectedValue(apiProblem('provider_reauth_required'));
