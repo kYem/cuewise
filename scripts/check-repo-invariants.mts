@@ -155,10 +155,9 @@ const LINE_RULES: { applies: (file: string) => boolean; pattern: RegExp; message
   },
   {
     applies: (file) => /^packages\/(app|ui)\/src\/.*\.tsx?$/.test(file),
-    pattern:
-      /(?<![\w:/-])(hover:|focus:)?bg-primary-600(?![\w/-])|dark:(hover:)?(bg|text|border)-primary-\d/,
+    pattern: /(?<![\w:/-])(hover:|focus:)?bg-primary-600(?![\w/-])|dark:[\w:-]*-primary-\d/,
     message:
-      'fill with bg-primary-fill and text-on-primary-fill, and let the theme scale handle dark mode: Glass re-colours only those tokens.',
+      'fill with bg-primary-fill and text-on-primary-fill (Glass gives the fill its own colour), and skip dark:*-primary-*: the scale already handles dark mode, and a dark: class beats Glass.',
   },
 ];
 

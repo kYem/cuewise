@@ -88,7 +88,6 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  // Glass sets the primary fill to translucent black, which is invisible on a photo.
   it('keeps the playing indicator visible over a photo rather than on theme fill', () => {
     mockStores({ isPlaying: true });
 
