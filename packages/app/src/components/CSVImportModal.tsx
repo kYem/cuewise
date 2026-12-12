@@ -301,7 +301,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
             <p className="text-xs text-secondary mt-1">
               — {quote.author}
               {quote.category && quote.category !== 'inspiration' && (
-                <span className="ml-2 px-1.5 py-0.5 bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 rounded text-xs">
+                <span className="ml-2 px-1.5 py-0.5 bg-primary-100 text-primary-700 rounded text-xs">
                   {quote.category}
                 </span>
               )}
@@ -402,7 +402,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
                     'w-full border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-all',
-                    'hover:border-primary-400 hover:bg-primary-50/50 dark:hover:bg-primary-900/10',
+                    'hover:border-primary-400 hover:bg-primary-50/50',
                     'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
                     fileError ? 'border-red-400 bg-red-50/50' : 'border-border bg-transparent'
                   )}
@@ -425,7 +425,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
                   <button
                     type="button"
                     onClick={handleDownloadTemplate}
-                    className="flex items-center gap-2 py-2 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
+                    className="flex items-center gap-2 py-2 text-sm text-primary-600 hover:text-primary-700 transition-colors"
                   >
                     <Download className="w-4 h-4" />
                     Download CSV Template
@@ -476,7 +476,7 @@ Please generate the CSV now, focusing on [SPECIFY YOUR THEME OR TOPIC HERE - e.g
                 <button
                   type="button"
                   onClick={handleCopyAIPrompt}
-                  className="flex items-center gap-2 py-2 text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
+                  className="flex items-center gap-2 py-2 text-sm text-primary-600 hover:text-primary-700 transition-colors"
                 >
                   <Copy className="w-4 h-4" />
                   Copy AI Prompt

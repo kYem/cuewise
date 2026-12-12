@@ -81,17 +81,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
               </h3>
               <div className="space-y-2">
                 <QuickStartItem
-                  icon={<Target className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<Target className="w-5 h-5 text-primary-600" />}
                   title="Add a goal"
                   description="Type in the goals section and press Enter"
                 />
                 <QuickStartItem
-                  icon={<CheckCircle2 className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<CheckCircle2 className="w-5 h-5 text-primary-600" />}
                   title="Browse quotes"
                   description="Click the arrows or refresh for new inspiration"
                 />
                 <QuickStartItem
-                  icon={<Timer className="w-5 h-5 text-primary-600 dark:text-primary-400" />}
+                  icon={<Timer className="w-5 h-5 text-primary-600" />}
                   title="Start a Pomodoro"
                   description="Click Pomodoro in the top-right to focus"
                 />

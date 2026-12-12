@@ -157,7 +157,7 @@ export const AddQuotesToCollectionModal: React.FC<AddQuotesToCollectionModalProp
                   className={cn(
                     'w-full flex items-start gap-3 p-3 rounded-lg border text-left transition-all',
                     isSelected
-                      ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-300 dark:border-primary-700'
+                      ? 'bg-primary-50 border-primary-300'
                       : 'bg-surface border-border hover:bg-surface-variant',
                     hasChange && 'ring-2 ring-primary-500/50'
                   )}

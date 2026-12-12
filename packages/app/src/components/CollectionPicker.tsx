@@ -87,7 +87,7 @@ export const CollectionPicker: React.FC<CollectionPickerProps> = ({ quote, trigg
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-2 rounded-md text-left text-sm transition-colors',
                     isInCollection
-                      ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300'
+                      ? 'bg-primary-50 text-primary-700'
                       : 'hover:bg-surface-variant text-primary'
                   )}
                 >

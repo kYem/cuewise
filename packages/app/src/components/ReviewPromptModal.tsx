@@ -47,10 +47,7 @@ export const ReviewPromptModal: React.FC<ReviewPromptModalProps> = ({
         <div className="px-6 pt-6 pb-2 text-center">
           <div className="flex justify-center mb-3">
             <div className="w-14 h-14 flex items-center justify-center rounded-full bg-primary-500/20">
-              <Star
-                className="w-7 h-7 text-primary-600 dark:text-primary-400"
-                fill="currentColor"
-              />
+              <Star className="w-7 h-7 text-primary-600" fill="currentColor" />
             </div>
           </div>
           <h2 id="review-prompt-title" className="text-xl font-bold text-primary">

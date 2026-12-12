@@ -121,7 +121,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                 'flex-1 px-3 py-1.5 text-xs font-medium rounded transition-colors',
                 allEnabled
                   ? 'bg-surface-variant text-tertiary cursor-not-allowed'
-                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200 dark:bg-primary-900 dark:text-primary-300 dark:hover:bg-primary-800'
+                  : 'bg-primary-100 text-primary-700 hover:bg-primary-200'
               )}
             >
               Select All

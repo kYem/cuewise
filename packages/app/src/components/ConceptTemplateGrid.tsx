@@ -95,7 +95,7 @@ export const ConceptTemplateGrid: React.FC<ConceptTemplateGridProps> = ({ onAdde
               className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
             >
               <div className="flex items-start gap-3">
-                <div className="rounded-lg bg-primary-100 p-2 dark:bg-primary-900/30">
+                <div className="rounded-lg bg-primary-100 p-2">
                   <Icon className="h-5 w-5 text-primary-600" />
                 </div>
                 <div className="min-w-0 flex-1">

@@ -36,7 +36,7 @@ html.dark[data-theme="rose"] {
   --color-primary-900: oklch(0.34 0.14 285);
 
   /* COLOR_THEMES defines each theme's accent as the 600 shade of its primary, so this
-     follows every theme and mode override for free. Glass reassigns it (photo backdrop). */
+     follows every theme and mode override for free. */
   --color-accent: var(--color-primary-600);
 
   --color-primary-fill: var(--color-primary-600);
@@ -498,12 +498,10 @@ html.dark[data-theme="rose"] {
     --color-primary-800: rgba(255, 255, 255, 0.95);
     --color-primary-900: rgba(255, 255, 255, 1);
 
-    /* Glass's accent is a brighter white than its primary, not a deeper one. */
-    --color-accent: var(--color-primary-700);
-
     /* A white fill would vanish on a bright photo, so primary actions sit on dark glass. */
     --color-primary-fill: rgba(0, 0, 0, 0.35);
     --color-primary-fill-hover: rgba(0, 0, 0, 0.45);
+
     --color-green-100: rgba(255, 255, 255, 0.15);
     --color-blue-100: rgba(255, 255, 255, 0.15);
     --color-blue-600: rgba(255, 255, 255, 0.9);

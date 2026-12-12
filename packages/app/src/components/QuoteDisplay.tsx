@@ -305,7 +305,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
             >
               <cite
                 className={cn(
-                  'font-semibold not-italic text-primary-600 dark:text-primary-500',
+                  'font-semibold not-italic text-primary-600',
                   isBottom ? 'text-base md:text-lg' : 'text-xl md:text-2xl',
                   currentQuote.source && 'cursor-help'
                 )}

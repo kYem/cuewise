@@ -45,7 +45,7 @@ export interface HomeWidget {
   drawsContent?: (s: Settings, world: WidgetWorld) => boolean;
 }
 
-const iconClass = 'w-4 h-4 text-primary-600 dark:text-primary-400';
+const iconClass = 'w-4 h-4 text-primary-600';
 
 export const HOME_WIDGETS = [
   {

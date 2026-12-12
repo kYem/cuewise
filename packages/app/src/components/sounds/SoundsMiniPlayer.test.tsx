@@ -88,7 +88,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  // The Glass theme overrides bg-primary-fill to translucent black — invisible on a photo.
+  // Glass sets the primary fill to translucent black, which is invisible on a photo.
   it('keeps the playing indicator visible over a photo rather than on theme fill', () => {
     mockStores({ isPlaying: true });
 
