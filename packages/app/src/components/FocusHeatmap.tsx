@@ -95,7 +95,7 @@ function WeekdayTotals({ data }: { data: number[][] }) {
   );
 }
 
-/** When in the week focus happens: weekday rows by hour columns, with one plain-language takeaway. */
+/** When in the week focus happens: totals per weekday, with an hour-by-weekday grid a toggle away. */
 export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({ data }) => {
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
   const [view, setView] = useState<HeatmapView>('days');
