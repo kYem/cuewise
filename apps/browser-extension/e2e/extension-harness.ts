@@ -79,7 +79,10 @@ export async function openNewTab(
   const page = session.context.pages()[0] ?? (await session.context.newPage());
   await page.goto(`chrome-extension://${session.extensionId}/index.html`);
   if (firstVisit) {
-    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Welcome to Cuewise' })
+      .getByRole('button', { name: 'Done', exact: true })
+      .click();
   }
   return page;
 }

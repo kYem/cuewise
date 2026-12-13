@@ -1,6 +1,6 @@
 import type { JourneyContext } from '../drive.mts';
 
-export async function run({ session, expect, shot }: JourneyContext) {
+export async function run({ session, expect, shot, stored }: JourneyContext) {
   const first = await session.context.newPage();
   await first.goto(`chrome-extension://${session.extensionId}/index.html`);
   const welcome = first.getByRole('dialog', { name: 'Welcome to Cuewise' });
@@ -11,6 +11,7 @@ export async function run({ session, expect, shot }: JourneyContext) {
   const settings = first.getByRole('dialog', { name: 'Settings' });
   await expect(settings.getByText('Sign in to Cuewise')).toBeVisible();
   await shot(first, '2-welcome-opened-account-sync');
+  await expect.poll(() => stored('settings.hasSeenOnboarding')).toBe(true);
 
   const page = await session.context.newPage();
   await page.goto(`chrome-extension://${session.extensionId}/index.html`);

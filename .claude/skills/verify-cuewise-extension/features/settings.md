@@ -21,6 +21,7 @@ Preconditions: fresh profile; for the account sections, a build whose `.env` set
 - Search: `getByRole('textbox', { name: 'Search settings' })`. Journey: `settings-search`.
 - Sections: `getByRole('navigation', { name: 'Settings sections' })`. Journey: `settings-tour` shoots several.
 - Account & Sync signed out: `cloud-sync-signed-out` (sign-in panel, device name), `account-sections` (the "Connect …" line names only this build's services; switch knobs in a glass dialog).
+- Sign-in entry points: `sync-sign-in-entry` clicks the welcome's "Sign in to sync" and the menu's signed-out row; both land on Account & Sync (needs the sync build).
 - Account rows: `inbox-signed-out` clicks "Sign in to connect Resend" and lands on the Account & Sync heading.
 
 ## Gotchas
