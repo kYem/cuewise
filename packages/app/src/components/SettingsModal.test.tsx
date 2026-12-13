@@ -132,7 +132,8 @@ describe('SettingsModal', () => {
 
   it('moves focus to its search on Ctrl+K when focus sits outside it', () => {
     render(<SettingsModal isOpen onClose={vi.fn()} />);
-    document.body.focus();
+    searchBox().blur();
+    expect(document.body).toHaveFocus();
 
     fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
 
