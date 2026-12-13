@@ -8,7 +8,12 @@
     "shell:allow-open",
     {
       "identifier": "http:default",
-      "allow": [{ "url": "https://api.cuewise.app/*" }, { "url": "http://localhost:8787/*" }]
+      "allow": [
+        { "url": "https://api.cuewise.app/*" },
+        { "url": "http://localhost:8787/*" },
+        { "url": "https://gmail.googleapis.com/*" },
+        { "url": "https://oauth2.googleapis.com/*" }
+      ]
     }
   ]
 }

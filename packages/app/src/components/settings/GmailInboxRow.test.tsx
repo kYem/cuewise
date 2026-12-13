@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
 import {
+  cancellableGmailHost,
   connectedAccount,
   fakeGmailHost,
   GMAIL_EMAIL,
@@ -110,12 +111,33 @@ describe('Gmail row in Settings › Inbox', () => {
     expect(await screen.findByText(/Couldn't reach Google/)).toBeInTheDocument();
   });
 
-  it('points to the Chrome sign-in when Google refuses to connect', async () => {
+  it('points to the Google sign-in when Google refuses to connect', async () => {
     renderGmailInboxSection(fakeGmailHost(null, [], 'failed'));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
 
-    expect(await screen.findByText(/Check that Chrome is signed in/)).toBeInTheDocument();
+    expect(await screen.findByText(/Check you're signed in to Google/)).toBeInTheDocument();
+  });
+
+  it('lets the user cancel a sign-in left waiting on the browser', async () => {
+    const host = cancellableGmailHost();
+    renderGmailInboxSection(host);
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(host.cancel).toHaveBeenCalledOnce();
+    expect(await screen.findByRole('button', { name: 'Connect Gmail' })).toBeEnabled();
+  });
+
+  it('offers no Cancel when the host cannot cancel a sign-in', async () => {
+    const host = fakeGmailHost(null);
+    host.connect.mockReturnValue(new Promise(() => {}));
+    renderGmailInboxSection(host);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
   });
 
   it('reconnects from the paused state', async () => {
