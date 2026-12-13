@@ -24,8 +24,8 @@ vi.mock('@cuewise/storage', () => ({
   getStorageUsage: vi.fn(async () => ({ available: true, isWarning: false, isCritical: false })),
 }));
 
-// The focus view's input keeps its visible label; the others are named "Add a goal".
-const ADD_INPUT = { name: /Add a goal|main goal for today/ };
+// The focus view's input keeps its visible label; the others are named "Add a task".
+const ADD_INPUT = { name: /Add a task|main goal for today/ };
 const ADD_BUTTON = { name: 'Add a goal' };
 const OPEN_GOAL = goalFactory.build({ completed: false });
 const DONE_GOAL = goalFactory.build({ completed: true });

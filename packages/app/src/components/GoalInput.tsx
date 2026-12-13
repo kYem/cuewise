@@ -353,8 +353,8 @@ export function GoalInput({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Add a goal…"
-            aria-label="Add a goal"
+            placeholder="Add a task…"
+            aria-label="Add a task"
             className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-border bg-surface-variant/50 focus:border-primary-400 focus:outline-none transition-colors text-sm text-primary placeholder:text-tertiary"
             maxLength={200}
           />
@@ -404,7 +404,7 @@ export function GoalInput({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="What do you want to focus on today?"
-          aria-label="Add a goal"
+          aria-label="Add a task"
           className="flex-1 min-w-[280px] px-4 py-3 rounded-lg border-2 border-border focus:border-primary-500 focus:outline-none transition-colors text-primary placeholder:text-secondary bg-surface/50"
           maxLength={200}
         />

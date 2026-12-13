@@ -35,7 +35,6 @@ import {
 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
-import emptyTasksAnimation from '../assets/lottie/empty/tasks.json';
 import { useGoalEditing } from '../hooks/useGoalEditing';
 import { useGoalStore } from '../stores/goal-store';
 import { useSettingsStore } from '../stores/settings-store';
@@ -43,8 +42,8 @@ import { AddSubtask } from './AddSubtask';
 import { AnimatedCheckbox } from './AnimatedCheckbox';
 import { CompactGoalRow } from './CompactGoalRow';
 import { DueDateControl } from './DueDateControl';
-import { EmptyState } from './EmptyState';
 import { GoalInput } from './GoalInput';
+import { EmptyTasks } from './goals/EmptyTasks';
 import { GoalLinkPopover } from './goals/GoalLinkPopover';
 import { getFilteredReorder, SortableTaskItem } from './SortableTaskItem';
 import { SubtaskCheckIcon, subtaskToggleLabel } from './SubtaskCheckIcon';
@@ -200,15 +199,7 @@ export const GoalsList: React.FC<GoalsListProps> = ({
       )}
 
       {viewMode !== 'compact' && todayTasks.length === 0 && (
-        <div className="text-center py-8">
-          <EmptyState
-            animationData={emptyTasksAnimation}
-            title="No tasks for today"
-            description={
-              showsUnfinished ? 'Unfinished tasks are below' : 'Add your first task to get started!'
-            }
-          />
-        </div>
+        <EmptyTasks note={showsUnfinished ? 'Unfinished tasks are below' : undefined} />
       )}
 
       {visibleTasks.length > 0 && (

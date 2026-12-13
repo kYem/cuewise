@@ -7,7 +7,7 @@ import { GoalInput } from './GoalInput';
 
 vi.mock('../stores/goal-store', () => ({ useGoalStore: vi.fn() }));
 
-const ADD_INPUT = { name: 'Add a goal' };
+const ADD_INPUT = { name: 'Add a task' };
 
 describe('GoalInput', () => {
   beforeEach(() => {
