@@ -8,7 +8,7 @@ import { RESEND_LABEL, ResendInboxRow, resendSearchRow } from './ResendInboxRow'
 import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
 import type { SettingsSection } from './SettingsSections';
 import type { SettingsSectionProps } from './settings-types';
-import { PlayButton, SOUND_OPTIONS } from './sound-controls';
+import { INBOX_SOUND_OPTIONS, PlayButton } from './sound-controls';
 
 export const INBOX_SECTION_ID = 'inbox';
 
@@ -45,11 +45,11 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
           <SelectControl
             label="Sound for new mail"
             value={s.inboxSound}
-            options={SOUND_OPTIONS}
+            options={INBOX_SOUND_OPTIONS}
             className="w-[130px]"
             onChange={(v) => set({ inboxSound: v as Settings['inboxSound'] })}
           />
-          <PlayButton sound={s.inboxSound} context="start" />
+          <PlayButton sound={s.inboxSound} context="inbox" />
         </div>
       </SettingRow>
       <SettingRow {...holdRow} filter={filter}>

@@ -81,7 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quickLinksPosition: 'left',
   notesPosition: 'left',
   inboxPosition: 'right',
-  inboxSound: 'gentle',
+  inboxSound: 'arrival',
   inboxHoldDuringFocus: true,
   note: '',
   notesExpanded: false,
@@ -240,6 +240,13 @@ export const NOTIFICATION_SOUNDS = {
 } as const;
 
 export type NotificationSoundType = keyof typeof NOTIFICATION_SOUNDS;
+
+export const INBOX_SOUNDS = {
+  ...NOTIFICATION_SOUNDS,
+  arrival: 'Arrival',
+} as const satisfies Record<Settings['inboxSound'], string>;
+
+export type InboxSoundType = keyof typeof INBOX_SOUNDS;
 
 // Default YouTube playlists for Pomodoro music (curated focus music)
 // Each playlist includes a firstVideoId for proper embed support

@@ -42,7 +42,7 @@ export const settingsSchema = z.object({
   quickLinksPosition: z.enum(['left', 'right']),
   notesPosition: z.enum(['left', 'right']),
   inboxPosition: z.enum(['left', 'right']),
-  inboxSound: z.enum(['none', 'chime', 'bell', 'digital', 'gentle']),
+  inboxSound: z.enum(['none', 'chime', 'bell', 'digital', 'gentle', 'arrival']),
   inboxHoldDuringFocus: z.boolean(),
   note: z.string(),
   notesExpanded: z.boolean(),

@@ -3,16 +3,16 @@ import {
   type InboxAction,
   type InboxNotice,
   type InboxProviderId,
+  type InboxSoundType,
   type InboxSource,
   type KeyValueStore,
   logger,
-  type NotificationSoundType,
   type Notifier,
   type SchedulerHost,
 } from '@cuewise/shared';
 import { getSettings } from '@cuewise/storage';
 
-export type InboxSound = Exclude<NotificationSoundType, 'none'>;
+export type InboxSound = Exclude<InboxSoundType, 'none'>;
 
 export const INBOX_WAKE_ID = 'inbox-poll';
 const INBOX_ACTIVE_POLL_MS = 60_000;
