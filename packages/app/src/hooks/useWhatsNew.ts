@@ -47,16 +47,15 @@ export function useWhatsNew({
       return;
     }
     pageLoad.phase = phase;
-    if (phase === 'record') {
-      updateSettings(SEEN);
-    } else if (phase === 'show') {
-      const count = shows?.version === LATEST_RELEASE.version ? shows.count + 1 : 1;
-      updateSettings(
-        count >= WHATS_NEW_MAX_SHOWS
-          ? SEEN
-          : { whatsNewShows: { version: LATEST_RELEASE.version, count } }
-      );
+    if (phase === 'none') {
+      return;
     }
+    const count = shows?.version === LATEST_RELEASE.version ? shows.count + 1 : 1;
+    updateSettings(
+      phase === 'record' || count >= WHATS_NEW_MAX_SHOWS
+        ? SEEN
+        : { whatsNewShows: { version: LATEST_RELEASE.version, count } }
+    );
   }, [phase, shows, updateSettings]);
 
   useEffect(() => {

@@ -95,7 +95,7 @@ export const WHATS_NEW_MAX_SHOWS = 3;
 export type WhatsNewAction = 'show' | 'record' | 'none';
 
 /** Numeric per part, so 1.10 sorts after 1.9. */
-export function compareVersions(a: string, b: string): number {
+function compareVersions(a: string, b: string): number {
   const left = a.split('.').map(Number);
   const right = b.split('.').map(Number);
   for (let i = 0; i < Math.max(left.length, right.length); i++) {
