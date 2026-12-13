@@ -1,30 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { whatsNewAction } from './whats-new';
+import { RELEASE_NOTES, whatsNewAction } from './whats-new';
 
-const latestId = '2026-12-13';
+const latestVersion = '1.32';
 
 describe('whatsNewAction', () => {
-  it('announces the release to an existing user who has not seen it', () => {
-    expect(whatsNewAction({ seenId: '2026-11-01', hasSeenOnboarding: true, latestId })).toBe(
+  it('announces the release to an existing user who saw an older one', () => {
+    expect(whatsNewAction({ seenVersion: '1.31', hasSeenOnboarding: true, latestVersion })).toBe(
       'show'
     );
   });
 
   it('announces the first release to an existing user who predates the notice', () => {
-    expect(whatsNewAction({ seenId: null, hasSeenOnboarding: true, latestId })).toBe('show');
+    expect(whatsNewAction({ seenVersion: null, hasSeenOnboarding: true, latestVersion })).toBe(
+      'show'
+    );
   });
 
   it('records a fresh install as up to date without announcing', () => {
-    expect(whatsNewAction({ seenId: null, hasSeenOnboarding: false, latestId })).toBe('record');
+    expect(whatsNewAction({ seenVersion: null, hasSeenOnboarding: false, latestVersion })).toBe(
+      'record'
+    );
   });
 
   it('stays quiet once the release is seen', () => {
-    expect(whatsNewAction({ seenId: latestId, hasSeenOnboarding: true, latestId })).toBe('none');
+    expect(
+      whatsNewAction({ seenVersion: latestVersion, hasSeenOnboarding: true, latestVersion })
+    ).toBe('none');
   });
 
-  it('stays quiet when another device already saw a newer release', () => {
-    expect(whatsNewAction({ seenId: '2027-01-20', hasSeenOnboarding: true, latestId })).toBe(
-      'none'
-    );
+  it('compares versions by number, so 1.10 is newer than 1.9', () => {
+    expect(
+      whatsNewAction({ seenVersion: '1.9', hasSeenOnboarding: true, latestVersion: '1.10' })
+    ).toBe('show');
+  });
+});
+
+describe('RELEASE_NOTES', () => {
+  it('lists releases newest first, so the notice announces the latest', () => {
+    const versions = RELEASE_NOTES.map((release) => release.version);
+    const sorted = [...versions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    expect(versions).toEqual(sorted);
+  });
+
+  it('dates every release except possibly the unreleased top one', () => {
+    expect(RELEASE_NOTES.slice(1).every((release) => release.date !== undefined)).toBe(true);
   });
 });

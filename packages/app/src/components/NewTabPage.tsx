@@ -118,7 +118,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const reviewPromptLastShownAt = useSettingsStore(
     (state) => state.settings.reviewPromptLastShownAt
   );
-  const whatsNewSeenId = useSettingsStore((state) => state.settings.whatsNewSeenId);
+  const whatsNewSeenVersion = useSettingsStore((state) => state.settings.whatsNewSeenVersion);
   const whatsNewShows = useSettingsStore((state) => state.settings.whatsNewShows);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
@@ -163,12 +163,12 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const whatsNew = useWhatsNew({
     ready: !settingsLoading,
     hasSeenOnboarding,
-    seenId: whatsNewSeenId,
+    seenVersion: whatsNewSeenVersion,
     shows: whatsNewShows,
     updateSettings,
   });
   const reviewPrompt = useReviewPrompt({
-    ready: !settingsLoading && !whatsNew.isVisible,
+    ready: !settingsLoading && !whatsNew.holdsOtherPrompts,
     pomodoroIdle: pomodoroStatus === 'idle',
     hasSeenOnboarding,
     goals,
@@ -183,7 +183,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     [quotes]
   );
   const conceptNudge = useConceptNudge({
-    ready: !settingsLoading && !conceptsLoading && !whatsNew.isVisible,
+    ready: !settingsLoading && !conceptsLoading && !whatsNew.holdsOtherPrompts,
     enabled: conceptCardsEnabled,
     conceptCount: conceptCards.length,
     totalQuoteViews,

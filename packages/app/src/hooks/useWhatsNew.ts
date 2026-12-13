@@ -1,47 +1,71 @@
-import { type Settings, WHATS_NEW, WHATS_NEW_MAX_SHOWS, whatsNewAction } from '@cuewise/shared';
-import { useEffect, useRef, useState } from 'react';
+import {
+  LATEST_RELEASE,
+  type Settings,
+  WHATS_NEW_MAX_SHOWS,
+  type WhatsNewAction,
+  whatsNewAction,
+} from '@cuewise/shared';
+import { useEffect, useState } from 'react';
 
-type WhatsNewPatch = Partial<Pick<Settings, 'whatsNewSeenId' | 'whatsNewShows'>>;
+type WhatsNewPatch = Partial<Pick<Settings, 'whatsNewSeenVersion' | 'whatsNewShows'>>;
 
 interface UseWhatsNewParams {
   ready: boolean;
   hasSeenOnboarding: boolean;
-  seenId: string | null;
-  shows: number;
+  seenVersion: string | null;
+  shows: Settings['whatsNewShows'];
   updateSettings: (patch: WhatsNewPatch) => void;
 }
 
-const SEEN: WhatsNewPatch = { whatsNewSeenId: WHATS_NEW.id, whatsNewShows: 0 };
+const SEEN: WhatsNewPatch = { whatsNewSeenVersion: LATEST_RELEASE.version, whatsNewShows: null };
 
-/** Decides once per tab; the notice retires after WHATS_NEW_MAX_SHOWS tabs or when dismissed. */
+// Page-load scope: NewTabPage remounts each time the user returns Home, which is not a new tab.
+const pageLoad: { decision: WhatsNewAction | null; dismissed: boolean } = {
+  decision: null,
+  dismissed: false,
+};
+
+/**
+ * Decides once per page load and retires after WHATS_NEW_MAX_SHOWS tabs or when dismissed.
+ * `holdsOtherPrompts` stays true for the whole page load once the notice has shown.
+ */
 export function useWhatsNew({
   ready,
   hasSeenOnboarding,
-  seenId,
+  seenVersion,
   shows,
   updateSettings,
 }: UseWhatsNewParams) {
-  const [isVisible, setIsVisible] = useState(false);
-  const decided = useRef(false);
+  const [, rerender] = useState(0);
+  const decision =
+    pageLoad.decision ??
+    (ready
+      ? whatsNewAction({ seenVersion, hasSeenOnboarding, latestVersion: LATEST_RELEASE.version })
+      : null);
 
   useEffect(() => {
-    if (!ready || decided.current) {
+    if (pageLoad.decision !== null || decision === null) {
       return;
     }
-    decided.current = true;
-    const action = whatsNewAction({ seenId, hasSeenOnboarding, latestId: WHATS_NEW.id });
-    if (action === 'record') {
+    pageLoad.decision = decision;
+    if (decision === 'record') {
       updateSettings(SEEN);
-    } else if (action === 'show') {
-      setIsVisible(true);
-      updateSettings(shows + 1 >= WHATS_NEW_MAX_SHOWS ? SEEN : { whatsNewShows: shows + 1 });
+    } else if (decision === 'show') {
+      const count = shows?.version === LATEST_RELEASE.version ? shows.count + 1 : 1;
+      updateSettings(
+        count >= WHATS_NEW_MAX_SHOWS
+          ? SEEN
+          : { whatsNewShows: { version: LATEST_RELEASE.version, count } }
+      );
     }
-  }, [ready, seenId, hasSeenOnboarding, shows, updateSettings]);
+  }, [decision, shows, updateSettings]);
 
   const markSeen = () => {
+    pageLoad.dismissed = true;
     updateSettings(SEEN);
-    setIsVisible(false);
+    rerender((n) => n + 1);
   };
 
-  return { isVisible, markSeen };
+  const shown = decision === 'show';
+  return { isVisible: shown && !pageLoad.dismissed, holdsOtherPrompts: shown, markSeen };
 }

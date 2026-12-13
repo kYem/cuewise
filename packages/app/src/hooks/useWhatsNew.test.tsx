@@ -1,42 +1,89 @@
-import { WHATS_NEW, WHATS_NEW_MAX_SHOWS } from '@cuewise/shared';
+import { LATEST_RELEASE, WHATS_NEW_MAX_SHOWS } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { useWhatsNew } from './useWhatsNew';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const existingUser = { ready: true, hasSeenOnboarding: true, seenId: null, shows: 0 };
+let useWhatsNew: typeof import('./useWhatsNew').useWhatsNew;
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ useWhatsNew } = await import('./useWhatsNew'));
+});
+
+const version = LATEST_RELEASE.version;
+const SEEN = { whatsNewSeenVersion: version, whatsNewShows: null };
+const existingUser: {
+  ready: boolean;
+  hasSeenOnboarding: boolean;
+  seenVersion: string | null;
+  shows: { version: string; count: number } | null;
+} = { ready: true, hasSeenOnboarding: true, seenVersion: null, shows: null };
 
 describe('useWhatsNew', () => {
-  it('shows the notice to an existing user and counts the tab', () => {
+  it('shows the notice to an existing user and holds other prompts from the first render', () => {
     const updateSettings = vi.fn();
 
     const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
 
+    expect(result.current).toMatchObject({ isVisible: true, holdsOtherPrompts: true });
+    expect(updateSettings).toHaveBeenCalledWith({ whatsNewShows: { version, count: 1 } });
+  });
+
+  it('counts a tab only once, even as the stored count changes under it', () => {
+    const updateSettings = vi.fn();
+    const { rerender } = renderHook((props) => useWhatsNew(props), {
+      initialProps: { ...existingUser, updateSettings },
+    });
+
+    rerender({ ...existingUser, shows: { version, count: 1 }, updateSettings });
+
+    expect(updateSettings).toHaveBeenCalledOnce();
+  });
+
+  it('decides once per page load, so returning Home is not a new tab', () => {
+    const updateSettings = vi.fn();
+    renderHook(() => useWhatsNew({ ...existingUser, updateSettings })).unmount();
+
+    const { result } = renderHook(() =>
+      useWhatsNew({ ...existingUser, shows: { version, count: 1 }, updateSettings })
+    );
+
     expect(result.current.isVisible).toBe(true);
-    expect(updateSettings).toHaveBeenCalledWith({ whatsNewShows: 1 });
+    expect(updateSettings).toHaveBeenCalledOnce();
   });
 
   it('retires the notice on its last tab while still showing it there', () => {
     const updateSettings = vi.fn();
 
     const { result } = renderHook(() =>
-      useWhatsNew({ ...existingUser, shows: WHATS_NEW_MAX_SHOWS - 1, updateSettings })
+      useWhatsNew({
+        ...existingUser,
+        shows: { version, count: WHATS_NEW_MAX_SHOWS - 1 },
+        updateSettings,
+      })
     );
 
     expect(result.current.isVisible).toBe(true);
-    expect(updateSettings).toHaveBeenCalledWith({ whatsNewSeenId: WHATS_NEW.id, whatsNewShows: 0 });
+    expect(updateSettings).toHaveBeenCalledWith(SEEN);
   });
 
-  it('hides the notice once marked seen', () => {
+  it("starts the count over for a new release, ignoring the last release's tabs", () => {
+    const updateSettings = vi.fn();
+
+    renderHook(() =>
+      useWhatsNew({ ...existingUser, shows: { version: '0.1', count: 2 }, updateSettings })
+    );
+
+    expect(updateSettings).toHaveBeenCalledWith({ whatsNewShows: { version, count: 1 } });
+  });
+
+  it('hides the notice once marked seen but keeps holding other prompts', () => {
     const updateSettings = vi.fn();
     const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
 
     act(() => result.current.markSeen());
 
-    expect(result.current.isVisible).toBe(false);
-    expect(updateSettings).toHaveBeenLastCalledWith({
-      whatsNewSeenId: WHATS_NEW.id,
-      whatsNewShows: 0,
-    });
+    expect(result.current).toMatchObject({ isVisible: false, holdsOtherPrompts: true });
+    expect(updateSettings).toHaveBeenLastCalledWith(SEEN);
   });
 
   it('marks a fresh install as up to date without showing the notice', () => {
@@ -46,8 +93,8 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, hasSeenOnboarding: false, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(false);
-    expect(updateSettings).toHaveBeenCalledWith({ whatsNewSeenId: WHATS_NEW.id, whatsNewShows: 0 });
+    expect(result.current).toMatchObject({ isVisible: false, holdsOtherPrompts: false });
+    expect(updateSettings).toHaveBeenCalledWith(SEEN);
   });
 
   it('waits for settings to load before deciding', () => {

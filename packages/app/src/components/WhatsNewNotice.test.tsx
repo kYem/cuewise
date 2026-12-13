@@ -1,4 +1,4 @@
-import { APP_LINKS, WHATS_NEW } from '@cuewise/shared';
+import { APP_LINKS, LATEST_RELEASE } from '@cuewise/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,9 +11,9 @@ describe('WhatsNewNotice', () => {
     await userEvent.click(screen.getByRole('button', { name: 'See what changed' }));
 
     const panel = screen.getByRole('dialog', {
-      name: `What's new in ${WHATS_NEW.release.version}`,
+      name: `What's new in ${LATEST_RELEASE.version}`,
     });
-    expect(panel).toHaveTextContent(WHATS_NEW.release.items[0].text);
+    expect(panel).toHaveTextContent(LATEST_RELEASE.items[0].text);
     expect(screen.getByRole('link', { name: /See all|Full release history/ })).toHaveAttribute(
       'href',
       APP_LINKS.whatsNew

@@ -6,15 +6,17 @@ export interface ReleaseNoteItem {
 
 export interface ReleaseNote {
   version: string;
+  headline: string;
   /** Absent until the release ships. */
   date?: string;
   items: ReleaseNoteItem[];
 }
 
-/** Newest first. The new tab announces the first entry; cuewise.app/whats-new lists them all. */
+/** Newest first. The new tab announces the first entry; cuewise.app/whats-new lists the dated ones. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
     version: '1.32',
+    headline: 'Drawn backgrounds and a calmer Insights page',
     items: [
       {
         text: 'A new Drawn background: a calm illustrated landscape, drawn fresh each time and matched to your theme.',
@@ -44,6 +46,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   },
   {
     version: '1.31',
+    headline: 'An inbox on your new tab',
     date: 'December 7, 2026',
     items: [
       {
@@ -60,6 +63,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   },
   {
     version: '1.30',
+    headline: 'A clearer Save to Cuewise popup',
     date: 'December 1, 2026',
     items: [
       {
@@ -70,6 +74,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   },
   {
     version: '1.29',
+    headline: 'Seven new background themes',
     date: 'November 25, 2026',
     items: [
       {
@@ -83,28 +88,33 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   },
 ];
 
-/** Bump `id` (yyyy-MM-dd) with a new headline whenever a new entry tops RELEASE_NOTES. */
-export const WHATS_NEW = {
-  id: '2026-12-13',
-  headline: 'Drawn backgrounds and a calmer Insights page',
-  release: RELEASE_NOTES[0],
-} as const;
+export const LATEST_RELEASE = RELEASE_NOTES[0];
 
 export const WHATS_NEW_MAX_SHOWS = 3;
 
 export type WhatsNewAction = 'show' | 'record' | 'none';
 
-/**
- * `record` marks a fresh install as up to date without announcing anything.
- * Ids compare as day strings, so a newer id synced from another device never re-shows an older notice.
- */
+/** Numeric per part, so 1.10 sorts after 1.9. */
+export function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return 0;
+}
+
+/** `record` marks a fresh install as up to date without announcing anything. */
 export function whatsNewAction(params: {
-  seenId: string | null;
+  seenVersion: string | null;
   hasSeenOnboarding: boolean;
-  latestId: string;
+  latestVersion: string;
 }): WhatsNewAction {
-  const { seenId, hasSeenOnboarding, latestId } = params;
-  if (seenId !== null && seenId >= latestId) {
+  const { seenVersion, hasSeenOnboarding, latestVersion } = params;
+  if (seenVersion !== null && compareVersions(seenVersion, latestVersion) >= 0) {
     return 'none';
   }
   return hasSeenOnboarding ? 'show' : 'record';

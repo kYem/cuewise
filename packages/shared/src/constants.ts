@@ -132,8 +132,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewPromptDismissed: false,
   reviewPromptCount: 0,
   reviewPromptLastShownAt: null,
-  whatsNewSeenId: null,
-  whatsNewShows: 0,
+  whatsNewSeenVersion: null,
+  whatsNewShows: null,
   // Concept cards
   conceptCardsEnabled: true,
   conceptCadence: 'third',

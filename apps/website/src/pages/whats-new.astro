@@ -17,11 +17,11 @@ import Base from '../layouts/Base.astro';
 
     <section class="section-pad">
       <div class="wrap">
-        {RELEASE_NOTES.map((release) => (
+        {RELEASE_NOTES.filter((release) => release.date).map((release) => (
           <div class="content-card glass reveal" id={`v${release.version}`}>
             <h2>
-              Version {release.version}
-              {release.date && <span class="release-date">{release.date}</span>}
+              {release.headline}
+              <span class="release-date">Version {release.version} · {release.date}</span>
             </h2>
             <ul>
               {release.items.map((item) => <li>{item.text}</li>)}
