@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useId } from 'react';
 import { Modal } from '../components/Modal';
+import { paletteChord } from '../utils/keyboard-shortcut';
 import type { Shortcut, ShortcutGroup } from './shortcut-table';
 
 const GROUPS: ShortcutGroup[] = ['Quote', 'Actions', 'Go to'];
@@ -59,8 +60,8 @@ export const ShortcutCheatSheet: React.FC<{
         return <ShortcutGroupList key={group} group={group} rows={rows} />;
       })}
       <p className="text-xs text-secondary">
-        Search commands <span className="font-medium text-primary">{mac ? '⌘ K' : 'Ctrl K'}</span> ·
-        Esc closes
+        Search commands <span className="font-medium text-primary">{paletteChord(mac).label}</span>{' '}
+        · Esc closes
       </p>
     </div>
   </Modal>

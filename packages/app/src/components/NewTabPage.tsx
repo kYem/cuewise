@@ -22,7 +22,7 @@ import { useClickOutside } from '../hooks/useClickOutside';
 import { useConceptNudge } from '../hooks/useConceptNudge';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
 import type { NotionHost } from '../notion/notion-host';
-import { useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
+import { useSettingsSearch, useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
@@ -50,13 +50,21 @@ import { SettingsModal } from './SettingsModal';
 import { SyncMenuFooter } from './SyncMenuFooter';
 import { INBOX_SECTION_ID } from './settings/InboxSettingsSection';
 import { INTEGRATIONS_SECTION_ID } from './settings/NotionSettingsSection';
-import type { SettingsSection } from './settings/SettingsSections';
+import {
+  allSettingsSections,
+  type SettingsSection,
+  searchSections,
+} from './settings/SettingsSections';
 import { CLOUD_SYNC_SECTION_ID } from './settings/SyncSettingsSection';
 import { WeatherWidget } from './WeatherWidget';
 import { WelcomeModal } from './WelcomeModal';
 import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
 import { offeredHomeWidgets } from './widgets/widget-catalog';
+
+type SettingsOpening =
+  | { section?: string; query?: undefined }
+  | { section?: undefined; query: string };
 
 interface NewTabPageProps {
   /** Platform-specific settings sections injected by the host (macOS Posture). */
@@ -119,8 +127,15 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
   const shortcutUi = useShortcutUi();
   const syncController = useSyncController();
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<string | undefined>(undefined);
+  const [settingsOpening, setSettingsOpening] = useState<SettingsOpening | null>(null);
+  const settingsSearch = useMemo(() => {
+    const sections = allSettingsSections(extraSections);
+    return {
+      find: (query: string) => searchSections(sections, query).map((sec) => sec.label),
+      open: (query: string) => setSettingsOpening({ query }),
+    };
+  }, [extraSections]);
+  useSettingsSearch(settingsSearch);
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
@@ -130,8 +145,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     const openFromHash = () => {
       const link = /^#settings(?:\/([\w-]+))?$/.exec(window.location.hash);
       if (link) {
-        setSettingsSection(link[1]);
-        setIsSettingsModalOpen(true);
+        setSettingsOpening({ section: link[1] });
         window.history.replaceState(null, '', window.location.pathname);
       }
     };
@@ -286,24 +300,20 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
   const handleOpenSettings = () => {
     setIsMenuOpen(false);
-    setSettingsSection(undefined);
-    setIsSettingsModalOpen(true);
+    setSettingsOpening({});
   };
 
   const handleOpenSyncSettings = () => {
     setIsMenuOpen(false);
-    setSettingsSection(CLOUD_SYNC_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    setSettingsOpening({ section: CLOUD_SYNC_SECTION_ID });
   };
 
   const handleOpenInboxSettings = () => {
-    setSettingsSection(INBOX_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    setSettingsOpening({ section: INBOX_SECTION_ID });
   };
 
   const handleOpenIntegrations = () => {
-    setSettingsSection(INTEGRATIONS_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    setSettingsOpening({ section: INTEGRATIONS_SECTION_ID });
   };
 
   const handleOpenShortcuts = () => {
@@ -575,10 +585,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
       <SettingsModal
         returnFocusRef={showStickyHeader ? stickyMenuRef : floatingMenuRef}
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
+        isOpen={settingsOpening !== null}
+        onClose={() => setSettingsOpening(null)}
         extraSections={extraSections}
-        initialSection={settingsSection}
+        initialSection={settingsOpening?.section}
+        initialQuery={settingsOpening?.query}
       />
 
       <Modal

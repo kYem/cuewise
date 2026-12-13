@@ -2,9 +2,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   LiveIds,
+  onPlatform,
+  paletteSearch,
+  press,
   RegisterAction,
+  RegisterSettingsSearch,
   RunButton,
   renderWithShortcuts,
+  settingsSearchFor,
 } from './__fixtures__/shortcuts.fixtures';
 
 describe('ShortcutProvider registry', () => {
@@ -109,5 +114,53 @@ describe('ShortcutProvider registry', () => {
 
     expect(screen.getByTestId('live')).toBeEmptyDOMElement();
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('ShortcutProvider settings search', () => {
+  function searchPalette(query: string) {
+    press('k', { ctrlKey: true });
+    fireEvent.change(paletteSearch(), { target: { value: query } });
+  }
+
+  it('offers the registered settings search in the palette', () => {
+    onPlatform('Win32');
+    renderWithShortcuts(<RegisterSettingsSearch search={settingsSearchFor('Timer')} />);
+
+    searchPalette('break');
+
+    expect(screen.getByRole('option', { name: 'Search settings: Timer' })).toBeInTheDocument();
+  });
+
+  it('drops the settings search once its registrant unmounts', () => {
+    onPlatform('Win32');
+    const { rerender } = renderWithShortcuts(
+      <RegisterSettingsSearch search={settingsSearchFor('Timer')} />
+    );
+    rerender(null);
+
+    searchPalette('break');
+
+    expect(screen.queryByRole('option', { name: /^Search settings/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the newer settings search when an older one unmounts after it', () => {
+    onPlatform('Win32');
+    const newer = settingsSearchFor('Background');
+    const { rerender } = renderWithShortcuts(
+      <>
+        <RegisterSettingsSearch key="older" search={settingsSearchFor('Timer')} />
+        <RegisterSettingsSearch key="newer" search={newer} />
+      </>
+    );
+    rerender(
+      <>
+        <RegisterSettingsSearch key="newer" search={newer} />
+      </>
+    );
+
+    searchPalette('break');
+
+    expect(screen.getByRole('option', { name: 'Search settings: Background' })).toBeInTheDocument();
   });
 });

@@ -95,6 +95,59 @@ describe('SettingsModal', () => {
     expect(activeHeading('Timer')).toBeInTheDocument();
   });
 
+  it('opens on the search it was asked for', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} initialQuery="short break" />);
+
+    expect(searchBox()).toHaveValue('short break');
+    expect(screen.getByRole('button', SHORT_BREAK_STEPPER)).toBeInTheDocument();
+  });
+
+  it('clears the search it opened on once it closes', () => {
+    const tree = (isOpen: boolean, initialQuery?: string) => (
+      <SettingsModal isOpen={isOpen} onClose={vi.fn()} initialQuery={initialQuery} />
+    );
+    const { rerender } = render(tree(true, 'short break'));
+    rerender(tree(false));
+
+    rerender(tree(true));
+
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('leaves focus in a dialog opened from Settings on Ctrl+K', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await openEnrollCodeInput(user);
+    const codeInput = screen.getByLabelText(/recovery code/i);
+    codeInput.focus();
+
+    fireEvent.keyDown(codeInput, { key: 'k', ctrlKey: true });
+
+    expect(codeInput).toHaveFocus();
+  });
+
+  it('moves focus to its search on Ctrl+K when focus sits outside it', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    searchBox().blur();
+    expect(document.body).toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('shows the Ctrl+K shortcut on its search', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    expect(searchBox()).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+    expect(screen.getByText('Ctrl K')).toBeInTheDocument();
+  });
+
   it('finds an editable row by its full label', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);

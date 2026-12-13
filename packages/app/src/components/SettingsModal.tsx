@@ -10,13 +10,13 @@ import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStore } from '../stores/sounds-store';
 import { featureRequestUrl } from '../utils/feedback-url';
+import { isPaletteChord, paletteChord } from '../utils/keyboard-shortcut';
 import {
-  SETTINGS_SECTIONS,
+  allSettingsSections,
   type SettingsSection,
-  sectionMatches,
+  searchSections,
 } from './settings/SettingsSections';
 import { planSettingsSideEffects } from './settings/settings-apply';
-import { settingsMatch } from './settings/settings-match';
 
 function topDialog() {
   return Array.from(
@@ -31,6 +31,8 @@ interface SettingsModalProps {
   extraSections?: SettingsSection[];
   /** The section to land on when the modal opens; unset keeps the last one visited. */
   initialSection?: string;
+  /** A search to open on; cleared again when the modal closes. */
+  initialQuery?: string;
   returnFocusRef?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -43,19 +45,21 @@ function SettingsSearch({
   onChange: (value: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
+  const chord = paletteChord();
   return (
     <div className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-2 focus-within:ring-2 focus-within:ring-primary-300">
       <Search className="h-3.5 w-3.5 flex-none text-tertiary" />
       <input
         ref={inputRef}
         aria-label="Search settings"
+        aria-keyshortcuts={chord.aria}
         type="text"
         value={value}
         placeholder="Search settings…"
         onChange={(e) => onChange(e.target.value)}
         className="min-w-0 flex-1 bg-transparent text-[13px] text-primary outline-none placeholder:text-tertiary"
       />
-      {value && (
+      {value ? (
         <button
           type="button"
           aria-label="Clear search"
@@ -67,6 +71,10 @@ function SettingsSearch({
         >
           <X className="h-3 w-3" />
         </button>
+      ) : (
+        <kbd className="flex-none rounded border border-border bg-surface-variant px-1 text-[11px] font-medium text-tertiary">
+          {chord.label}
+        </kbd>
       )}
     </div>
   );
@@ -174,6 +182,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   extraSections,
   initialSection,
+  initialQuery,
   returnFocusRef,
 }) => {
   const { settings, updateSettings, resetToDefaults } = useSettingsStore();
@@ -243,6 +252,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen, initialSection]);
 
+  useEffect(() => {
+    if (!isOpen || initialQuery === undefined) {
+      return;
+    }
+    setQuery(initialQuery);
+    return () => setQuery('');
+  }, [isOpen, initialQuery]);
+
   const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // The host swaps this ref as its sticky header toggles; read it at close, not as an effect dep.
@@ -300,9 +317,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         (event.shiftKey ? last : first)?.focus();
       }
     };
+    const focusSearch = (event: KeyboardEvent) => {
+      if (isPaletteChord(event) && topDialog() === dialogRef.current) {
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
     document.addEventListener('keydown', containTab);
+    document.addEventListener('keydown', focusSearch);
     return () => {
       document.removeEventListener('keydown', containTab);
+      document.removeEventListener('keydown', focusSearch);
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
         opener.focus();
       } else {
@@ -330,12 +355,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }
 
   const searching = query.trim().length > 0;
-  const sections = extraSections?.length
-    ? [...SETTINGS_SECTIONS, ...extraSections]
-    : SETTINGS_SECTIONS;
+  const sections = allSettingsSections(extraSections);
   const unpinned = sections.filter((sec) => !sec.pinned);
   const pinned = sections.filter((sec) => sec.pinned);
-  const allSections = [...unpinned, ...pinned];
   const navButtons = (list: SettingsSection[]) =>
     list.map((sec) => (
       <SectionNavButton
@@ -345,21 +367,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onSelect={() => jumpToSection(sec.id)}
       />
     ));
-  // Results follow the nav, except a section named by the query leads.
-  const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
-  const matched = allSections
-    .filter((sec) => sectionMatches(sec, query))
-    .sort((a, b) => Number(named(b)) - Number(named(a)));
-  const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
+  const matched = searchSections(sections, query);
+  const activeSection = sections.find((sec) => sec.id === active) ?? sections[0];
 
-  const accountSections = allSections.flatMap((sec) =>
+  const accountSections = sections.flatMap((sec) =>
     sec.accountServices?.length
       ? [{ id: sec.id, label: sec.label, services: sec.accountServices }]
       : []
   );
 
   const jumpToSection = (id: string, from?: SettingsSection, service?: string) => {
-    if (!allSections.some((sec) => sec.id === id)) {
+    if (!sections.some((sec) => sec.id === id)) {
       return;
     }
     setQuery('');
