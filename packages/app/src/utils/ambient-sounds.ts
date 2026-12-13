@@ -48,7 +48,7 @@ interface NoiseRecipe {
 
 const NOISE_RECIPES: Record<Exclude<PlayableSound, 'ocean' | 'forest' | 'cafe'>, NoiseRecipe> = {
   rain: { noise: 'white', filter: { type: 'bandpass', frequency: 1000, Q: 0.5 } },
-  whiteNoise: { noise: 'white', filter: { type: 'lowpass', frequency: 6000 }, level: 0.35 },
+  whiteNoise: { noise: 'white', filter: { type: 'lowpass', frequency: 6000 }, level: 0.2 },
   brownNoise: { noise: 'brown' },
 };
 
