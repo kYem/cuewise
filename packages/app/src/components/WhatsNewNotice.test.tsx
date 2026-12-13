@@ -10,9 +10,7 @@ describe('WhatsNewNotice', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'See what changed' }));
 
-    const panel = screen.getByRole('dialog', {
-      name: `What's new in ${LATEST_RELEASE.version}`,
-    });
+    const panel = screen.getByRole('dialog', { name: "What's new" });
     expect(panel).toHaveTextContent(LATEST_RELEASE.items[0].text);
     expect(screen.getByRole('link', { name: /See all|Full release history/ })).toHaveAttribute(
       'href',

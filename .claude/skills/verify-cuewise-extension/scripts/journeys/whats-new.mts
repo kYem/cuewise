@@ -17,7 +17,7 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   await shot(page, '2-after-update-notice');
 
   await notice.click();
-  const panel = page.getByRole('dialog', { name: /What's new in/ });
+  const panel = page.getByRole('dialog', { name: "What's new" });
   await expect(panel).toBeVisible();
   await shot(page, '3-panel');
   await panel.getByRole('link', { name: 'Try it' }).click();

@@ -38,12 +38,7 @@ export const WhatsNewNotice: React.FC<WhatsNewNoticeProps> = ({ onSeen }) => {
         </button>
       </div>
 
-      <Modal
-        isOpen={isOpen}
-        onClose={onSeen}
-        title={`What's new in ${LATEST_RELEASE.version}`}
-        size="md"
-      >
+      <Modal isOpen={isOpen} onClose={onSeen} title="What's new" size="md">
         <ul className="space-y-4">
           {items.slice(0, PANEL_ITEMS).map((item) => (
             <li key={item.text} className="text-sm text-primary">

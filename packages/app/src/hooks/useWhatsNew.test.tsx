@@ -63,6 +63,17 @@ describe('useWhatsNew', () => {
     expect(result.current.holdsOtherPrompts).toBe(false);
   });
 
+  it('keeps the notice and the hold when the user only switches tabs', () => {
+    const updateSettings = vi.fn();
+    const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current).toMatchObject({ isVisible: true, holdsOtherPrompts: true });
+  });
+
   it('keeps a dismissed notice hidden when the user returns Home', () => {
     const updateSettings = vi.fn();
     const first = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
