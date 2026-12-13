@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Insights shows today's figures in one card, page headers stay on one line at medium widths, and "View in Insights" on a habit card works again.
+Insights is simpler: today's figures sit in one card, the focus heatmap opens on days with hours a click away, empty charts say what to do instead of drawing blank axes, and "View in Insights" on a habit card works again.

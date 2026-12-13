@@ -228,7 +228,8 @@ export const InsightsPage: React.FC = () => {
                     <span className="font-bold text-primary-700">
                       {QUOTE_CATEGORIES[mostViewedCategory.category]}
                     </span>{' '}
-                    with {mostViewedCategory.count} views
+                    with {mostViewedCategory.count}{' '}
+                    {mostViewedCategory.count === 1 ? 'view' : 'views'}
                   </p>
                 </div>
               )}

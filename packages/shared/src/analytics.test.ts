@@ -223,11 +223,10 @@ describe('Analytics Utilities', () => {
       expect(totalSessions).toBe(4);
     });
 
-    it('should handle empty sessions array', () => {
+    it('names no productive hours when there are no sessions', () => {
       const heatmap = calculatePomodoroHeatmap([]);
 
-      // When empty, still returns top 3 hours but all with 0 count
-      expect(heatmap.productiveHours).toHaveLength(3);
+      expect(heatmap.productiveHours).toEqual([]);
       expect(Object.values(heatmap.hourlyDistribution).every((v) => v === 0)).toBe(true);
     });
 

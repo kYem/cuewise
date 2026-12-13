@@ -447,6 +447,7 @@ export function calculatePomodoroHeatmap(sessions: PomodoroSession[]): PomodoroH
   // Find top 3 most productive hours
   const hourCounts = Object.entries(hourlyDistribution)
     .map(([hour, count]) => ({ hour: Number(hour), count }))
+    .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
 

@@ -40,6 +40,12 @@ const chartConfigs: Record<string, ChartConfig> = {
   },
 };
 
+const EMPTY_MESSAGES: Record<TrendChartProps['metric'], string> = {
+  goals: 'Complete a goal to start this trend.',
+  focus: 'Finish a Pomodoro to start this trend.',
+  pomodoros: 'Finish a Pomodoro to start this trend.',
+};
+
 // Format date to abbreviated form for chart labels (e.g., "Nov 9")
 const formatChartDate = (dateStr: string): string => {
   try {
@@ -50,19 +56,6 @@ const formatChartDate = (dateStr: string): string => {
 };
 
 export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) => {
-  if (!data || data.length === 0) {
-    return (
-      <div className="bg-surface rounded-xl shadow-lg p-8">
-        <h2 className="text-2xl font-bold text-primary mb-6 flex items-center gap-3">
-          <TrendingUp className="w-6 h-6 text-primary-600" />
-          {title}
-        </h2>
-        <p className="text-secondary text-center py-8">No data available</p>
-      </div>
-    );
-  }
-
-  // Get the metric values
   const values = data.map((d) => {
     switch (metric) {
       case 'goals':
@@ -76,8 +69,18 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
     }
   });
 
-  // Calculate statistics
   const total = values.reduce((sum, v) => sum + v, 0);
+  if (total === 0) {
+    return (
+      <div className="bg-surface rounded-xl shadow-lg p-8">
+        <h2 className="text-xl font-bold text-primary mb-6 flex items-center gap-3">
+          <TrendingUp className="w-6 h-6 text-primary-600" />
+          {title}
+        </h2>
+        <p className="py-6 text-center text-sm text-secondary">{EMPTY_MESSAGES[metric]}</p>
+      </div>
+    );
+  }
   const average = total / values.length;
   const trend = values.length > 1 ? values[values.length - 1] - values[0] : 0;
 
@@ -104,12 +107,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
 
   return (
     <div className="bg-surface rounded-xl shadow-lg p-8">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-primary flex items-center gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 mb-6">
+        <h2 className="text-xl font-bold text-primary flex items-center gap-3">
           <TrendingUp className="w-6 h-6 text-primary-600" />
           {title}
         </h2>
-        <div className="flex gap-4 text-sm">
+        <div className="flex gap-5 whitespace-nowrap text-sm">
           <div className="text-center">
             <div className="text-secondary">Average</div>
             <div className="font-bold text-primary">{formatValue(Math.round(average))}</div>
@@ -120,7 +123,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
           </div>
           <div className="text-center">
             <div className="text-secondary">Trend</div>
-            <div className={`font-bold ${trend >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <div className={`font-bold ${trend >= 0 ? 'text-success' : 'text-error'}`}>
               {trend >= 0 ? '+' : ''}
               {formatValue(trend)}
             </div>

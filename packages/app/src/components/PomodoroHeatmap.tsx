@@ -20,6 +20,24 @@ const chartConfig: ChartConfig = {
 };
 
 export const PomodoroHeatmap: React.FC<PomodoroHeatmapProps> = ({ data }) => {
+  const totalSessions = Object.values(data.hourlyDistribution).reduce(
+    (sum, count) => sum + count,
+    0
+  );
+  if (totalSessions === 0) {
+    return (
+      <div className="bg-surface rounded-xl shadow-lg p-8">
+        <h2 className="text-xl font-bold text-primary mb-6 flex items-center gap-3">
+          <Clock className="w-6 h-6 text-primary-600" />
+          Pomodoro Heatmap
+        </h2>
+        <p className="py-6 text-center text-sm text-secondary">
+          Finish a Pomodoro to see when you focus best.
+        </p>
+      </div>
+    );
+  }
+
   // Find max values for scaling
   const maxHourly = Math.max(...Object.values(data.hourlyDistribution), 1);
   const maxWeekday = Math.max(...Object.values(data.weekdayDistribution), 1);
@@ -57,7 +75,7 @@ export const PomodoroHeatmap: React.FC<PomodoroHeatmapProps> = ({ data }) => {
 
   return (
     <div className="bg-surface rounded-xl shadow-lg p-8">
-      <h2 className="text-2xl font-bold text-primary mb-6 flex items-center gap-3">
+      <h2 className="text-xl font-bold text-primary mb-6 flex items-center gap-3">
         <Clock className="w-6 h-6 text-primary-600" />
         Pomodoro Heatmap
       </h2>
@@ -190,9 +208,7 @@ export const PomodoroHeatmap: React.FC<PomodoroHeatmapProps> = ({ data }) => {
       <div className="mt-8 pt-6 border-t border-border">
         <div className="flex items-center justify-center gap-8">
           <div className="text-center">
-            <div className="text-3xl font-bold text-primary-600">
-              {Object.values(data.hourlyDistribution).reduce((sum, count) => sum + count, 0)}
-            </div>
+            <div className="text-3xl font-bold text-primary-600">{totalSessions}</div>
             <div className="text-sm text-secondary">Total Pomodoros</div>
           </div>
           <div className="text-center">

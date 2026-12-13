@@ -78,18 +78,20 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
           },
         ]}
       />
-      <div className="grid grid-cols-[minmax(0,12rem)_5rem_6rem_9rem_minmax(0,1fr)] items-center gap-x-6">
-        <span className={COLUMN_LABEL}>Habit</span>
-        <span className={COLUMN_LABEL}>Streak</span>
-        <span className={COLUMN_LABEL}>Best this year</span>
-        <span className={COLUMN_LABEL}>Last 30 days</span>
-        <span className={`flex justify-between ${COLUMN_LABEL}`}>
-          <span>30 days ago</span>
-          <span>Today</span>
-        </span>
-        {rows.map(({ reminder, stats }) => (
-          <HabitRowCells key={reminder.id} reminder={reminder} stats={stats} />
-        ))}
+      <div className="-mx-2 overflow-x-auto px-2">
+        <div className="grid min-w-[40rem] grid-cols-[minmax(0,12rem)_5rem_6rem_9rem_minmax(0,1fr)] items-center gap-x-6">
+          <span className={COLUMN_LABEL}>Habit</span>
+          <span className={COLUMN_LABEL}>Streak</span>
+          <span className={COLUMN_LABEL}>Best this year</span>
+          <span className={COLUMN_LABEL}>Last 30 days</span>
+          <span className={`flex justify-between ${COLUMN_LABEL}`}>
+            <span>30 days ago</span>
+            <span>Today</span>
+          </span>
+          {rows.map(({ reminder, stats }) => (
+            <HabitRowCells key={reminder.id} reminder={reminder} stats={stats} />
+          ))}
+        </div>
       </div>
       {chromeSyncOn && <p className="mt-4 text-xs text-tertiary">{HABIT_HISTORY_SYNC_NOTICE}</p>}
     </section>
