@@ -62,10 +62,9 @@ import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
 import { offeredHomeWidgets } from './widgets/widget-catalog';
 
-interface SettingsOpening {
-  section?: string;
-  query?: string;
-}
+type SettingsOpening =
+  | { section?: string; query?: undefined }
+  | { section?: undefined; query: string };
 
 interface NewTabPageProps {
   /** Platform-specific settings sections injected by the host (macOS Posture). */

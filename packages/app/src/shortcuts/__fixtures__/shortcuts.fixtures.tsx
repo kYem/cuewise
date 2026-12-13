@@ -68,7 +68,6 @@ export const RegisterSettingsSearch: React.FC<{ search: SettingsSearch }> = ({ s
   return null;
 };
 
-/** A settings search that always matches the one `label`. */
 export function settingsSearchFor(label: string): SettingsSearch {
   return { find: () => [label], open: vi.fn() };
 }

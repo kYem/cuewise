@@ -45,8 +45,17 @@ export const CommandPalette: React.FC<{
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const needle = query.trim();
-  const settingsHits = needle === '' || !settingsSearch ? [] : settingsSearch.find(needle);
-  const settingsLabel = settingsHits.join(', ');
+  const settingsLabel = needle === '' ? '' : (settingsSearch?.find(needle).join(', ') ?? '');
+  const settingsItem: PaletteItem | null =
+    settingsSearch && settingsLabel !== ''
+      ? {
+          id: 'settings-search',
+          label: settingsLabel,
+          accessibleName: `Search settings: ${settingsLabel}`,
+          aside: <span className="text-xs text-tertiary">Settings</span>,
+          run: () => settingsSearch.open(needle),
+        }
+      : null;
   const results: PaletteItem[] = [
     ...filterShortcuts(shortcuts, query).map((shortcut) => ({
       id: shortcut.id,
@@ -54,17 +63,7 @@ export const CommandPalette: React.FC<{
       aside: <KeyCaps keys={shortcut.keys} />,
       run: () => onRun(shortcut.id),
     })),
-    ...(settingsLabel !== ''
-      ? [
-          {
-            id: 'settings-search',
-            label: settingsLabel,
-            accessibleName: `Search settings: ${settingsLabel}`,
-            aside: <span className="text-xs text-tertiary">Settings</span>,
-            run: () => settingsSearch?.open(needle),
-          },
-        ]
-      : []),
+    ...(settingsItem ? [settingsItem] : []),
   ];
   // The list can shrink under the selection while open, when a live action goes away.
   const activeIndex = Math.min(active, Math.max(results.length - 1, 0));
