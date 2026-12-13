@@ -26,10 +26,13 @@ function hourLabel(hour: number, timeFormat: TimeFormat): string {
   return `${displayHour} ${period}`;
 }
 
+function sessionCount(count: number): string {
+  return count === 0 ? 'No sessions' : `${count} session${count === 1 ? '' : 's'}`;
+}
+
 function cellLabel(weekday: number, hour: number, count: number, timeFormat: TimeFormat): string {
-  const sessions = count === 0 ? 'no sessions' : `${count} session${count === 1 ? '' : 's'}`;
   const range = `${hourLabel(hour, timeFormat)}–${hourLabel(hour + 1, timeFormat)}`;
-  return `${WEEKDAY_SHORT[weekday]} ${range} · ${sessions}`;
+  return `${WEEKDAY_SHORT[weekday]} ${range} · ${sessionCount(count).toLowerCase()}`;
 }
 
 function takeaway(peak: FocusPeak | null): string {
@@ -64,10 +67,6 @@ const VIEW_OPTIONS: { value: HeatmapView; label: string }[] = [
   { value: 'hours', label: 'Hours' },
 ];
 
-function sessionCount(count: number): string {
-  return count === 0 ? 'No sessions' : `${count} session${count === 1 ? '' : 's'}`;
-}
-
 function WeekdayTotals({ data }: { data: number[][] }) {
   const totals = FOCUS_WEEKDAY_ORDER.map((weekday) => ({
     weekday,
@@ -95,13 +94,10 @@ function WeekdayTotals({ data }: { data: number[][] }) {
   );
 }
 
-/** When in the week focus happens: totals per weekday, with an hour-by-weekday grid a toggle away. */
-export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({ data }) => {
+function HourGrid({ data }: { data: number[][] }) {
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
-  const [view, setView] = useState<HeatmapView>('days');
   const [active, setActive] = useState<Cell | null>(null);
   const [focusCell, setFocusCell] = useState<Cell>({ row: 0, hour: 0 });
-  const headingId = useId();
   const max = Math.max(...data.flat(), 1);
 
   const moveFocus = (event: React.KeyboardEvent<HTMLElement>, { row, hour }: Cell) => {
@@ -125,6 +121,87 @@ export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({ data }) => {
   };
 
   return (
+    <table
+      aria-label="Focus sessions by weekday and hour"
+      className="w-full table-fixed border-separate border-spacing-1"
+    >
+      <thead>
+        <tr>
+          <td className="w-10" />
+          {AXIS_HOURS.map((hour) => (
+            <th
+              key={hour}
+              scope="colgroup"
+              colSpan={6}
+              className="text-left text-xs font-normal text-tertiary"
+            >
+              {hourLabel(hour, timeFormat)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {FOCUS_WEEKDAY_ORDER.map((weekday, row) => (
+          <tr key={weekday}>
+            <th scope="row" className="text-left text-xs font-normal text-secondary">
+              {WEEKDAY_SHORT[weekday]}
+            </th>
+            {HOURS.map((hour) => {
+              const count = data[weekday][hour];
+              const level = intensityLevel(count, max);
+              const label = cellLabel(weekday, hour, count, timeFormat);
+              const isActive = active?.row === row && active.hour === hour;
+              const isFocusable = focusCell.row === row && focusCell.hour === hour;
+              return (
+                <td key={hour} className="relative p-0">
+                  <button
+                    type="button"
+                    aria-label={label}
+                    data-cell={`${row}-${hour}`}
+                    tabIndex={isFocusable ? 0 : -1}
+                    onMouseEnter={() => setActive({ row, hour })}
+                    onMouseLeave={() => setActive(null)}
+                    onFocus={() => {
+                      setActive({ row, hour });
+                      setFocusCell({ row, hour });
+                    }}
+                    onBlur={() => setActive(null)}
+                    onKeyDown={(event) => moveFocus(event, { row, hour })}
+                    className={cn(
+                      'block w-full h-6 rounded-sm cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                      level === 'none' && 'ring-1 ring-inset ring-border'
+                    )}
+                    style={
+                      level === 'none' ? undefined : { backgroundColor: INTENSITY_COLORS[level] }
+                    }
+                  />
+                  {isActive ? (
+                    <span
+                      role="tooltip"
+                      className={cn(
+                        'absolute bottom-full mb-2 z-10 whitespace-nowrap rounded-md bg-surface-elevated px-2 py-1 text-xs text-primary shadow-lg border border-border pointer-events-none',
+                        tooltipAlign(hour)
+                      )}
+                    >
+                      {label}
+                    </span>
+                  ) : null}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** When in the week focus happens: totals per weekday, with an hour-by-weekday grid a toggle away. */
+export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({ data }) => {
+  const [view, setView] = useState<HeatmapView>('days');
+  const headingId = useId();
+
+  return (
     <section className="bg-surface rounded-xl shadow-lg p-8 mb-8" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id={headingId} className="text-2xl font-bold text-primary flex items-center gap-3">
@@ -135,83 +212,7 @@ export const FocusHeatmap: React.FC<FocusHeatmapProps> = ({ data }) => {
       </div>
       <p className="mt-2 mb-6 text-sm text-secondary">{takeaway(findFocusPeak(data))}</p>
 
-      {view === 'days' ? <WeekdayTotals data={data} /> : null}
-      {view === 'hours' ? (
-        <table
-          aria-label="Focus sessions by weekday and hour"
-          className="w-full table-fixed border-separate border-spacing-1"
-        >
-          <thead>
-            <tr>
-              <td className="w-10" />
-              {AXIS_HOURS.map((hour) => (
-                <th
-                  key={hour}
-                  scope="colgroup"
-                  colSpan={6}
-                  className="text-left text-xs font-normal text-tertiary"
-                >
-                  {hourLabel(hour, timeFormat)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {FOCUS_WEEKDAY_ORDER.map((weekday, row) => (
-              <tr key={weekday}>
-                <th scope="row" className="text-left text-xs font-normal text-secondary">
-                  {WEEKDAY_SHORT[weekday]}
-                </th>
-                {HOURS.map((hour) => {
-                  const count = data[weekday][hour];
-                  const level = intensityLevel(count, max);
-                  const label = cellLabel(weekday, hour, count, timeFormat);
-                  const isActive = active?.row === row && active.hour === hour;
-                  const isFocusable = focusCell.row === row && focusCell.hour === hour;
-                  return (
-                    <td key={hour} className="relative p-0">
-                      <button
-                        type="button"
-                        aria-label={label}
-                        data-cell={`${row}-${hour}`}
-                        tabIndex={isFocusable ? 0 : -1}
-                        onMouseEnter={() => setActive({ row, hour })}
-                        onMouseLeave={() => setActive(null)}
-                        onFocus={() => {
-                          setActive({ row, hour });
-                          setFocusCell({ row, hour });
-                        }}
-                        onBlur={() => setActive(null)}
-                        onKeyDown={(event) => moveFocus(event, { row, hour })}
-                        className={cn(
-                          'block w-full h-6 rounded-sm cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
-                          level === 'none' && 'ring-1 ring-inset ring-border'
-                        )}
-                        style={
-                          level === 'none'
-                            ? undefined
-                            : { backgroundColor: INTENSITY_COLORS[level] }
-                        }
-                      />
-                      {isActive ? (
-                        <span
-                          role="tooltip"
-                          className={cn(
-                            'absolute bottom-full mb-2 z-10 whitespace-nowrap rounded-md bg-surface-elevated px-2 py-1 text-xs text-primary shadow-lg border border-border pointer-events-none',
-                            tooltipAlign(hour)
-                          )}
-                        >
-                          {label}
-                        </span>
-                      ) : null}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
+      {view === 'days' ? <WeekdayTotals data={data} /> : <HourGrid data={data} />}
 
       <div className="mt-4 flex items-center justify-end gap-1 text-xs text-secondary">
         <span className="mr-1">Less</span>

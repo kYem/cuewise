@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  createHeatmapTestSessions,
   createTestGoals,
   createTestPomodoroSessions,
   createTrendTestGoals,
@@ -181,43 +180,11 @@ describe('Analytics Utilities', () => {
   });
 
   describe('calculatePomodoroHeatmap', () => {
-    it('should calculate hourly distribution', () => {
-      const sessions = createHeatmapTestSessions();
-
-      const heatmap = calculatePomodoroHeatmap(sessions);
-
-      expect(heatmap.hourlyDistribution).toBeDefined();
-      expect(Object.keys(heatmap.hourlyDistribution)).toHaveLength(24);
-      // Most productive hour should be 14 (2 PM) with 3 sessions
-      expect(heatmap.hourlyDistribution[14]).toBeGreaterThan(0);
-    });
-
-    it('should calculate weekday distribution', () => {
-      const sessions = createHeatmapTestSessions();
-
-      const heatmap = calculatePomodoroHeatmap(sessions);
-
-      expect(heatmap.weekdayDistribution).toBeDefined();
-      expect(Object.keys(heatmap.weekdayDistribution)).toHaveLength(7);
-    });
-
     it('should exclude interrupted and break sessions', () => {
-      const sessions = createTestPomodoroSessions();
+      const { weekdayHourDistribution } = calculatePomodoroHeatmap(createTestPomodoroSessions());
 
-      const heatmap = calculatePomodoroHeatmap(sessions);
-
-      const totalSessions = Object.values(heatmap.hourlyDistribution).reduce(
-        (sum, count) => sum + count,
-        0
-      );
       // Should only count 4 work sessions (excluding interrupted and break)
-      expect(totalSessions).toBe(4);
-    });
-
-    it('counts nothing when there are no sessions', () => {
-      const heatmap = calculatePomodoroHeatmap([]);
-
-      expect(Object.values(heatmap.hourlyDistribution).every((v) => v === 0)).toBe(true);
+      expect(weekdayHourDistribution.flat().reduce((sum, count) => sum + count, 0)).toBe(4);
     });
 
     describe('weekdayHourDistribution', () => {

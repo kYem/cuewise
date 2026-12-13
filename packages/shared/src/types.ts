@@ -679,11 +679,7 @@ export interface GoalCompletionRate {
   };
 }
 
-// Pomodoro heatmap data - hour of day (0-23) with count
 export interface PomodoroHeatmapData {
-  hourlyDistribution: Record<number, number>; // hour (0-23) -> count
-  dailyDistribution: Record<string, number>; // YYYY-MM-DD -> count
-  weekdayDistribution: Record<number, number>; // 0=Sunday, 6=Saturday -> count
   weekdayHourDistribution: number[][]; // [weekday 0=Sunday][hour 0-23] -> count
 }
 

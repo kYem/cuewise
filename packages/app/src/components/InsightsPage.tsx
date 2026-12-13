@@ -2,6 +2,8 @@ import {
   CATEGORY_COLORS,
   formatFocusTime,
   getMostViewedCategory,
+  type InsightsData,
+  type PostureSummary,
   QUOTE_CATEGORIES,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
@@ -38,8 +40,8 @@ function days(count: number): string {
 }
 
 function buildTodayFigures(
-  insights: NonNullable<ReturnType<typeof useInsightsStore.getState>['insights']>,
-  postureSummary: ReturnType<typeof useInsightsStore.getState>['postureSummary']
+  insights: InsightsData,
+  postureSummary: PostureSummary | null
 ): StatFigure[] {
   const figures: StatFigure[] = [
     {
