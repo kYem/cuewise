@@ -193,6 +193,28 @@ describe('Gmail disconnect', () => {
   });
 });
 
+describe('Gmail auth the host stores itself', () => {
+  it('deletes the stored grant on disconnect', async () => {
+    const clear = vi.fn(async () => {});
+    const { host } = await gmailHost([], { auth: fakeAuth({ clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('offers cancel only when the auth can cancel a sign-in', async () => {
+    const cancel = vi.fn();
+    const { host: cancellable } = await gmailHost([], { auth: fakeAuth({ cancel }) });
+    const { host: plain } = await gmailHost([]);
+
+    cancellable.cancel?.();
+
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(plain.cancel).toBeUndefined();
+  });
+});
+
 describe('isGmailConnected', () => {
   it('is true once an account is connected', async () => {
     await gmailHost([]);

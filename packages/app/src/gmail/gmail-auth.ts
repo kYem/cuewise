@@ -19,6 +19,10 @@ export interface GmailAuth {
   token(interactive: boolean): Promise<string>;
   /** Drops a cached token so the next call mints a fresh one. */
   forget(token: string): Promise<void>;
+  /** Deletes a grant the host stores itself, on disconnect. */
+  clear?(): Promise<void>;
+  /** Ends a pending interactive `token()` with GmailConsentDeclinedError. */
+  cancel?(): void;
 }
 
 export const GMAIL_METADATA_SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';

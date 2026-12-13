@@ -20,7 +20,7 @@ type GmailView =
 const CONNECT_PROBLEM: Record<Exclude<GmailConnectResult, 'connected'>, string> = {
   declined: 'Gmail was not connected. Connect again whenever you like.',
   offline: "Couldn't reach Google. Check your connection and try again.",
-  failed: "Google didn't let Cuewise connect. Check that Chrome is signed in to Google.",
+  failed: "Google didn't let Cuewise connect. Check you're signed in to Google and try again.",
 };
 
 const RECONNECT_PROBLEM = "Google stopped accepting Cuewise's access. Checks are paused.";
@@ -44,17 +44,28 @@ function helpFor(view: GmailView): string {
   }
 }
 
-/** Connects the Chrome profile's Google account; the token stays on this device. */
+/** Connects a Google account; the token stays on this device. */
 export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> = ({
   host,
   filter,
 }) => {
   const [view, setView] = useState<GmailView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'connecting' | 'disconnecting' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const disconnectRef = useRef<HTMLButtonElement>(null);
   const focusDisconnect = useRef(false);
+  const connectPending = useRef(false);
+
+  useEffect(
+    () => () => {
+      // A sign-in left waiting on the browser would otherwise hold its listener until it times out.
+      if (connectPending.current) {
+        host.cancel?.();
+      }
+    },
+    [host]
+  );
 
   useEffect(() => {
     if (view.status === 'connected' && focusDisconnect.current) {
@@ -98,10 +109,12 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
   }, [host, attempt]);
 
   const connect = async (): Promise<void> => {
-    setBusy(true);
+    setBusy('connecting');
     setProblem(null);
+    connectPending.current = true;
     const result = await host.connect().catch(() => 'failed' as const);
-    setBusy(false);
+    connectPending.current = false;
+    setBusy(null);
     if (result === 'connected') {
       focusDisconnect.current = true;
       setAttempt((n) => n + 1);
@@ -111,7 +124,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
   };
 
   const disconnect = async (): Promise<void> => {
-    setBusy(true);
+    setBusy('disconnecting');
     setProblem(null);
     try {
       await host.disconnect();
@@ -119,7 +132,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     } catch {
       setProblem("Couldn't disconnect Gmail. Try again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -137,26 +150,36 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       type="button"
       aria-label="Disconnect Gmail"
       className={BUTTON}
-      disabled={busy}
+      disabled={busy !== null}
       onClick={handleDisconnect}
     >
       Disconnect
     </button>
   );
 
+  const cancelButton = busy === 'connecting' && host.cancel !== undefined && (
+    <button type="button" className={BUTTON} onClick={() => host.cancel?.()}>
+      Cancel
+    </button>
+  );
+
   let controls: React.ReactNode = null;
   if (view.status === 'disconnected') {
     controls = (
-      <button type="button" className={BUTTON} disabled={busy} onClick={handleConnect}>
-        Connect Gmail
-      </button>
+      <div className="flex gap-2">
+        <button type="button" className={BUTTON} disabled={busy !== null} onClick={handleConnect}>
+          Connect Gmail
+        </button>
+        {cancelButton}
+      </div>
     );
   } else if (view.status === 'reconnect') {
     controls = (
       <div className="flex gap-2">
-        <button type="button" className={BUTTON} disabled={busy} onClick={handleConnect}>
+        <button type="button" className={BUTTON} disabled={busy !== null} onClick={handleConnect}>
           Reconnect
         </button>
+        {cancelButton}
         {disconnectButton}
       </div>
     );
