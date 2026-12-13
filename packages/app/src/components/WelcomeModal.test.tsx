@@ -154,6 +154,35 @@ describe('WelcomeModal', () => {
     expect(done.parentElement).toHaveClass('flex-shrink-0');
   });
 
+  it('offers sign-in under Done on the second step', async () => {
+    const user = userEvent.setup();
+    const onSignIn = vi.fn();
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} onSignIn={onSignIn} />);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in to sync' }));
+
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps sign-in off the tips step', () => {
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} onSignIn={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Sign in to sync' })).not.toBeInTheDocument();
+  });
+
+  it('offers no sign-in when there is nothing to sign in to', async () => {
+    const user = userEvent.setup();
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(screen.queryByRole('button', { name: 'Sign in to sync' })).not.toBeInTheDocument();
+  });
+
   it('reopens on the tips step after being closed', async () => {
     const user = userEvent.setup();
     mockWidgetPickerStores();

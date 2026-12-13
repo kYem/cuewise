@@ -8,6 +8,7 @@ import { WidgetPicker } from './widgets/WidgetPicker';
 interface WelcomeModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSignIn?: () => void;
 }
 
 interface QuickStartItemProps {
@@ -28,7 +29,7 @@ const QuickStartItem: React.FC<QuickStartItemProps> = ({ icon, title, descriptio
   </div>
 );
 
-export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) => {
+export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onSignIn }) => {
   const [step, setStep] = useState<1 | 2>(1);
 
   useEffect(() => {
@@ -135,6 +136,19 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose }) =
             </button>
           )}
         </div>
+
+        {step === 2 && onSignIn && (
+          <p className="-mt-2 flex-shrink-0 px-6 pb-5 text-center text-xs text-secondary">
+            Want an encrypted backup?{' '}
+            <button
+              type="button"
+              onClick={onSignIn}
+              className="rounded font-medium text-primary-600 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              Sign in to sync
+            </button>
+          </p>
+        )}
       </div>
     </div>
   );

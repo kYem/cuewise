@@ -29,6 +29,7 @@ import { useGoalStore } from '../stores/goal-store';
 import { usePomodoroStorageSync, usePomodoroStore } from '../stores/pomodoro-store';
 import { useQuoteStore } from '../stores/quote-store';
 import { useSettingsStore } from '../stores/settings-store';
+import { useSyncController } from '../sync/sync-controller';
 import { preloadImages } from '../utils/image-preload-cache';
 import { ActivePomodoroWidget } from './ActivePomodoroWidget';
 import { Clock } from './Clock';
@@ -117,6 +118,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   usePomodoroStorageSync();
 
   const shortcutUi = useShortcutUi();
+  const syncController = useSyncController();
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<string | undefined>(undefined);
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
@@ -292,6 +294,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     setIsMenuOpen(false);
     setSettingsSection(CLOUD_SYNC_SECTION_ID);
     setIsSettingsModalOpen(true);
+  };
+
+  const handleWelcomeSignIn = async () => {
+    handleOpenSyncSettings();
+    await handleCloseWelcome();
   };
 
   const handleOpenInboxSettings = () => {
@@ -591,7 +598,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
         />
       </Modal>
 
-      <WelcomeModal isOpen={isWelcomeOpen} onClose={handleCloseWelcome} />
+      <WelcomeModal
+        isOpen={isWelcomeOpen}
+        onClose={handleCloseWelcome}
+        onSignIn={syncController === null ? undefined : handleWelcomeSignIn}
+      />
 
       <ReviewPromptModal
         isOpen={reviewPrompt.isOpen}

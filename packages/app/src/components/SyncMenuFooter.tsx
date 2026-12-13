@@ -1,5 +1,5 @@
 import { describeThrown, logger } from '@cuewise/shared';
-import { RefreshCw, Settings } from 'lucide-react';
+import { ChevronRight, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useMinuteNow } from '../hooks/useMinuteNow';
@@ -25,6 +25,9 @@ const EMAIL_SKELETON_ROW = 'flex h-4 items-center';
 
 const CACHED: SyncDetailsOptions = { cached: true };
 
+const ROW_CLASSES =
+  'w-full flex flex-col items-start gap-1 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider';
+
 const LABELS: Partial<Record<SyncUiStatus, string>> = {
   connecting: 'Connecting…',
   syncing: 'Syncing…',
@@ -32,6 +35,25 @@ const LABELS: Partial<Record<SyncUiStatus, string>> = {
   needs_reauth: 'Sign-in expired',
   needs_enroll: 'Needs recovery code',
 };
+
+const SignedOutRow: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }) => (
+  <button
+    type="button"
+    role="menuitem"
+    onClick={onOpenSettings}
+    aria-label="Sign in to sync. Encrypted backup. Opens settings."
+    data-testid="sync-menu-sign-in"
+    className={ROW_CLASSES}
+  >
+    <div aria-hidden="true" className="flex w-full flex-col gap-1">
+      <p className="text-xs text-secondary text-left">Encrypted backup</p>
+      <div className="flex w-full items-center justify-between gap-2">
+        <span className="text-sm font-medium">Sign in to sync</span>
+        <ChevronRight className="w-4 h-4 text-primary-600" />
+      </div>
+    </div>
+  </button>
+);
 
 // `role="menu"` may only contain menuitem/menuitemcheckbox/menuitemradio/group/separator, so this
 // is one `menuitem` button, not a div-with-a-button; the visible markup below is aria-hidden.
@@ -89,8 +111,11 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
     }, logReadFailure);
   }, [controller, status]);
 
-  if (controller === null || status === null || status === 'off') {
+  if (controller === null || status === null) {
     return null;
+  }
+  if (status === 'off') {
+    return <SignedOutRow onOpenSettings={onOpenSettings} />;
   }
 
   const needsSettings = NEEDS_SETTINGS.includes(status);
@@ -144,7 +169,7 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
       disabled={inProgress && !needsSettings}
       aria-label={ariaLabel}
       data-testid="sync-menu-footer"
-      className="w-full flex flex-col items-start gap-1 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider disabled:opacity-50"
+      className={`${ROW_CLASSES} disabled:opacity-50`}
     >
       <div aria-hidden="true" className="flex w-full flex-col gap-1">
         {details?.accountEmail != null && (

@@ -53,12 +53,25 @@ describe('SyncMenuFooter', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders nothing when the user is not signed in', () => {
+  it('offers sign-in when the user is not signed in, and opens settings', () => {
+    const onOpenSettings = vi.fn();
     const controller = new FakeSyncController();
+    renderFooter(controller, onOpenSettings);
 
-    const { container } = renderFooter(controller);
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign in to sync/ }));
 
-    expect(container).toBeEmptyDOMElement();
+    expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask for details or sync while signed out', () => {
+    const controller = new FakeSyncController();
+    renderFooter(controller);
+
+    fireEvent.click(screen.getByTestId('sync-menu-sign-in'));
+
+    const methods = controller.calls.map((call) => call.method);
+    expect(methods).not.toContain('getDetails');
+    expect(methods).not.toContain('syncNow');
   });
 
   it('shows the account and how long ago it synced', async () => {
