@@ -685,7 +685,6 @@ export interface PomodoroHeatmapData {
   dailyDistribution: Record<string, number>; // YYYY-MM-DD -> count
   weekdayDistribution: Record<number, number>; // 0=Sunday, 6=Saturday -> count
   weekdayHourDistribution: number[][]; // [weekday 0=Sunday][hour 0-23] -> count
-  productiveHours: number[]; // Top 3 most productive hours
 }
 
 export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night';

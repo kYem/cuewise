@@ -1,7 +1,10 @@
+import type { Reminder } from '@cuewise/shared';
 import { createSettingsStoreMock, reminderFactory } from '@cuewise/test-utils';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useClickOutside } from '../../hooks/useClickOutside';
 import { useReminderStore } from '../../stores/reminder-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { ComposedReminderPanel } from './ComposedReminderPanel';
@@ -54,6 +57,17 @@ function historyFor(id: string, dates: string[]) {
 
 function keepTwoDays() {
   useReminderStore.setState({ habitHistory: historyFor('habit-1', ['2026-06-13', '2026-06-14']) });
+}
+
+function PanelClosingOnOutsideClick({ reminders }: { reminders: Reminder[] }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(true);
+  useClickOutside(panelRef, () => setOpen(false), open);
+  return (
+    <div ref={panelRef}>
+      {open ? <ComposedReminderPanel reminders={reminders} {...defaultProps()} /> : null}
+    </div>
+  );
 }
 
 function defaultProps() {
@@ -313,19 +327,15 @@ describe('habit streaks', () => {
     );
   });
 
-  it('keeps a press inside the stats card from reaching document listeners', async () => {
+  it('stays open when the stats card inside it is pressed', async () => {
     const { habit } = buildMixedReminders();
     keepTwoDays();
-    render(<ComposedReminderPanel reminders={[habit]} {...defaultProps()} />);
+    render(<PanelClosingOnOutsideClick reminders={[habit]} />);
     fireEvent.focus(screen.getByRole('button', { name: 'Mark Drink water done, 2 day streak' }));
-    const link = await screen.findByRole('link', { name: 'View in Insights' });
-    const onDocumentMouseDown = vi.fn();
-    document.addEventListener('mousedown', onDocumentMouseDown);
 
-    fireEvent.mouseDown(link);
-    document.removeEventListener('mousedown', onDocumentMouseDown);
+    fireEvent.mouseDown(await screen.findByRole('link', { name: 'View in Insights' }));
 
-    expect(onDocumentMouseDown).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'View in Insights' })).toBeInTheDocument();
   });
 
   it('opens the stats card on hover', async () => {

@@ -64,7 +64,7 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
             label: 'Longest Running Streak',
             value: hasStreak ? steadiest.stats.current : '—',
             icon: Flame,
-            accent: hasStreak,
+            highlightIcon: hasStreak,
             detail: hasStreak
               ? `${steadiest.reminder.text} · best this year: ${steadiest.stats.best} days`
               : 'No streak yet',

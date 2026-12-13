@@ -15,4 +15,10 @@ describe('TrendChart', () => {
     expect(screen.getByText('Complete a goal to start this trend.')).toBeInTheDocument();
     expect(screen.queryByText('Average')).not.toBeInTheDocument();
   });
+
+  it('shows the empty message rather than averages for a series with no points', () => {
+    render(<TrendChart title="Weekly Trends (Last 12 Weeks)" metric="focus" data={[]} />);
+
+    expect(screen.getByText('Finish a Pomodoro to start this trend.')).toBeInTheDocument();
+  });
 });

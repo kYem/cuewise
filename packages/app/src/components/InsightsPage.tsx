@@ -64,7 +64,7 @@ function buildTodayFigures(
       label: 'Current Streak',
       value: insights.streak.current,
       icon: Flame,
-      accent: insights.streak.current > 0,
+      highlightIcon: insights.streak.current > 0,
       detail: `Longest: ${days(insights.streak.longest)}`,
     },
   ];

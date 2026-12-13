@@ -201,15 +201,6 @@ describe('Analytics Utilities', () => {
       expect(Object.keys(heatmap.weekdayDistribution)).toHaveLength(7);
     });
 
-    it('should identify top 3 productive hours', () => {
-      const sessions = createHeatmapTestSessions();
-
-      const heatmap = calculatePomodoroHeatmap(sessions);
-
-      expect(heatmap.productiveHours).toBeDefined();
-      expect(heatmap.productiveHours.length).toBeLessThanOrEqual(3);
-    });
-
     it('should exclude interrupted and break sessions', () => {
       const sessions = createTestPomodoroSessions();
 
@@ -223,10 +214,9 @@ describe('Analytics Utilities', () => {
       expect(totalSessions).toBe(4);
     });
 
-    it('names no productive hours when there are no sessions', () => {
+    it('counts nothing when there are no sessions', () => {
       const heatmap = calculatePomodoroHeatmap([]);
 
-      expect(heatmap.productiveHours).toEqual([]);
       expect(Object.values(heatmap.hourlyDistribution).every((v) => v === 0)).toBe(true);
     });
 

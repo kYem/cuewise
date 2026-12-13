@@ -444,21 +444,11 @@ export function calculatePomodoroHeatmap(sessions: PomodoroSession[]): PomodoroH
     weekdayHourDistribution[weekday][hour] += 1;
   });
 
-  // Find top 3 most productive hours
-  const hourCounts = Object.entries(hourlyDistribution)
-    .map(([hour, count]) => ({ hour: Number(hour), count }))
-    .filter(({ count }) => count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 3);
-
-  const productiveHours = hourCounts.map((h) => h.hour);
-
   return {
     hourlyDistribution,
     dailyDistribution,
     weekdayDistribution,
     weekdayHourDistribution,
-    productiveHours,
   };
 }
 
