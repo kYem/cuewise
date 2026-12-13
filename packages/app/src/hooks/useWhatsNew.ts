@@ -20,10 +20,7 @@ interface UseWhatsNewParams {
 const SEEN: WhatsNewPatch = { whatsNewSeenVersion: LATEST_RELEASE.version, whatsNewShows: null };
 
 // Page-load scope: NewTabPage remounts each time the user returns Home, which is not a new tab.
-const pageLoad: { decision: WhatsNewAction | null; dismissed: boolean } = {
-  decision: null,
-  dismissed: false,
-};
+const pageLoad: { phase: WhatsNewAction | 'dismissed' | null } = { phase: null };
 
 /**
  * Decides once per page load (a new tab, or a Mac app launch) and retires after WHATS_NEW_MAX_SHOWS
@@ -39,20 +36,20 @@ export function useWhatsNew({
   updateSettings,
 }: UseWhatsNewParams) {
   const [, rerender] = useState(0);
-  const decision =
-    pageLoad.decision ??
+  const phase =
+    pageLoad.phase ??
     (ready
       ? whatsNewAction({ seenVersion, hasSeenOnboarding, latestVersion: LATEST_RELEASE.version })
       : null);
 
   useEffect(() => {
-    if (pageLoad.decision !== null || decision === null) {
+    if (pageLoad.phase !== null || phase === null) {
       return;
     }
-    pageLoad.decision = decision;
-    if (decision === 'record') {
+    pageLoad.phase = phase;
+    if (phase === 'record') {
       updateSettings(SEEN);
-    } else if (decision === 'show') {
+    } else if (phase === 'show') {
       const count = shows?.version === LATEST_RELEASE.version ? shows.count + 1 : 1;
       updateSettings(
         count >= WHATS_NEW_MAX_SHOWS
@@ -60,16 +57,12 @@ export function useWhatsNew({
           : { whatsNewShows: { version: LATEST_RELEASE.version, count } }
       );
     }
-  }, [decision, shows, updateSettings]);
+  }, [phase, shows, updateSettings]);
 
   useEffect(() => {
     const releaseHoldAfterDismiss = () => {
-      if (
-        document.visibilityState === 'visible' &&
-        pageLoad.dismissed &&
-        pageLoad.decision === 'show'
-      ) {
-        pageLoad.decision = 'none';
+      if (document.visibilityState === 'visible' && pageLoad.phase === 'dismissed') {
+        pageLoad.phase = 'none';
         rerender((n) => n + 1);
       }
     };
@@ -78,11 +71,14 @@ export function useWhatsNew({
   }, []);
 
   const markSeen = () => {
-    pageLoad.dismissed = true;
+    pageLoad.phase = 'dismissed';
     updateSettings(SEEN);
     rerender((n) => n + 1);
   };
 
-  const shown = decision === 'show';
-  return { isVisible: shown && !pageLoad.dismissed, holdsOtherPrompts: shown, markSeen };
+  return {
+    isVisible: phase === 'show',
+    holdsOtherPrompts: phase === 'show' || phase === 'dismissed',
+    markSeen,
+  };
 }
