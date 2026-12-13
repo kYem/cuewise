@@ -279,7 +279,7 @@ describe('background: reminder alarm fires', () => {
     fireAlarm({ name: 'reminder-r1' });
 
     await vi.waitFor(() => {
-      expect(addPromptMock).toHaveBeenCalledWith('r1', expect.any(String));
+      expect(addPromptMock).toHaveBeenCalledWith('r1', expect.any(String), expect.anything());
     });
   });
 });
