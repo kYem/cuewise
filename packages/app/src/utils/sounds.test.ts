@@ -82,4 +82,16 @@ describe('notification sounds', () => {
     await vi.waitFor(() => expect(started).toHaveLength(1));
     expect(started[0].url).toContain('gentle-start');
   });
+
+  it('plays a sound on the next request after its first load failed', async () => {
+    const started = installFakeAudio('gentle-start', 1);
+    const { playStartSound } = await import('./sounds');
+    playStartSound('gentle');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+    playStartSound('gentle');
+
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+    expect(started[0].url).toContain('gentle-start');
+  });
 });

@@ -107,7 +107,10 @@ const playTogether = async (requests: SoundRequest[]): Promise<void> => {
   let time = ctx.currentTime + SCHEDULING_LEAD;
   loaded.forEach((result, i) => {
     if (result.status === 'rejected') {
-      logger.error('Error loading notification sound', result.reason);
+      logger.error('Error loading notification sound', {
+        url: sounds[i].url,
+        error: result.reason,
+      });
       return;
     }
     const source = ctx.createBufferSource();

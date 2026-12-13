@@ -241,9 +241,12 @@ export const NOTIFICATION_SOUNDS = {
 
 export type NotificationSoundType = keyof typeof NOTIFICATION_SOUNDS;
 
+const { none, ...sharedSounds } = NOTIFICATION_SOUNDS;
+
 export const INBOX_SOUNDS = {
-  ...NOTIFICATION_SOUNDS,
+  none,
   arrival: 'Arrival',
+  ...sharedSounds,
 } as const satisfies Record<Settings['inboxSound'], string>;
 
 export type InboxSoundType = keyof typeof INBOX_SOUNDS;

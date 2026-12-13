@@ -9,13 +9,15 @@ interface FakeBuffer {
   url: string;
 }
 
-export const installFakeAudio = (failingUrl?: string): StartedSound[] => {
+export const installFakeAudio = (failingUrl?: string, failures = Infinity): StartedSound[] => {
   const started: StartedSound[] = [];
+  let failuresLeft = failures;
 
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) => {
-      if (failingUrl && url.includes(failingUrl)) {
+      if (failingUrl && url.includes(failingUrl) && failuresLeft > 0) {
+        failuresLeft -= 1;
         throw new Error('offline');
       }
       return {
