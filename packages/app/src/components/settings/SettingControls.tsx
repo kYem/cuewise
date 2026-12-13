@@ -105,7 +105,7 @@ export const Switch: React.FC<SwitchProps> = ({
 }) => (
   <label
     className={cn(
-      'relative inline-flex items-center',
+      'relative inline-flex items-center rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface',
       disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
     )}
   >
@@ -116,7 +116,7 @@ export const Switch: React.FC<SwitchProps> = ({
       aria-label={label}
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="peer sr-only"
+      className="sr-only"
     />
     <SwitchTrack checked={checked} />
   </label>
@@ -138,7 +138,6 @@ export const SwitchTrack: React.FC<{ checked: boolean; size?: keyof typeof SWITC
       aria-hidden="true"
       className={cn(
         'relative inline-block flex-shrink-0 rounded-full transition-[background-color,box-shadow] duration-200 ease-out',
-        'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface',
         s.track,
         checked ? 'bg-toggle-on' : 'shadow-[inset_0_0_0_2px_var(--color-toggle-off)]'
       )}

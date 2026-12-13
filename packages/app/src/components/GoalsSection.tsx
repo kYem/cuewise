@@ -85,7 +85,7 @@ function MenuToggleItem({
       onClick={onToggle}
       aria-pressed={active}
       className={cn(
-        'w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors',
+        'menu-row',
         active ? 'bg-primary-50 text-primary-600' : 'text-primary hover:bg-surface-variant'
       )}
     >
@@ -305,7 +305,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                 type="button"
                 onClick={() => handleModeChange(mode)}
                 className={cn(
-                  'focus-ring w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors',
+                  'menu-row',
                   active
                     ? 'bg-primary-50 text-primary-600'
                     : 'text-primary hover:bg-surface-variant'
@@ -350,7 +350,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                 role="switch"
                 aria-checked={settings.newTabShowCalendar}
                 aria-label="Show calendar"
-                className="focus-ring w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors text-primary hover:bg-surface-variant"
+                className="menu-row text-primary hover:bg-surface-variant"
               >
                 <Calendar className="w-4 h-4" />
                 <span className="flex-1 text-left">Calendar</span>
@@ -388,7 +388,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
               onClick={handleToggleShowCompleted}
               role="menuitemcheckbox"
               aria-checked={settings.showCompletedGoals}
-              className="focus-ring w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors text-primary hover:bg-surface-variant"
+              className="menu-row text-primary hover:bg-surface-variant"
             >
               <Eye className="w-4 h-4" />
               <span className="flex-1 text-left">Show completed</span>
