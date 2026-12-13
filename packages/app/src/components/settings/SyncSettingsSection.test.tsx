@@ -5,7 +5,6 @@ import type {
   SyncFailureReason,
   SyncOutcome,
 } from '@cuewise/sync-engine';
-import { defaultSettings } from '@cuewise/test-utils';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +12,7 @@ import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller
 import type { SyncDetails, SyncUiStatus } from '../../sync/sync-controller';
 import { NO_SAVED_SIGN_IN_DETAIL, SyncControllerContext } from '../../sync/sync-controller';
 import { captureDownload } from './__fixtures__/download.fixtures';
+import { sectionProps } from './__fixtures__/section-props.fixtures';
 import {
   ACCOUNT_SECTIONS,
   cloudSyncSwitch,
@@ -60,19 +60,6 @@ const PAIRING_TAMPERED_MESSAGE =
 const PAIRING_APPROVE_FAILED = "Couldn't approve this device — try again.";
 const PAIRING_DENY_FAILED = "Couldn't decline — try again.";
 const PAIRING_POLL_MS = 3000;
-
-function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSectionProps {
-  return {
-    s: defaultSettings,
-    set: vi.fn(),
-    filter: '',
-    onReset: vi.fn(),
-    onOpenSoundsPanel: vi.fn(),
-    onOpenSection: vi.fn(),
-    accountSections: [],
-    ...overrides,
-  };
-}
 
 function renderSection(
   controller: FakeSyncController | null,

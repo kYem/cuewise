@@ -240,6 +240,16 @@ describe('pollInboxes', () => {
     expect(chime).toHaveBeenCalledExactlyOnceWith('bell');
   });
 
+  it('plays the arrival sound when no sound was chosen', async () => {
+    await pollInboxes(poller([fakeSource([])]).deps);
+    const chime = vi.fn(async () => {});
+    const { deps } = poller([fakeSource([notice('em_1')])]);
+
+    await pollInboxes({ ...deps, chime });
+
+    expect(chime).toHaveBeenCalledExactlyOnceWith('arrival');
+  });
+
   it('stays quiet when nothing new arrived', async () => {
     await pollInboxes(poller([fakeSource([notice('em_1')])]).deps);
     const chime = vi.fn(async () => {});

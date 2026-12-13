@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -186,6 +186,58 @@ test('control: with no session, new mail notifies and chimes', async () => {
   await fireInboxWake(session.worker);
   await expect.poll(() => inboxNotificationIds(session.worker)).toEqual(['inbox:resend:fresh']);
   await expect.poll(() => chimeAttempted(session.worker)).toBe(true);
+});
+
+// Playwright cannot attach to the offscreen document, so its page is opened in a tab instead.
+test('the offscreen page plays the bundled arrival sound when asked to chime', async () => {
+  const page = await session.context.newPage();
+  await page.goto(`chrome-extension://${session.extensionId}/offscreen.html`);
+  const soundErrors: string[] = [];
+  page.on('console', (message) => {
+    if (/Error (loading|playing) notification sound/.test(message.text())) {
+      soundErrors.push(message.text());
+    }
+  });
+  await page.evaluate(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      document.body.dataset.soundStarted = 'true';
+      start.apply(this, args);
+    };
+  });
+  const sound = page.waitForResponse((response) => /\/arrival-[^/]+\.mp3$/.test(response.url()));
+
+  await session.worker.evaluate(() =>
+    chrome.runtime.sendMessage({ type: 'inbox-chime', sound: 'arrival' })
+  );
+
+  expect((await sound).status()).toBe(200);
+  await expect
+    .poll(() => page.evaluate(() => document.body.dataset.soundStarted), { timeout: 5_000 })
+    .toBe('true');
+  expect(soundErrors).toEqual([]);
+});
+
+test('every bundled sound decodes in an extension page', async () => {
+  const bundled = readdirSync(extensionDir, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.mp3')
+  );
+  const page = await session.context.newPage();
+  await page.goto(`chrome-extension://${session.extensionId}/offscreen.html`);
+
+  const seconds = await page.evaluate(async (files) => {
+    const ctx = new AudioContext();
+    const decoded = await Promise.all(
+      files.map(async (file) => {
+        const response = await fetch(`/${file}`);
+        return ctx.decodeAudioData(await response.arrayBuffer());
+      })
+    );
+    return decoded.map((buffer) => buffer.duration);
+  }, bundled);
+
+  expect(bundled.some((file) => file.includes('arrival'))).toBe(true);
+  expect(seconds.every((duration) => duration > 0.5)).toBe(true);
 });
 
 test('a session started from the timer holds mail, even after a new tab opens', async () => {

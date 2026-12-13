@@ -13,8 +13,8 @@ import { offerInboxWidget } from '../../inbox/inbox-widget';
 import { useSettingsStore } from '../../stores/settings-store';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
 import { HOME_WIDGETS } from '../widgets/widget-catalog';
+import { sectionProps } from './__fixtures__/section-props.fixtures';
 import { SETTINGS_SECTIONS, sectionMatches, settingsHomeWidgets } from './SettingsSections';
-import type { SettingsSectionProps } from './settings-types';
 
 vi.mock('@cuewise/storage', () => ({
   clearSettings: vi.fn(),
@@ -57,15 +57,7 @@ function sectionById(id: string) {
 
 function renderSection(id: string, filter = '', settingsOverrides: Partial<Settings> = {}) {
   const section = sectionById(id);
-  const props: SettingsSectionProps = {
-    s: { ...defaultSettings, ...settingsOverrides },
-    set: vi.fn(),
-    filter,
-    onReset: vi.fn(),
-    onOpenSoundsPanel: vi.fn(),
-    onOpenSection: vi.fn(),
-    accountSections: [],
-  };
+  const props = sectionProps({ s: { ...defaultSettings, ...settingsOverrides }, filter });
   return { ...render(<section.component {...props} />), set: props.set };
 }
 

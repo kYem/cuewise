@@ -1,5 +1,5 @@
 import { z } from 'zod/mini';
-import { FOCUS_IMAGE_CATEGORY_IDS, type Settings } from '../types';
+import { FOCUS_IMAGE_CATEGORY_IDS, INBOX_SOUND_IDS, type Settings } from '../types';
 import { assertNoDrift } from './drift';
 import { quoteCategorySchema } from './quotes';
 
@@ -42,7 +42,7 @@ export const settingsSchema = z.object({
   quickLinksPosition: z.enum(['left', 'right']),
   notesPosition: z.enum(['left', 'right']),
   inboxPosition: z.enum(['left', 'right']),
-  inboxSound: z.enum(['none', 'chime', 'bell', 'digital', 'gentle']),
+  inboxSound: z.enum(INBOX_SOUND_IDS),
   inboxHoldDuringFocus: z.boolean(),
   note: z.string(),
   notesExpanded: z.boolean(),

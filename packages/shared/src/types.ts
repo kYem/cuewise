@@ -200,6 +200,12 @@ export type FocusPosition = 'top' | 'center' | 'bottom';
 // What shows beside the Pomodoro timer
 export type PomodoroCompanion = 'quote' | 'calendar' | 'both';
 
+export const NOTIFICATION_SOUND_IDS = ['none', 'chime', 'bell', 'digital', 'gentle'] as const;
+export type NotificationSoundType = (typeof NOTIFICATION_SOUND_IDS)[number];
+
+export const INBOX_SOUND_IDS = [...NOTIFICATION_SOUND_IDS, 'arrival'] as const;
+export type InboxSoundType = (typeof INBOX_SOUND_IDS)[number];
+
 // Focus mode image categories for Unsplash backgrounds; order is the settings picker's order
 export const FOCUS_IMAGE_CATEGORY_IDS = [
   'nature',
@@ -479,8 +485,8 @@ export interface Settings {
   pomodoroAutoStartBreaks: boolean; // auto-cycle between work and breaks continuously (default true)
   pomodoroAmbientSound: string; // ambient sound type (default 'none')
   pomodoroAmbientVolume: number; // volume 0-100 (default 50)
-  pomodoroStartSound: string; // notification sound for session start (default 'chime')
-  pomodoroCompletionSound: string; // notification sound for session completion (default 'chime')
+  pomodoroStartSound: string;
+  pomodoroCompletionSound: string;
   // Pomodoro Music (YouTube integration)
   pomodoroMusicEnabled: boolean; // Enable YouTube music integration (default false)
   pomodoroMusicVolume: number; // volume 0-100 (default 50)
@@ -508,7 +514,7 @@ export interface Settings {
   quickLinksPosition: CornerPosition;
   notesPosition: CornerPosition;
   inboxPosition: CornerPosition;
-  inboxSound: 'none' | 'chime' | 'bell' | 'digital' | 'gentle'; // Played when new mail is announced; 'none' is silent (default 'gentle')
+  inboxSound: InboxSoundType; // Played when new mail is announced; 'none' is silent
   inboxHoldDuringFocus: boolean; // New-mail alerts wait for the end of a running work session (default true)
   // Written per-key, so a burst of typing never rewrites a list. The cap is clampNoteLength on
   // the write path, not the schema — a schema .max() would refuse to *read* an oversized note.

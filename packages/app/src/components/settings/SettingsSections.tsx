@@ -37,6 +37,7 @@ import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { useQuoteStore } from '../../stores/quote-store';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
+import { playSound } from '../../utils/sounds';
 import { CornerToggle } from '../widgets/CornerToggle';
 import {
   cornerPatch,
@@ -332,7 +333,10 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
             className="w-[130px]"
             onChange={(v) => set({ pomodoroStartSound: v })}
           />
-          <PlayButton sound={s.pomodoroStartSound} context="start" />
+          <PlayButton
+            sound={s.pomodoroStartSound}
+            onPlay={() => playSound(s.pomodoroStartSound, 'start')}
+          />
         </div>
       </SettingRow>
       <SettingRow {...soundRows.completionSound} filter={filter}>
@@ -344,7 +348,10 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
             className="w-[130px]"
             onChange={(v) => set({ pomodoroCompletionSound: v })}
           />
-          <PlayButton sound={s.pomodoroCompletionSound} context="completion" />
+          <PlayButton
+            sound={s.pomodoroCompletionSound}
+            onPlay={() => playSound(s.pomodoroCompletionSound, 'completion')}
+          />
         </div>
       </SettingRow>
       <SettingRow {...soundRows.sessionNotification} filter={filter}>

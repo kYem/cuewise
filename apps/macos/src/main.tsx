@@ -9,7 +9,7 @@ import {
   useToastStore,
 } from '@cuewise/app';
 import { handleReminderFire } from '@cuewise/app/reminder-notifications';
-import { playStartSound } from '@cuewise/app/toolbar-overview';
+import { playInboxSound } from '@cuewise/app/toolbar-overview';
 import '@cuewise/app/styles.css';
 import '@fontsource/newsreader/500.css';
 import '@fontsource/newsreader/500-italic.css';
@@ -132,7 +132,7 @@ if (window.location.hash === '#glow') {
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
-      chime: async (sound) => playStartSound(sound),
+      chime: async (sound) => playInboxSound(sound),
       holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());
