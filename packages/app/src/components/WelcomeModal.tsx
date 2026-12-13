@@ -99,12 +99,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onS
               </div>
             </>
           ) : (
-            <>
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-tertiary">
-                Add to your home screen
-              </h3>
-              <WidgetPicker showPresets />
-            </>
+            <WidgetPicker showPresets />
           )}
         </div>
 
