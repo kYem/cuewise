@@ -317,9 +317,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         (event.shiftKey ? last : first)?.focus();
       }
     };
+    const focusSearch = (event: KeyboardEvent) => {
+      if (isPaletteChord(event) && topDialog() === dialogRef.current) {
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
     document.addEventListener('keydown', containTab);
+    document.addEventListener('keydown', focusSearch);
     return () => {
       document.removeEventListener('keydown', containTab);
+      document.removeEventListener('keydown', focusSearch);
       if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
         opener.focus();
       } else {
@@ -421,12 +429,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
-        onKeyDown={(event) => {
-          if (isPaletteChord(event.nativeEvent) && topDialog() === dialogRef.current) {
-            searchRef.current?.focus();
-            searchRef.current?.select();
-          }
-        }}
         className="relative flex h-[min(620px,88vh)] w-[min(880px,94vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-2xl backdrop-blur-xl animate-slide-up"
       >
         <header className="flex flex-none items-center gap-4 border-b border-divider px-5 py-4">

@@ -130,6 +130,23 @@ describe('SettingsModal', () => {
     expect(codeInput).toHaveFocus();
   });
 
+  it('moves focus to its search on Ctrl+K when focus sits outside it', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    document.body.focus();
+
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+
+    expect(searchBox()).toHaveFocus();
+  });
+
+  it('shows the Ctrl+K shortcut on its search', () => {
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+
+    expect(searchBox()).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+    expect(screen.getByText('Ctrl K')).toBeInTheDocument();
+  });
+
   it('moves focus to its search on Ctrl+K', () => {
     render(<SettingsModal isOpen onClose={vi.fn()} />);
     const navButton = screen.getByRole('button', { name: 'Advanced' });
