@@ -23,10 +23,22 @@ describe('WhatsNewNotice', () => {
     render(<WhatsNewNotice onSeen={onSeen} />);
     await userEvent.click(screen.getByRole('button', { name: 'See what changed' }));
 
-    const tryIt = screen.getByRole('link', { name: 'Try it' });
-    expect(tryIt).toHaveAttribute('href', '#settings/background');
+    const firstTry = LATEST_RELEASE.items.find((item) => item.tryIt)?.tryIt;
+    expect(firstTry).toBeDefined();
+    const tryIt = screen.getAllByRole('link', { name: firstTry?.label })[0];
+    expect(tryIt).toHaveAttribute('href', firstTry?.href);
     tryIt.addEventListener('click', (event) => event.preventDefault());
     await userEvent.click(tryIt);
+
+    expect(onSeen).toHaveBeenCalledOnce();
+  });
+
+  it('counts closing the panel as seen', async () => {
+    const onSeen = vi.fn();
+    render(<WhatsNewNotice onSeen={onSeen} />);
+    await userEvent.click(screen.getByRole('button', { name: 'See what changed' }));
+
+    await userEvent.keyboard('{Escape}');
 
     expect(onSeen).toHaveBeenCalledOnce();
   });

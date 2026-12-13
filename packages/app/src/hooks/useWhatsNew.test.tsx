@@ -1,6 +1,7 @@
 import { LATEST_RELEASE, WHATS_NEW_MAX_SHOWS } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { existingUser, SEEN } from './__fixtures__/whats-new.fixtures';
 
 let useWhatsNew: typeof import('./useWhatsNew').useWhatsNew;
 
@@ -10,13 +11,6 @@ beforeEach(async () => {
 });
 
 const version = LATEST_RELEASE.version;
-const SEEN = { whatsNewSeenVersion: version, whatsNewShows: null };
-const existingUser: {
-  ready: boolean;
-  hasSeenOnboarding: boolean;
-  seenVersion: string | null;
-  shows: { version: string; count: number } | null;
-} = { ready: true, hasSeenOnboarding: true, seenVersion: null, shows: null };
 
 describe('useWhatsNew', () => {
   it('shows the notice to an existing user and holds other prompts from the first render', () => {
@@ -72,6 +66,20 @@ describe('useWhatsNew', () => {
     });
 
     expect(result.current).toMatchObject({ isVisible: true, holdsOtherPrompts: true });
+  });
+
+  it('keeps holding other prompts when the tab is hidden after a dismiss', () => {
+    const updateSettings = vi.fn();
+    const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
+    act(() => result.current.markSeen());
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.holdsOtherPrompts).toBe(true);
+    vi.restoreAllMocks();
   });
 
   it('keeps a dismissed notice hidden when the user returns Home', () => {

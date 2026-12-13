@@ -22,12 +22,8 @@ const SEEN: WhatsNewPatch = { whatsNewSeenVersion: LATEST_RELEASE.version, whats
 // Page-load scope: NewTabPage remounts each time the user returns Home, which is not a new tab.
 const pageLoad: { phase: WhatsNewAction | 'dismissed' | null } = { phase: null };
 
-/**
- * Decides once per page load (a new tab, or a Mac app launch) and retires after WHATS_NEW_MAX_SHOWS
- * page loads or when dismissed.
- * `holdsOtherPrompts` stays true once the notice has shown, until the user dismisses it and comes
- * back to the page; on the Mac a page load lasts until the app quits.
- */
+/** `holdsOtherPrompts` lasts from the first show until a dismiss is followed by the tab becoming
+ * visible again; on the Mac a page load lasts until the app quits. */
 export function useWhatsNew({
   ready,
   hasSeenOnboarding,

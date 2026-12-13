@@ -5,7 +5,7 @@ export interface ReleaseNoteItem {
 }
 
 export interface ReleaseNote {
-  version: string;
+  version: `${number}.${number}`;
   headline: string;
   /** Absent until the release ships. */
   date?: string;
@@ -107,7 +107,7 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** `record` marks a fresh install as up to date without announcing anything. */
+/** `record` marks a user who hasn't onboarded as up to date without announcing anything. */
 export function whatsNewAction(params: {
   seenVersion: string | null;
   hasSeenOnboarding: boolean;
