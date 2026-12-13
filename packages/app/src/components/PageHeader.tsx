@@ -47,8 +47,8 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       )}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between py-4">
-          <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between gap-4 py-4">
+          <div className="flex min-w-0 items-center gap-4">
             <button
               type="button"
               onClick={handleBackToHome}
@@ -59,6 +59,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   : 'text-secondary hover:text-text-primary'
               )}
               title="Back to home"
+              aria-label="Back to home"
             >
               <div
                 className={cn(
@@ -68,7 +69,9 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               >
                 <ArrowLeft className="w-5 h-5" />
               </div>
-              <span className="hidden sm:inline text-sm font-medium">Back to Home</span>
+              <span className="hidden lg:inline whitespace-nowrap text-sm font-medium">
+                Back to Home
+              </span>
             </button>
 
             {title && (
@@ -81,10 +84,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   aria-hidden="true"
                 />
 
-                <div>
+                <div className="min-w-0">
                   <h1
                     className={cn(
-                      'text-xl sm:text-2xl font-bold',
+                      'truncate text-lg sm:text-2xl font-bold',
                       transparent ? 'text-white' : 'text-primary'
                     )}
                   >
@@ -93,7 +96,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   {subtitle && (
                     <p
                       className={cn(
-                        'text-xs sm:text-sm',
+                        'hidden lg:block text-sm',
                         transparent ? 'text-white/70' : 'text-secondary'
                       )}
                     >
@@ -108,7 +111,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
           <nav
             aria-label="Page navigation"
             className={cn(
-              'flex items-center gap-1 rounded-lg p-1',
+              'flex flex-none items-center gap-1 rounded-lg p-1',
               transparent ? 'bg-white/10 backdrop-blur-sm' : 'bg-surface-variant'
             )}
           >

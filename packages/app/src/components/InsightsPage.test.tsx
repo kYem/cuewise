@@ -93,7 +93,7 @@ describe('InsightsPage — posture card', () => {
 
     expect(screen.getByText('Upright Today')).toBeInTheDocument();
     expect(screen.getByText('82%')).toBeInTheDocument();
-    expect(screen.getByText(/7-day avg 76% \| 4.2h tracked/)).toBeInTheDocument();
+    expect(screen.getByText('7-day avg 76% · 4.2h tracked')).toBeInTheDocument();
   });
 
   it('renders a dash when today has no readings yet', () => {
