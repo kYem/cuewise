@@ -43,7 +43,7 @@ const SignedOutRow: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => (
     type="button"
     role="menuitem"
     onClick={onSignIn}
-    aria-label="Sign in to sync. Encrypted backup. Opens settings."
+    aria-label="Sign in to sync. Encrypted backup."
     className={ROW_CLASSES}
   >
     <div aria-hidden="true" className="flex w-full flex-col gap-1">
@@ -73,7 +73,7 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
       return;
     }
     // subscribe() only reports future transitions (matches every host adapter), so the current
-    // status has to be read explicitly or the row would stay hidden until the next one.
+    // status has to be read explicitly or the row would show a stale status until the next one.
     setStatus(controller.getStatus());
     return controller.subscribe(setStatus);
   }, [controller]);
