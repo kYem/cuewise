@@ -1,13 +1,13 @@
 import { type InboxSoundType, logger, type NotificationSoundType } from '@cuewise/shared';
-import arrival from '../assets/sounds/arrival.m4a?url';
-import bellCompletion from '../assets/sounds/bell-completion.m4a?url';
-import bellStart from '../assets/sounds/bell-start.m4a?url';
-import chimeCompletion from '../assets/sounds/chime-completion.m4a?url';
-import chimeStart from '../assets/sounds/chime-start.m4a?url';
-import digitalCompletion from '../assets/sounds/digital-completion.m4a?url';
-import digitalStart from '../assets/sounds/digital-start.m4a?url';
-import gentleCompletion from '../assets/sounds/gentle-completion.m4a?url';
-import gentleStart from '../assets/sounds/gentle-start.m4a?url';
+import arrival from '../assets/sounds/arrival.mp3?url';
+import bellCompletion from '../assets/sounds/bell-completion.mp3?url';
+import bellStart from '../assets/sounds/bell-start.mp3?url';
+import chimeCompletion from '../assets/sounds/chime-completion.mp3?url';
+import chimeStart from '../assets/sounds/chime-start.mp3?url';
+import digitalCompletion from '../assets/sounds/digital-completion.mp3?url';
+import digitalStart from '../assets/sounds/digital-start.mp3?url';
+import gentleCompletion from '../assets/sounds/gentle-completion.mp3?url';
+import gentleStart from '../assets/sounds/gentle-start.mp3?url';
 
 type SoundType = Exclude<NotificationSoundType, 'none'>;
 type SoundKind = 'start' | 'completion';
@@ -93,31 +93,34 @@ const loadBuffer = (ctx: BaseAudioContext, url: string): Promise<AudioBuffer> =>
 interface SoundRequest {
   sound: Sound;
   kind: SoundKind;
+  started: Started;
 }
 
 const PLAY_ORDER_WITHIN_A_TICK: SoundKind[] = ['completion', 'start'];
 
 const playTogether = async (requests: SoundRequest[]): Promise<void> => {
   const { ctx, limiter } = getOutput();
-  const sounds = PLAY_ORDER_WITHIN_A_TICK.flatMap((kind) =>
+  const ordered = PLAY_ORDER_WITHIN_A_TICK.flatMap((kind) =>
     requests.filter((request) => request.kind === kind)
-  ).map((request) => request.sound);
-  const loaded = await Promise.allSettled(sounds.map((sound) => loadBuffer(ctx, sound.url)));
+  );
+  const loaded = await Promise.allSettled(
+    ordered.map((request) => loadBuffer(ctx, request.sound.url))
+  );
 
   let time = ctx.currentTime + SCHEDULING_LEAD;
   loaded.forEach((result, i) => {
+    const { sound, started } = ordered[i];
     if (result.status === 'rejected') {
-      logger.error('Error loading notification sound', {
-        url: sounds[i].url,
-        error: result.reason,
-      });
+      logger.error('Error loading notification sound', { url: sound.url, error: result.reason });
+      started(false);
       return;
     }
     const source = ctx.createBufferSource();
     source.buffer = result.value;
     source.connect(limiter);
     source.start(time);
-    time += sounds[i].lastNoteAt + GAP_BEFORE_NEXT_SOUND;
+    started(true);
+    time += sound.lastNoteAt + GAP_BEFORE_NEXT_SOUND;
   });
 };
 
@@ -129,22 +132,45 @@ const playRequested = (): void => {
   requested = [];
   playing = playing
     .then(() => playTogether(requests))
-    .catch((error: unknown) => logger.error('Error playing notification sound', error));
+    .catch((error: unknown) => {
+      logger.error('Error playing notification sound', error);
+      for (const request of requests) {
+        request.started(false);
+      }
+    });
 };
 
 const isSoundType = (soundType: string): soundType is SoundType => Object.hasOwn(SOUNDS, soundType);
 
-const request = (sound: Sound, kind: SoundKind): void => {
-  requested.push({ sound, kind });
+type Started = (played: boolean) => void;
+
+const unobserved: Started = () => {};
+
+const request = (sound: Sound, kind: SoundKind, started: Started): void => {
+  requested.push({ sound, kind, started });
   if (requested.length === 1) {
     queueMicrotask(playRequested);
   }
 };
 
-const play = (soundType: NotificationSoundType, kind: SoundKind): void => {
-  if (isSoundType(soundType)) {
-    request(SOUNDS[soundType][kind], kind);
+const play = (
+  soundType: NotificationSoundType,
+  kind: SoundKind,
+  started: Started = unobserved
+): void => {
+  if (!isSoundType(soundType)) {
+    started(false);
+    return;
   }
+  request(SOUNDS[soundType][kind], kind, started);
+};
+
+const playInbox = (soundType: InboxSoundType, started: Started = unobserved): void => {
+  if (soundType === 'arrival') {
+    request(ARRIVAL, 'start', started);
+    return;
+  }
+  play(soundType, 'start', started);
 };
 
 export const playStartSound = (soundType: NotificationSoundType = 'gentle'): void => {
@@ -155,14 +181,16 @@ export const playCompletionSound = (soundType: NotificationSoundType = 'gentle')
   play(soundType, 'completion');
 };
 
-export const playInboxSound = (soundType: InboxSoundType): void => {
-  if (soundType === 'arrival') {
-    request(ARRIVAL, 'start');
-    return;
-  }
-  play(soundType, 'start');
-};
+/** Resolves once the sound is scheduled: false when it could not be loaded, or is 'none'. */
+export const playInboxSound = (soundType: InboxSoundType): Promise<boolean> =>
+  new Promise((started) => {
+    playInbox(soundType, started);
+  });
 
 export const previewSound = (soundType: NotificationSoundType, kind: SoundKind): void => {
   play(soundType, kind);
+};
+
+export const previewInboxSound = (soundType: InboxSoundType): void => {
+  playInbox(soundType);
 };

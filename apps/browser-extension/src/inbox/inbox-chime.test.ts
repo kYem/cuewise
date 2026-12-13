@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isInboxChimeMessage, playInboxChime } from './inbox-chime';
 
@@ -6,7 +7,7 @@ const offscreen = {
   Reason: { AUDIO_PLAYBACK: 'AUDIO_PLAYBACK' },
 };
 const getContexts = vi.fn(async (): Promise<unknown[]> => []);
-const sendMessage = vi.fn(async (): Promise<unknown> => ({ state: 'running' }));
+const sendMessage = vi.fn(async (): Promise<unknown> => ({ state: 'running', played: true }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -47,6 +48,23 @@ describe('playInboxChime', () => {
 
     expect(offscreen.createDocument).toHaveBeenCalledOnce();
     expect(sendMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays quiet in the log when the sound played', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+
+    await playInboxChime('bell');
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('warns when the offscreen page could not play the sound', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    sendMessage.mockResolvedValueOnce({ state: 'running', played: false });
+
+    await playInboxChime('bell');
+
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it('does nothing where the browser has no offscreen pages', async () => {

@@ -46,8 +46,12 @@ export async function playInboxChime(sound: InboxSound): Promise<void> {
   }
   await ensureOffscreen();
   const message: InboxChimeMessage = { type: INBOX_CHIME_MESSAGE, sound };
-  const reply: { state?: string } | undefined = await chrome.runtime.sendMessage(message);
-  if (reply?.state !== 'running') {
-    logger.warn('The new-mail chime may not have been heard', { audio: reply?.state });
+  const reply: { state?: string; played?: boolean } | undefined =
+    await chrome.runtime.sendMessage(message);
+  if (reply?.state !== 'running' || reply.played !== true) {
+    logger.warn('The new-mail chime may not have been heard', {
+      audio: reply?.state,
+      played: reply?.played,
+    });
   }
 }

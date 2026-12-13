@@ -132,7 +132,11 @@ if (window.location.hash === '#glow') {
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
-      chime: async (sound) => playInboxSound(sound),
+      chime: async (sound) => {
+        if (!(await playInboxSound(sound))) {
+          throw new Error('The new-mail sound could not be played');
+        }
+      },
       holdUntil: inboxHoldUntil,
     });
     offerInboxWidget([resendSource], () => watch.checkNow());

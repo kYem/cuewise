@@ -7,9 +7,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return false;
   }
   resumeAudio()
-    .then((state) => {
-      playInboxSound(msg.sound);
-      sendResponse({ state });
+    .then(async (state) => {
+      const played = await playInboxSound(msg.sound);
+      sendResponse({ state, played });
     })
     .catch((error: unknown) => logger.warn('Could not play the inbox chime', { error }));
   return true;

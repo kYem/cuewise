@@ -5,7 +5,7 @@ import {
   type NotificationSoundType,
 } from '@cuewise/shared';
 import { Play } from 'lucide-react';
-import { playInboxSound, previewSound } from '../../utils/sounds';
+import { previewInboxSound, previewSound } from '../../utils/sounds';
 
 const toOptions = (sounds: Record<string, string>) =>
   Object.entries(sounds).map(([value, label]) => ({ value, label }));
@@ -23,7 +23,7 @@ export function PlayButton({
   const disabled = sound === 'none';
   const preview = () => {
     if (context === 'inbox') {
-      playInboxSound(sound as InboxSoundType);
+      previewInboxSound(sound as InboxSoundType);
     } else {
       previewSound(sound as NotificationSoundType, context);
     }
