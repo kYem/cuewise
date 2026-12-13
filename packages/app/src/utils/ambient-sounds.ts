@@ -9,17 +9,6 @@ const FADE_IN_SECONDS = 1.5;
 const FADE_OUT_SECONDS = 0.8;
 const VOLUME_GLIDE_SECONDS = 0.05;
 
-const SOUND_LEVELS: Record<PlayableSound, number> = {
-  rain: 1,
-  ocean: 1,
-  forest: 1,
-  cafe: 1,
-  whiteNoise: 0.35,
-  brownNoise: 1,
-};
-
-const WHITE_NOISE_HIGH_CUT_HZ = 6000;
-
 const MAX_AMBIENT_GAIN = 0.5;
 
 const toGain = (volume: number): number => (volume / 100) * MAX_AMBIENT_GAIN;
@@ -51,58 +40,96 @@ export const createNoiseSamples = (
   return samples;
 };
 
+interface NoiseRecipe {
+  noise: NoiseType;
+  filter?: { type: BiquadFilterType; frequency: number; Q?: number };
+  level?: number;
+}
+
+const NOISE_RECIPES: Record<Exclude<PlayableSound, 'ocean' | 'forest'>, NoiseRecipe> = {
+  rain: { noise: 'white', filter: { type: 'bandpass', frequency: 1000, Q: 0.5 } },
+  cafe: { noise: 'brown', filter: { type: 'bandpass', frequency: 600, Q: 0.8 } },
+  whiteNoise: { noise: 'white', filter: { type: 'lowpass', frequency: 6000 }, level: 0.35 },
+  brownNoise: { noise: 'brown' },
+};
+
+interface Output {
+  ctx: AudioContext;
+  master: GainNode;
+  noiseBuffers: Map<NoiseType, AudioBuffer>;
+}
+
 interface Voice {
+  sound: PlayableSound;
   gain: GainNode;
   sources: AudioScheduledSourceNode[];
 }
 
 class AmbientSoundPlayer {
-  private audioContext: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
+  private output: Output | null = null;
   private voice: Voice | null = null;
-  private currentSound: AmbientSoundType = 'none';
 
-  private getOutput(): { ctx: AudioContext; master: GainNode } {
-    if (!this.audioContext || !this.masterGain) {
-      this.audioContext = new AudioContext();
-      this.masterGain = this.audioContext.createGain();
-      this.masterGain.connect(this.audioContext.destination);
+  private getOutput(): Output {
+    if (!this.output) {
+      const ctx = new AudioContext();
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+      this.output = { ctx, master, noiseBuffers: new Map() };
     }
-    return { ctx: this.audioContext, master: this.masterGain };
+    return this.output;
   }
 
-  private createNoise(ctx: AudioContext, type: NoiseType): AudioBufferSourceNode {
-    const length = ctx.sampleRate * NOISE_SECONDS;
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    buffer.copyToChannel(
-      createNoiseSamples(type, length, ctx.sampleRate * LOOP_CROSSFADE_SECONDS),
-      0
-    );
+  private createNoise({ ctx, noiseBuffers }: Output, type: NoiseType): AudioBufferSourceNode {
+    let buffer = noiseBuffers.get(type);
+    if (!buffer) {
+      const length = ctx.sampleRate * NOISE_SECONDS;
+      buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      buffer.copyToChannel(
+        createNoiseSamples(type, length, ctx.sampleRate * LOOP_CROSSFADE_SECONDS),
+        0
+      );
+      noiseBuffers.set(type, buffer);
+    }
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
     return noise;
   }
 
-  private createRainSound(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
-    const noise = this.createNoise(ctx, 'white');
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1000;
-    filter.Q.value = 0.5;
-    noise.connect(filter);
-    filter.connect(out);
+  private createRecipeSound(
+    output: Output,
+    { noise: noiseType, filter, level = 1 }: NoiseRecipe,
+    out: AudioNode
+  ): AudioScheduledSourceNode[] {
+    const { ctx } = output;
+    const noise = this.createNoise(output, noiseType);
+    const trim = ctx.createGain();
+    trim.gain.value = level;
+    trim.connect(out);
+    if (filter) {
+      const biquad = ctx.createBiquadFilter();
+      biquad.type = filter.type;
+      biquad.frequency.value = filter.frequency;
+      if (filter.Q !== undefined) {
+        biquad.Q.value = filter.Q;
+      }
+      noise.connect(biquad);
+      biquad.connect(trim);
+    } else {
+      noise.connect(trim);
+    }
     return [noise];
   }
 
-  private createOceanSound(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
+  private createOceanSound(output: Output, out: AudioNode): AudioScheduledSourceNode[] {
+    const { ctx } = output;
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.2;
     lfo.type = 'sine';
     const lfoGain = ctx.createGain();
     lfoGain.gain.value = 200;
 
-    const noise = this.createNoise(ctx, 'white');
+    const noise = this.createNoise(output, 'white');
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = 800;
@@ -115,8 +142,9 @@ class AmbientSoundPlayer {
     return [noise, lfo];
   }
 
-  private createForestSound(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
-    const wind = this.createNoise(ctx, 'white');
+  private createForestSound(output: Output, out: AudioNode): AudioScheduledSourceNode[] {
+    const { ctx } = output;
+    const wind = this.createNoise(output, 'white');
     const windFilter = ctx.createBiquadFilter();
     windFilter.type = 'lowpass';
     windFilter.frequency.value = 400;
@@ -129,7 +157,7 @@ class AmbientSoundPlayer {
     const birdFreqs = [800, 1200, 1600, 2000];
     for (const freq of birdFreqs) {
       setTimeout(() => {
-        if (this.currentSound !== 'forest') {
+        if (this.voice?.sound !== 'forest') {
           return;
         }
         const osc = ctx.createOscillator();
@@ -148,52 +176,18 @@ class AmbientSoundPlayer {
     return [wind];
   }
 
-  private createCafeSound(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
-    const chatter = this.createNoise(ctx, 'brown');
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 600;
-    filter.Q.value = 0.8;
-    chatter.connect(filter);
-    filter.connect(out);
-    return [chatter];
-  }
-
-  private createWhiteNoise(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
-    const noise = this.createNoise(ctx, 'white');
-    const highCut = ctx.createBiquadFilter();
-    highCut.type = 'lowpass';
-    highCut.frequency.value = WHITE_NOISE_HIGH_CUT_HZ;
-    noise.connect(highCut);
-    highCut.connect(out);
-    return [noise];
-  }
-
-  private createBrownNoise(ctx: AudioContext, out: AudioNode): AudioScheduledSourceNode[] {
-    const noise = this.createNoise(ctx, 'brown');
-    noise.connect(out);
-    return [noise];
-  }
-
   private createSources(
-    soundType: PlayableSound,
-    ctx: AudioContext,
+    sound: PlayableSound,
+    output: Output,
     out: AudioNode
   ): AudioScheduledSourceNode[] {
-    switch (soundType) {
-      case 'rain':
-        return this.createRainSound(ctx, out);
-      case 'ocean':
-        return this.createOceanSound(ctx, out);
-      case 'forest':
-        return this.createForestSound(ctx, out);
-      case 'cafe':
-        return this.createCafeSound(ctx, out);
-      case 'whiteNoise':
-        return this.createWhiteNoise(ctx, out);
-      case 'brownNoise':
-        return this.createBrownNoise(ctx, out);
+    if (sound === 'ocean') {
+      return this.createOceanSound(output, out);
     }
+    if (sound === 'forest') {
+      return this.createForestSound(output, out);
+    }
+    return this.createRecipeSound(output, NOISE_RECIPES[sound], out);
   }
 
   play(soundType: AmbientSoundType, volume: number = 50) {
@@ -201,33 +195,32 @@ class AmbientSoundPlayer {
       return;
     }
 
-    const { ctx, master } = this.getOutput();
+    const output = this.getOutput();
+    const { ctx, master } = output;
     const now = ctx.currentTime;
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(toGain(volume), now);
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(SOUND_LEVELS[soundType], now + FADE_IN_SECONDS);
+    gain.gain.linearRampToValueAtTime(1, now + FADE_IN_SECONDS);
     gain.connect(master);
 
-    this.currentSound = soundType;
-    const sources = this.createSources(soundType, ctx, gain);
+    const sources = this.createSources(soundType, output, gain);
     for (const source of sources) {
       source.start(now);
     }
-    this.voice = { gain, sources };
+    this.voice = { sound: soundType, gain, sources };
   }
 
   stop() {
-    const voice = this.voice;
-    if (!voice || !this.audioContext) {
+    const { voice, output } = this;
+    if (!voice || !output) {
       return;
     }
     this.voice = null;
-    this.currentSound = 'none';
 
-    const now = this.audioContext.currentTime;
+    const now = output.ctx.currentTime;
     const end = now + FADE_OUT_SECONDS;
     voice.gain.gain.cancelScheduledValues(now);
     voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
@@ -239,10 +232,10 @@ class AmbientSoundPlayer {
   }
 
   setVolume(volume: number) {
-    if (this.voice && this.audioContext && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(
+    if (this.voice && this.output) {
+      this.output.master.gain.setTargetAtTime(
         toGain(volume),
-        this.audioContext.currentTime,
+        this.output.ctx.currentTime,
         VOLUME_GLIDE_SECONDS
       );
     }
@@ -253,7 +246,7 @@ class AmbientSoundPlayer {
   }
 
   getCurrentSound(): AmbientSoundType {
-    return this.currentSound;
+    return this.voice?.sound ?? 'none';
   }
 }
 
