@@ -1,5 +1,5 @@
 ---
-import { SITE } from '../lib/site';
+import { FOOTER_COLUMNS } from '../lib/footer';
 
 const year = new Date().getFullYear();
 ---
@@ -7,23 +7,34 @@ const year = new Date().getFullYear();
 <footer>
   <div class="wrap">
     <div class="foot">
-      <a class="brand" href="/"><img src="/images/logo-mark-white.svg" alt="" /> Cuewise</a>
-      <div class="foot-links">
-        <a href="/#features">Features</a>
-        <a href="/blog/">Blog</a>
-        <a href="/cuewise-vs-momentum/">Cuewise vs Momentum</a>
-        <a href="/support/">Support & FAQ</a>
-        <a href="/privacy/">Privacy Policy</a>
-        <a href="/terms/">Terms of Service</a>
-        <a href="/sitemap-index.xml">Sitemap</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get the extension</a>
+      <div class="foot-brand">
+        <a class="brand" href="/"><img src="/images/logo-mark-white.svg" alt="" /> Cuewise</a>
+        <p class="foot-tagline">Turn every new tab into a meaningful moment.</p>
       </div>
+      <nav class="foot-cols" aria-label="Footer">
+        {
+          FOOTER_COLUMNS.map((column) => (
+            <div class="foot-col">
+              <h2 class="foot-heading">{column.heading}</h2>
+              <ul class="foot-links">
+                {column.links.map((link) => (
+                  <li>
+                    {link.external ? (
+                      <a href={link.href} target="_blank" rel="noopener noreferrer">
+                        {link.label}
+                      </a>
+                    ) : (
+                      <a href={link.href}>{link.label}</a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </nav>
     </div>
-    <p class="foot-copy">
-      © {year} Cuewise · Turn every new tab into a meaningful moment.
-    </p>
+    <p class="foot-copy">© {year} Cuewise · Free, private and open source.</p>
   </div>
   <img class="foot-art" src="/images/footer-landscape.svg" alt="" aria-hidden="true" loading="lazy" />
 </footer>
