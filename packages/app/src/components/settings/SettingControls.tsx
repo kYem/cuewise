@@ -127,7 +127,7 @@ const SWITCH_SIZES = {
   sm: { track: 'h-5 w-9', knob: 'h-3.5 w-3.5', on: 'translate-x-4' },
 } as const;
 
-/** The on/off visual alone, for a toggle whose control is its parent (a menu row or button). */
+/** Decorative on/off track (aria-hidden); the surrounding control supplies role and checked state. */
 export const SwitchTrack: React.FC<{ checked: boolean; size?: keyof typeof SWITCH_SIZES }> = ({
   checked,
   size = 'md',
