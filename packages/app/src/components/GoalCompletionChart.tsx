@@ -9,7 +9,7 @@ interface GoalCompletionChartProps {
   data: GoalCompletionRate;
 }
 
-const chartConfig: ChartConfig = {
+const chartConfig = {
   overall: {
     label: 'Overall',
     color: 'var(--chart-1)',
@@ -22,17 +22,15 @@ const chartConfig: ChartConfig = {
     label: 'This Month',
     color: 'var(--chart-3)',
   },
-};
+} satisfies ChartConfig;
 
 interface RateRingProps {
   name: keyof typeof chartConfig;
-  label: string;
-  rate: number;
-  completed: number;
-  total: number;
+  stats: Pick<GoalCompletionRate, 'completionRate' | 'completedGoals' | 'totalGoals'>;
 }
 
-function RateRing({ name, label, rate, completed, total }: RateRingProps) {
+function RateRing({ name, stats }: RateRingProps) {
+  const { completionRate: rate, completedGoals: completed, totalGoals: total } = stats;
   return (
     <div className="flex flex-col items-center">
       <ChartContainer config={chartConfig} className="h-40 min-h-[10rem] w-40 aspect-square">
@@ -61,7 +59,7 @@ function RateRing({ name, label, rate, completed, total }: RateRingProps) {
       </ChartContainer>
       <div className="mt-4 text-center">
         <div className="text-3xl font-semibold tabular-nums text-primary">{rate.toFixed(0)}%</div>
-        <div className="mt-1 text-sm text-secondary">{label}</div>
+        <div className="mt-1 text-sm text-secondary">{chartConfig[name].label}</div>
         <div className="mt-1 text-xs text-tertiary">
           {completed} of {total} goals
         </div>
@@ -84,27 +82,9 @@ export const GoalCompletionChart: React.FC<GoalCompletionChartProps> = ({ data }
     ) : (
       <>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-          <RateRing
-            name="overall"
-            label="Overall"
-            rate={data.completionRate}
-            completed={data.completedGoals}
-            total={data.totalGoals}
-          />
-          <RateRing
-            name="thisWeek"
-            label="This Week"
-            rate={data.thisWeek.completionRate}
-            completed={data.thisWeek.completedGoals}
-            total={data.thisWeek.totalGoals}
-          />
-          <RateRing
-            name="thisMonth"
-            label="This Month"
-            rate={data.thisMonth.completionRate}
-            completed={data.thisMonth.completedGoals}
-            total={data.thisMonth.totalGoals}
-          />
+          <RateRing name="overall" stats={data} />
+          <RateRing name="thisWeek" stats={data.thisWeek} />
+          <RateRing name="thisMonth" stats={data.thisMonth} />
         </div>
         <p className="mt-8 border-t border-border pt-6 text-center text-sm text-secondary">
           {data.completedGoals} completed · {data.totalGoals - data.completedGoals} remaining of{' '}
