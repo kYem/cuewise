@@ -10,6 +10,7 @@ import {
   respondToReminder,
 } from '../../services/reminder-notifications';
 import {
+  promptDueAt,
   promptIsLive,
   type ReminderPrompt,
   removeReminderPrompt,
@@ -19,6 +20,7 @@ import { useReminderStore } from '../../stores/reminder-store';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useToastStore } from '../../stores/toast-store';
 import { ReminderSnoozeRow } from './atoms';
+import { REMINDER_STATE_STYLES } from './reminder-state-styles';
 
 export interface LivePrompt {
   prompt: ReminderPrompt;
@@ -37,8 +39,16 @@ export type ReminderAnswer = { kind: 'done' | 'dismissed' } | { kind: 'snoozed';
 
 const REMINDER_NOT_SAVED = 'Could not update the reminder. Please try again.';
 
+const FRESH_WINDOW_MS = 2 * 60 * 1000;
+
+/** Came due while this page was open or just before it opened, rather than while the user was away. */
+export function firedFresh(prompt: ReminderPrompt, pageOpenedAt: number): boolean {
+  return Date.parse(promptDueAt(prompt)) >= pageOpenedAt - FRESH_WINDOW_MS;
+}
+
 interface ReminderPromptBodyProps extends LivePrompt {
   className?: string;
+  missed?: boolean;
   onAnswered?: (answer: ReminderAnswer) => void;
   onFailed?: (message: string) => void;
 }
@@ -47,6 +57,7 @@ export function ReminderPromptBody({
   prompt,
   reminder,
   className,
+  missed = false,
   onAnswered,
   onFailed = (message) => useToastStore.getState().error(message),
 }: ReminderPromptBodyProps) {
@@ -68,8 +79,9 @@ export function ReminderPromptBody({
     }
   };
   const dismiss = () => answer({ kind: 'dismissed' }, () => removeReminderPrompt(reminder.id));
-  const firedAt = format(parseISO(prompt.firedAt), timeFormat === '24h' ? 'HH:mm' : 'h:mm a');
+  const dueAt = format(parseISO(promptDueAt(prompt)), timeFormat === '24h' ? 'HH:mm' : 'h:mm a');
   const cadence = reminder.recurring ? formatReminderCadence(reminder.recurring) : null;
+  const styles = REMINDER_STATE_STYLES[missed ? 'upcoming' : 'notified'];
 
   return (
     <section
@@ -86,7 +98,14 @@ export function ReminderPromptBody({
       className={className}
     >
       <div className="flex items-start gap-3">
-        <span className="w-8 h-8 flex-none inline-flex items-center justify-center rounded-lg border bg-red-400/10 border-red-400/40 text-red-400">
+        <span
+          className={cn(
+            'w-8 h-8 flex-none inline-flex items-center justify-center rounded-lg border',
+            styles.bg,
+            styles.border,
+            styles.text
+          )}
+        >
           <BellRing className="w-4 h-4" />
         </span>
         <div role="alert" className="flex-1 min-w-0">
@@ -94,7 +113,8 @@ export function ReminderPromptBody({
             {reminder.text}
           </p>
           <p className="text-xs text-secondary mt-0.5">
-            {firedAt}
+            {missed ? 'Missed · ' : ''}
+            {dueAt}
             {cadence !== null ? ` · ${cadence}` : ''}
           </p>
         </div>
@@ -109,9 +129,11 @@ export function ReminderPromptBody({
           <X className="w-4 h-4" />
         </button>
       </div>
-      <div className="mt-3 pt-3 border-t border-red-400/40 flex items-center justify-between gap-2">
+      <div
+        className={cn('mt-3 pt-3 border-t flex items-center justify-between gap-2', styles.border)}
+      >
         <ReminderSnoozeRow
-          state="notified"
+          state={missed ? 'upcoming' : 'notified'}
           disabled={answering}
           onSnooze={(minutes) =>
             answer({ kind: 'snoozed', minutes }, () =>
@@ -157,24 +179,32 @@ export function ReminderPromptCard({
   const initialize = useReminderPromptStore((state) => state.initialize);
   const reminders = useReminderStore((state) => state.reminders);
   const visible = useTabVisible();
+  const [pageOpenedAt] = useState(Date.now);
 
   useEffect(() => {
     initialize().catch((error) => logger.error('Could not load reminder prompts', error));
   }, [initialize]);
 
-  const shown = livePrompts(prompts, reminders)[0];
+  const shown = livePrompts(prompts, reminders).find(
+    ({ prompt, reminder }) => !reminder.recurring || firedFresh(prompt, pageOpenedAt)
+  );
   if (!visible || shown === undefined) {
     return null;
   }
   if (panelOpen && !shown.reminder.recurring) {
     return null;
   }
+  const fresh = firedFresh(shown.prompt, pageOpenedAt);
   return (
     <ReminderPromptBody
       {...shown}
+      missed={!fresh}
       className={cn(
         'fixed bottom-20 z-[60] w-96 max-w-[calc(100vw-2rem)] rounded-2xl border-2 p-4 shadow-2xl',
-        'reminder-alert bg-surface-elevated backdrop-blur-xl border-red-400/40 animate-slide-up reminder-glow-pulse',
+        'reminder-alert bg-surface-elevated backdrop-blur-xl',
+        fresh
+          ? 'border-red-400/40 animate-slide-up reminder-glow-pulse'
+          : 'border-border animate-fade-in',
         rightPosition
       )}
     />

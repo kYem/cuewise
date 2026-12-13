@@ -24,6 +24,17 @@ describe('reminder prompts', () => {
     ]);
   });
 
+  it('records when the occurrence was due alongside the fire', async () => {
+    await addReminderPrompt('r1', DUE, {
+      firedAt: new Date('2026-10-04T11:30:00.000Z'),
+      scheduledFor: DUE,
+    });
+
+    expect(await readReminderPrompts()).toEqual([
+      { reminderId: 'r1', firedAt: '2026-10-04T11:30:00.000Z', dueDate: DUE, scheduledFor: DUE },
+    ]);
+  });
+
   it('keeps one prompt per reminder, from its latest fire', async () => {
     await addReminderPrompt('r1', DUE, { firedAt: new Date('2026-10-04T09:00:00.000Z') });
     await addReminderPrompt('r2', DUE, { firedAt: new Date('2026-10-04T09:01:00.000Z') });

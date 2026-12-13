@@ -3,8 +3,6 @@ import { recurringReminderFactory, reminderFactory } from '@cuewise/test-utils/f
 import { useReminderPromptStore } from '../../stores/reminder-prompt-store';
 import { useReminderStore } from '../../stores/reminder-store';
 
-const FIRED_AT = '2026-10-04T09:00:00.000Z';
-
 export const stretch = reminderFactory.build({ id: 'r1', text: 'Stretch', completed: false });
 
 export const water = recurringReminderFactory.build({
@@ -13,13 +11,27 @@ export const water = recurringReminderFactory.build({
   recurring: { frequency: 'daily' },
 });
 
-/** The given reminders in the store, each with a prompt from a fire that left it as it is. */
-export function firedReminders(...reminders: Reminder[]): void {
+function promptReminders(reminders: Reminder[], scheduledFor: string): void {
   useReminderStore.setState({ reminders });
   useReminderPromptStore.setState({
-    prompts: reminders.map((r) => ({ reminderId: r.id, firedAt: FIRED_AT, dueDate: r.dueDate })),
+    prompts: reminders.map((r) => ({
+      reminderId: r.id,
+      firedAt: new Date().toISOString(),
+      dueDate: r.dueDate,
+      scheduledFor,
+    })),
     initialize: async () => {},
   });
+}
+
+/** The given reminders in the store, each with a prompt from a fire that just happened. */
+export function firedReminders(...reminders: Reminder[]): void {
+  promptReminders(reminders, new Date().toISOString());
+}
+
+/** As if each came due an hour ago and fired only when Chrome woke or reopened just now. */
+export function missedReminders(...reminders: Reminder[]): void {
+  promptReminders(reminders, new Date(Date.now() - 60 * 60_000).toISOString());
 }
 
 /** Moves the browser's visibility, as switching to or from this tab does. */

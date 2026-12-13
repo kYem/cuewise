@@ -708,7 +708,12 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       // Cards first: `notified` is already persisted, so nothing fallible may sit between that
       // write and the one delivery a page without a background host is guaranteed to make.
       for (const r of dueNow) {
-        if (await addReminderPrompt(r.id, r.dueDate, { keepFiredSince: now })) {
+        if (
+          await addReminderPrompt(r.id, r.dueDate, {
+            keepFiredSince: now,
+            scheduledFor: r.dueDate,
+          })
+        ) {
           await recordReminderActivity({ event: 'prompted', ...activitySubject(r) });
         } else {
           useToastStore.getState().warning(`Reminder: ${r.text}`);
