@@ -2,6 +2,7 @@ import type { ColorTheme, LayoutDensity } from '@cuewise/shared';
 import { Expand, Minimize, Moon, Sun, SunMoon, X } from 'lucide-react';
 import type React from 'react';
 import { useSettingsStore } from '../stores/settings-store';
+import { SwitchTrack } from './settings/SettingControls';
 
 interface ThemeSwitcherProps {
   isVisible: boolean;
@@ -149,8 +150,9 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
             <button
               type="button"
               onClick={() => updateSettings({ glassEnhanced: !settings.glassEnhanced })}
-              aria-pressed={settings.glassEnhanced}
-              className="w-full flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-variant hover:bg-border transition-colors text-left"
+              role="switch"
+              aria-checked={settings.glassEnhanced}
+              className="focus-ring w-full flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-variant hover:bg-border transition-colors text-left"
             >
               <span className="min-w-0">
                 <span className="block text-sm font-medium text-primary">Enhanced glass</span>
@@ -158,17 +160,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ isVisible }) => {
                   Saturation, lit edges & legibility scrim
                 </span>
               </span>
-              <span
-                className={`relative inline-flex h-6 w-11 flex-none items-center rounded-full transition-colors ${
-                  settings.glassEnhanced ? 'bg-primary-fill' : 'bg-border'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                    settings.glassEnhanced ? 'translate-x-5' : 'translate-x-0.5'
-                  }`}
-                />
-              </span>
+              <SwitchTrack checked={settings.glassEnhanced} />
             </button>
           </section>
         )}
