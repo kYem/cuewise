@@ -273,16 +273,13 @@ export const useSoundsStore = create<SoundsStore>()(
               ambientSoundPlayer.stop();
             }
 
-            // Small delay to allow previous sound to fade out
-            setTimeout(() => {
-              ambientSoundPlayer.play(sound, ambientVolume);
-              set({
-                activeSource: 'ambient',
-                selectedAmbientSound: sound,
-                isPlaying: true,
-                isPaused: false,
-              });
-            }, 100);
+            ambientSoundPlayer.play(sound, ambientVolume);
+            set({
+              activeSource: 'ambient',
+              selectedAmbientSound: sound,
+              isPlaying: true,
+              isPaused: false,
+            });
           }
         }
       },
@@ -412,8 +409,6 @@ export const useSoundsStore = create<SoundsStore>()(
         const { activeSource, isLeader, isPlaying } = get();
         const ambientHere = activeSource === 'ambient' && ambientSoundPlayer.getIsPlaying();
         const youtubeHere = activeSource === 'youtube' && isLeader;
-        // Gated on the store too: the player still reports playing through a fade-out, and a
-        // second stop() then cuts off the next sound.
         if (isPlaying && (ambientHere || youtubeHere)) {
           get().stop();
         }

@@ -20,7 +20,9 @@ const SOUND_LEVELS: Record<PlayableSound, number> = {
 
 const WHITE_NOISE_HIGH_CUT_HZ = 6000;
 
-const toGain = (volume: number): number => volume / 200;
+const MAX_AMBIENT_GAIN = 0.5;
+
+const toGain = (volume: number): number => (volume / 100) * MAX_AMBIENT_GAIN;
 
 /** Blends the samples past `length` into the head, so the loop point continues the waveform. */
 export const createNoiseSamples = (
