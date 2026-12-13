@@ -1,11 +1,8 @@
 import type { JourneyContext } from '../drive.mts';
 
-export async function run({ session, expect, openNewTab, shot }: JourneyContext) {
+export async function run({ session, expect, openNewTab, openSettings, shot }: JourneyContext) {
   const page = await openNewTab(session);
-  // The page renders two Menu buttons and the first sits outside the viewport.
-  await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  const dialog = await openSettings(page);
   const nav = dialog.getByRole('navigation', { name: 'Settings sections' });
   await nav.getByText('Account & Sync', { exact: true }).click();
   await expect(dialog.getByText('Sign in to Cuewise')).toBeVisible();

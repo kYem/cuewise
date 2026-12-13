@@ -1,10 +1,8 @@
 import type { JourneyContext } from '../drive.mts';
 
-export async function run({ session, expect, openNewTab, shot }: JourneyContext) {
+export async function run({ session, expect, openNewTab, openSettings, shot }: JourneyContext) {
   const page = await openNewTab(session);
-  await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  const dialog = await openSettings(page);
   await dialog.getByRole('navigation', { name: 'Settings sections' }).getByText('Inbox', { exact: true }).click();
   const connect = dialog.getByRole('button', { name: 'Connect Gmail' });
   await expect(connect).toBeVisible();

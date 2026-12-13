@@ -15,9 +15,8 @@ import App from './App';
 import { FakeSyncController } from './sync/__fixtures__/fake-sync-controller';
 
 async function openWelcomeWidgetStep() {
-  const welcome = await screen.findByRole('dialog', { name: 'Welcome to Cuewise' });
+  await screen.findByRole('dialog', { name: 'Welcome to Cuewise' });
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  return welcome;
 }
 
 describe('welcome sign-in', () => {
