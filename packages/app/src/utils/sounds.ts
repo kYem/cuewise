@@ -122,14 +122,16 @@ const playTogether = async (requests: SoundRequest[]): Promise<void> => {
 };
 
 let requested: SoundRequest[] = [];
-let playing: Promise<void> = Promise.resolve();
 
 const playRequested = (): void => {
   const requests = requested;
   requested = [];
-  playing = playing
-    .then(() => playTogether(requests))
-    .catch((error: unknown) => logger.error('Error playing notification sound', error));
+  playTogether(requests).catch((error: unknown) =>
+    logger.error('Error playing notification sound', {
+      urls: requests.map((request) => request.sound.url),
+      error,
+    })
+  );
 };
 
 const isSoundType = (soundType: string): soundType is SoundType => Object.hasOwn(SOUNDS, soundType);

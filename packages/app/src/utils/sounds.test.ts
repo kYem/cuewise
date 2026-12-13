@@ -83,6 +83,22 @@ describe('notification sounds', () => {
     expect(started[0].url).toContain('gentle-start');
   });
 
+  it('logs a sound that fails to load with its URL', async () => {
+    installFakeAudio('gentle-completion');
+    const { logger } = await import('@cuewise/shared');
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const { playCompletionSound } = await import('./sounds');
+
+    playCompletionSound('gentle');
+
+    await vi.waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        'Error loading notification sound',
+        expect.objectContaining({ url: expect.stringContaining('gentle-completion') })
+      )
+    );
+  });
+
   it('plays a sound on the next request after its first load failed', async () => {
     const started = installFakeAudio('gentle-start', 1);
     const { playStartSound } = await import('./sounds');

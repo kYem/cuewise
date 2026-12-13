@@ -188,6 +188,19 @@ test('control: with no session, new mail notifies and chimes', async () => {
   await expect.poll(() => chimeAttempted(session.worker)).toBe(true);
 });
 
+// Playwright cannot attach to the offscreen document, so its page is opened in a tab instead.
+test('the offscreen page loads the bundled arrival sound when asked to chime', async () => {
+  const page = await session.context.newPage();
+  await page.goto(`chrome-extension://${session.extensionId}/offscreen.html`);
+  const sound = page.waitForResponse((response) => /\/arrival-[^/]+\.mp3$/.test(response.url()));
+
+  await session.worker.evaluate(() =>
+    chrome.runtime.sendMessage({ type: 'inbox-chime', sound: 'arrival' })
+  );
+
+  expect((await sound).status()).toBe(200);
+});
+
 test('a session started from the timer holds mail, even after a new tab opens', async () => {
   const { worker } = session;
   await baseline(session);
