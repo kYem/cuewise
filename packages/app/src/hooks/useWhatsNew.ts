@@ -1,33 +1,47 @@
-import { type Settings, WHATS_NEW, whatsNewAction } from '@cuewise/shared';
-import { useCallback, useEffect } from 'react';
+import { type Settings, WHATS_NEW, WHATS_NEW_MAX_SHOWS, whatsNewAction } from '@cuewise/shared';
+import { useEffect, useRef, useState } from 'react';
+
+type WhatsNewPatch = Partial<Pick<Settings, 'whatsNewSeenId' | 'whatsNewShows'>>;
 
 interface UseWhatsNewParams {
   ready: boolean;
   hasSeenOnboarding: boolean;
   seenId: string | null;
-  updateSettings: (patch: Partial<Pick<Settings, 'whatsNewSeenId'>>) => void;
+  shows: number;
+  updateSettings: (patch: WhatsNewPatch) => void;
 }
 
-/** The "What's new" notice stays up until the user dismisses it or opens the release page. */
+const SEEN: WhatsNewPatch = { whatsNewSeenId: WHATS_NEW.id, whatsNewShows: 0 };
+
+/** Decides once per tab; the notice retires after WHATS_NEW_MAX_SHOWS tabs or when dismissed. */
 export function useWhatsNew({
   ready,
   hasSeenOnboarding,
   seenId,
+  shows,
   updateSettings,
 }: UseWhatsNewParams) {
-  const action = ready
-    ? whatsNewAction({ seenId, hasSeenOnboarding, latestId: WHATS_NEW.id })
-    : 'none';
-
-  const markSeen = useCallback(() => {
-    updateSettings({ whatsNewSeenId: WHATS_NEW.id });
-  }, [updateSettings]);
+  const [isVisible, setIsVisible] = useState(false);
+  const decided = useRef(false);
 
   useEffect(() => {
-    if (action === 'record') {
-      markSeen();
+    if (!ready || decided.current) {
+      return;
     }
-  }, [action, markSeen]);
+    decided.current = true;
+    const action = whatsNewAction({ seenId, hasSeenOnboarding, latestId: WHATS_NEW.id });
+    if (action === 'record') {
+      updateSettings(SEEN);
+    } else if (action === 'show') {
+      setIsVisible(true);
+      updateSettings(shows + 1 >= WHATS_NEW_MAX_SHOWS ? SEEN : { whatsNewShows: shows + 1 });
+    }
+  }, [ready, seenId, hasSeenOnboarding, shows, updateSettings]);
 
-  return { isVisible: action === 'show', markSeen };
+  const markSeen = () => {
+    updateSettings(SEEN);
+    setIsVisible(false);
+  };
+
+  return { isVisible, markSeen };
 }

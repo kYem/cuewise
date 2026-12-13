@@ -119,6 +119,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     (state) => state.settings.reviewPromptLastShownAt
   );
   const whatsNewSeenId = useSettingsStore((state) => state.settings.whatsNewSeenId);
+  const whatsNewShows = useSettingsStore((state) => state.settings.whatsNewShows);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
   const pomodoroStatus = usePomodoroStore((state) => state.status);
@@ -163,6 +164,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     ready: !settingsLoading,
     hasSeenOnboarding,
     seenId: whatsNewSeenId,
+    shows: whatsNewShows,
     updateSettings,
   });
   const reviewPrompt = useReviewPrompt({

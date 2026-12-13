@@ -85,6 +85,7 @@ export const settingsSchema = z.object({
   reviewPromptCount: z.number(),
   reviewPromptLastShownAt: z.nullable(z.string()),
   whatsNewSeenId: z.nullable(z.string()),
+  whatsNewShows: z.number(),
   conceptCardsEnabled: z.boolean(),
   conceptCadence: z.enum(['every', 'third', 'ten', 'off']),
   conceptFraming: z.enum(['ambient', 'queue']),
