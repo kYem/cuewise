@@ -137,7 +137,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onS
             Want an encrypted backup?{' '}
             <button
               type="button"
-              onClick={onSignIn}
+              onClick={() => {
+                onClose();
+                onSignIn();
+              }}
               className="rounded font-medium text-primary-600 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               Sign in to sync

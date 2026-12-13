@@ -166,6 +166,18 @@ describe('WelcomeModal', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
+  it('finishes onboarding when sign-in is chosen, so the welcome never comes back', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={onClose} onSignIn={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in to sync' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps sign-in off the tips step', () => {
     mockWidgetPickerStores();
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} onSignIn={vi.fn()} />);

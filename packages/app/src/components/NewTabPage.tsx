@@ -296,11 +296,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     setIsSettingsModalOpen(true);
   };
 
-  const handleWelcomeSignIn = async () => {
-    handleOpenSyncSettings();
-    await handleCloseWelcome();
-  };
-
   const handleOpenInboxSettings = () => {
     setSettingsSection(INBOX_SECTION_ID);
     setIsSettingsModalOpen(true);
@@ -601,7 +596,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
       <WelcomeModal
         isOpen={isWelcomeOpen}
         onClose={handleCloseWelcome}
-        onSignIn={syncController === null ? undefined : handleWelcomeSignIn}
+        onSignIn={syncController === null ? undefined : handleOpenSyncSettings}
       />
 
       <ReviewPromptModal
