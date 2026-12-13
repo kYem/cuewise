@@ -13,6 +13,7 @@ import { useToastStore } from '../../stores/toast-store';
 import {
   firedReminders,
   missedReminders,
+  nudge,
   setTabVisibility,
   stretch,
   water,
@@ -196,16 +197,24 @@ describe('ReminderPromptCard after time away', () => {
     expect(screen.getByRole('region', { name: 'Stretch' })).toHaveClass('reminder-glow-pulse');
   });
 
-  it('leaves a recurring reminder that came due while away to the bell', () => {
-    missedReminders(water);
+  it('skips an interval nudge that came due while away, since the next one is close', () => {
+    missedReminders(nudge);
 
     render(<ReminderPromptCard />);
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('shows the missed one-off behind a missed recurring reminder', () => {
-    missedReminders(water, stretch);
+  it('keeps a missed daily reminder, whose next occurrence is a day away', () => {
+    missedReminders(water);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Missed ·');
+  });
+
+  it('shows the missed one-off behind a skipped interval nudge', () => {
+    missedReminders(nudge, stretch);
 
     render(<ReminderPromptCard />);
 

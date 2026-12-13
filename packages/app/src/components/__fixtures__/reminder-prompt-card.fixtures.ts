@@ -11,6 +11,12 @@ export const water = recurringReminderFactory.build({
   recurring: { frequency: 'daily' },
 });
 
+export const nudge = recurringReminderFactory.build({
+  id: 'r3',
+  text: 'Time to move',
+  recurring: { frequency: 'interval', intervalMinutes: 30 },
+});
+
 function promptReminders(reminders: Reminder[], scheduledFor: string): void {
   useReminderStore.setState({ reminders });
   useReminderPromptStore.setState({

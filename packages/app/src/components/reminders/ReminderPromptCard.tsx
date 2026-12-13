@@ -186,7 +186,8 @@ export function ReminderPromptCard({
   }, [initialize]);
 
   const shown = livePrompts(prompts, reminders).find(
-    ({ prompt, reminder }) => !reminder.recurring || firedFresh(prompt, pageOpenedAt)
+    ({ prompt, reminder }) =>
+      reminder.recurring?.frequency !== 'interval' || firedFresh(prompt, pageOpenedAt)
   );
   if (!visible || shown === undefined) {
     return null;
