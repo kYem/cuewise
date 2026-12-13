@@ -20,4 +20,19 @@ describe('GoalCompletionChart', () => {
     expect(screen.getAllByText('50%')).toHaveLength(3);
     expect(screen.getByText('1 completed · 1 remaining of 2 goals')).toBeInTheDocument();
   });
+
+  it('labels each ring with its own period', () => {
+    const period = (completedGoals: number, totalGoals: number) => ({
+      completedGoals,
+      totalGoals,
+      completionRate: (completedGoals / totalGoals) * 100,
+    });
+    const data = { ...period(1, 4), thisWeek: period(1, 1), thisMonth: period(1, 2) };
+
+    render(<GoalCompletionChart data={data} />);
+
+    expect(screen.getByText('Overall').previousElementSibling).toHaveTextContent('25%');
+    expect(screen.getByText('This Week').previousElementSibling).toHaveTextContent('100%');
+    expect(screen.getByText('This Month').previousElementSibling).toHaveTextContent('50%');
+  });
 });
