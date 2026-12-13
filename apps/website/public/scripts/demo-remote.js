@@ -80,7 +80,8 @@ export function createDemoRemote(win, storage, { backgroundTurn = 0 } = {}) {
   const theme = () => doc().documentElement?.getAttribute('data-theme') ?? null;
   const focusOpen = () => doc().querySelector('[role="dialog"][aria-label="Focus mode"]') !== null;
   const cardShown = () => /Bring it to mind|How well did you recall it/.test(text());
-  const onHome = () => doc().querySelector('input[aria-label="Add a goal"]') !== null;
+  const onHome = () =>
+    doc().querySelector('input[aria-label="Add a task"], input[aria-label="Add a goal"]') !== null;
   const enterFocus = () =>
     /** @type {HTMLElement | null} */ (
       doc().querySelector('button[title="Enter focus mode"], button[aria-label="Enter focus mode"]')
