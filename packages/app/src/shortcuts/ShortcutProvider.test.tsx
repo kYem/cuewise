@@ -149,11 +149,15 @@ describe('ShortcutProvider settings search', () => {
     const newer = settingsSearchFor('Background');
     const { rerender } = renderWithShortcuts(
       <>
-        <RegisterSettingsSearch search={settingsSearchFor('Timer')} />
+        <RegisterSettingsSearch key="older" search={settingsSearchFor('Timer')} />
         <RegisterSettingsSearch key="newer" search={newer} />
       </>
     );
-    rerender(<RegisterSettingsSearch key="newer" search={newer} />);
+    rerender(
+      <>
+        <RegisterSettingsSearch key="newer" search={newer} />
+      </>
+    );
 
     searchPalette('break');
 
