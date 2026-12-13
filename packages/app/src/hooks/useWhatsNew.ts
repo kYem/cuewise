@@ -28,7 +28,8 @@ const pageLoad: { decision: WhatsNewAction | null; dismissed: boolean } = {
 /**
  * Decides once per page load (a new tab, or a Mac app launch) and retires after WHATS_NEW_MAX_SHOWS
  * page loads or when dismissed.
- * `holdsOtherPrompts` stays true for the whole page load once the notice has shown.
+ * `holdsOtherPrompts` stays true once the notice has shown, until the user dismisses it and comes
+ * back to the page; on the Mac a page load lasts until the app quits.
  */
 export function useWhatsNew({
   ready,
@@ -60,6 +61,21 @@ export function useWhatsNew({
       );
     }
   }, [decision, shows, updateSettings]);
+
+  useEffect(() => {
+    const releaseHoldAfterDismiss = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        pageLoad.dismissed &&
+        pageLoad.decision === 'show'
+      ) {
+        pageLoad.decision = 'none';
+        rerender((n) => n + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', releaseHoldAfterDismiss);
+    return () => document.removeEventListener('visibilitychange', releaseHoldAfterDismiss);
+  }, []);
 
   const markSeen = () => {
     pageLoad.dismissed = true;

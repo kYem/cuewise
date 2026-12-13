@@ -51,6 +51,18 @@ describe('useWhatsNew', () => {
     expect(updateSettings).toHaveBeenCalledOnce();
   });
 
+  it('lets other prompts back once the user dismisses the notice and returns to the page', () => {
+    const updateSettings = vi.fn();
+    const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
+    act(() => result.current.markSeen());
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.holdsOtherPrompts).toBe(false);
+  });
+
   it('keeps a dismissed notice hidden when the user returns Home', () => {
     const updateSettings = vi.fn();
     const first = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
