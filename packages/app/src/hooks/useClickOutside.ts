@@ -10,7 +10,7 @@ type ElementRef = RefObject<Element | null>;
 
 /**
  * Calls `onClickOutside` on a document mousedown that lands in none of `refs`,
- * blurring focus inside them first. Spread the returned `onMouseDownCapture` on a
+ * blurring focus inside them first. Pass the returned `onMouseDownCapture` to a
  * container to also count presses in portals rendered from inside it.
  */
 export function useClickOutside(
