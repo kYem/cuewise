@@ -22,7 +22,6 @@ export const installFakeAudio = (failingUrl?: string, failures = Infinity): Star
       }
       return {
         ok: true,
-        status: 200,
         arrayBuffer: async () => new TextEncoder().encode(url).buffer,
       };
     })

@@ -36,7 +36,13 @@ const SOUNDS: Record<SoundType, Record<SoundKind, Sound>> = {
   },
 };
 
-const ARRIVAL: Sound = { url: arrival, lastNoteAt: 0.48 };
+const INBOX_SOUNDS: Record<Exclude<InboxSoundType, 'none'>, Sound> = {
+  arrival: { url: arrival, lastNoteAt: 0.48 },
+  gentle: SOUNDS.gentle.start,
+  chime: SOUNDS.chime.start,
+  bell: SOUNDS.bell.start,
+  digital: SOUNDS.digital.start,
+};
 
 const SCHEDULING_LEAD = 0.03;
 const GAP_BEFORE_NEXT_SOUND = 0.55;
@@ -134,7 +140,8 @@ const playRequested = (): void => {
   );
 };
 
-const isSoundType = (soundType: string): soundType is SoundType => Object.hasOwn(SOUNDS, soundType);
+const isKeyOf = <K extends string>(sounds: Record<K, unknown>, key: string): key is K =>
+  Object.hasOwn(sounds, key);
 
 const request = (sound: Sound, kind: SoundKind): void => {
   requested.push({ sound, kind });
@@ -143,28 +150,22 @@ const request = (sound: Sound, kind: SoundKind): void => {
   }
 };
 
-const play = (soundType: NotificationSoundType, kind: SoundKind): void => {
-  if (isSoundType(soundType)) {
+export const previewSound = (soundType: string, kind: SoundKind): void => {
+  if (isKeyOf(SOUNDS, soundType)) {
     request(SOUNDS[soundType][kind], kind);
   }
 };
 
 export const playStartSound = (soundType: NotificationSoundType = 'gentle'): void => {
-  play(soundType, 'start');
+  previewSound(soundType, 'start');
 };
 
 export const playCompletionSound = (soundType: NotificationSoundType = 'gentle'): void => {
-  play(soundType, 'completion');
+  previewSound(soundType, 'completion');
 };
 
 export const playInboxSound = (soundType: InboxSoundType): void => {
-  if (soundType === 'arrival') {
-    request(ARRIVAL, 'start');
-    return;
+  if (isKeyOf(INBOX_SOUNDS, soundType)) {
+    request(INBOX_SOUNDS[soundType], 'start');
   }
-  play(soundType, 'start');
-};
-
-export const previewSound = (soundType: NotificationSoundType, kind: SoundKind): void => {
-  play(soundType, kind);
 };

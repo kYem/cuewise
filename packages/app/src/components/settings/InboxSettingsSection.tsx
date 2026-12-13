@@ -3,6 +3,7 @@ import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import type { ResendInboxHost } from '../../resend/resend-inbox-host';
+import { playInboxSound } from '../../utils/sounds';
 import { GmailInboxRow, gmailSearchRow } from './GmailInboxRow';
 import { RESEND_LABEL, ResendInboxRow, resendSearchRow } from './ResendInboxRow';
 import { SelectControl, SettingDivider, SettingRow, Switch } from './SettingControls';
@@ -49,7 +50,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
             className="w-[130px]"
             onChange={(v) => set({ inboxSound: v as Settings['inboxSound'] })}
           />
-          <PlayButton sound={s.inboxSound} context="inbox" />
+          <PlayButton sound={s.inboxSound} onPlay={() => playInboxSound(s.inboxSound)} />
         </div>
       </SettingRow>
       <SettingRow {...holdRow} filter={filter}>
