@@ -27,7 +27,6 @@ import { GoalCompletionChart } from './GoalCompletionChart';
 import { HabitsSection } from './HabitsSection';
 import { ImportControls } from './ImportControls';
 import { PageHeader } from './PageHeader';
-import { PomodoroHeatmap } from './PomodoroHeatmap';
 import { type StatFigure, StatFigures } from './StatFigures';
 import { StorageIndicator } from './StorageIndicator';
 import { TrendChart } from './TrendChart';
@@ -309,8 +308,6 @@ export const InsightsPage: React.FC = () => {
               }))}
               metric="pomodoros"
             />
-
-            <PomodoroHeatmap data={analytics.pomodoroHeatmap} />
           </div>
         )}
 
