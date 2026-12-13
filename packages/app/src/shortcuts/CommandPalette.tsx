@@ -46,6 +46,7 @@ export const CommandPalette: React.FC<{
   const listId = useId();
   const needle = query.trim();
   const settingsHits = needle === '' || !settingsSearch ? [] : settingsSearch.find(needle);
+  const settingsLabel = settingsHits.join(', ');
   const results: PaletteItem[] = [
     ...filterShortcuts(shortcuts, query).map((shortcut) => ({
       id: shortcut.id,
@@ -53,14 +54,14 @@ export const CommandPalette: React.FC<{
       aside: <KeyCaps keys={shortcut.keys} />,
       run: () => onRun(shortcut.id),
     })),
-    ...(settingsSearch && settingsHits.length > 0
+    ...(settingsLabel !== ''
       ? [
           {
             id: 'settings-search',
-            label: settingsHits.join(', '),
-            accessibleName: `Search settings: ${settingsHits.join(', ')}`,
+            label: settingsLabel,
+            accessibleName: `Search settings: ${settingsLabel}`,
             aside: <span className="text-xs text-tertiary">Settings</span>,
-            run: () => settingsSearch.open(needle),
+            run: () => settingsSearch?.open(needle),
           },
         ]
       : []),

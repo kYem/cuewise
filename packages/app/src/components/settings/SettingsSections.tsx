@@ -1088,17 +1088,19 @@ export function sectionMatches(section: SettingsSection, query: string): boolean
   );
 }
 
+/** Every section in nav order: built-ins, then the host's, with pinned ones last. */
 export function allSettingsSections(extraSections?: readonly SettingsSection[]): SettingsSection[] {
-  return extraSections?.length ? [...SETTINGS_SECTIONS, ...extraSections] : SETTINGS_SECTIONS;
+  const sections = [...SETTINGS_SECTIONS, ...(extraSections ?? [])];
+  return [...sections.filter((sec) => !sec.pinned), ...sections.filter((sec) => sec.pinned)];
 }
 
-/** The sections a search shows: nav order (pinned last), except a section the query names leads. */
+/** The sections a search shows, in the given order except a section the query names leads. */
 export function searchSections(
   sections: readonly SettingsSection[],
   query: string
 ): SettingsSection[] {
   const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
-  return [...sections.filter((sec) => !sec.pinned), ...sections.filter((sec) => sec.pinned)]
+  return sections
     .filter((sec) => sectionMatches(sec, query))
     .sort((a, b) => Number(named(b)) - Number(named(a)));
 }

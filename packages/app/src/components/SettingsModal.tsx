@@ -10,7 +10,7 @@ import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStore } from '../stores/sounds-store';
 import { featureRequestUrl } from '../utils/feedback-url';
-import { isMacPlatform, isPaletteChord } from '../utils/keyboard-shortcut';
+import { isPaletteChord, paletteChord } from '../utils/keyboard-shortcut';
 import {
   allSettingsSections,
   type SettingsSection,
@@ -45,14 +45,14 @@ function SettingsSearch({
   onChange: (value: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
-  const mac = isMacPlatform();
+  const chord = paletteChord();
   return (
     <div className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-2 focus-within:ring-2 focus-within:ring-primary-300">
       <Search className="h-3.5 w-3.5 flex-none text-tertiary" />
       <input
         ref={inputRef}
         aria-label="Search settings"
-        aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
+        aria-keyshortcuts={chord.aria}
         type="text"
         value={value}
         placeholder="Search settings…"
@@ -73,7 +73,7 @@ function SettingsSearch({
         </button>
       ) : (
         <kbd className="flex-none rounded border border-border bg-surface-variant px-1 text-[11px] font-medium text-tertiary">
-          {mac ? '⌘K' : 'Ctrl K'}
+          {chord.label}
         </kbd>
       )}
     </div>
@@ -350,7 +350,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const sections = allSettingsSections(extraSections);
   const unpinned = sections.filter((sec) => !sec.pinned);
   const pinned = sections.filter((sec) => sec.pinned);
-  const allSections = [...unpinned, ...pinned];
   const navButtons = (list: SettingsSection[]) =>
     list.map((sec) => (
       <SectionNavButton
@@ -361,16 +360,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       />
     ));
   const matched = searchSections(sections, query);
-  const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
+  const activeSection = sections.find((sec) => sec.id === active) ?? sections[0];
 
-  const accountSections = allSections.flatMap((sec) =>
+  const accountSections = sections.flatMap((sec) =>
     sec.accountServices?.length
       ? [{ id: sec.id, label: sec.label, services: sec.accountServices }]
       : []
   );
 
   const jumpToSection = (id: string, from?: SettingsSection, service?: string) => {
-    if (!allSections.some((sec) => sec.id === id)) {
+    if (!sections.some((sec) => sec.id === id)) {
       return;
     }
     setQuery('');

@@ -87,6 +87,10 @@ export function isPaletteChord(event: KeyboardEvent, mac = isMacPlatform()): boo
   return mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 }
 
+export function paletteChord(mac = isMacPlatform()): { label: string; aria: string } {
+  return mac ? { label: '⌘ K', aria: 'Meta+K' } : { label: 'Ctrl K', aria: 'Control+K' };
+}
+
 /** The chord when it should open the palette — allowed while typing, where people reach for it. */
 export function isPaletteKeyEvent(event: KeyboardEvent, mac = isMacPlatform()): boolean {
   return isPaletteChord(event, mac) && !event.repeat && !isModalOpen();

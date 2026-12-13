@@ -230,11 +230,11 @@ export function useShortcutAction(id: ShortcutId, run: Run | null): void {
   }, [registry, id, live]);
 }
 
-/** Lets the palette find and open settings while mounted; pass `null` while it cannot. */
-export function useSettingsSearch(search: SettingsSearch | null): void {
+/** Lets the palette find and open settings while mounted. */
+export function useSettingsSearch(search: SettingsSearch): void {
   const registry = useContext(RegistryContext);
   useEffect(() => {
-    if (registry === null || search === null) {
+    if (registry === null) {
       return;
     }
     return registry.registerSettingsSearch(search);
