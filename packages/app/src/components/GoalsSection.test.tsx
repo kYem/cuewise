@@ -193,6 +193,7 @@ describe('GoalsSection - calendar toggle', () => {
     await user.click(screen.getByRole('button', { name: 'View options' }));
     await user.click(screen.getByRole('button', { name: 'Calendar below goals' }));
 
+    expect(updateSettings).toHaveBeenCalledTimes(1);
     expect(updateSettings).toHaveBeenCalledWith({ newTabCalendarPosition: 'above' });
   });
 

@@ -105,7 +105,7 @@ export const Switch: React.FC<SwitchProps> = ({
 }) => (
   <label
     className={cn(
-      'relative inline-flex items-center',
+      'relative inline-flex items-center rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface',
       disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
     )}
   >
@@ -116,11 +116,42 @@ export const Switch: React.FC<SwitchProps> = ({
       aria-label={label}
       disabled={disabled}
       onChange={(e) => onChange(e.target.checked)}
-      className="peer sr-only"
+      className="sr-only"
     />
-    <div className="peer h-6 w-11 rounded-full bg-divider after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-border after:bg-surface after:transition-all after:content-[''] peer-checked:bg-primary-600 peer-checked:after:bg-toggle-knob-on peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300" />
+    <SwitchTrack checked={checked} />
   </label>
 );
+
+const SWITCH_SIZES = {
+  md: { track: 'h-6 w-11', knob: 'h-[18px] w-[18px]', on: 'translate-x-5' },
+  sm: { track: 'h-5 w-9', knob: 'h-3.5 w-3.5', on: 'translate-x-4' },
+} as const;
+
+/** Decorative on/off track (aria-hidden); the surrounding control supplies role and checked state. */
+export const SwitchTrack: React.FC<{ checked: boolean; size?: keyof typeof SWITCH_SIZES }> = ({
+  checked,
+  size = 'md',
+}) => {
+  const s = SWITCH_SIZES[size];
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'relative inline-block flex-shrink-0 rounded-full transition-[background-color,box-shadow] duration-200 ease-out',
+        s.track,
+        checked ? 'bg-toggle-on' : 'shadow-[inset_0_0_0_2px_var(--color-toggle-off)]'
+      )}
+    >
+      <span
+        className={cn(
+          'absolute start-[3px] top-[3px] rounded-full transition-[translate,scale,background-color] duration-200 ease-out',
+          s.knob,
+          checked ? `${s.on} bg-toggle-knob-on shadow-sm` : 'scale-[0.6] bg-toggle-off'
+        )}
+      />
+    </span>
+  );
+};
 
 interface StepperProps {
   value: number;

@@ -38,7 +38,7 @@ describe('ThemeSwitcher — Enhanced glass toggle', () => {
     const { updateSettings } = mockStore({ colorTheme: 'glass', glassEnhanced: false });
     render(<ThemeSwitcher isVisible />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Enhanced glass/ }));
+    fireEvent.click(screen.getByRole('switch', { name: /Enhanced glass/ }));
     expect(updateSettings).toHaveBeenCalledWith({ glassEnhanced: true });
   });
 });

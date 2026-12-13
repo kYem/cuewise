@@ -44,6 +44,7 @@ import { GoalsList } from './GoalsList';
 import { GoalsSourcePicker, goalsSourceIcon } from './GoalsSourcePicker';
 import { NotionGoalsList } from './NotionGoalsList';
 import { StorageIndicator } from './StorageIndicator';
+import { SwitchTrack } from './settings/SettingControls';
 
 const ON_IMAGE_TRIGGER = 'bg-white/10 hover:bg-white/20 text-secondary/80 border-white/10';
 
@@ -84,7 +85,7 @@ function MenuToggleItem({
       onClick={onToggle}
       aria-pressed={active}
       className={cn(
-        'w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors',
+        'menu-row',
         active ? 'bg-primary-50 text-primary-600' : 'text-primary hover:bg-surface-variant'
       )}
     >
@@ -304,7 +305,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                 type="button"
                 onClick={() => handleModeChange(mode)}
                 className={cn(
-                  'w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors',
+                  'menu-row',
                   active
                     ? 'bg-primary-50 text-primary-600'
                     : 'text-primary hover:bg-surface-variant'
@@ -321,9 +322,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
         {calendarFeatureEnabled && (
           <>
             <div className="border-t border-border my-2" />
-            <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-primary">
-              <Calendar className="w-4 h-4" />
-              <span className="flex-1 text-left">Calendar</span>
+            <div className="relative">
               {settings.newTabShowCalendar && (
                 <button
                   type="button"
@@ -336,7 +335,7 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                       ? 'Above goals — move below'
                       : 'Below goals — move above'
                   }
-                  className="flex h-6 w-6 items-center justify-center rounded-md text-secondary transition-colors hover:bg-surface-variant hover:text-primary"
+                  className="focus-ring absolute right-[52px] top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-secondary transition-colors hover:bg-surface-variant hover:text-primary"
                 >
                   {calendarPosition === 'above' ? (
                     <ArrowUp className="w-4 h-4" />
@@ -351,17 +350,11 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
                 role="switch"
                 aria-checked={settings.newTabShowCalendar}
                 aria-label="Show calendar"
-                className={cn(
-                  'relative w-8 h-[18px] rounded-full transition-colors flex-shrink-0',
-                  settings.newTabShowCalendar ? 'bg-primary-fill' : 'bg-divider'
-                )}
+                className="menu-row text-primary hover:bg-surface-variant"
               >
-                <span
-                  className={cn(
-                    'absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform',
-                    settings.newTabShowCalendar && 'translate-x-3.5'
-                  )}
-                />
+                <Calendar className="w-4 h-4" />
+                <span className="flex-1 text-left">Calendar</span>
+                <SwitchTrack checked={settings.newTabShowCalendar} size="sm" />
               </button>
             </div>
           </>
@@ -395,23 +388,11 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
               onClick={handleToggleShowCompleted}
               role="menuitemcheckbox"
               aria-checked={settings.showCompletedGoals}
-              className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors text-primary hover:bg-surface-variant"
+              className="menu-row text-primary hover:bg-surface-variant"
             >
               <Eye className="w-4 h-4" />
               <span className="flex-1 text-left">Show completed</span>
-              <span
-                className={cn(
-                  'relative w-8 h-[18px] rounded-full transition-colors flex-shrink-0',
-                  settings.showCompletedGoals ? 'bg-primary-fill' : 'bg-divider'
-                )}
-              >
-                <span
-                  className={cn(
-                    'absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform',
-                    settings.showCompletedGoals && 'translate-x-3.5'
-                  )}
-                />
-              </span>
+              <SwitchTrack checked={settings.showCompletedGoals} size="sm" />
             </button>
 
             {recentIncompleteCount > 0 && (
