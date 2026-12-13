@@ -192,13 +192,27 @@ test('control: with no session, new mail notifies and chimes', async () => {
 test('the offscreen page loads the bundled arrival sound when asked to chime', async () => {
   const page = await session.context.newPage();
   await page.goto(`chrome-extension://${session.extensionId}/offscreen.html`);
+  const loadErrors: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Error loading notification sound')) {
+      loadErrors.push(message.text());
+    }
+  });
   const sound = page.waitForResponse((response) => /\/arrival-[^/]+\.mp3$/.test(response.url()));
 
   await session.worker.evaluate(() =>
     chrome.runtime.sendMessage({ type: 'inbox-chime', sound: 'arrival' })
   );
 
-  expect((await sound).status()).toBe(200);
+  const response = await sound;
+  expect(response.status()).toBe(200);
+  const decodedSeconds = await page.evaluate(async (url) => {
+    const file = await fetch(url);
+    const decoded = await new AudioContext().decodeAudioData(await file.arrayBuffer());
+    return decoded.duration;
+  }, response.url());
+  expect(decodedSeconds).toBeGreaterThan(1);
+  expect(loadErrors).toEqual([]);
 });
 
 test('a session started from the timer holds mail, even after a new tab opens', async () => {

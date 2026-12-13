@@ -3,6 +3,8 @@ import {
   type ConceptTemplate,
   FOCUS_IMAGE_CATEGORY_IDS,
   type FocusImageCategory,
+  type InboxSoundType,
+  type NotificationSoundType,
   type QuoteCategory,
   type ReminderActiveHours,
   type ReminderCategory,
@@ -237,9 +239,7 @@ export const NOTIFICATION_SOUNDS = {
   bell: 'Bell',
   digital: 'Digital',
   gentle: 'Gentle',
-} as const;
-
-export type NotificationSoundType = keyof typeof NOTIFICATION_SOUNDS;
+} as const satisfies Record<NotificationSoundType, string>;
 
 const { none, ...sharedSounds } = NOTIFICATION_SOUNDS;
 
@@ -247,9 +247,7 @@ export const INBOX_SOUNDS = {
   none,
   arrival: 'Arrival',
   ...sharedSounds,
-} as const satisfies Record<Settings['inboxSound'], string>;
-
-export type InboxSoundType = keyof typeof INBOX_SOUNDS;
+} as const satisfies Record<InboxSoundType, string>;
 
 // Default YouTube playlists for Pomodoro music (curated focus music)
 // Each playlist includes a firstVideoId for proper embed support

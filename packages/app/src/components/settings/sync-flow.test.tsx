@@ -1,11 +1,11 @@
-import { defaultSettings } from '@cuewise/test-utils';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from '../../App';
 import { FakeSyncController } from '../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../../sync/sync-controller';
 import { setReducedMotion } from '../__fixtures__/motion.fixtures';
+import { sectionProps } from './__fixtures__/section-props.fixtures';
 import {
   RECOVERY_CODE as CODE,
   cloudSyncSwitch,
@@ -13,22 +13,8 @@ import {
   openDeviceName,
 } from './__fixtures__/sync-settings.fixtures';
 import { SyncSettingsSectionComponent } from './SyncSettingsSection';
-import type { SettingsSectionProps } from './settings-types';
 
 const DISABLE_MESSAGE = 'Signing in again here will need your recovery code.';
-
-function sectionProps(overrides: Partial<SettingsSectionProps> = {}): SettingsSectionProps {
-  return {
-    s: defaultSettings,
-    set: vi.fn(),
-    filter: '',
-    onReset: vi.fn(),
-    onOpenSoundsPanel: vi.fn(),
-    onOpenSection: vi.fn(),
-    accountSections: [],
-    ...overrides,
-  };
-}
 
 function renderSection(controller: FakeSyncController) {
   return render(

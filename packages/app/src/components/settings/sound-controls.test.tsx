@@ -1,20 +1,10 @@
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeAudio } from '../../utils/__fixtures__/sounds.fixtures';
-import type { SettingsSectionProps } from './settings-types';
+import { sectionProps } from './__fixtures__/section-props.fixtures';
 import { INBOX_SOUND_OPTIONS, PlayButton, SOUND_OPTIONS } from './sound-controls';
-
-const sectionProps: SettingsSectionProps = {
-  s: { ...defaultSettings, inboxSound: 'arrival', pomodoroCompletionSound: 'bell' },
-  set: vi.fn(),
-  filter: '',
-  onReset: vi.fn(),
-  onOpenSoundsPanel: vi.fn(),
-  onOpenSection: vi.fn(),
-  accountSections: [],
-};
 
 describe('sound options', () => {
   it('offers Arrival for new mail', () => {
@@ -56,7 +46,7 @@ describe('sound previews in settings', () => {
     const started = installFakeAudio();
     const { createInboxSettingsSection } = await import('./InboxSettingsSection');
     const Section = createInboxSettingsSection({}).component;
-    render(<Section {...sectionProps} />);
+    render(<Section {...sectionProps({ s: { ...defaultSettings, inboxSound: 'arrival' } })} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Preview sound' }));
 
@@ -68,10 +58,15 @@ describe('sound previews in settings', () => {
     const started = installFakeAudio();
     const { SETTINGS_SECTIONS } = await import('./SettingsSections');
     const Section = SETTINGS_SECTIONS.filter((section) => section.id === 'sound')[0].component;
-    render(<Section {...sectionProps} />);
+    render(
+      <Section {...sectionProps({ s: { ...defaultSettings, pomodoroCompletionSound: 'bell' } })} />
+    );
 
-    const [, completion] = screen.getAllByRole('button', { name: 'Preview sound' });
-    await userEvent.click(completion);
+    const row = screen.getByLabelText('Completion sound').closest('[data-setting-row]');
+    expect(row).toBeInstanceOf(HTMLElement);
+    await userEvent.click(
+      within(row as HTMLElement).getByRole('button', { name: 'Preview sound' })
+    );
 
     await vi.waitFor(() => expect(started).toHaveLength(1));
     expect(started[0].url).toContain('bell-completion');

@@ -1,10 +1,8 @@
-import { NOTIFICATION_SOUNDS, type NotificationSoundType } from '@cuewise/shared';
+import { NOTIFICATION_SOUND_IDS } from '@cuewise/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeAudio } from './__fixtures__/sounds.fixtures';
 
-const soundTypes = (Object.keys(NOTIFICATION_SOUNDS) as NotificationSoundType[]).filter(
-  (soundType) => soundType !== 'none'
-);
+const soundTypes = NOTIFICATION_SOUND_IDS.filter((soundType) => soundType !== 'none');
 const everySound = soundTypes.flatMap((soundType) =>
   (['start', 'completion'] as const).map((kind) => ({ soundType, kind }))
 );

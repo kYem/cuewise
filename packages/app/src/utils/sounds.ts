@@ -17,7 +17,7 @@ interface Sound {
   lastNoteAt: number;
 }
 
-const SOUNDS: Record<SoundType, Record<SoundKind, Sound>> = {
+const RECORDINGS: Record<SoundType, Record<SoundKind, Sound>> = {
   gentle: {
     start: { url: gentleStart, lastNoteAt: 0.15 },
     completion: { url: gentleCompletion, lastNoteAt: 0.32 },
@@ -36,12 +36,8 @@ const SOUNDS: Record<SoundType, Record<SoundKind, Sound>> = {
   },
 };
 
-const INBOX_SOUNDS: Record<Exclude<InboxSoundType, 'none'>, Sound> = {
+const INBOX_ONLY_RECORDINGS: Record<Exclude<InboxSoundType, NotificationSoundType>, Sound> = {
   arrival: { url: arrival, lastNoteAt: 0.48 },
-  gentle: SOUNDS.gentle.start,
-  chime: SOUNDS.chime.start,
-  bell: SOUNDS.bell.start,
-  digital: SOUNDS.digital.start,
 };
 
 const SCHEDULING_LEAD = 0.03;
@@ -151,8 +147,8 @@ const request = (sound: Sound, kind: SoundKind): void => {
 };
 
 export const previewSound = (soundType: string, kind: SoundKind): void => {
-  if (isKeyOf(SOUNDS, soundType)) {
-    request(SOUNDS[soundType][kind], kind);
+  if (isKeyOf(RECORDINGS, soundType)) {
+    request(RECORDINGS[soundType][kind], kind);
   }
 };
 
@@ -165,7 +161,9 @@ export const playCompletionSound = (soundType: NotificationSoundType = 'gentle')
 };
 
 export const playInboxSound = (soundType: InboxSoundType): void => {
-  if (isKeyOf(INBOX_SOUNDS, soundType)) {
-    request(INBOX_SOUNDS[soundType], 'start');
+  if (isKeyOf(INBOX_ONLY_RECORDINGS, soundType)) {
+    request(INBOX_ONLY_RECORDINGS[soundType], 'start');
+    return;
   }
+  previewSound(soundType, 'start');
 };
