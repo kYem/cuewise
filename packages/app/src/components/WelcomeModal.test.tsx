@@ -166,7 +166,7 @@ describe('WelcomeModal', () => {
     expect(onSignIn).toHaveBeenCalledTimes(1);
   });
 
-  it('finishes onboarding when sign-in is chosen, so the welcome never comes back', async () => {
+  it('closes the welcome when sign-in is chosen', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     mockWidgetPickerStores();
