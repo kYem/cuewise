@@ -1,4 +1,4 @@
-import { logger, type Settings } from '@cuewise/shared';
+import { APP_LINKS, logger, type Settings } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { ArrowRight, Check, Search, X } from 'lucide-react';
 import type React from 'react';
@@ -511,7 +511,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <span>
               {__APP_NAME__}{' '}
               <a
-                href="https://github.com/kYem/cuewise/blob/main/apps/browser-extension/CHANGELOG.md"
+                href={APP_LINKS.whatsNew}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary transition-colors hover:underline"

@@ -569,6 +569,7 @@ export interface Settings {
   reviewPromptDismissed: boolean; // Never surface the review prompt again (default false)
   reviewPromptCount: number; // Times the review prompt has been shown (default 0)
   reviewPromptLastShownAt: string | null; // yyyy-MM-dd day-string of the last show; drives the 7-day gap (default null)
+  whatsNewSeenId: string | null; // Id of the newest "What's new" notice already seen or skipped (default null)
   // Concept cards (spaced repetition)
   conceptCardsEnabled: boolean; // Master toggle; stays invisible until a card exists (default true)
   conceptCadence: ConceptCadence; // How often a due card surfaces in the rotation (default 'third')

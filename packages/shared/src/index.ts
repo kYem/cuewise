@@ -59,5 +59,6 @@ export * from './time-format';
 export * from './types';
 // Export weather helpers (WMO mapping, hour sampling, unit resolution)
 export * from './weather-utils';
+export * from './whats-new';
 // Export world clock helpers (zone times, offsets, offline zone search)
 export * from './world-clock';

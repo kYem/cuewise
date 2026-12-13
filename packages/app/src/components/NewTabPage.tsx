@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useConceptNudge } from '../hooks/useConceptNudge';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
+import { useWhatsNew } from '../hooks/useWhatsNew';
 import type { NotionHost } from '../notion/notion-host';
 import { useSettingsSearch, useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
@@ -58,6 +59,7 @@ import {
 import { CLOUD_SYNC_SECTION_ID } from './settings/SyncSettingsSection';
 import { WeatherWidget } from './WeatherWidget';
 import { WelcomeModal } from './WelcomeModal';
+import { WhatsNewNotice } from './WhatsNewNotice';
 import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
 import { offeredHomeWidgets } from './widgets/widget-catalog';
@@ -116,6 +118,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const reviewPromptLastShownAt = useSettingsStore(
     (state) => state.settings.reviewPromptLastShownAt
   );
+  const whatsNewSeenId = useSettingsStore((state) => state.settings.whatsNewSeenId);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
   const pomodoroStatus = usePomodoroStore((state) => state.status);
@@ -156,8 +159,14 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     };
   }, []);
 
-  const reviewPrompt = useReviewPrompt({
+  const whatsNew = useWhatsNew({
     ready: !settingsLoading,
+    hasSeenOnboarding,
+    seenId: whatsNewSeenId,
+    updateSettings,
+  });
+  const reviewPrompt = useReviewPrompt({
+    ready: !settingsLoading && !whatsNew.isVisible,
     pomodoroIdle: pomodoroStatus === 'idle',
     hasSeenOnboarding,
     goals,
@@ -172,7 +181,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     [quotes]
   );
   const conceptNudge = useConceptNudge({
-    ready: !settingsLoading && !conceptsLoading,
+    ready: !settingsLoading && !conceptsLoading && !whatsNew.isVisible,
     enabled: conceptCardsEnabled,
     conceptCount: conceptCards.length,
     totalQuoteViews,
@@ -547,6 +556,12 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           <div className="max-w-4xl mx-auto">
             <GoalsSection notionHost={notionHost} onOpenIntegrations={handleOpenIntegrations} />
           </div>
+
+          {whatsNew.isVisible && (
+            <div className="flex justify-center">
+              <WhatsNewNotice onSeen={whatsNew.markSeen} />
+            </div>
+          )}
 
           {conceptNudge.isVisible && (
             <div className="flex justify-center">
