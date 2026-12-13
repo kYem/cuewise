@@ -2,8 +2,11 @@ import {
   CATEGORY_COLORS,
   formatFocusTime,
   getMostViewedCategory,
+  type InsightsData,
+  type PostureSummary,
   QUOTE_CATEGORIES,
 } from '@cuewise/shared';
+import { cn } from '@cuewise/ui';
 import {
   Award,
   Calendar,
@@ -26,9 +29,75 @@ import { GoalCompletionChart } from './GoalCompletionChart';
 import { HabitsSection } from './HabitsSection';
 import { ImportControls } from './ImportControls';
 import { PageHeader } from './PageHeader';
-import { PomodoroHeatmap } from './PomodoroHeatmap';
+import { type StatFigure, StatFigures } from './StatFigures';
 import { StorageIndicator } from './StorageIndicator';
 import { TrendChart } from './TrendChart';
+
+type InsightsTab = 'overview' | 'analytics' | 'concepts' | 'exports';
+
+function days(count: number): string {
+  return `${count} ${count === 1 ? 'day' : 'days'}`;
+}
+
+function buildTodayFigures(
+  insights: InsightsData,
+  postureSummary: PostureSummary | null
+): StatFigure[] {
+  const figures: StatFigure[] = [
+    {
+      label: 'Focus Time Today',
+      value: formatFocusTime(insights.focusTimeToday),
+      icon: Clock,
+      detail: `${formatFocusTime(insights.focusTimeThisWeek)} this week`,
+    },
+    {
+      label: 'Pomodoros Today',
+      value: insights.pomodorosCompletedToday,
+      icon: Calendar,
+      detail: 'Focus sessions completed',
+    },
+    {
+      label: 'Goals Today',
+      value: insights.goalsCompletedToday,
+      icon: Target,
+      detail: `${insights.goalsCompletedThisWeek} this week · ${insights.goalsCompletedThisMonth} this month`,
+    },
+    {
+      label: 'Current Streak',
+      value: insights.streak.current,
+      icon: Flame,
+      highlightIcon: insights.streak.current > 0,
+      detail: `Longest: ${days(insights.streak.longest)}`,
+    },
+  ];
+  if (insights.activeGoals !== undefined) {
+    figures.push({
+      label: 'Active Goals',
+      value: insights.activeGoals,
+      icon: Flag,
+      detail: `${insights.avgGoalProgress ?? 0}% average progress`,
+    });
+  }
+  if (postureSummary) {
+    figures.push({
+      label: 'Upright Today',
+      value: postureSummary.todayPercent === null ? '—' : `${postureSummary.todayPercent}%`,
+      icon: PersonStanding,
+      detail: `${
+        postureSummary.sevenDayPercent === null
+          ? 'No week data yet'
+          : `7-day avg ${postureSummary.sevenDayPercent}%`
+      } · ${postureSummary.trackedHoursToday}h tracked`,
+    });
+  }
+  figures.push({
+    label: 'Quotes Viewed',
+    value: insights.totalQuotesViewed,
+    icon: TrendingUp,
+    detail: `${insights.quotesViewedThisWeek} this week`,
+  });
+  return figures;
+}
 
 export const InsightsPage: React.FC = () => {
   const {
@@ -48,9 +117,7 @@ export const InsightsPage: React.FC = () => {
     executeImport,
     clearImportValidation,
   } = useInsightsStore();
-  const [activeTab, setActiveTab] = useState<'overview' | 'analytics' | 'concepts' | 'exports'>(
-    'overview'
-  );
+  const [activeTab, setActiveTab] = useState<InsightsTab>('overview');
   const conceptCards = useConceptCardsStore((state) => state.cards);
   const initializeConcepts = useConceptCardsStore((state) => state.initialize);
   const conceptsEnabled = useSettingsStore((state) => state.settings.conceptCardsEnabled);
@@ -91,6 +158,13 @@ export const InsightsPage: React.FC = () => {
   }
 
   const mostViewedCategory = getMostViewedCategory(insights.categoryViewCounts);
+  const todayFigures = buildTodayFigures(insights, postureSummary);
+  const tabs: { id: InsightsTab; label: string }[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'analytics', label: 'Advanced Analytics' },
+    ...(showConcepts ? [{ id: 'concepts' as const, label: 'Concepts' }] : []),
+    { id: 'exports', label: 'Exports' },
+  ];
 
   // Calculate max count for category heatmap scaling
   const maxCategoryCount = Math.max(...Object.values(insights.categoryViewCounts));
@@ -104,168 +178,33 @@ export const InsightsPage: React.FC = () => {
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex gap-2 mb-8">
-          <button
-            type="button"
-            onClick={() => setActiveTab('overview')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'overview'
-                ? 'bg-surface text-primary-600 shadow-lg'
-                : 'bg-surface/50 text-secondary hover:bg-surface/80'
-            }`}
-          >
-            Overview
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('analytics')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'analytics'
-                ? 'bg-surface text-primary-600 shadow-lg'
-                : 'bg-surface/50 text-secondary hover:bg-surface/80'
-            }`}
-          >
-            Advanced Analytics
-          </button>
-          {showConcepts ? (
+        <div className="mb-8 inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-variant p-1">
+          {tabs.map((tab) => (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => setActiveTab('concepts')}
-              className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-                activeTab === 'concepts'
-                  ? 'bg-surface text-primary-600 shadow-lg'
-                  : 'bg-surface/50 text-secondary hover:bg-surface/80'
-              }`}
+              aria-pressed={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                'whitespace-nowrap rounded-full px-3 sm:px-4 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                activeTab === tab.id
+                  ? 'bg-surface text-primary shadow-sm'
+                  : 'text-secondary hover:text-primary'
+              )}
             >
-              Concepts
+              {tab.label}
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => setActiveTab('exports')}
-            className={`px-6 py-3 rounded-lg font-semibold transition-all ${
-              activeTab === 'exports'
-                ? 'bg-surface text-primary-600 shadow-lg'
-                : 'bg-surface/50 text-secondary hover:bg-surface/80'
-            }`}
-          >
-            Exports
-          </button>
+          ))}
         </div>
 
         {activeTab === 'overview' && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
-              <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-orange-100 rounded-lg">
-                    <Flame className="w-6 h-6 text-orange-600" />
-                  </div>
-                  <span className="text-3xl font-bold text-orange-600">
-                    {insights.streak.current}
-                  </span>
-                </div>
-                <h3 className="text-secondary text-sm font-medium mb-1">Current Streak</h3>
-                <p className="text-xs text-tertiary">Longest: {insights.streak.longest} days</p>
-              </div>
-
-              <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-primary-600/10 rounded-lg">
-                    <Target className="w-6 h-6 text-primary-600" />
-                  </div>
-                  <span className="text-3xl font-bold text-primary-600">
-                    {insights.goalsCompletedToday}
-                  </span>
-                </div>
-                <h3 className="text-secondary text-sm font-medium mb-1">Goals Today</h3>
-                <p className="text-xs text-tertiary">
-                  This week: {insights.goalsCompletedThisWeek} | Month:{' '}
-                  {insights.goalsCompletedThisMonth}
-                </p>
-              </div>
-
-              {insights.activeGoals !== undefined && (
-                <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="p-3 bg-purple-100 rounded-lg">
-                      <Flag className="w-6 h-6 text-purple-600" />
-                    </div>
-                    <span className="text-3xl font-bold text-purple-600">
-                      {insights.activeGoals}
-                    </span>
-                  </div>
-                  <h3 className="text-secondary text-sm font-medium mb-1">Active Goals</h3>
-                  <p className="text-xs text-tertiary">
-                    {insights.avgGoalProgress ?? 0}% avg progress |{' '}
-                    {insights.goalsCompletedThisMonth ?? 0} completed this month
-                  </p>
-                </div>
-              )}
-
-              <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-primary-600/10 rounded-lg">
-                    <Calendar className="w-6 h-6 text-primary-600" />
-                  </div>
-                  <span className="text-3xl font-bold text-primary-600">
-                    {insights.pomodorosCompletedToday}
-                  </span>
-                </div>
-                <h3 className="text-secondary text-sm font-medium mb-1">Pomodoros Today</h3>
-                <p className="text-xs text-tertiary">Focus sessions completed</p>
-              </div>
-
-              {postureSummary && (
-                <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
-                      <PersonStanding className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <span className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-                      {postureSummary.todayPercent !== null
-                        ? `${postureSummary.todayPercent}%`
-                        : '—'}
-                    </span>
-                  </div>
-                  <h3 className="text-secondary text-sm font-medium mb-1">Upright Today</h3>
-                  <p className="text-xs text-tertiary">
-                    {postureSummary.sevenDayPercent !== null
-                      ? `7-day avg ${postureSummary.sevenDayPercent}%`
-                      : 'No week data yet'}{' '}
-                    | {postureSummary.trackedHoursToday}h tracked
-                  </p>
-                </div>
-              )}
-
-              <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-primary-600/10 rounded-lg">
-                    <TrendingUp className="w-6 h-6 text-primary-600" />
-                  </div>
-                  <span className="text-3xl font-bold text-primary-600">
-                    {insights.totalQuotesViewed}
-                  </span>
-                </div>
-                <h3 className="text-secondary text-sm font-medium mb-1">Quotes Viewed</h3>
-                <p className="text-xs text-tertiary">This week: {insights.quotesViewedThisWeek}</p>
-              </div>
-
-              <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="p-3 bg-primary-600/10 rounded-lg">
-                    <Clock className="w-6 h-6 text-primary-600" />
-                  </div>
-                  <span className="text-3xl font-bold text-primary-600">
-                    {formatFocusTime(insights.focusTimeToday)}
-                  </span>
-                </div>
-                <h3 className="text-secondary text-sm font-medium mb-1">Focus Time Today</h3>
-                <p className="text-xs text-tertiary">
-                  This week: {formatFocusTime(insights.focusTimeThisWeek)}
-                </p>
-              </div>
-            </div>
+            <section
+              aria-label="Today at a glance"
+              className="bg-surface rounded-xl shadow-lg p-6 sm:p-8 mb-8"
+            >
+              <StatFigures figures={todayFigures} />
+            </section>
 
             {analytics ? (
               <FocusHeatmap data={analytics.pomodoroHeatmap.weekdayHourDistribution} />
@@ -290,7 +229,8 @@ export const InsightsPage: React.FC = () => {
                     <span className="font-bold text-primary-700">
                       {QUOTE_CATEGORIES[mostViewedCategory.category]}
                     </span>{' '}
-                    with {mostViewedCategory.count} views
+                    with {mostViewedCategory.count}{' '}
+                    {mostViewedCategory.count === 1 ? 'view' : 'views'}
                   </p>
                 </div>
               )}
@@ -370,8 +310,6 @@ export const InsightsPage: React.FC = () => {
               }))}
               metric="pomodoros"
             />
-
-            <PomodoroHeatmap data={analytics.pomodoroHeatmap} />
           </div>
         )}
 

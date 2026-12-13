@@ -1,5 +1,5 @@
 import { configurePlatform } from '@cuewise/shared';
-import { createSettingsStoreMock, reminderFactory } from '@cuewise/test-utils';
+import { createSelectorMock, createSettingsStoreMock, reminderFactory } from '@cuewise/test-utils';
 import { fakeNotifier } from '@cuewise/test-utils/mocks';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,20 +25,23 @@ function mockReminderStore(overrides: Record<string, unknown> = {}) {
     category: 'productivity',
     dueDate: new Date(Date.now() + 3 * HOUR_MS).toISOString(),
   });
-  vi.mocked(useReminderStore).mockReturnValue({
-    upcomingReminders: [upcoming],
-    overdueReminders: [],
-    reminders: [upcoming],
-    toggleReminder: vi.fn(),
-    deleteReminder: vi.fn(),
-    snoozeReminder: vi.fn(),
-    setReminderPaused: vi.fn(),
-    fireDueReminders: vi.fn(),
-    initialize: vi.fn().mockResolvedValue(undefined),
-    isLoading: false,
-    error: null,
-    ...overrides,
-  });
+  vi.mocked(useReminderStore).mockImplementation(
+    createSelectorMock({
+      upcomingReminders: [upcoming],
+      overdueReminders: [],
+      reminders: [upcoming],
+      toggleReminder: vi.fn(),
+      deleteReminder: vi.fn(),
+      snoozeReminder: vi.fn(),
+      setReminderPaused: vi.fn(),
+      fireDueReminders: vi.fn(),
+      initialize: vi.fn().mockResolvedValue(undefined),
+      isLoading: false,
+      error: null,
+      habitHistory: [],
+      ...overrides,
+    })
+  );
 }
 
 // The widget reads settings via selectors, so the mock must apply the selector.
@@ -102,6 +105,25 @@ describe('ReminderWidget', () => {
 
     fireEvent.mouseDown(document.body);
     expect(screen.queryByText(/habits ·/)).not.toBeInTheDocument();
+  });
+
+  it('stays open when a habit stats card is pressed', async () => {
+    const habit = reminderFactory.build({
+      id: 'habit-1',
+      text: 'Drink water',
+      category: 'health',
+      dueDate: new Date(Date.now() + HOUR_MS).toISOString(),
+      recurring: { frequency: 'interval', intervalMinutes: 30 },
+    });
+    mockReminderStore({ upcomingReminders: [habit], reminders: [habit] });
+    mockSettings('composed', false);
+
+    render(<ReminderWidget />);
+    expandPanel();
+    fireEvent.focus(screen.getByRole('button', { name: 'Mark Drink water done' }));
+    fireEvent.mouseDown(await screen.findByRole('link', { name: 'View in Insights' }));
+
+    expect(screen.getByText(/habits ·/)).toBeInTheDocument();
   });
 
   it('stays open on an outside click when pinned', () => {

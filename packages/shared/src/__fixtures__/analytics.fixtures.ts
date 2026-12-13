@@ -166,34 +166,6 @@ export function createTrendTestGoals(days: number): Goal[] {
   return goals;
 }
 
-/**
- * Create pomodoro sessions with consistent hours for heatmap testing
- */
-export function createHeatmapTestSessions(): PomodoroSession[] {
-  const sessions: PomodoroSession[] = [];
-  const today = new Date();
-
-  // Create sessions at specific hours to test heatmap
-  const hours = [9, 9, 14, 14, 14, 16]; // 9 AM (2x), 2 PM (3x), 4 PM (1x)
-
-  hours.forEach((hour, index) => {
-    const date = new Date(today);
-    date.setHours(hour, 0, 0, 0);
-    date.setDate(date.getDate() - (index % 5)); // Spread across week
-
-    sessions.push({
-      id: `session-${index}`,
-      startedAt: date.toISOString(),
-      completedAt: new Date(date.getTime() + 25 * 60 * 1000).toISOString(),
-      interrupted: false,
-      duration: 25,
-      type: 'work',
-    });
-  });
-
-  return sessions;
-}
-
 /** A local-time work session at `hour` on 2026-07-{day} (the 6th is a Monday). */
 export function workSessionAt(day: number, hour: number, minute = 0): PomodoroSession {
   const startedAt = new Date(2026, 6, day, hour, minute);

@@ -8,6 +8,7 @@ import {
 } from '@cuewise/shared';
 import { CheckCircle2, Flame, TrendingUp } from 'lucide-react';
 import { HabitDayStrip } from './reminders/HabitDayStrip';
+import { StatFigures } from './StatFigures';
 
 const COLUMN_LABEL = 'text-xs text-tertiary';
 const ROW_CELL = 'border-t border-border/60 py-3.5';
@@ -44,64 +45,41 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
       : Math.round(rated.reduce((sum, rate) => sum + rate, 0) / rated.length);
 
   return (
-    <>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div
-          data-testid="habit-kept-tile"
-          className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <span className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-              {dueToday === 0 ? '—' : `${keptToday}/${dueToday}`}
-            </span>
-          </div>
-          <h3 className="text-secondary text-sm font-medium mb-1">Kept Today</h3>
-          <p className="text-xs text-tertiary">
-            {dueToday === 0 ? 'No habits due today' : 'Habits whose day is already done'}
-          </p>
-        </div>
-        <div
-          data-testid="habit-streak-tile"
-          className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-orange-100 rounded-lg">
-              <Flame className="w-6 h-6 text-orange-600" />
-            </div>
-            <span className="text-3xl font-bold text-orange-600">
-              {hasStreak ? steadiest.stats.current : '—'}
-            </span>
-          </div>
-          <h3 className="text-secondary text-sm font-medium mb-1">Longest Running Streak</h3>
-          <p className="text-xs text-tertiary">
-            {hasStreak
-              ? `${steadiest.reminder.text} · best this year: ${steadiest.stats.best} days`
-              : 'No streak yet'}
-          </p>
-        </div>
-        <div className="bg-surface rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-3 bg-primary-600/10 rounded-lg">
-              <TrendingUp className="w-6 h-6 text-primary-600" />
-            </div>
-            <span className="text-3xl font-bold text-primary-600">
-              {consistency === null ? '—' : `${consistency}%`}
-            </span>
-          </div>
-          <h3 className="text-secondary text-sm font-medium mb-1">30-Day Consistency</h3>
-          <p className="text-xs text-tertiary">Average across your habits</p>
-        </div>
+    <section className="bg-surface rounded-xl shadow-lg p-8 mb-8">
+      <div className="flex items-center gap-3 mb-6">
+        <Flame className="w-6 h-6 text-primary-600" />
+        <h2 className="text-2xl font-bold text-primary">Habits</h2>
       </div>
-
-      <section className="bg-surface rounded-xl shadow-lg p-8 mb-8">
-        <div className="flex items-center gap-3 mb-6">
-          <Flame className="w-6 h-6 text-primary-600" />
-          <h2 className="text-2xl font-bold text-primary">Habits</h2>
-        </div>
-        <div className="grid grid-cols-[minmax(0,12rem)_5rem_6rem_9rem_minmax(0,1fr)] items-center gap-x-6">
+      <StatFigures
+        className="mb-8"
+        figures={[
+          {
+            label: 'Kept Today',
+            value: dueToday === 0 ? '—' : `${keptToday}/${dueToday}`,
+            icon: CheckCircle2,
+            detail: dueToday === 0 ? 'No habits due today' : 'Habits whose day is already done',
+            testId: 'habit-kept-tile',
+          },
+          {
+            label: 'Longest Running Streak',
+            value: hasStreak ? steadiest.stats.current : '—',
+            icon: Flame,
+            highlightIcon: hasStreak,
+            detail: hasStreak
+              ? `${steadiest.reminder.text} · best this year: ${steadiest.stats.best} days`
+              : 'No streak yet',
+            testId: 'habit-streak-tile',
+          },
+          {
+            label: '30-Day Consistency',
+            value: consistency === null ? '—' : `${consistency}%`,
+            icon: TrendingUp,
+            detail: 'Average across your habits',
+          },
+        ]}
+      />
+      <div className="-mx-2 overflow-x-auto px-2">
+        <div className="grid min-w-[40rem] grid-cols-[minmax(0,12rem)_5rem_6rem_9rem_minmax(0,1fr)] items-center gap-x-6">
           <span className={COLUMN_LABEL}>Habit</span>
           <span className={COLUMN_LABEL}>Streak</span>
           <span className={COLUMN_LABEL}>Best this year</span>
@@ -114,9 +92,9 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
             <HabitRowCells key={reminder.id} reminder={reminder} stats={stats} />
           ))}
         </div>
-        {chromeSyncOn && <p className="mt-4 text-xs text-tertiary">{HABIT_HISTORY_SYNC_NOTICE}</p>}
-      </section>
-    </>
+      </div>
+      {chromeSyncOn && <p className="mt-4 text-xs text-tertiary">{HABIT_HISTORY_SYNC_NOTICE}</p>}
+    </section>
   );
 }
 

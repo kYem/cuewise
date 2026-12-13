@@ -412,53 +412,12 @@ export function calculateGoalCompletionRate(goals: Goal[]): GoalCompletionRate {
  * Calculate pomodoro heatmap data
  */
 export function calculatePomodoroHeatmap(sessions: PomodoroSession[]): PomodoroHeatmapData {
-  const workSessions = sessions.filter(isCompletedWorkSession);
-
-  // Initialize distributions
-  const hourlyDistribution: Record<number, number> = {};
-  const dailyDistribution: Record<string, number> = {};
-  const weekdayDistribution: Record<number, number> = {};
   const weekdayHourDistribution = Array.from({ length: 7 }, () => new Array<number>(24).fill(0));
-
-  // Initialize all hours (0-23)
-  for (let i = 0; i < 24; i++) {
-    hourlyDistribution[i] = 0;
-  }
-
-  // Initialize all weekdays (0-6)
-  for (let i = 0; i < 7; i++) {
-    weekdayDistribution[i] = 0;
-  }
-
-  // Process each session
-  workSessions.forEach((session) => {
+  for (const session of sessions.filter(isCompletedWorkSession)) {
     const sessionDate = sessionDateOf(session);
-    const hour = getHours(sessionDate);
-    const weekday = getDay(sessionDate);
-    const dateStr = format(sessionDate, 'yyyy-MM-dd');
-
-    // Increment distributions
-    hourlyDistribution[hour] = (hourlyDistribution[hour] || 0) + 1;
-    weekdayDistribution[weekday] = (weekdayDistribution[weekday] || 0) + 1;
-    dailyDistribution[dateStr] = (dailyDistribution[dateStr] || 0) + 1;
-    weekdayHourDistribution[weekday][hour] += 1;
-  });
-
-  // Find top 3 most productive hours
-  const hourCounts = Object.entries(hourlyDistribution)
-    .map(([hour, count]) => ({ hour: Number(hour), count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 3);
-
-  const productiveHours = hourCounts.map((h) => h.hour);
-
-  return {
-    hourlyDistribution,
-    dailyDistribution,
-    weekdayDistribution,
-    weekdayHourDistribution,
-    productiveHours,
-  };
+    weekdayHourDistribution[getDay(sessionDate)][getHours(sessionDate)] += 1;
+  }
+  return { weekdayHourDistribution };
 }
 
 /** Fewer focus sessions than this is too little to call a pattern. */

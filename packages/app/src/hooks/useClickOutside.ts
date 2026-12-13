@@ -1,17 +1,29 @@
-import { type RefObject, useEffect, useEffectEvent } from 'react';
+import {
+  type MouseEvent as ReactMouseEvent,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from 'react';
 
 type ElementRef = RefObject<Element | null>;
 
 /**
  * Calls `onClickOutside` on a document mousedown that lands in none of `refs`,
- * blurring focus inside them first.
+ * blurring focus inside them first. Pass the returned `onMouseDownCapture` to a
+ * container to also count presses in portals rendered from inside it.
  */
 export function useClickOutside(
   refs: ElementRef | readonly ElementRef[],
   onClickOutside: () => void,
   enabled = true
-): void {
+): { onMouseDownCapture: (event: ReactMouseEvent) => void } {
+  const pressFromInsideTree = useRef<Event | null>(null);
+
   const handleMouseDown = useEffectEvent((event: MouseEvent) => {
+    if (pressFromInsideTree.current === event) {
+      return;
+    }
     const list = Array.isArray(refs) ? refs : [refs];
     const isInside = (node: Node) => list.some((ref) => ref.current?.contains(node));
     if (isInside(event.target as Node)) {
@@ -32,4 +44,10 @@ export function useClickOutside(
     document.addEventListener('mousedown', handleMouseDown);
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, [enabled]);
+
+  return {
+    onMouseDownCapture: (event) => {
+      pressFromInsideTree.current = event.nativeEvent;
+    },
+  };
 }

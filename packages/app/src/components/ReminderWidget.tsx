@@ -91,7 +91,7 @@ export const ReminderWidget: React.FC = () => {
   // Collapse on outside click — but not while a reminder modal (add / edit /
   // manage) is open, so opening the add form keeps the alerts card in place.
   const anyModalOpen = isAddModalOpen || editingReminderId !== null || showAllModal;
-  useClickOutside(
+  const widgetPresses = useClickOutside(
     widgetRef,
     () => setIsExpanded(false),
     isExpanded && !anyModalOpen && !reminderPanelPinned
@@ -157,6 +157,7 @@ export const ReminderWidget: React.FC = () => {
     <>
       <div
         ref={widgetRef}
+        onMouseDownCapture={widgetPresses.onMouseDownCapture}
         className={cn('fixed bottom-4 z-40 transition-all duration-200', rightPosition)}
       >
         <button

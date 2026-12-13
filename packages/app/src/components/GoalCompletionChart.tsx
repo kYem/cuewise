@@ -9,7 +9,7 @@ interface GoalCompletionChartProps {
   data: GoalCompletionRate;
 }
 
-const chartConfig: ChartConfig = {
+const chartConfig = {
   overall: {
     label: 'Overall',
     color: 'var(--chart-1)',
@@ -22,165 +22,75 @@ const chartConfig: ChartConfig = {
     label: 'This Month',
     color: 'var(--chart-3)',
   },
-};
+} satisfies ChartConfig;
 
-export const GoalCompletionChart: React.FC<GoalCompletionChartProps> = ({ data }) => {
-  // Prepare data for radial charts
-  const overallData = [
-    {
-      name: 'overall',
-      value: data.completionRate,
-      fill: 'var(--color-overall)',
-    },
-  ];
+interface RateRingProps {
+  name: keyof typeof chartConfig;
+  stats: Pick<GoalCompletionRate, 'completionRate' | 'completedGoals' | 'totalGoals'>;
+}
 
-  const weekData = [
-    {
-      name: 'thisWeek',
-      value: data.thisWeek.completionRate,
-      fill: 'var(--color-thisWeek)',
-    },
-  ];
-
-  const monthData = [
-    {
-      name: 'thisMonth',
-      value: data.thisMonth.completionRate,
-      fill: 'var(--color-thisMonth)',
-    },
-  ];
-
+function RateRing({ name, stats }: RateRingProps) {
+  const { completionRate: rate, completedGoals: completed, totalGoals: total } = stats;
   return (
-    <div className="bg-surface rounded-xl shadow-lg p-8">
-      <h2 className="text-2xl font-bold text-primary mb-6 flex items-center gap-3">
-        <Target className="w-6 h-6 text-primary-600" />
-        Goal Completion Rate
-      </h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="flex flex-col items-center">
-          <ChartContainer config={chartConfig} className="h-48 min-h-[12rem] w-48 aspect-square">
-            <RadialBarChart
-              data={overallData}
-              startAngle={90}
-              endAngle={-270}
-              innerRadius="70%"
-              outerRadius="100%"
-            >
-              <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-              <RadialBar
-                background={{ fill: 'var(--color-surface-variant)' }}
-                dataKey="value"
-                cornerRadius={10}
+    <div className="flex flex-col items-center">
+      <ChartContainer config={chartConfig} className="h-40 min-h-[10rem] w-40 aspect-square">
+        <RadialBarChart
+          data={[{ name, value: rate, fill: `var(--color-${name})` }]}
+          startAngle={90}
+          endAngle={-270}
+          innerRadius="72%"
+          outerRadius="100%"
+        >
+          <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+          <RadialBar
+            background={{ fill: 'var(--color-surface-variant)' }}
+            dataKey="value"
+            cornerRadius={10}
+          />
+          <ChartTooltip
+            content={
+              <ChartTooltipContent
+                formatter={(value) => `${Number(value).toFixed(0)}%`}
+                hideLabel
               />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(value) => `${Number(value).toFixed(0)}%`}
-                    hideLabel
-                  />
-                }
-              />
-            </RadialBarChart>
-          </ChartContainer>
-          <div className="mt-4 text-center">
-            <div className="text-4xl font-bold text-primary">{data.completionRate.toFixed(0)}%</div>
-            <div className="text-sm text-secondary mt-1">Overall</div>
-            <div className="text-sm text-secondary mt-2">
-              {data.completedGoals} of {data.totalGoals} goals
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center">
-          <ChartContainer config={chartConfig} className="h-48 min-h-[12rem] w-48 aspect-square">
-            <RadialBarChart
-              data={weekData}
-              startAngle={90}
-              endAngle={-270}
-              innerRadius="70%"
-              outerRadius="100%"
-            >
-              <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-              <RadialBar
-                background={{ fill: 'var(--color-surface-variant)' }}
-                dataKey="value"
-                cornerRadius={10}
-              />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(value) => `${Number(value).toFixed(0)}%`}
-                    hideLabel
-                  />
-                }
-              />
-            </RadialBarChart>
-          </ChartContainer>
-          <div className="mt-4 text-center">
-            <div className="text-4xl font-bold text-primary">
-              {data.thisWeek.completionRate.toFixed(0)}%
-            </div>
-            <div className="text-sm text-secondary mt-1">This Week</div>
-            <div className="text-sm text-secondary mt-2">
-              {data.thisWeek.completedGoals} of {data.thisWeek.totalGoals} goals
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col items-center">
-          <ChartContainer config={chartConfig} className="h-48 min-h-[12rem] w-48 aspect-square">
-            <RadialBarChart
-              data={monthData}
-              startAngle={90}
-              endAngle={-270}
-              innerRadius="70%"
-              outerRadius="100%"
-            >
-              <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-              <RadialBar
-                background={{ fill: 'var(--color-surface-variant)' }}
-                dataKey="value"
-                cornerRadius={10}
-              />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent
-                    formatter={(value) => `${Number(value).toFixed(0)}%`}
-                    hideLabel
-                  />
-                }
-              />
-            </RadialBarChart>
-          </ChartContainer>
-          <div className="mt-4 text-center">
-            <div className="text-4xl font-bold text-primary">
-              {data.thisMonth.completionRate.toFixed(0)}%
-            </div>
-            <div className="text-sm text-secondary mt-1">This Month</div>
-            <div className="text-sm text-secondary mt-2">
-              {data.thisMonth.completedGoals} of {data.thisMonth.totalGoals} goals
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-8 grid grid-cols-3 gap-4 pt-6 border-t border-border">
-        <div className="text-center">
-          <div className="text-2xl font-bold text-primary-600">{data.totalGoals}</div>
-          <div className="text-sm text-secondary">Total Goals</div>
-        </div>
-        <div className="text-center">
-          <div className="text-2xl font-bold text-primary-600">{data.completedGoals}</div>
-          <div className="text-sm text-secondary">Completed</div>
-        </div>
-        <div className="text-center">
-          <div className="text-2xl font-bold text-secondary">
-            {data.totalGoals - data.completedGoals}
-          </div>
-          <div className="text-sm text-secondary">Remaining</div>
+            }
+          />
+        </RadialBarChart>
+      </ChartContainer>
+      <div className="mt-4 text-center">
+        <div className="text-3xl font-semibold tabular-nums text-primary">{rate.toFixed(0)}%</div>
+        <div className="mt-1 text-sm text-secondary">{chartConfig[name].label}</div>
+        <div className="mt-1 text-xs text-tertiary">
+          {completed} of {total} goals
         </div>
       </div>
     </div>
   );
-};
+}
+
+export const GoalCompletionChart: React.FC<GoalCompletionChartProps> = ({ data }) => (
+  <div className="bg-surface rounded-xl shadow-lg p-8">
+    <h2 className="text-xl font-bold text-primary mb-6 flex items-center gap-3">
+      <Target className="w-6 h-6 text-primary-600" />
+      Goal Completion Rate
+    </h2>
+
+    {data.totalGoals === 0 ? (
+      <p className="py-6 text-center text-sm text-secondary">
+        Set a goal to see how often you finish them.
+      </p>
+    ) : (
+      <>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+          <RateRing name="overall" stats={data} />
+          <RateRing name="thisWeek" stats={data.thisWeek} />
+          <RateRing name="thisMonth" stats={data.thisMonth} />
+        </div>
+        <p className="mt-8 border-t border-border pt-6 text-center text-sm text-secondary">
+          {data.completedGoals} completed · {data.totalGoals - data.completedGoals} remaining of{' '}
+          {data.totalGoals} goals
+        </p>
+      </>
+    )}
+  </div>
+);
