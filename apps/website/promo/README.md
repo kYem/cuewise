@@ -12,7 +12,7 @@ recreated session in the Glass theme: a cursor opens a new tab and uses each cor
 | 0:20 | Quotes: refreshes to a new quote, favorites it, refreshes again |
 | 0:26 | Pomodoro: picks a goal from the card header, turns on Rain from the corner sounds player, starts the timer (time-lapsed) |
 | 0:34 | Focus Mode: the browser expands into the full-screen timer, "Focusing on" the chosen goal |
-| 0:40 | Insights: Overview stats, the Focus heatmap and Category Insights |
+| 0:40 | Insights: Overview stats and Category Insights, then Advanced Analytics → Pomodoro Heatmap |
 | 0:48 | Reminders: the browser notification (Done / Snooze 5 min) and the bell panel's "Needs response" card |
 | 0:52 | Concept Cards: "Bring it to mind, then reveal", then graded "Good" |
 | 0:57 | Themes: gear menu → Theme Switcher, the Live Theme Preview panel switches Purple → Forest → Rose → Glass |

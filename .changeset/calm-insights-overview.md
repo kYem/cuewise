@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Insights is simpler: today's figures sit in one card, the focus heatmap opens on days with hours a click away, empty charts say what to do instead of drawing blank axes, and "View in Insights" on a habit card works again.
+Simplify Insights with one card of today's figures, a days-first focus heatmap and plain empty states, and fix "View in Insights" on habit cards.

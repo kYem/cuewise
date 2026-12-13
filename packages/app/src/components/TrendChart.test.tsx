@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TrendChart } from './TrendChart';
 
 describe('TrendChart', () => {
-  it('asks for a first goal instead of drawing an all-zero chart', () => {
+  it('says no goals were completed instead of drawing an all-zero chart', () => {
     render(
       <TrendChart
         title="Daily Trends (Last 30 Days)"
@@ -12,7 +12,7 @@ describe('TrendChart', () => {
       />
     );
 
-    expect(screen.getByText('Complete a goal to start this trend.')).toBeInTheDocument();
+    expect(screen.getByText('No goals completed in this period.')).toBeInTheDocument();
     expect(screen.queryByText('Average')).not.toBeInTheDocument();
   });
 
@@ -26,12 +26,12 @@ describe('TrendChart', () => {
     );
 
     expect(screen.getByText('Average')).toBeInTheDocument();
-    expect(screen.queryByText('Complete a goal to start this trend.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No goals completed in this period.')).not.toBeInTheDocument();
   });
 
   it('shows the empty message rather than averages for a series with no points', () => {
     render(<TrendChart title="Weekly Trends (Last 12 Weeks)" metric="focus" data={[]} />);
 
-    expect(screen.getByText('Finish a Pomodoro to start this trend.')).toBeInTheDocument();
+    expect(screen.getByText('No focus time in this period.')).toBeInTheDocument();
   });
 });

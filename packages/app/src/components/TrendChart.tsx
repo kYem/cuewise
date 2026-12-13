@@ -41,9 +41,9 @@ const chartConfigs: Record<string, ChartConfig> = {
 };
 
 const EMPTY_MESSAGES: Record<TrendChartProps['metric'], string> = {
-  goals: 'Complete a goal to start this trend.',
-  focus: 'Finish a Pomodoro to start this trend.',
-  pomodoros: 'Finish a Pomodoro to start this trend.',
+  goals: 'No goals completed in this period.',
+  focus: 'No focus time in this period.',
+  pomodoros: 'No Pomodoros completed in this period.',
 };
 
 // Format date to abbreviated form for chart labels (e.g., "Nov 9")
