@@ -160,7 +160,7 @@ class AmbientSoundPlayer {
     const birdFreqs = [800, 1200, 1600, 2000];
     for (const freq of birdFreqs) {
       setTimeout(() => {
-        if (this.voice?.sound !== 'forest') {
+        if (this.voice?.gain !== out) {
           return;
         }
         const osc = ctx.createOscillator();

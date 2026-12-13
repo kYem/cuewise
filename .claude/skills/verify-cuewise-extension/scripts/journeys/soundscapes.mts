@@ -5,19 +5,23 @@ interface AudioEvent {
   kind: 'start' | 'stop';
   at: number;
   when: number;
-  state: string;
+  state: AudioContextState;
 }
+
+type AudioWindow = Window & { __audioEvents: AudioEvent[] };
 
 export async function run({ session, expect, openNewTab, shot }: JourneyContext) {
   await session.context.addInitScript(() => {
-    const events: unknown[] = [];
+    const events: AudioEvent[] = [];
     let nextId = 0;
     const ids = new WeakMap<object, number>();
-    const idOf = (node: object) => {
-      if (!ids.has(node)) {
-        ids.set(node, nextId++);
+    const idOf = (node: object): number => {
+      let id = ids.get(node);
+      if (id === undefined) {
+        id = nextId++;
+        ids.set(node, id);
       }
-      return ids.get(node);
+      return id;
     };
     for (const proto of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype]) {
       if (Object.hasOwn(proto, 'start')) {
@@ -50,7 +54,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await page.goto(page.url().replace(/#.*$/, '') + '#pomodoro');
   await page.getByTitle('Open sounds panel').click();
   await page.getByRole('button', { name: 'Sounds', exact: true }).click();
-  const events = () => page.evaluate(() => (window as unknown as { __audioEvents: AudioEvent[] }).__audioEvents);
+  const events = () => page.evaluate(() => (window as AudioWindow).__audioEvents);
 
   await page.getByRole('button', { name: /^Rain/ }).click();
   await expect.poll(async () => (await events()).filter((e) => e.kind === 'start').length).toBe(1);
@@ -63,10 +67,13 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await shot(page, '2-switched-to-cafe');
 
   const slider = page.getByRole('slider').last();
+  await expect(slider).toHaveValue('50');
   await slider.focus();
   for (let i = 0; i < 10; i++) {
     await slider.press('ArrowLeft');
   }
+  await expect(slider).toHaveValue('40');
+  await expect(page.getByText('40%', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: /^Cafe/ }).click();
   await expect.poll(async () => (await events()).filter((e) => e.kind === 'stop').length).toBe(2);
@@ -77,10 +84,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   const [rainStart, cafeStart] = log.filter((e) => e.kind === 'start');
   const [rainStop, cafeStop] = log.filter((e) => e.kind === 'stop');
   const fade = (e: AudioEvent) => +(e.when - e.at).toFixed(3);
-  const contextState = await page.evaluate(() => {
-    const ctxTimes = (window as unknown as { __audioEvents: AudioEvent[] }).__audioEvents.map((e) => e.at);
-    return { lastEventCtxTime: Math.max(...ctxTimes) };
-  });
+  const lastEventCtxTime = Math.max(...log.map((e) => e.at));
 
   expect(rainStart.state).toBe('running');
   expect(rainStop.id).toBe(rainStart.id);
@@ -95,7 +99,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     rainFadeOutSeconds: fade(rainStop),
     cafeFadeOutSeconds: fade(cafeStop),
     gapBetweenRainStopAndCafeStart: +(cafeStart.at - rainStop.at).toFixed(3),
-    contextState,
+    lastEventCtxTime,
     errors,
   };
 }
