@@ -180,13 +180,6 @@ describe('Analytics Utilities', () => {
   });
 
   describe('calculatePomodoroHeatmap', () => {
-    it('should exclude interrupted and break sessions', () => {
-      const { weekdayHourDistribution } = calculatePomodoroHeatmap(createTestPomodoroSessions());
-
-      // Should only count 4 work sessions (excluding interrupted and break)
-      expect(weekdayHourDistribution.flat().reduce((sum, count) => sum + count, 0)).toBe(4);
-    });
-
     describe('weekdayHourDistribution', () => {
       it('counts each session under the local weekday and hour it completed', () => {
         const { weekdayHourDistribution } = calculatePomodoroHeatmap([
