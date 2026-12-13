@@ -14,30 +14,30 @@ type SoundKind = 'start' | 'completion';
 
 interface Sound {
   url: string;
-  lastNoteAt: number;
+  lastNoteAtSeconds: number;
 }
 
 const RECORDINGS: Record<SoundType, Record<SoundKind, Sound>> = {
   gentle: {
-    start: { url: gentleStart, lastNoteAt: 0.15 },
-    completion: { url: gentleCompletion, lastNoteAt: 0.32 },
+    start: { url: gentleStart, lastNoteAtSeconds: 0.15 },
+    completion: { url: gentleCompletion, lastNoteAtSeconds: 0.32 },
   },
   chime: {
-    start: { url: chimeStart, lastNoteAt: 0.12 },
-    completion: { url: chimeCompletion, lastNoteAt: 0.26 },
+    start: { url: chimeStart, lastNoteAtSeconds: 0.12 },
+    completion: { url: chimeCompletion, lastNoteAtSeconds: 0.26 },
   },
   bell: {
-    start: { url: bellStart, lastNoteAt: 0 },
-    completion: { url: bellCompletion, lastNoteAt: 0.26 },
+    start: { url: bellStart, lastNoteAtSeconds: 0 },
+    completion: { url: bellCompletion, lastNoteAtSeconds: 0.26 },
   },
   digital: {
-    start: { url: digitalStart, lastNoteAt: 0.1 },
-    completion: { url: digitalCompletion, lastNoteAt: 0.18 },
+    start: { url: digitalStart, lastNoteAtSeconds: 0.1 },
+    completion: { url: digitalCompletion, lastNoteAtSeconds: 0.18 },
   },
 };
 
 const INBOX_ONLY_RECORDINGS: Record<Exclude<InboxSoundType, NotificationSoundType>, Sound> = {
-  arrival: { url: arrival, lastNoteAt: 0.48 },
+  arrival: { url: arrival, lastNoteAtSeconds: 0.48 },
 };
 
 const SCHEDULING_LEAD = 0.03;
@@ -109,17 +109,14 @@ const playTogether = async (requests: SoundRequest[]): Promise<void> => {
   let time = ctx.currentTime + SCHEDULING_LEAD;
   loaded.forEach((result, i) => {
     if (result.status === 'rejected') {
-      logger.error('Error loading notification sound', {
-        url: sounds[i].url,
-        error: result.reason,
-      });
+      logger.error('Error loading notification sound', result.reason, { url: sounds[i].url });
       return;
     }
     const source = ctx.createBufferSource();
     source.buffer = result.value;
     source.connect(limiter);
     source.start(time);
-    time += sounds[i].lastNoteAt + GAP_BEFORE_NEXT_SOUND;
+    time += sounds[i].lastNoteAtSeconds + GAP_BEFORE_NEXT_SOUND;
   });
 };
 
@@ -129,9 +126,8 @@ const playRequested = (): void => {
   const requests = requested;
   requested = [];
   playTogether(requests).catch((error: unknown) =>
-    logger.error('Error playing notification sound', {
+    logger.error('Error playing notification sound', error, {
       urls: requests.map((request) => request.sound.url),
-      error,
     })
   );
 };
@@ -146,18 +142,18 @@ const request = (sound: Sound, kind: SoundKind): void => {
   }
 };
 
-export const previewSound = (soundType: string, kind: SoundKind): void => {
+export const playSound = (soundType: string, kind: SoundKind): void => {
   if (isKeyOf(RECORDINGS, soundType)) {
     request(RECORDINGS[soundType][kind], kind);
   }
 };
 
 export const playStartSound = (soundType: NotificationSoundType = 'gentle'): void => {
-  previewSound(soundType, 'start');
+  playSound(soundType, 'start');
 };
 
 export const playCompletionSound = (soundType: NotificationSoundType = 'gentle'): void => {
-  previewSound(soundType, 'completion');
+  playSound(soundType, 'completion');
 };
 
 export const playInboxSound = (soundType: InboxSoundType): void => {
@@ -165,5 +161,5 @@ export const playInboxSound = (soundType: InboxSoundType): void => {
     request(INBOX_ONLY_RECORDINGS[soundType], 'start');
     return;
   }
-  previewSound(soundType, 'start');
+  playSound(soundType, 'start');
 };

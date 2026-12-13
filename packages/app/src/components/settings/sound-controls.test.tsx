@@ -1,3 +1,4 @@
+import type { Settings } from '@cuewise/shared';
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -33,6 +34,16 @@ describe('PlayButton', () => {
   });
 });
 
+async function previewPomodoroSound(rowLabel: string, s: Partial<Settings>) {
+  const { SETTINGS_SECTIONS } = await import('./SettingsSections');
+  const Section = SETTINGS_SECTIONS.filter((section) => section.id === 'sound')[0].component;
+  render(<Section {...sectionProps({ s: { ...defaultSettings, ...s } })} />);
+
+  const row = screen.getByLabelText(rowLabel).closest('[data-setting-row]');
+  expect(row).toBeInstanceOf(HTMLElement);
+  await userEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Preview sound' }));
+}
+
 describe('sound previews in settings', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -56,19 +67,25 @@ describe('sound previews in settings', () => {
 
   it('previews the completion sound of a Pomodoro option', async () => {
     const started = installFakeAudio();
-    const { SETTINGS_SECTIONS } = await import('./SettingsSections');
-    const Section = SETTINGS_SECTIONS.filter((section) => section.id === 'sound')[0].component;
-    render(
-      <Section {...sectionProps({ s: { ...defaultSettings, pomodoroCompletionSound: 'bell' } })} />
-    );
 
-    const row = screen.getByLabelText('Completion sound').closest('[data-setting-row]');
-    expect(row).toBeInstanceOf(HTMLElement);
-    await userEvent.click(
-      within(row as HTMLElement).getByRole('button', { name: 'Preview sound' })
-    );
+    await previewPomodoroSound('Completion sound', {
+      pomodoroStartSound: 'chime',
+      pomodoroCompletionSound: 'bell',
+    });
 
     await vi.waitFor(() => expect(started).toHaveLength(1));
     expect(started[0].url).toContain('bell-completion');
+  });
+
+  it('previews the start sound of a Pomodoro option', async () => {
+    const started = installFakeAudio();
+
+    await previewPomodoroSound('Start sound', {
+      pomodoroStartSound: 'chime',
+      pomodoroCompletionSound: 'bell',
+    });
+
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+    expect(started[0].url).toContain('chime-start');
   });
 });

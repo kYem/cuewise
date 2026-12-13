@@ -232,7 +232,6 @@ export const SOUNDSCAPE_TILES: SoundscapeTile[] = [
   { id: 'brownNoise', name: 'Brown Noise', icon: 'Wind' },
 ];
 
-// Notification sound options for Pomodoro start/completion
 export const NOTIFICATION_SOUNDS = {
   none: 'None',
   chime: 'Chime',

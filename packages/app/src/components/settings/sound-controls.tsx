@@ -1,8 +1,8 @@
 import { INBOX_SOUNDS, NOTIFICATION_SOUNDS } from '@cuewise/shared';
 import { Play } from 'lucide-react';
 
-const toOptions = (sounds: Record<string, string>) =>
-  Object.entries(sounds).map(([value, label]) => ({ value, label }));
+const toOptions = <K extends string>(sounds: Record<K, string>) =>
+  (Object.entries(sounds) as [K, string][]).map(([value, label]) => ({ value, label }));
 
 export const SOUND_OPTIONS = toOptions(NOTIFICATION_SOUNDS);
 export const INBOX_SOUND_OPTIONS = toOptions(INBOX_SOUNDS);

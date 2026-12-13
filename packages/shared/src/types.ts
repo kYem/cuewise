@@ -485,8 +485,8 @@ export interface Settings {
   pomodoroAutoStartBreaks: boolean; // auto-cycle between work and breaks continuously (default true)
   pomodoroAmbientSound: string; // ambient sound type (default 'none')
   pomodoroAmbientVolume: number; // volume 0-100 (default 50)
-  pomodoroStartSound: string; // notification sound for session start
-  pomodoroCompletionSound: string; // notification sound for session completion
+  pomodoroStartSound: string;
+  pomodoroCompletionSound: string;
   // Pomodoro Music (YouTube integration)
   pomodoroMusicEnabled: boolean; // Enable YouTube music integration (default false)
   pomodoroMusicVolume: number; // volume 0-100 (default 50)

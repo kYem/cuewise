@@ -9,7 +9,17 @@ interface FakeBuffer {
   url: string;
 }
 
-export const installFakeAudio = (failingUrl?: string, failures = Infinity): StartedSound[] => {
+interface FakeAudioOptions {
+  failingUrl?: string;
+  failures?: number;
+  hangingUrl?: string;
+}
+
+export const installFakeAudio = ({
+  failingUrl,
+  failures = Infinity,
+  hangingUrl,
+}: FakeAudioOptions = {}): StartedSound[] => {
   const started: StartedSound[] = [];
   let failuresLeft = failures;
 
@@ -19,6 +29,9 @@ export const installFakeAudio = (failingUrl?: string, failures = Infinity): Star
       if (failingUrl && url.includes(failingUrl) && failuresLeft > 0) {
         failuresLeft -= 1;
         throw new Error('offline');
+      }
+      if (hangingUrl && url.includes(hangingUrl)) {
+        return new Promise<never>(() => {});
       }
       return {
         ok: true,

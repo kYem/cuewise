@@ -37,7 +37,7 @@ import { useTapToConfirm } from '../../hooks/useTapToConfirm';
 import { useQuoteStore } from '../../stores/quote-store';
 import { type SyncUiStatus, useSyncController } from '../../sync/sync-controller';
 import { isCalendarFeatureEnabled } from '../../utils/google-calendar';
-import { previewSound } from '../../utils/sounds';
+import { playSound } from '../../utils/sounds';
 import { CornerToggle } from '../widgets/CornerToggle';
 import {
   cornerPatch,
@@ -335,7 +335,7 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
           />
           <PlayButton
             sound={s.pomodoroStartSound}
-            onPlay={() => previewSound(s.pomodoroStartSound, 'start')}
+            onPlay={() => playSound(s.pomodoroStartSound, 'start')}
           />
         </div>
       </SettingRow>
@@ -350,7 +350,7 @@ function SoundSection({ s, set, filter, onOpenSoundsPanel }: SettingsSectionProp
           />
           <PlayButton
             sound={s.pomodoroCompletionSound}
-            onPlay={() => previewSound(s.pomodoroCompletionSound, 'completion')}
+            onPlay={() => playSound(s.pomodoroCompletionSound, 'completion')}
           />
         </div>
       </SettingRow>

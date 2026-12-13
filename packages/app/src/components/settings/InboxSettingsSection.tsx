@@ -1,4 +1,3 @@
-import type { Settings } from '@cuewise/shared';
 import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
@@ -48,7 +47,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
             value={s.inboxSound}
             options={INBOX_SOUND_OPTIONS}
             className="w-[130px]"
-            onChange={(v) => set({ inboxSound: v as Settings['inboxSound'] })}
+            onChange={(inboxSound) => set({ inboxSound })}
           />
           <PlayButton sound={s.inboxSound} onPlay={() => playInboxSound(s.inboxSound)} />
         </div>

@@ -18,9 +18,9 @@ describe('notification sounds', () => {
 
   it.each(everySound)('plays the recorded $soundType $kind sound', async ({ soundType, kind }) => {
     const started = installFakeAudio();
-    const { previewSound } = await import('./sounds');
+    const { playSound } = await import('./sounds');
 
-    previewSound(soundType, kind);
+    playSound(soundType, kind);
 
     await vi.waitFor(() => expect(started).toHaveLength(1));
     expect(started[0].url).toContain(`${soundType}-${kind}`);
@@ -71,7 +71,7 @@ describe('notification sounds', () => {
   });
 
   it('still plays the other sounds when one fails to load', async () => {
-    const started = installFakeAudio('gentle-completion');
+    const started = installFakeAudio({ failingUrl: 'gentle-completion' });
     const { playCompletionSound, playStartSound } = await import('./sounds');
 
     playCompletionSound('gentle');
@@ -82,7 +82,7 @@ describe('notification sounds', () => {
   });
 
   it('logs a sound that fails to load with its URL', async () => {
-    installFakeAudio('gentle-completion');
+    installFakeAudio({ failingUrl: 'gentle-completion' });
     const { logger } = await import('@cuewise/shared');
     const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
     const { playCompletionSound } = await import('./sounds');
@@ -90,15 +90,26 @@ describe('notification sounds', () => {
     playCompletionSound('gentle');
 
     await vi.waitFor(() =>
-      expect(error).toHaveBeenCalledWith(
-        'Error loading notification sound',
-        expect.objectContaining({ url: expect.stringContaining('gentle-completion') })
-      )
+      expect(error).toHaveBeenCalledWith('Error loading notification sound', expect.any(Error), {
+        url: expect.stringContaining('gentle-completion'),
+      })
     );
   });
 
+  it('plays a later sound while an earlier one is still loading', async () => {
+    const started = installFakeAudio({ hangingUrl: 'gentle-completion' });
+    const { playCompletionSound, playStartSound } = await import('./sounds');
+    playCompletionSound('gentle');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+    playStartSound('gentle');
+
+    await vi.waitFor(() => expect(started).toHaveLength(1));
+    expect(started[0].url).toContain('gentle-start');
+  });
+
   it('plays a sound on the next request after its first load failed', async () => {
-    const started = installFakeAudio('gentle-start', 1);
+    const started = installFakeAudio({ failingUrl: 'gentle-start', failures: 1 });
     const { playStartSound } = await import('./sounds');
     playStartSound('gentle');
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
