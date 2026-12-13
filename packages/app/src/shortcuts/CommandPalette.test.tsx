@@ -178,12 +178,14 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('option', { name: 'Search settings: Timer' })).toBeInTheDocument();
   });
 
-  it('offers one settings search for every section it matches', () => {
+  it('offers a single settings search however many sections match', () => {
     const { input } = renderPalette({ withSettings: true });
 
-    fireEvent.change(input, { target: { value: 'chime' } });
+    fireEvent.change(input, { target: { value: 'break' } });
 
-    expect(screen.getAllByRole('option', { name: /^Search settings:/ })).toHaveLength(1);
+    expect(screen.getAllByRole('option', { name: /^Search settings:/ })).toEqual([
+      screen.getByRole('option', { name: 'Search settings: Timer, Sound & music, Home screen' }),
+    ]);
   });
 
   it('opens Settings on the typed search when a section is chosen', () => {
