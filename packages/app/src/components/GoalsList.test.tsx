@@ -740,7 +740,7 @@ describe('GoalsList - Empty state', () => {
 
     render(<GoalsList />);
 
-    expect(screen.getByText('No tasks for today')).toBeInTheDocument();
+    expect(screen.getByText('Nothing planned yet')).toBeInTheDocument();
   });
 
   it('renders the goal input instead of an empty state in compact mode with no tasks', () => {
@@ -749,7 +749,7 @@ describe('GoalsList - Empty state', () => {
 
     render(<GoalsList viewMode="compact" />);
 
-    expect(screen.queryByText('No tasks for today')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing planned yet')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
   });
 });

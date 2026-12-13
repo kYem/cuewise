@@ -2,7 +2,7 @@ import { DEMO_PHOTOS, dayKey, writeDemoSeed } from '../../public/scripts/demo-se
 import { fakeStorage } from './storage.fixtures';
 
 const FOCUS_DIALOG = '[role="dialog"][aria-label="Focus mode"]';
-const HOME_INPUT = 'input[aria-label="Add a goal"]';
+const HOME_INPUT = 'input[aria-label="Add a task"]';
 const PHOTO_LAYER = '[style*="background-image"]';
 const DEMO_URL = 'http://localhost/demo/';
 

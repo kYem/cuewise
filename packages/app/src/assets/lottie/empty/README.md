@@ -6,7 +6,6 @@ expressions / no eval — MV3 CSP-safe). Each loops gently; under
 as a sensible still.
 
 ## Files
-- `tasks.json` — home "No tasks for today"
 - `goals.json` — Goals page "No goals yet"
 - `reminders.json` — reminders widget "No active reminders"
 

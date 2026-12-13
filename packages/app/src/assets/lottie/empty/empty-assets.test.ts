@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import goals from './goals.json';
 import reminders from './reminders.json';
-import tasks from './tasks.json';
 
 const assets = [
-  { name: 'tasks.json', data: tasks },
   { name: 'goals.json', data: goals },
   { name: 'reminders.json', data: reminders },
 ];
