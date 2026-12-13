@@ -12,6 +12,8 @@ import { useReminderStore } from '../../stores/reminder-store';
 import { useToastStore } from '../../stores/toast-store';
 import {
   firedReminders,
+  missedReminders,
+  nudge,
   setTabVisibility,
   stretch,
   water,
@@ -173,6 +175,50 @@ describe('ReminderPromptCard', () => {
     expect(removePrompt).toHaveBeenCalledWith('r1');
     expect(modalEscape).not.toHaveBeenCalled();
     document.removeEventListener('keydown', modalEscape);
+  });
+});
+
+describe('ReminderPromptCard after time away', () => {
+  it('marks a one-off that came due while away as missed, without the alert glow', () => {
+    missedReminders(stretch);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Missed ·');
+    expect(screen.getByRole('region', { name: 'Stretch' })).not.toHaveClass('reminder-glow-pulse');
+  });
+
+  it('keeps the glow for a reminder that just came due', () => {
+    firedReminders(stretch);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Missed');
+    expect(screen.getByRole('region', { name: 'Stretch' })).toHaveClass('reminder-glow-pulse');
+  });
+
+  it('skips an interval nudge that came due while away, since the next one is close', () => {
+    missedReminders(nudge);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps a missed daily reminder, whose next occurrence is a day away', () => {
+    missedReminders(water);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Missed ·');
+  });
+
+  it('shows the missed one-off behind a skipped interval nudge', () => {
+    missedReminders(nudge, stretch);
+
+    render(<ReminderPromptCard />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Stretch');
   });
 });
 

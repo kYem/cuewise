@@ -12,6 +12,8 @@ export interface ReminderPrompt {
   firedAt: string;
   /** The due date the fire left behind; a reminder answered or edited anywhere moves off it. */
   dueDate: string;
+  /** When the occurrence was due, which lags `firedAt` when Chrome was closed or asleep. */
+  scheduledFor?: string;
 }
 
 function isPrompt(value: unknown): value is ReminderPrompt {
@@ -22,7 +24,8 @@ function isPrompt(value: unknown): value is ReminderPrompt {
   return (
     typeof prompt.reminderId === 'string' &&
     typeof prompt.firedAt === 'string' &&
-    typeof prompt.dueDate === 'string'
+    typeof prompt.dueDate === 'string' &&
+    (prompt.scheduledFor === undefined || typeof prompt.scheduledFor === 'string')
   );
 }
 
@@ -84,7 +87,11 @@ async function updatePrompts(
 export function addReminderPrompt(
   reminderId: string,
   dueDate: string,
-  { firedAt = new Date(), keepFiredSince }: { firedAt?: Date; keepFiredSince?: Date } = {}
+  {
+    firedAt = new Date(),
+    keepFiredSince,
+    scheduledFor,
+  }: { firedAt?: Date; keepFiredSince?: Date; scheduledFor?: string } = {}
 ): Promise<boolean> {
   return updatePrompts((prompts) => {
     const raisedSince = (since: Date) => (p: ReminderPrompt) =>
@@ -94,7 +101,12 @@ export function addReminderPrompt(
     }
     return [
       ...prompts.filter((p) => p.reminderId !== reminderId),
-      { reminderId, firedAt: firedAt.toISOString(), dueDate },
+      {
+        reminderId,
+        firedAt: firedAt.toISOString(),
+        dueDate,
+        ...(scheduledFor && { scheduledFor }),
+      },
     ];
   });
 }
@@ -105,6 +117,11 @@ export function promptIsLive(prompt: ReminderPrompt, reminder: Reminder | undefi
     return false;
   }
   return reminder.dueDate === prompt.dueDate;
+}
+
+/** When the prompted occurrence was due; prompts stored before `scheduledFor` fall back to the fire. */
+export function promptDueAt(prompt: ReminderPrompt): string {
+  return prompt.scheduledFor ?? prompt.firedAt;
 }
 
 export function removeReminderPrompt(reminderId: string): Promise<boolean> {

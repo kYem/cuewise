@@ -147,12 +147,14 @@ export async function handleReminderFire(alarmId: string): Promise<void> {
     step = 'persist';
     let nextDueDate = null as Date | null;
     let leftDueDate = reminder.dueDate;
+    let scheduledFor = reminder.dueDate;
     const { result } = await updateReminders((current) =>
       current.map((r) => {
         if (r.id !== reminderId) {
           return r;
         }
         leftDueDate = r.dueDate;
+        scheduledFor = r.dueDate;
         // Re-checked here, not from the pre-notify copy: a pull may have paused, completed or
         // re-cadenced this reminder, and advancing it then would undo that and arm a dead wake.
         if (r.recurring && !r.paused && !r.completed) {
@@ -185,7 +187,7 @@ export async function handleReminderFire(alarmId: string): Promise<void> {
       ...(nextDueDate !== null ? [`next ${nextDueDate.toISOString()}`] : []),
     ];
     // Raised even when the notification failed: then the in-app card is the only prompt left.
-    await addReminderPrompt(reminderId, leftDueDate);
+    await addReminderPrompt(reminderId, leftDueDate, { scheduledFor });
     await recordReminderActivity({
       event: notifyFailure === null ? 'fired' : 'failed',
       ...activitySubject(reminder),

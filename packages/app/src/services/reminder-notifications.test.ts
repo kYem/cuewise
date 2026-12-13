@@ -78,7 +78,7 @@ describe('the in-app prompt a fire raises', () => {
 
     await handleReminderFire('reminder-r1');
 
-    expect(addPrompt).toHaveBeenCalledWith('r1', expect.any(String));
+    expect(addPrompt).toHaveBeenCalledWith('r1', expect.any(String), expect.anything());
   });
 
   it('still raises it when the notification could not be shown', async () => {
@@ -88,7 +88,7 @@ describe('the in-app prompt a fire raises', () => {
 
     await handleReminderFire('reminder-r1');
 
-    expect(addPrompt).toHaveBeenCalledWith('r1', expect.any(String));
+    expect(addPrompt).toHaveBeenCalledWith('r1', expect.any(String), expect.anything());
   });
 
   it('raises none for a reminder the fire skips', async () => {
@@ -145,7 +145,7 @@ describe('respondToReminder', () => {
 
     await handleReminderFire('reminder-r1');
 
-    expect(addPrompt).toHaveBeenCalledWith('r1', due.dueDate);
+    expect(addPrompt).toHaveBeenCalledWith('r1', due.dueDate, { scheduledFor: due.dueDate });
   });
 
   it('records the next occurrence a recurring fire advanced to', async () => {
@@ -156,7 +156,22 @@ describe('respondToReminder', () => {
     await handleReminderFire('reminder-r2');
 
     const saved = setRemindersMock.mock.calls[0][0][0];
-    expect(addPrompt).toHaveBeenCalledWith('r2', saved.dueDate);
+    expect(addPrompt).toHaveBeenCalledWith('r2', saved.dueDate, expect.anything());
+  });
+
+  it('stamps the occurrence with when it was due, not when a late alarm fired', async () => {
+    const habit = recurringReminderFactory.build({
+      id: 'r2',
+      dueDate: '2026-10-04T09:00:00.000Z',
+      recurring: { frequency: 'daily' },
+    });
+    getRemindersMock.mockResolvedValue([habit]);
+
+    await handleReminderFire('reminder-r2');
+
+    expect(addPrompt).toHaveBeenCalledWith('r2', expect.any(String), {
+      scheduledFor: '2026-10-04T09:00:00.000Z',
+    });
   });
 
   it('clears the prompt of a reminder already gone, without writing', async () => {

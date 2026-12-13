@@ -530,6 +530,7 @@ describe('fireDueReminders', () => {
 
     expect(addPrompt).toHaveBeenCalledWith('due-1', due.dueDate, {
       keepFiredSince: expect.any(Date),
+      scheduledFor: due.dueDate,
     });
   });
 
