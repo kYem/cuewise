@@ -62,9 +62,9 @@ function keepTwoDays() {
 function PanelClosingOnOutsideClick({ reminders }: { reminders: Reminder[] }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(true);
-  useClickOutside(panelRef, () => setOpen(false), open);
+  const panelPresses = useClickOutside(panelRef, () => setOpen(false), open);
   return (
-    <div ref={panelRef}>
+    <div ref={panelRef} onMouseDownCapture={panelPresses.onMouseDownCapture}>
       {open ? <ComposedReminderPanel reminders={reminders} {...defaultProps()} /> : null}
     </div>
   );

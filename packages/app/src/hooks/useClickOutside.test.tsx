@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { useClickOutside } from './useClickOutside';
 
@@ -32,6 +33,19 @@ function SingleRefHarness({ onClickOutside }: HarnessProps) {
   return (
     <div>
       <div ref={ref}>inside</div>
+      <p>elsewhere</p>
+    </div>
+  );
+}
+
+function PortalHarness({ onClickOutside }: HarnessProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const presses = useClickOutside(ref, onClickOutside);
+  return (
+    <div>
+      <div ref={ref} onMouseDownCapture={presses.onMouseDownCapture}>
+        {createPortal(<span>portalled card</span>, document.body)}
+      </div>
       <p>elsewhere</p>
     </div>
   );
@@ -130,5 +144,29 @@ describe('useClickOutside', () => {
     fireEvent.mouseDown(screen.getByText('elsewhere'));
 
     expect(outside).toHaveFocus();
+  });
+
+  it('counts a press in a portal rendered from inside the container', () => {
+    const onClickOutside = vi.fn();
+    render(<PortalHarness onClickOutside={onClickOutside} />);
+
+    fireEvent.mouseDown(screen.getByText('portalled card'));
+
+    expect(onClickOutside).not.toHaveBeenCalled();
+  });
+
+  it('still lets other outside-click listeners see a press in that portal', () => {
+    const onClickOutside = vi.fn();
+    const otherMenuClosed = vi.fn();
+    render(
+      <>
+        <PortalHarness onClickOutside={onClickOutside} />
+        <SingleRefHarness onClickOutside={otherMenuClosed} />
+      </>
+    );
+
+    fireEvent.mouseDown(screen.getByText('portalled card'));
+
+    expect(otherMenuClosed).toHaveBeenCalledTimes(1);
   });
 });
