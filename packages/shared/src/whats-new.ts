@@ -1,6 +1,6 @@
 export interface ReleaseNoteItem {
   text: string;
-  /** In-app route that shows the change, rendered as a link in the new-tab panel. */
+  /** In-app route that shows the change; the new-tab panel links it for the items it lists. */
   tryIt?: { label: string; href: `#${string}` };
 }
 
