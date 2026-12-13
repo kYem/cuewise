@@ -59,10 +59,13 @@ interface Output {
   noiseBuffers: Map<NoiseType, AudioBuffer>;
 }
 
+type Sources = [AudioScheduledSourceNode, ...AudioScheduledSourceNode[]];
+
 interface Voice {
   sound: PlayableSound;
+  output: Output;
   gain: GainNode;
-  sources: AudioScheduledSourceNode[];
+  sources: Sources;
 }
 
 class AmbientSoundPlayer {
@@ -100,7 +103,7 @@ class AmbientSoundPlayer {
     output: Output,
     { noise: noiseType, filter, level = 1 }: NoiseRecipe,
     out: AudioNode
-  ): AudioScheduledSourceNode[] {
+  ): Sources {
     const { ctx } = output;
     const noise = this.createNoise(output, noiseType);
     const trim = ctx.createGain();
@@ -121,7 +124,7 @@ class AmbientSoundPlayer {
     return [noise];
   }
 
-  private createOceanSound(output: Output, out: AudioNode): AudioScheduledSourceNode[] {
+  private createOceanSound(output: Output, out: AudioNode): Sources {
     const { ctx } = output;
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.2;
@@ -142,7 +145,7 @@ class AmbientSoundPlayer {
     return [noise, lfo];
   }
 
-  private createForestSound(output: Output, out: AudioNode): AudioScheduledSourceNode[] {
+  private createForestSound(output: Output, out: AudioNode): Sources {
     const { ctx } = output;
     const wind = this.createNoise(output, 'white');
     const windFilter = ctx.createBiquadFilter();
@@ -176,11 +179,7 @@ class AmbientSoundPlayer {
     return [wind];
   }
 
-  private createSources(
-    sound: PlayableSound,
-    output: Output,
-    out: AudioNode
-  ): AudioScheduledSourceNode[] {
+  private createSources(sound: PlayableSound, output: Output, out: AudioNode): Sources {
     if (sound === 'ocean') {
       return this.createOceanSound(output, out);
     }
@@ -210,17 +209,17 @@ class AmbientSoundPlayer {
     for (const source of sources) {
       source.start(now);
     }
-    this.voice = { sound: soundType, gain, sources };
+    this.voice = { sound: soundType, output, gain, sources };
   }
 
   stop() {
-    const { voice, output } = this;
-    if (!voice || !output) {
+    const { voice } = this;
+    if (!voice) {
       return;
     }
     this.voice = null;
 
-    const now = output.ctx.currentTime;
+    const now = voice.output.ctx.currentTime;
     const end = now + FADE_OUT_SECONDS;
     voice.gain.gain.cancelScheduledValues(now);
     voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
@@ -232,12 +231,9 @@ class AmbientSoundPlayer {
   }
 
   setVolume(volume: number) {
-    if (this.voice && this.output) {
-      this.output.master.gain.setTargetAtTime(
-        toGain(volume),
-        this.output.ctx.currentTime,
-        VOLUME_GLIDE_SECONDS
-      );
+    if (this.voice) {
+      const { ctx, master } = this.voice.output;
+      master.gain.setTargetAtTime(toGain(volume), ctx.currentTime, VOLUME_GLIDE_SECONDS);
     }
   }
 
