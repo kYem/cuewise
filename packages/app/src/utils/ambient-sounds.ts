@@ -46,12 +46,18 @@ interface NoiseRecipe {
   level?: number;
 }
 
-const NOISE_RECIPES: Record<Exclude<PlayableSound, 'ocean' | 'forest'>, NoiseRecipe> = {
+const NOISE_RECIPES: Record<Exclude<PlayableSound, 'ocean' | 'forest' | 'cafe'>, NoiseRecipe> = {
   rain: { noise: 'white', filter: { type: 'bandpass', frequency: 1000, Q: 0.5 } },
-  cafe: { noise: 'brown', filter: { type: 'bandpass', frequency: 600, Q: 0.8 } },
   whiteNoise: { noise: 'white', filter: { type: 'lowpass', frequency: 6000 }, level: 0.35 },
   brownNoise: { noise: 'brown' },
 };
+
+const CAFE_TALKERS = [
+  { frequency: 450, syllablesPerSecond: 3.1 },
+  { frequency: 700, syllablesPerSecond: 4.3 },
+  { frequency: 1100, syllablesPerSecond: 5.2 },
+  { frequency: 1600, syllablesPerSecond: 3.7 },
+];
 
 interface Output {
   ctx: AudioContext;
@@ -145,6 +151,31 @@ class AmbientSoundPlayer {
     return [noise, lfo];
   }
 
+  private createCafeSound(output: Output, out: AudioNode): Sources {
+    const { ctx } = output;
+    const noise = this.createNoise(output, 'white');
+    const sources: Sources = [noise];
+    for (const { frequency, syllablesPerSecond } of CAFE_TALKERS) {
+      const voiceBand = ctx.createBiquadFilter();
+      voiceBand.type = 'bandpass';
+      voiceBand.frequency.value = frequency;
+      voiceBand.Q.value = 2;
+      const talker = ctx.createGain();
+      talker.gain.value = 0.5;
+      const syllables = ctx.createOscillator();
+      syllables.frequency.value = syllablesPerSecond;
+      const depth = ctx.createGain();
+      depth.gain.value = 0.5;
+      syllables.connect(depth);
+      depth.connect(talker.gain);
+      noise.connect(voiceBand);
+      voiceBand.connect(talker);
+      talker.connect(out);
+      sources.push(syllables);
+    }
+    return sources;
+  }
+
   private createForestSound(output: Output, out: AudioNode): Sources {
     const { ctx } = output;
     const wind = this.createNoise(output, 'white');
@@ -185,6 +216,9 @@ class AmbientSoundPlayer {
     }
     if (sound === 'forest') {
       return this.createForestSound(output, out);
+    }
+    if (sound === 'cafe') {
+      return this.createCafeSound(output, out);
     }
     return this.createRecipeSound(output, NOISE_RECIPES[sound], out);
   }
