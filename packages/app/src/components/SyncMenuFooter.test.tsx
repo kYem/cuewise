@@ -53,7 +53,7 @@ describe('SyncMenuFooter', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('offers sign-in when the user is not signed in, and opens settings', () => {
+  it('opens settings from the sign-in row while signed out', () => {
     const onOpenSettings = vi.fn();
     const controller = new FakeSyncController();
     renderFooter(controller, onOpenSettings);
@@ -67,11 +67,33 @@ describe('SyncMenuFooter', () => {
     const controller = new FakeSyncController();
     renderFooter(controller);
 
-    fireEvent.click(screen.getByTestId('sync-menu-sign-in'));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Sign in to sync/ }));
 
     const methods = controller.calls.map((call) => call.method);
     expect(methods).not.toContain('getDetails');
     expect(methods).not.toContain('syncNow');
+  });
+
+  it('swaps the sign-in row for the account row when sync turns on', async () => {
+    const controller = new FakeSyncController();
+    controller.scriptDetails(recordedDetails());
+    renderFooter(controller);
+    expect(screen.getByRole('menuitem', { name: /Sign in to sync/ })).toBeInTheDocument();
+
+    act(() => controller.setStatus('active'));
+
+    expect(await screen.findByText('someone@example.com')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Sign in to sync/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the sign-in row again after signing out', () => {
+    const controller = new FakeSyncController();
+    controller.setStatus('active');
+    renderFooter(controller);
+
+    act(() => controller.setStatus('off'));
+
+    expect(screen.getByRole('menuitem', { name: /Sign in to sync/ })).toBeInTheDocument();
   });
 
   it('shows the account and how long ago it synced', async () => {

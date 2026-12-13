@@ -36,13 +36,14 @@ const LABELS: Partial<Record<SyncUiStatus, string>> = {
   needs_enroll: 'Needs recovery code',
 };
 
-const SignedOutRow: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }) => (
+// `role="menu"` may only contain menuitem/menuitemcheckbox/menuitemradio/group/separator, so each
+// row is one `menuitem` button, not a div-with-a-button, with its visible markup aria-hidden.
+const SignedOutRow: React.FC<{ onSignIn: () => void }> = ({ onSignIn }) => (
   <button
     type="button"
     role="menuitem"
-    onClick={onOpenSettings}
+    onClick={onSignIn}
     aria-label="Sign in to sync. Encrypted backup. Opens settings."
-    data-testid="sync-menu-sign-in"
     className={ROW_CLASSES}
   >
     <div aria-hidden="true" className="flex w-full flex-col gap-1">
@@ -55,8 +56,6 @@ const SignedOutRow: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }) => (
   </button>
 );
 
-// `role="menu"` may only contain menuitem/menuitemcheckbox/menuitemradio/group/separator, so this
-// is one `menuitem` button, not a div-with-a-button; the visible markup below is aria-hidden.
 export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }) => {
   const controller = useSyncController();
   const [status, setStatus] = useState<SyncUiStatus | null>(() => controller?.getStatus() ?? null);
@@ -115,7 +114,7 @@ export const SyncMenuFooter: React.FC<SyncMenuFooterProps> = ({ onOpenSettings }
     return null;
   }
   if (status === 'off') {
-    return <SignedOutRow onOpenSettings={onOpenSettings} />;
+    return <SignedOutRow onSignIn={onOpenSettings} />;
   }
 
   const needsSettings = NEEDS_SETTINGS.includes(status);
