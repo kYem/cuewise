@@ -48,20 +48,6 @@ describe('notification sounds', () => {
     expect(started[0].url).toContain('bell-start');
   });
 
-  it('reports that the new-mail sound played', async () => {
-    installFakeAudio();
-    const { playInboxSound } = await import('./sounds');
-
-    await expect(playInboxSound('arrival')).resolves.toBe(true);
-  });
-
-  it('reports that the new-mail sound did not play when it fails to load', async () => {
-    installFakeAudio('arrival');
-    const { playInboxSound } = await import('./sounds');
-
-    await expect(playInboxSound('arrival')).resolves.toBe(false);
-  });
-
   it('plays nothing for the none sound', async () => {
     const started = installFakeAudio();
     const { playCompletionSound, playStartSound } = await import('./sounds');
