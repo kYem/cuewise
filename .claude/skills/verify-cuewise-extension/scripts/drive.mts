@@ -20,8 +20,10 @@ const { expect } = extensionRequire('@playwright/test') as typeof import('@playw
 export interface JourneyContext {
   session: ExtensionSession;
   expect: typeof expect;
-  /** The new-tab page; skips the first-visit welcome dialog. */
+  /** The new-tab page; closes the first-visit welcome dialog. */
   openNewTab: typeof openNewTab;
+  /** Opens Settings from the page's menu and returns the Settings dialog. */
+  openSettings(page: import('@playwright/test').Page): Promise<import('@playwright/test').Locator>;
   evidenceDir: string;
   /** Saves a full-page screenshot of `page` as <evidenceDir>/<step>.png. */
   shot(page: import('@playwright/test').Page, step: string): Promise<void>;
@@ -46,6 +48,12 @@ const ctx: JourneyContext = {
   session,
   expect,
   openNewTab,
+  openSettings: async (page) => {
+    // The page renders two Menu buttons and the first sits outside the viewport.
+    await page.getByRole('button', { name: 'Menu' }).last().click();
+    await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
+    return page.getByRole('dialog', { name: 'Settings' });
+  },
   evidenceDir,
   shot: async (page, step) => {
     // The home page fades in after load; a shot taken mid-fade shows only the background.

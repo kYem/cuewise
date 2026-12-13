@@ -71,7 +71,7 @@ export async function launchExtension(
   return { context, worker, extensionId: new URL(worker.url()).host };
 }
 
-/** The new-tab page. A profile shows the welcome dialog once, so only its first visit has a Skip. */
+/** The new-tab page. A profile shows the welcome dialog once, so only its first visit closes it with Done. */
 export async function openNewTab(
   session: ExtensionSession,
   { firstVisit = true }: { firstVisit?: boolean } = {}
@@ -79,7 +79,10 @@ export async function openNewTab(
   const page = session.context.pages()[0] ?? (await session.context.newPage());
   await page.goto(`chrome-extension://${session.extensionId}/index.html`);
   if (firstVisit) {
-    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Welcome to Cuewise' })
+      .getByRole('button', { name: 'Done', exact: true })
+      .click();
   }
   return page;
 }

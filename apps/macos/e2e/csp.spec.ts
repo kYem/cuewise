@@ -81,10 +81,8 @@ test('production build reports zero CSP violations across every surface (WebKit)
 
   await page.goto(BASE_URL);
   await expect(page.getByRole('heading', { name: 'Welcome to Cuewise!' })).toBeVisible();
-  // Walk the modal rather than skipping it: step 2 is the only surface that renders the
-  // picker's preset row.
+  // The welcome is the only surface that renders the picker's preset row.
   const welcome = page.getByRole('dialog', { name: 'Welcome to Cuewise' });
-  await welcome.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(welcome.getByRole('button', { name: 'Recommended' })).toBeVisible();
   await welcome.getByRole('button', { name: 'Done', exact: true }).click();
 
@@ -121,7 +119,7 @@ test('production build reports zero CSP violations across every surface (WebKit)
 
   await test.step('open Settings and pick the Drawn background (data: img-src)', async () => {
     await page.getByRole('button', { name: 'Menu' }).last().click();
-    await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+    await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
     const settings = page.getByRole('dialog', { name: 'Settings' });
     await settings
       .getByRole('navigation', { name: 'Settings sections' })

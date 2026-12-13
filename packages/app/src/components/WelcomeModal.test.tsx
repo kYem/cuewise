@@ -10,8 +10,8 @@ vi.mock('../stores/weather-store', async (importOriginal) => ({
   useWeatherStore: vi.fn(),
 }));
 vi.mock('../utils/google-calendar', () => ({ isCalendarFeatureEnabled: vi.fn(() => true) }));
-// A real input, not a placeholder div: step 2 is the first modal step to hold a text field,
-// and that is exactly what the document-level Escape handler has to coexist with.
+// A real input, not a placeholder div: the document-level Escape handler has to coexist with a
+// text field in the modal.
 vi.mock('./settings/WeatherLocationPicker', () => ({
   WeatherLocationPicker: () => (
     <input type="text" aria-label="City" data-testid="location-picker" />
@@ -43,25 +43,13 @@ describe('WelcomeModal', () => {
     expect(screen.queryByText('Welcome to Cuewise!')).not.toBeInTheDocument();
   });
 
-  it('should display quick start tips', () => {
-    mockWidgetPickerStores();
-    render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
-
-    expect(screen.getByText('Quick Start')).toBeInTheDocument();
-    expect(screen.getByText('Add a goal')).toBeInTheDocument();
-    expect(screen.getByText('Browse quotes')).toBeInTheDocument();
-    expect(screen.getByText('Start a Pomodoro')).toBeInTheDocument();
-  });
-
-  it('should call onClose when "Skip" is clicked, so skipping is never punished with a second ask', async () => {
+  it('closes when Done is clicked', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     mockWidgetPickerStores();
-
     render(<WelcomeModal isOpen={true} onClose={onClose} />);
 
-    const skipButton = screen.getByRole('button', { name: 'Skip' });
-    await user.click(skipButton);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -97,50 +85,23 @@ describe('WelcomeModal', () => {
     mockWidgetPickerStores({ settings: { showWeather: true }, hasWeatherLocation: false });
 
     render(<WelcomeModal isOpen={true} onClose={onClose} />);
-    await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(screen.getByRole('textbox', { name: 'City' }));
     await user.keyboard('{Escape}');
 
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('opens on the tips step', () => {
+  it('shows the widget picker with presets', () => {
     mockWidgetPickerStores();
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
-
-    expect(screen.getByText('Add a goal')).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: 'Clock' })).not.toBeInTheDocument();
-  });
-
-  it('shows the widget picker with presets on the second step', async () => {
-    const user = userEvent.setup();
-    mockWidgetPickerStores();
-    render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
-
-    await user.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(screen.getByRole('checkbox', { name: 'Clock' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Recommended' })).toBeInTheDocument();
   });
 
-  it('closes from the second step', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    mockWidgetPickerStores();
-    render(<WelcomeModal isOpen={true} onClose={onClose} />);
-
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps Done outside the scrolling region, so growth cannot push it out of reach', async () => {
-    const user = userEvent.setup();
+  it('keeps Done outside the scrolling region, so growth cannot push it out of reach', () => {
     mockWidgetPickerStores();
     render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
-
-    await user.click(screen.getByRole('button', { name: 'Next' }));
 
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveClass('flex', 'flex-col', 'max-h-[90vh]', 'overflow-hidden');
@@ -154,15 +115,32 @@ describe('WelcomeModal', () => {
     expect(done.parentElement).toHaveClass('flex-shrink-0');
   });
 
-  it('reopens on the tips step after being closed', async () => {
+  it('offers sign-in under Done', async () => {
     const user = userEvent.setup();
+    const onSignIn = vi.fn();
     mockWidgetPickerStores();
-    const { rerender } = render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} onSignIn={onSignIn} />);
 
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-    rerender(<WelcomeModal isOpen={false} onClose={vi.fn()} />);
-    rerender(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Sign in to sync' }));
 
-    expect(screen.getByText('Add a goal')).toBeInTheDocument();
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the welcome when sign-in is chosen', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={onClose} onSignIn={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Sign in to sync' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no sign-in when there is nothing to sign in to', () => {
+    mockWidgetPickerStores();
+    render(<WelcomeModal isOpen={true} onClose={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Sign in to sync' })).not.toBeInTheDocument();
   });
 });

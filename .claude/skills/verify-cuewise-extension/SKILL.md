@@ -38,7 +38,7 @@ node .claude/skills/verify-cuewise-extension/scripts/drive.mts <journey>   # e.g
 
 A journey exports `run(ctx)`. `ctx` gives:
 - `session` (`context`, `worker`, `extensionId`) from `apps/browser-extension/e2e/extension-harness.ts`;
-- `openNewTab(session)`, which also clicks the first-visit `Skip`;
+- `openNewTab(session)`, which also closes the first-visit welcome with `Done`;
 - `expect` from Playwright;
 - `shot(page, step)`, a screenshot taken after animations settle;
 - `stored(key)`, a `chrome.storage.local` read through the service worker.

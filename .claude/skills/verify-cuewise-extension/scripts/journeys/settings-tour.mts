@@ -2,11 +2,9 @@ import type { JourneyContext } from '../drive.mts';
 
 const SECTIONS = ['Inbox', 'Account & Sync', 'Home screen', 'Advanced', 'Goals & alerts'];
 
-export async function run({ session, expect, openNewTab, shot }: JourneyContext) {
+export async function run({ session, expect, openNewTab, openSettings, shot }: JourneyContext) {
   const page = await openNewTab(session);
-  await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  const dialog = await openSettings(page);
   await expect(dialog).toBeVisible();
   const nav = dialog.getByRole('navigation', { name: 'Settings sections' });
   for (const [i, name] of SECTIONS.entries()) {

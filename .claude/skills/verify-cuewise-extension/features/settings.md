@@ -17,10 +17,11 @@ The gear (top right) opens Settings: sections in a side nav and a search box tha
 
 Preconditions: fresh profile; for the account sections, a build whose `.env` sets `VITE_SYNC_API_BASE_URL`.
 
-- Open: `getByRole('button', { name: 'Menu' }).last()`, then `getByRole('menuitem', { name: 'Settings' }).last()`; expect `getByRole('dialog', { name: 'Settings' })`.
+- Open: `openSettings(page)` from the journey context (Menu, then the exact `Settings` menu item); it returns the `Settings` dialog.
 - Search: `getByRole('textbox', { name: 'Search settings' })`. Journey: `settings-search`.
 - Sections: `getByRole('navigation', { name: 'Settings sections' })`. Journey: `settings-tour` shoots several.
 - Account & Sync signed out: `cloud-sync-signed-out` (sign-in panel, device name), `account-sections` (the "Connect …" line names only this build's services; switch knobs in a glass dialog).
+- Sign-in entry points: `sync-sign-in-entry` clicks the welcome's "Sign in to sync" and the menu's signed-out row; both land on Account & Sync (needs the sync build).
 - Account rows: `inbox-signed-out` clicks "Sign in to connect Resend" and lands on the Account & Sync heading.
 
 ## Gotchas

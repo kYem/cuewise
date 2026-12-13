@@ -4,7 +4,7 @@ const TEXT = 'Verify: small steps every day add up';
 const EDITED = 'Verify: small steps, every single day, add up';
 const COLLECTION = 'Verify shelf';
 
-export async function run({ session, expect, openNewTab, shot, stored }: JourneyContext) {
+export async function run({ session, expect, openNewTab, openSettings, shot, stored }: JourneyContext) {
   const page = await openNewTab(session);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator('blockquote, [data-testid="quote-text"]').first()).toBeVisible();
@@ -84,9 +84,7 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   await page.evaluate(() => {
     location.hash = '';
   });
-  await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
-  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const settings = await openSettings(page);
   await expect(settings).toBeVisible();
   await page.getByPlaceholder('Search settings…').fill('reset quotes');
   await settings.getByRole('button', { name: 'Reset quotes' }).click();

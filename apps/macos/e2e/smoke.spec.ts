@@ -34,12 +34,11 @@ test('reused extension UI renders on every surface without errors (WebKit)', asy
     .locator('img[alt="Cuewise logo"]')
     .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
   expect(logoLoaded, 'welcome-modal logo should load').toBe(true);
-  // The widget step's toggles are sr-only inputs, so assert the painted heading instead.
+  // The picker's toggles are sr-only inputs, so assert a painted preset button instead.
   // Scoped to the dialog because aria-modal hides nothing from the role engine: every
   // button on the home screen behind it is still a candidate.
   const welcome = page.getByRole('dialog', { name: 'Welcome to Cuewise' });
-  await welcome.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Add to your home screen' })).toBeVisible();
+  await expect(welcome.getByRole('button', { name: 'Recommended', exact: true })).toBeVisible();
   await welcome.getByRole('button', { name: 'Done', exact: true }).click();
 
   // Sweep every page.
@@ -51,7 +50,7 @@ test('reused extension UI renders on every surface without errors (WebKit)', asy
 
   // The Settings modal — the surface that regressed on a missing vite define.
   await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
   await page.waitForTimeout(300);
   await expect(page.getByText(ERROR_BOUNDARY)).toHaveCount(0);
 
