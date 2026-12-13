@@ -26,7 +26,8 @@ const pageLoad: { decision: WhatsNewAction | null; dismissed: boolean } = {
 };
 
 /**
- * Decides once per page load and retires after WHATS_NEW_MAX_SHOWS tabs or when dismissed.
+ * Decides once per page load (a new tab, or a Mac app launch) and retires after WHATS_NEW_MAX_SHOWS
+ * page loads or when dismissed.
  * `holdsOtherPrompts` stays true for the whole page load once the notice has shown.
  */
 export function useWhatsNew({

@@ -51,6 +51,17 @@ describe('useWhatsNew', () => {
     expect(updateSettings).toHaveBeenCalledOnce();
   });
 
+  it('keeps a dismissed notice hidden when the user returns Home', () => {
+    const updateSettings = vi.fn();
+    const first = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
+    act(() => first.result.current.markSeen());
+    first.unmount();
+
+    const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
+
+    expect(result.current.isVisible).toBe(false);
+  });
+
   it('retires the notice on its last tab while still showing it there', () => {
     const updateSettings = vi.fn();
 

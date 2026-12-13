@@ -13,7 +13,7 @@ export interface ReleaseNote {
 }
 
 /** Newest first. The new tab announces the first entry; cuewise.app/whats-new lists the dated ones. */
-export const RELEASE_NOTES: readonly ReleaseNote[] = [
+export const RELEASE_NOTES: readonly [ReleaseNote, ...ReleaseNote[]] = [
   {
     version: '1.32',
     headline: 'Drawn backgrounds and a calmer Insights page',
