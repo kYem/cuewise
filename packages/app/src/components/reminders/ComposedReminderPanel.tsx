@@ -178,7 +178,7 @@ function HabitPill({ reminder, state, onToggle, onPauseToggle }: HabitPillProps)
           )}
         </button>
       </HoverCardTrigger>
-      <HoverCardContent>
+      <HoverCardContent onMouseDown={keepPanelOpenOnPortalPress}>
         <HabitStatsCard reminder={reminder} stats={stats} />
       </HoverCardContent>
     </HoverCard>
@@ -190,6 +190,11 @@ interface HabitStripProps {
   states: Map<string, ReminderState>;
   onToggle: (id: string) => void;
   onPauseToggle: (id: string, paused: boolean) => void;
+}
+
+/** Radix portals the card outside the panel, so its presses would read as outside clicks. */
+function keepPanelOpenOnPortalPress(event: React.MouseEvent) {
+  event.stopPropagation();
 }
 
 /** The scheduled row list collapses past this many rows. */

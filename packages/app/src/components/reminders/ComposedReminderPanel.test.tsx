@@ -313,6 +313,21 @@ describe('habit streaks', () => {
     );
   });
 
+  it('keeps a press inside the stats card from reaching document listeners', async () => {
+    const { habit } = buildMixedReminders();
+    keepTwoDays();
+    render(<ComposedReminderPanel reminders={[habit]} {...defaultProps()} />);
+    fireEvent.focus(screen.getByRole('button', { name: 'Mark Drink water done, 2 day streak' }));
+    const link = await screen.findByRole('link', { name: 'View in Insights' });
+    const onDocumentMouseDown = vi.fn();
+    document.addEventListener('mousedown', onDocumentMouseDown);
+
+    fireEvent.mouseDown(link);
+    document.removeEventListener('mousedown', onDocumentMouseDown);
+
+    expect(onDocumentMouseDown).not.toHaveBeenCalled();
+  });
+
   it('opens the stats card on hover', async () => {
     const { habit } = buildMixedReminders();
     render(<ComposedReminderPanel reminders={[habit]} {...defaultProps()} />);
