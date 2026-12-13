@@ -95,6 +95,23 @@ describe('SettingsModal', () => {
     expect(activeHeading('Timer')).toBeInTheDocument();
   });
 
+  it('opens on the search it was asked for', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} initialQuery="short break" />);
+
+    expect(searchBox()).toHaveValue('short break');
+    expect(screen.getByRole('button', SHORT_BREAK_STEPPER)).toBeInTheDocument();
+  });
+
+  it('moves focus to its search on Ctrl+K', () => {
+    render(<SettingsModal isOpen onClose={vi.fn()} />);
+    const navButton = screen.getByRole('button', { name: 'Advanced' });
+    navButton.focus();
+
+    fireEvent.keyDown(navButton, { key: 'k', ctrlKey: true });
+
+    expect(searchBox()).toHaveFocus();
+  });
+
   it('finds an editable row by its full label', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);

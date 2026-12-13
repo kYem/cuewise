@@ -7,6 +7,24 @@ import { isModalOpen } from '../utils/keyboard-shortcut';
 import { KeyCaps } from './ShortcutCheatSheet';
 import type { Shortcut, ShortcutId } from './shortcut-table';
 
+export interface SettingHit {
+  id: string;
+  label: string;
+}
+
+export interface SettingsSearch {
+  find(query: string): readonly SettingHit[];
+  open(query: string): void;
+}
+
+interface PaletteItem {
+  id: string;
+  label: string;
+  accessibleName?: string;
+  aside: React.ReactNode;
+  run: () => void;
+}
+
 export function filterShortcuts(shortcuts: Shortcut[], query: string): Shortcut[] {
   const needle = query.trim().toLowerCase();
   if (needle === '') {
@@ -24,12 +42,30 @@ export const CommandPalette: React.FC<{
   onClose: () => void;
   shortcuts: Shortcut[];
   onRun: (id: ShortcutId) => void;
-}> = ({ isOpen, onClose, shortcuts, onRun }) => {
+  settingsSearch?: SettingsSearch | null;
+}> = ({ isOpen, onClose, shortcuts, onRun, settingsSearch }) => {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const results = filterShortcuts(shortcuts, query);
+  const needle = query.trim();
+  const results: PaletteItem[] = [
+    ...filterShortcuts(shortcuts, query).map((shortcut) => ({
+      id: shortcut.id,
+      label: shortcut.label,
+      aside: <KeyCaps keys={shortcut.keys} />,
+      run: () => onRun(shortcut.id),
+    })),
+    ...(needle === '' || !settingsSearch
+      ? []
+      : settingsSearch.find(needle).map((hit) => ({
+          id: `setting-${hit.id}`,
+          label: hit.label,
+          accessibleName: `${hit.label} settings`,
+          aside: <span className="text-xs text-tertiary">Settings</span>,
+          run: () => settingsSearch.open(needle),
+        }))),
+  ];
   // The list can shrink under the selection while open, when a live action goes away.
   const activeIndex = Math.min(active, Math.max(results.length - 1, 0));
   const activeResult = results[activeIndex];
@@ -59,12 +95,12 @@ export const CommandPalette: React.FC<{
 
   const close = onClose;
 
-  const choose = (shortcut: Shortcut | undefined) => {
-    if (shortcut === undefined) {
+  const choose = (item: PaletteItem | undefined) => {
+    if (item === undefined) {
       return;
     }
     close();
-    onRun(shortcut.id);
+    item.run();
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -127,12 +163,12 @@ export const CommandPalette: React.FC<{
               setActive(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Type a command"
+            placeholder="Search commands and settings"
             className="flex-1 py-3 bg-transparent text-primary placeholder:text-tertiary focus:outline-none"
           />
         </div>
         {!hasResults ? (
-          <p className="px-4 py-6 text-sm text-secondary text-center">No matching commands</p>
+          <p className="px-4 py-6 text-sm text-secondary text-center">Nothing matches</p>
         ) : (
           <div
             id={listId}
@@ -140,19 +176,20 @@ export const CommandPalette: React.FC<{
             aria-label="Commands"
             className="max-h-80 overflow-y-auto py-1"
           >
-            {results.map((shortcut, index) => (
+            {results.map((item, index) => (
               <div
-                key={shortcut.id}
-                id={`${listId}-${shortcut.id}`}
+                key={item.id}
+                id={`${listId}-${item.id}`}
                 role="option"
                 tabIndex={-1}
+                aria-label={item.accessibleName}
                 aria-selected={index === activeIndex}
                 onMouseEnter={() => setActive(index)}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(shortcut)}
+                onClick={() => choose(item)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
-                    choose(shortcut);
+                    choose(item);
                   }
                 }}
                 className={cn(
@@ -160,8 +197,8 @@ export const CommandPalette: React.FC<{
                   index === activeIndex && 'bg-primary-100/60'
                 )}
               >
-                {shortcut.label}
-                <KeyCaps keys={shortcut.keys} />
+                {item.label}
+                {item.aside}
               </div>
             ))}
           </div>

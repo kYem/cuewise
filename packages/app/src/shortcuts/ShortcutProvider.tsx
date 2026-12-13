@@ -16,7 +16,7 @@ import {
   isShortcutKeyEvent,
   shortcutKey,
 } from '../utils/keyboard-shortcut';
-import { CommandPalette } from './CommandPalette';
+import { CommandPalette, type SettingsSearch } from './CommandPalette';
 import { ShortcutCheatSheet } from './ShortcutCheatSheet';
 import { SHORTCUTS, type Shortcut, type ShortcutId } from './shortcut-table';
 
@@ -24,6 +24,7 @@ type Run = () => void;
 
 interface Registry {
   register(id: ShortcutId, run: React.MutableRefObject<Run>): () => void;
+  registerSettingsSearch(search: SettingsSearch): () => void;
 }
 
 export interface ShortcutUi {
@@ -63,6 +64,7 @@ export const ShortcutProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [registered, setRegistered] = useState<ReadonlySet<ShortcutId>>(new Set());
   const [isCheatSheetOpen, setIsCheatSheetOpen] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [settingsSearch, setSettingsSearch] = useState<SettingsSearch | null>(null);
   const closePalette = useCallback(() => setIsPaletteOpen(false), []);
 
   const registry = useMemo<Registry>(
@@ -81,6 +83,10 @@ export const ShortcutProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             return next;
           });
         };
+      },
+      registerSettingsSearch(search) {
+        setSettingsSearch(search);
+        return () => setSettingsSearch((current) => (current === search ? null : current));
       },
     }),
     []
@@ -201,6 +207,7 @@ export const ShortcutProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           onClose={closePalette}
           shortcuts={liveShortcuts}
           onRun={run}
+          settingsSearch={settingsSearch}
         />
       </UiContext.Provider>
     </RegistryContext.Provider>
@@ -221,6 +228,17 @@ export function useShortcutAction(id: ShortcutId, run: Run | null): void {
     }
     return registry.register(id, runRef);
   }, [registry, id, live]);
+}
+
+/** Lets the palette find and open settings while mounted; pass `null` while it cannot. */
+export function useSettingsSearch(search: SettingsSearch | null): void {
+  const registry = useContext(RegistryContext);
+  useEffect(() => {
+    if (registry === null || search === null) {
+      return;
+    }
+    return registry.registerSettingsSearch(search);
+  }, [registry, search]);
 }
 
 export function useShortcutUi(): ShortcutUi | null {

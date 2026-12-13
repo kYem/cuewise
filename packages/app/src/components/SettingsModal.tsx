@@ -10,13 +10,13 @@ import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStore } from '../stores/sounds-store';
 import { featureRequestUrl } from '../utils/feedback-url';
+import { isMacPlatform, isPaletteChord } from '../utils/keyboard-shortcut';
 import {
   SETTINGS_SECTIONS,
   type SettingsSection,
-  sectionMatches,
+  searchSections,
 } from './settings/SettingsSections';
 import { planSettingsSideEffects } from './settings/settings-apply';
-import { settingsMatch } from './settings/settings-match';
 
 function topDialog() {
   return Array.from(
@@ -31,6 +31,8 @@ interface SettingsModalProps {
   extraSections?: SettingsSection[];
   /** The section to land on when the modal opens; unset keeps the last one visited. */
   initialSection?: string;
+  /** A search to open on, as when the command palette sends the user here. */
+  initialQuery?: string;
   returnFocusRef?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -43,19 +45,21 @@ function SettingsSearch({
   onChange: (value: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
+  const mac = isMacPlatform();
   return (
     <div className="flex items-center gap-2 rounded-[10px] border border-border bg-surface px-2.5 py-2 focus-within:ring-2 focus-within:ring-primary-300">
       <Search className="h-3.5 w-3.5 flex-none text-tertiary" />
       <input
         ref={inputRef}
         aria-label="Search settings"
+        aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
         type="text"
         value={value}
         placeholder="Search settings…"
         onChange={(e) => onChange(e.target.value)}
         className="min-w-0 flex-1 bg-transparent text-[13px] text-primary outline-none placeholder:text-tertiary"
       />
-      {value && (
+      {value ? (
         <button
           type="button"
           aria-label="Clear search"
@@ -67,6 +71,10 @@ function SettingsSearch({
         >
           <X className="h-3 w-3" />
         </button>
+      ) : (
+        <kbd className="flex-none rounded border border-border bg-surface-variant px-1 text-[11px] font-medium text-tertiary">
+          {mac ? '⌘K' : 'Ctrl K'}
+        </kbd>
       )}
     </div>
   );
@@ -174,6 +182,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
   extraSections,
   initialSection,
+  initialQuery,
   returnFocusRef,
 }) => {
   const { settings, updateSettings, resetToDefaults } = useSettingsStore();
@@ -241,7 +250,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setActive(initialSection);
       setQuery('');
     }
-  }, [isOpen, initialSection]);
+    if (isOpen && initialQuery !== undefined) {
+      setQuery(initialQuery);
+    }
+  }, [isOpen, initialSection, initialQuery]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -345,11 +357,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onSelect={() => jumpToSection(sec.id)}
       />
     ));
-  // Results follow the nav, except a section named by the query leads.
-  const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
-  const matched = allSections
-    .filter((sec) => sectionMatches(sec, query))
-    .sort((a, b) => Number(named(b)) - Number(named(a)));
+  const matched = searchSections(allSections, query);
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
   const accountSections = allSections.flatMap((sec) =>
@@ -411,6 +419,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
+        onKeyDown={(event) => {
+          if (isPaletteChord(event.nativeEvent)) {
+            searchRef.current?.focus();
+            searchRef.current?.select();
+          }
+        }}
         className="relative flex h-[min(620px,88vh)] w-[min(880px,94vw)] flex-col overflow-hidden rounded-2xl border border-border bg-surface-elevated shadow-2xl backdrop-blur-xl animate-slide-up"
       >
         <header className="flex flex-none items-center gap-4 border-b border-divider px-5 py-4">

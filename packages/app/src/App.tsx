@@ -1,7 +1,7 @@
 import { logger } from '@cuewise/shared';
 import { ToastContainer } from '@cuewise/ui';
 import { Coffee } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundCredit } from './components/BackgroundCredit';
 import { ConceptsPage } from './components/ConceptsPage';
 import { CelebrationOverlay } from './components/celebration/CelebrationOverlay';
@@ -212,9 +212,10 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
   };
 
   // Inject the Cloud Sync section only when a host actually wires a controller in.
-  const effectiveExtraSections = syncController
-    ? [syncSettingsSection, ...(extraSections ?? [])]
-    : extraSections;
+  const effectiveExtraSections = useMemo(
+    () => (syncController ? [syncSettingsSection, ...(extraSections ?? [])] : extraSections),
+    [syncController, extraSections]
+  );
 
   return (
     <SyncControllerContext.Provider value={syncController ?? null}>

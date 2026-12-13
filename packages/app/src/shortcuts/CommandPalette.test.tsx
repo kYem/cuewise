@@ -1,15 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { SETTINGS_SECTIONS, searchSections } from '../components/settings/SettingsSections';
 import { CommandPalette, filterShortcuts } from './CommandPalette';
 import { SHORTCUTS } from './shortcut-table';
 
 const ALL = [...SHORTCUTS];
 
-function renderPalette() {
+function renderPalette({ withSettings = false } = {}) {
   const onRun = vi.fn();
   const onClose = vi.fn();
-  render(<CommandPalette isOpen onClose={onClose} shortcuts={ALL} onRun={onRun} />);
-  return { onRun, onClose, input: screen.getByRole('combobox', { name: 'Search commands' }) };
+  const openSettings = vi.fn();
+  const settingsSearch = withSettings
+    ? { find: (query: string) => searchSections(SETTINGS_SECTIONS, query), open: openSettings }
+    : null;
+  render(
+    <CommandPalette
+      isOpen
+      onClose={onClose}
+      shortcuts={ALL}
+      onRun={onRun}
+      settingsSearch={settingsSearch}
+    />
+  );
+  return {
+    onRun,
+    onClose,
+    openSettings,
+    input: screen.getByRole('combobox', { name: 'Search commands' }),
+  };
 }
 
 describe('filterShortcuts', () => {
@@ -86,7 +104,7 @@ describe('CommandPalette', () => {
 
     fireEvent.change(input, { target: { value: 'zzz' } });
 
-    expect(screen.getByText('No matching commands')).toBeInTheDocument();
+    expect(screen.getByText('Nothing matches')).toBeInTheDocument();
   });
 
   it('stops claiming a list once nothing matches', () => {
@@ -146,6 +164,29 @@ describe('CommandPalette', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close command palette' }));
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('offers the settings sections a search matches', () => {
+    const { input } = renderPalette({ withSettings: true });
+
+    fireEvent.change(input, { target: { value: 'short break' } });
+
+    expect(screen.getByRole('option', { name: 'Timer settings' })).toBeInTheDocument();
+  });
+
+  it('opens Settings on the typed search when a section is chosen', () => {
+    const { openSettings, input } = renderPalette({ withSettings: true });
+
+    fireEvent.change(input, { target: { value: ' short break ' } });
+    fireEvent.click(screen.getByRole('option', { name: 'Timer settings' }));
+
+    expect(openSettings).toHaveBeenCalledWith('short break');
+  });
+
+  it('lists only commands for a blank search', () => {
+    renderPalette({ withSettings: true });
+
+    expect(screen.queryByRole('option', { name: /settings$/ })).not.toBeInTheDocument();
   });
 
   it('closes on Escape', () => {

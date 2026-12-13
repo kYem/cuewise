@@ -22,7 +22,7 @@ import { useClickOutside } from '../hooks/useClickOutside';
 import { useConceptNudge } from '../hooks/useConceptNudge';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
 import type { NotionHost } from '../notion/notion-host';
-import { useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
+import { useSettingsSearch, useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
@@ -50,7 +50,11 @@ import { SettingsModal } from './SettingsModal';
 import { SyncMenuFooter } from './SyncMenuFooter';
 import { INBOX_SECTION_ID } from './settings/InboxSettingsSection';
 import { INTEGRATIONS_SECTION_ID } from './settings/NotionSettingsSection';
-import type { SettingsSection } from './settings/SettingsSections';
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSection,
+  searchSections,
+} from './settings/SettingsSections';
 import { CLOUD_SYNC_SECTION_ID } from './settings/SyncSettingsSection';
 import { WeatherWidget } from './WeatherWidget';
 import { WelcomeModal } from './WelcomeModal';
@@ -120,7 +124,21 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const shortcutUi = useShortcutUi();
   const syncController = useSyncController();
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [settingsSection, setSettingsSection] = useState<string | undefined>(undefined);
+  const [settingsOpening, setSettingsOpening] = useState<{ section?: string; query?: string }>({});
+  const openSettingsAt = useCallback((opening: { section?: string; query?: string }) => {
+    setSettingsOpening(opening);
+    setIsSettingsModalOpen(true);
+  }, []);
+  const settingsSearch = useMemo(() => {
+    const sections = extraSections?.length
+      ? [...SETTINGS_SECTIONS, ...extraSections]
+      : SETTINGS_SECTIONS;
+    return {
+      find: (query: string) => searchSections(sections, query),
+      open: (query: string) => openSettingsAt({ query }),
+    };
+  }, [extraSections, openSettingsAt]);
+  useSettingsSearch(settingsSearch);
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
@@ -130,8 +148,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     const openFromHash = () => {
       const link = /^#settings(?:\/([\w-]+))?$/.exec(window.location.hash);
       if (link) {
-        setSettingsSection(link[1]);
-        setIsSettingsModalOpen(true);
+        openSettingsAt({ section: link[1] });
         window.history.replaceState(null, '', window.location.pathname);
       }
     };
@@ -286,24 +303,20 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
   const handleOpenSettings = () => {
     setIsMenuOpen(false);
-    setSettingsSection(undefined);
-    setIsSettingsModalOpen(true);
+    openSettingsAt({});
   };
 
   const handleOpenSyncSettings = () => {
     setIsMenuOpen(false);
-    setSettingsSection(CLOUD_SYNC_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    openSettingsAt({ section: CLOUD_SYNC_SECTION_ID });
   };
 
   const handleOpenInboxSettings = () => {
-    setSettingsSection(INBOX_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    openSettingsAt({ section: INBOX_SECTION_ID });
   };
 
   const handleOpenIntegrations = () => {
-    setSettingsSection(INTEGRATIONS_SECTION_ID);
-    setIsSettingsModalOpen(true);
+    openSettingsAt({ section: INTEGRATIONS_SECTION_ID });
   };
 
   const handleOpenShortcuts = () => {
@@ -578,7 +591,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}
         extraSections={extraSections}
-        initialSection={settingsSection}
+        initialSection={settingsOpening.section}
+        initialQuery={settingsOpening.query}
       />
 
       <Modal

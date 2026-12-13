@@ -1088,6 +1088,17 @@ export function sectionMatches(section: SettingsSection, query: string): boolean
   );
 }
 
+/** The sections a search shows: nav order (pinned last), except a section the query names leads. */
+export function searchSections(
+  sections: readonly SettingsSection[],
+  query: string
+): SettingsSection[] {
+  const named = (sec: SettingsSection) => settingsMatch(query, sec.label);
+  return [...sections.filter((sec) => !sec.pinned), ...sections.filter((sec) => sec.pinned)]
+    .filter((sec) => sectionMatches(sec, query))
+    .sort((a, b) => Number(named(b)) - Number(named(a)));
+}
+
 // Built-in sections: the tighter `id: BuiltInSectionId` element type makes a mistyped
 // id a compile error here (the open SettingsSection.id can't catch that by design).
 export const SETTINGS_SECTIONS: (SettingsSection & { id: BuiltInSectionId })[] = [
