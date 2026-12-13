@@ -10,7 +10,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   await page.reload();
 
   await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('navigation', { name: 'Settings sections' }).getByText('Background', { exact: true }).click();
   await dialog.getByRole('button', { name: 'Drawn' }).click();

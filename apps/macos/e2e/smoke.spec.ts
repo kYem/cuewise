@@ -51,7 +51,7 @@ test('reused extension UI renders on every surface without errors (WebKit)', asy
 
   // The Settings modal — the surface that regressed on a missing vite define.
   await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
   await page.waitForTimeout(300);
   await expect(page.getByText(ERROR_BOUNDARY)).toHaveCount(0);
 

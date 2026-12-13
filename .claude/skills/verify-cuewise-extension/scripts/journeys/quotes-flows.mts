@@ -85,7 +85,7 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
     location.hash = '';
   });
   await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await expect(settings).toBeVisible();
   await page.getByPlaceholder('Search settings…').fill('reset quotes');

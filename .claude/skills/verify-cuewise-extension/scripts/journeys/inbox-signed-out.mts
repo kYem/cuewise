@@ -4,7 +4,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   const page = await openNewTab(session);
   // The page renders two Menu buttons and the first sits outside the viewport.
   await page.getByRole('button', { name: 'Menu' }).last().click();
-  await page.getByRole('menuitem', { name: 'Settings' }).last().click();
+  await page.getByRole('menuitem', { name: 'Settings', exact: true }).last().click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeVisible();
   const nav = dialog.getByRole('navigation', { name: 'Settings sections' });
