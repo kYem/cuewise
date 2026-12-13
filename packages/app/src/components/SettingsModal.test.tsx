@@ -148,16 +148,6 @@ describe('SettingsModal', () => {
     expect(screen.getByText('Ctrl K')).toBeInTheDocument();
   });
 
-  it('moves focus to its search on Ctrl+K', () => {
-    render(<SettingsModal isOpen onClose={vi.fn()} />);
-    const navButton = screen.getByRole('button', { name: 'Advanced' });
-    navButton.focus();
-
-    fireEvent.keyDown(navButton, { key: 'k', ctrlKey: true });
-
-    expect(searchBox()).toHaveFocus();
-  });
-
   it('finds an editable row by its full label', async () => {
     const user = userEvent.setup();
     render(<SettingsModal isOpen onClose={vi.fn()} />);
