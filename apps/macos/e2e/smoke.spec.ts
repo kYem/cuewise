@@ -34,11 +34,10 @@ test('reused extension UI renders on every surface without errors (WebKit)', asy
     .locator('img[alt="Cuewise logo"]')
     .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
   expect(logoLoaded, 'welcome-modal logo should load').toBe(true);
-  // The widget step's toggles are sr-only inputs, so assert a painted preset button instead.
+  // The picker's toggles are sr-only inputs, so assert a painted preset button instead.
   // Scoped to the dialog because aria-modal hides nothing from the role engine: every
   // button on the home screen behind it is still a candidate.
   const welcome = page.getByRole('dialog', { name: 'Welcome to Cuewise' });
-  await welcome.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(welcome.getByRole('button', { name: 'Recommended', exact: true })).toBeVisible();
   await welcome.getByRole('button', { name: 'Done', exact: true }).click();
 

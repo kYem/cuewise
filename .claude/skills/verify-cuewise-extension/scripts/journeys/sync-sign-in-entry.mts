@@ -4,11 +4,8 @@ export async function run({ session, expect, shot }: JourneyContext) {
   const first = await session.context.newPage();
   await first.goto(`chrome-extension://${session.extensionId}/index.html`);
   const welcome = first.getByRole('dialog', { name: 'Welcome to Cuewise' });
-  await expect(welcome).toBeVisible();
-  await expect(welcome.getByRole('button', { name: 'Sign in to sync' })).toHaveCount(0);
-  await welcome.getByRole('button', { name: 'Next' }).click();
   await expect(welcome.getByRole('button', { name: 'Sign in to sync' })).toBeVisible();
-  await shot(first, '1-welcome-step-2');
+  await shot(first, '1-welcome');
   await welcome.getByRole('button', { name: 'Sign in to sync' }).click();
   await expect(welcome).toHaveCount(0);
   const settings = first.getByRole('dialog', { name: 'Settings' });

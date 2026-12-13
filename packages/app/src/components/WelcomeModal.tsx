@@ -1,6 +1,4 @@
-import { CheckCircle2, Target, Timer } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
 import { useDialogChrome } from '../hooks/useDialogChrome';
 import { isTextEntryEvent } from '../utils/keyboard-shortcut';
 import { WidgetPicker } from './widgets/WidgetPicker';
@@ -11,33 +9,7 @@ interface WelcomeModalProps {
   onSignIn?: () => void;
 }
 
-interface QuickStartItemProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}
-
-const QuickStartItem: React.FC<QuickStartItemProps> = ({ icon, title, description }) => (
-  <div className="flex items-start gap-3 p-3 rounded-lg bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10">
-    <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-primary-500/20">
-      {icon}
-    </div>
-    <div>
-      <h4 className="font-semibold text-primary">{title}</h4>
-      <p className="text-sm text-secondary">{description}</p>
-    </div>
-  </div>
-);
-
 export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onSignIn }) => {
-  const [step, setStep] = useState<1 | 2>(1);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setStep(1);
-    }
-  }, [isOpen]);
-
   // Not while typing: onboarding never reopens, so Escape meant as "clear this field" would
   // retire it for the life of the profile.
   useDialogChrome({ open: isOpen, onClose, ignoreEscape: isTextEntryEvent });
@@ -75,64 +47,20 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ isOpen, onClose, onS
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
-          {step === 1 ? (
-            <>
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-tertiary">
-                Quick Start
-              </h3>
-              <div className="space-y-2">
-                <QuickStartItem
-                  icon={<Target className="w-5 h-5 text-primary-600" />}
-                  title="Add a goal"
-                  description="Type in the goals section and press Enter"
-                />
-                <QuickStartItem
-                  icon={<CheckCircle2 className="w-5 h-5 text-primary-600" />}
-                  title="Browse quotes"
-                  description="Click the arrows or refresh for new inspiration"
-                />
-                <QuickStartItem
-                  icon={<Timer className="w-5 h-5 text-primary-600" />}
-                  title="Start a Pomodoro"
-                  description="Click Pomodoro in the top-right to focus"
-                />
-              </div>
-            </>
-          ) : (
-            <WidgetPicker showPresets />
-          )}
+          <WidgetPicker showPresets />
         </div>
 
         <div className="flex flex-shrink-0 gap-2 px-6 pb-6 pt-2">
-          {step === 1 ? (
-            <>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg px-4 py-3 font-medium text-secondary transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep(2)}
-                className="flex-1 rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-              >
-                Next
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-            >
-              Done
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-lg bg-primary-fill px-4 py-3 font-medium text-on-primary-fill transition-colors hover:bg-primary-fill-hover focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+          >
+            Done
+          </button>
         </div>
 
-        {step === 2 && onSignIn && (
+        {onSignIn && (
           <p className="-mt-2 flex-shrink-0 px-6 pb-5 text-center text-xs text-secondary">
             Want an encrypted backup?{' '}
             <button

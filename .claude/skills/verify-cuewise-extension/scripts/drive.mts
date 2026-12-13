@@ -20,7 +20,7 @@ const { expect } = extensionRequire('@playwright/test') as typeof import('@playw
 export interface JourneyContext {
   session: ExtensionSession;
   expect: typeof expect;
-  /** The new-tab page; skips the first-visit welcome dialog. */
+  /** The new-tab page; closes the first-visit welcome dialog. */
   openNewTab: typeof openNewTab;
   /** Opens Settings from the page's menu and returns the Settings dialog. */
   openSettings(page: import('@playwright/test').Page): Promise<import('@playwright/test').Locator>;
