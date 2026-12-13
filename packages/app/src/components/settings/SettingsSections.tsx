@@ -1088,6 +1088,10 @@ export function sectionMatches(section: SettingsSection, query: string): boolean
   );
 }
 
+export function allSettingsSections(extraSections?: readonly SettingsSection[]): SettingsSection[] {
+  return extraSections?.length ? [...SETTINGS_SECTIONS, ...extraSections] : SETTINGS_SECTIONS;
+}
+
 /** The sections a search shows: nav order (pinned last), except a section the query names leads. */
 export function searchSections(
   sections: readonly SettingsSection[],

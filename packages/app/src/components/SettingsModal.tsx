@@ -12,7 +12,7 @@ import { useSoundsStore } from '../stores/sounds-store';
 import { featureRequestUrl } from '../utils/feedback-url';
 import { isMacPlatform, isPaletteChord } from '../utils/keyboard-shortcut';
 import {
-  SETTINGS_SECTIONS,
+  allSettingsSections,
   type SettingsSection,
   searchSections,
 } from './settings/SettingsSections';
@@ -31,7 +31,7 @@ interface SettingsModalProps {
   extraSections?: SettingsSection[];
   /** The section to land on when the modal opens; unset keeps the last one visited. */
   initialSection?: string;
-  /** A search to open on, as when the command palette sends the user here. */
+  /** A search to open on; cleared again when the modal closes. */
   initialQuery?: string;
   returnFocusRef?: React.RefObject<HTMLDivElement | null>;
 }
@@ -250,10 +250,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setActive(initialSection);
       setQuery('');
     }
-    if (isOpen && initialQuery !== undefined) {
-      setQuery(initialQuery);
+  }, [isOpen, initialSection]);
+
+  useEffect(() => {
+    if (!isOpen || initialQuery === undefined) {
+      return;
     }
-  }, [isOpen, initialSection, initialQuery]);
+    setQuery(initialQuery);
+    return () => setQuery('');
+  }, [isOpen, initialQuery]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -342,9 +347,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }
 
   const searching = query.trim().length > 0;
-  const sections = extraSections?.length
-    ? [...SETTINGS_SECTIONS, ...extraSections]
-    : SETTINGS_SECTIONS;
+  const sections = allSettingsSections(extraSections);
   const unpinned = sections.filter((sec) => !sec.pinned);
   const pinned = sections.filter((sec) => sec.pinned);
   const allSections = [...unpinned, ...pinned];
@@ -357,7 +360,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         onSelect={() => jumpToSection(sec.id)}
       />
     ));
-  const matched = searchSections(allSections, query);
+  const matched = searchSections(sections, query);
   const activeSection = allSections.find((sec) => sec.id === active) ?? allSections[0];
 
   const accountSections = allSections.flatMap((sec) =>
@@ -420,7 +423,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         aria-modal="true"
         aria-label="Settings"
         onKeyDown={(event) => {
-          if (isPaletteChord(event.nativeEvent)) {
+          if (isPaletteChord(event.nativeEvent) && topDialog() === dialogRef.current) {
             searchRef.current?.focus();
             searchRef.current?.select();
           }

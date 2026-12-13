@@ -1,7 +1,13 @@
 import { fireEvent, type RenderResult, render, screen } from '@testing-library/react';
 import type React from 'react';
 import { type Mock, vi } from 'vitest';
-import { ShortcutProvider, useShortcutAction, useShortcutUi } from '../ShortcutProvider';
+import type { SettingsSearch } from '../CommandPalette';
+import {
+  ShortcutProvider,
+  useSettingsSearch,
+  useShortcutAction,
+  useShortcutUi,
+} from '../ShortcutProvider';
 import type { ShortcutId } from '../shortcut-table';
 
 const keyListeners: Array<(event: KeyboardEvent) => void> = [];
@@ -56,6 +62,16 @@ export const RegisterAction: React.FC<{ id: ShortcutId; run: (() => void) | null
   useShortcutAction(id, run);
   return null;
 };
+
+export const RegisterSettingsSearch: React.FC<{ search: SettingsSearch }> = ({ search }) => {
+  useSettingsSearch(search);
+  return null;
+};
+
+/** A settings search that always matches the one `label`. */
+export function settingsSearchFor(label: string): SettingsSearch {
+  return { find: () => [label], open: vi.fn() };
+}
 
 /** Renders `ui` next to `LiveIds`, for asserting which actions are on offer. */
 export function renderWithLiveIds(ui: React.ReactElement): RenderResult {

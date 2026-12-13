@@ -11,7 +11,11 @@ function renderPalette({ withSettings = false } = {}) {
   const onClose = vi.fn();
   const openSettings = vi.fn();
   const settingsSearch = withSettings
-    ? { find: (query: string) => searchSections(SETTINGS_SECTIONS, query), open: openSettings }
+    ? {
+        find: (query: string) =>
+          searchSections(SETTINGS_SECTIONS, query).map((section) => section.label),
+        open: openSettings,
+      }
     : null;
   render(
     <CommandPalette
@@ -166,19 +170,27 @@ describe('CommandPalette', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('offers the settings sections a search matches', () => {
+  it('offers a settings search naming the section it matches', () => {
     const { input } = renderPalette({ withSettings: true });
 
     fireEvent.change(input, { target: { value: 'short break' } });
 
-    expect(screen.getByRole('option', { name: 'Timer settings' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Search settings: Timer' })).toBeInTheDocument();
+  });
+
+  it('offers one settings search for every section it matches', () => {
+    const { input } = renderPalette({ withSettings: true });
+
+    fireEvent.change(input, { target: { value: 'chime' } });
+
+    expect(screen.getAllByRole('option', { name: /^Search settings:/ })).toHaveLength(1);
   });
 
   it('opens Settings on the typed search when a section is chosen', () => {
     const { openSettings, input } = renderPalette({ withSettings: true });
 
     fireEvent.change(input, { target: { value: ' short break ' } });
-    fireEvent.click(screen.getByRole('option', { name: 'Timer settings' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Search settings: Timer' }));
 
     expect(openSettings).toHaveBeenCalledWith('short break');
   });
@@ -186,7 +198,7 @@ describe('CommandPalette', () => {
   it('lists only commands for a blank search', () => {
     renderPalette({ withSettings: true });
 
-    expect(screen.queryByRole('option', { name: /settings$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /^Search settings/ })).not.toBeInTheDocument();
   });
 
   it('closes on Escape', () => {

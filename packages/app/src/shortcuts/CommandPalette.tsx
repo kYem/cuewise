@@ -7,13 +7,9 @@ import { isModalOpen } from '../utils/keyboard-shortcut';
 import { KeyCaps } from './ShortcutCheatSheet';
 import type { Shortcut, ShortcutId } from './shortcut-table';
 
-export interface SettingHit {
-  id: string;
-  label: string;
-}
-
 export interface SettingsSearch {
-  find(query: string): readonly SettingHit[];
+  /** The labels of the settings sections a search matches. */
+  find(query: string): readonly string[];
   open(query: string): void;
 }
 
@@ -49,6 +45,7 @@ export const CommandPalette: React.FC<{
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const needle = query.trim();
+  const settingsHits = needle === '' || !settingsSearch ? [] : settingsSearch.find(needle);
   const results: PaletteItem[] = [
     ...filterShortcuts(shortcuts, query).map((shortcut) => ({
       id: shortcut.id,
@@ -56,15 +53,17 @@ export const CommandPalette: React.FC<{
       aside: <KeyCaps keys={shortcut.keys} />,
       run: () => onRun(shortcut.id),
     })),
-    ...(needle === '' || !settingsSearch
-      ? []
-      : settingsSearch.find(needle).map((hit) => ({
-          id: `setting-${hit.id}`,
-          label: hit.label,
-          accessibleName: `${hit.label} settings`,
-          aside: <span className="text-xs text-tertiary">Settings</span>,
-          run: () => settingsSearch.open(needle),
-        }))),
+    ...(settingsSearch && settingsHits.length > 0
+      ? [
+          {
+            id: 'settings-search',
+            label: settingsHits.join(', '),
+            accessibleName: `Search settings: ${settingsHits.join(', ')}`,
+            aside: <span className="text-xs text-tertiary">Settings</span>,
+            run: () => settingsSearch.open(needle),
+          },
+        ]
+      : []),
   ];
   // The list can shrink under the selection while open, when a live action goes away.
   const activeIndex = Math.min(active, Math.max(results.length - 1, 0));

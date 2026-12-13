@@ -51,7 +51,7 @@ import { SyncMenuFooter } from './SyncMenuFooter';
 import { INBOX_SECTION_ID } from './settings/InboxSettingsSection';
 import { INTEGRATIONS_SECTION_ID } from './settings/NotionSettingsSection';
 import {
-  SETTINGS_SECTIONS,
+  allSettingsSections,
   type SettingsSection,
   searchSections,
 } from './settings/SettingsSections';
@@ -61,6 +61,11 @@ import { WelcomeModal } from './WelcomeModal';
 import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
 import { offeredHomeWidgets } from './widgets/widget-catalog';
+
+interface SettingsOpening {
+  section?: string;
+  query?: string;
+}
 
 interface NewTabPageProps {
   /** Platform-specific settings sections injected by the host (macOS Posture). */
@@ -123,21 +128,14 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
   const shortcutUi = useShortcutUi();
   const syncController = useSyncController();
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [settingsOpening, setSettingsOpening] = useState<{ section?: string; query?: string }>({});
-  const openSettingsAt = useCallback((opening: { section?: string; query?: string }) => {
-    setSettingsOpening(opening);
-    setIsSettingsModalOpen(true);
-  }, []);
+  const [settingsOpening, setSettingsOpening] = useState<SettingsOpening | null>(null);
   const settingsSearch = useMemo(() => {
-    const sections = extraSections?.length
-      ? [...SETTINGS_SECTIONS, ...extraSections]
-      : SETTINGS_SECTIONS;
+    const sections = allSettingsSections(extraSections);
     return {
-      find: (query: string) => searchSections(sections, query),
-      open: (query: string) => openSettingsAt({ query }),
+      find: (query: string) => searchSections(sections, query).map((sec) => sec.label),
+      open: (query: string) => setSettingsOpening({ query }),
     };
-  }, [extraSections, openSettingsAt]);
+  }, [extraSections]);
   useSettingsSearch(settingsSearch);
   const [isAddConceptOpen, setIsAddConceptOpen] = useState(false);
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
@@ -148,7 +146,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     const openFromHash = () => {
       const link = /^#settings(?:\/([\w-]+))?$/.exec(window.location.hash);
       if (link) {
-        openSettingsAt({ section: link[1] });
+        setSettingsOpening({ section: link[1] });
         window.history.replaceState(null, '', window.location.pathname);
       }
     };
@@ -303,20 +301,20 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
   const handleOpenSettings = () => {
     setIsMenuOpen(false);
-    openSettingsAt({});
+    setSettingsOpening({});
   };
 
   const handleOpenSyncSettings = () => {
     setIsMenuOpen(false);
-    openSettingsAt({ section: CLOUD_SYNC_SECTION_ID });
+    setSettingsOpening({ section: CLOUD_SYNC_SECTION_ID });
   };
 
   const handleOpenInboxSettings = () => {
-    openSettingsAt({ section: INBOX_SECTION_ID });
+    setSettingsOpening({ section: INBOX_SECTION_ID });
   };
 
   const handleOpenIntegrations = () => {
-    openSettingsAt({ section: INTEGRATIONS_SECTION_ID });
+    setSettingsOpening({ section: INTEGRATIONS_SECTION_ID });
   };
 
   const handleOpenShortcuts = () => {
@@ -588,11 +586,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
 
       <SettingsModal
         returnFocusRef={showStickyHeader ? stickyMenuRef : floatingMenuRef}
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
+        isOpen={settingsOpening !== null}
+        onClose={() => setSettingsOpening(null)}
         extraSections={extraSections}
-        initialSection={settingsOpening.section}
-        initialQuery={settingsOpening.query}
+        initialSection={settingsOpening?.section}
+        initialQuery={settingsOpening?.query}
       />
 
       <Modal

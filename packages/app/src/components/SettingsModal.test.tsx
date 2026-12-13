@@ -102,6 +102,34 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('button', SHORT_BREAK_STEPPER)).toBeInTheDocument();
   });
 
+  it('clears the search it opened on once it closes', () => {
+    const tree = (isOpen: boolean, initialQuery?: string) => (
+      <SettingsModal isOpen={isOpen} onClose={vi.fn()} initialQuery={initialQuery} />
+    );
+    const { rerender } = render(tree(true, 'short break'));
+    rerender(tree(false));
+
+    rerender(tree(true));
+
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('leaves focus in a dialog opened from Settings on Ctrl+K', async () => {
+    const user = userEvent.setup();
+    const controller = new FakeSyncController();
+    controller.scriptEnableWithGoogle({ ok: false, reason: 'needs-code' });
+    renderFromIntegrations(controller);
+    await user.click(screen.getByRole('button', { name: 'Sign in to connect Notion' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
+    await openEnrollCodeInput(user);
+    const codeInput = screen.getByLabelText(/recovery code/i);
+    codeInput.focus();
+
+    fireEvent.keyDown(codeInput, { key: 'k', ctrlKey: true });
+
+    expect(codeInput).toHaveFocus();
+  });
+
   it('moves focus to its search on Ctrl+K', () => {
     render(<SettingsModal isOpen onClose={vi.fn()} />);
     const navButton = screen.getByRole('button', { name: 'Advanced' });
