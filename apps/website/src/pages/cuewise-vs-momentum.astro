@@ -1,6 +1,6 @@
 ---
 import { getImage } from 'astro:assets';
-import insightsShot from '../assets/demo/insights.webp';
+import insightsShot from '../assets/compare/insights.webp';
 import pomodoroShot from '../assets/demo/pomodoro.webp';
 import recallShot from '../assets/demo/recall.webp';
 import ComparisonTable from '../components/ComparisonTable.astro';
@@ -178,12 +178,12 @@ const showcase = await Promise.all(
     {
       file: insightsShot,
       title: 'Insights',
-      focus: '20% 20%',
-      zoom: 1.2,
+      focus: '50% 46%',
+      zoom: 1.12,
       text: 'Streaks, focus time and a weekly focus heatmap.',
       momentum: 'limited' as const,
       momentumLabel: 'Metrics on Plus',
-      alt: 'Cuewise Insights page with streak, goal and Pomodoro counts above a weekly focus heatmap',
+      alt: 'Cuewise Insights page with focus time, Pomodoro, goal and streak counts above a weekly focus heatmap',
     },
   ].map(async ({ file, ...item }) => ({
     ...item,
