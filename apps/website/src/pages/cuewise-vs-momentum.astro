@@ -180,6 +180,7 @@ const showcase = await Promise.all(
       title: 'Insights',
       focus: '50% 46%',
       zoom: 1.12,
+      phoneCrop: '--focus-sm:13% 86%;--zoom-sm:2.1',
       text: 'Streaks, focus time and a weekly focus heatmap.',
       momentum: 'limited' as const,
       momentumLabel: 'Metrics on Plus',
@@ -251,7 +252,7 @@ const faqs = [
         <div class="vs-shots">
           {showcase.map((item) => (
             <figure class="vs-shot glass reveal">
-              <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom}`}>
+              <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom};${item.phoneCrop ?? ''}`}>
                 <img src={item.image.src} alt={item.alt} width={item.image.attributes.width} height={item.image.attributes.height} loading="lazy" decoding="async" />
               </div>
               <figcaption>

@@ -1128,6 +1128,13 @@ footer {
 .vs-shot-tags .vs-badge {
   margin: 0;
 }
+@media (max-width: 600px) {
+  .vs-shot-img img {
+    object-position: var(--focus-sm, var(--focus, center));
+    transform: scale(var(--zoom-sm, var(--zoom, 1)));
+    transform-origin: var(--focus-sm, var(--focus, center));
+  }
+}
 @media (max-width: 900px) {
   .vs-shots {
     grid-template-columns: 1fr;
