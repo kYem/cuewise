@@ -1,9 +1,9 @@
 ---
 import { getImage } from 'astro:assets';
 import insightsShot from '../assets/compare/insights.webp';
+import recallShot from '../assets/compare/recall-mountains.webp';
+import todayShot from '../assets/demo/backgrounds-forest.webp';
 import focusShot from '../assets/demo/focus.webp';
-import recallShot from '../assets/demo/recall.webp';
-import todayShot from '../assets/demo/today.webp';
 import ComparisonScore from '../components/ComparisonScore.astro';
 import ComparisonTable from '../components/ComparisonTable.astro';
 import FaqSection from '../components/FaqSection.astro';
@@ -119,8 +119,8 @@ const rows: ComparisonRow[] = [
     key: true,
     themHas: 'paid',
     them: 'Todoist, Asana, Trello, Microsoft To Do and more',
-    usHas: 'included',
-    us: 'Notion tasks, ticked off in both places',
+    usHas: 'limited',
+    us: 'Notion tasks only, ticked off in both places',
   },
   {
     group: 'Price & privacy',
@@ -180,11 +180,11 @@ const showcase = await Promise.all(
     {
       file: recallShot,
       title: 'Concept cards',
-      focus: '50% 80%',
-      zoom: 1.9,
+      focus: '50% 88%',
+      zoom: 2.6,
       text: 'Terms come back for review on a spaced-repetition schedule.',
       momentum: 'none' as const,
-      alt: 'A Cuewise concept card asking you to recall confirmation bias, then reveal the answer',
+      alt: 'A Cuewise concept card over a mountain photo, asking you to recall confirmation bias',
     },
     {
       file: insightsShot,
@@ -231,8 +231,8 @@ const faqs = [
       <div class="wrap">
         <h1>Cuewise vs Momentum</h1>
         <p class="hero-sub">
-          Everything Momentum keeps behind Plus is free in Cuewise, with no account.
-          And Cuewise does one thing Momentum doesn't: it helps you remember what you read.
+          Most of what Momentum keeps behind Plus is free in Cuewise, and there's no paid tier.
+          Cuewise also does one thing Momentum doesn't: it helps you remember what you read.
         </p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
@@ -244,7 +244,7 @@ const faqs = [
         <img
           class="vs-hero-shot"
           src={hero.src}
-          alt="The Cuewise new tab: today's three goals over a photo of El Capitan, with a quote, the weather and a focus timer"
+          alt="The Cuewise new tab: today's three goals over a misty forest photo, with a quote, the weather and a focus timer"
           width={hero.attributes.width}
           height={hero.attributes.height}
           fetchpriority="high"
@@ -252,8 +252,8 @@ const faqs = [
       </div>
     </section>
 
-    <ComparisonScore competitor="Momentum" rows={rows} paidLabel="Plus" title="Every feature free, no Plus">
-      Momentum includes 1 of these 11 features in full on its free plan. Cuewise includes all of them.
+    <ComparisonScore competitor="Momentum" rows={rows} paidLabel="Plus" title="No Plus, no paid tier">
+      Momentum includes 1 of these 11 features in full on its free plan. Cuewise includes 10, and connects fewer task apps.
       <Fragment slot="price">
         Momentum Plus costs <a href={PLUS_URL} target="_blank" rel="noopener noreferrer">$39.95 a year</a>.
         Cuewise costs $0, and its code is <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">open on GitHub</a>.
@@ -263,7 +263,7 @@ const faqs = [
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
         <div class="section-head reveal">
-          <h2 class="section-title">Free here, Plus or missing there</h2>
+          <h2 class="section-title">What Momentum charges for, or doesn't have</h2>
           <p class="section-desc">Real screens from Cuewise.</p>
         </div>
         <div class="vs-shots">
@@ -297,8 +297,7 @@ const faqs = [
       rows={rows}
       paidLabel="Plus"
       themSub="Free or Plus"
-      usSub="Everything free"
-      intro="Every Cuewise feature is free. Here's what Momentum includes free and what needs Plus."
+      usSub="No paid tier"
       collapsible
     />
 

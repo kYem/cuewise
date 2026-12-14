@@ -25,6 +25,10 @@ export function statusPhrase(status: Availability, paidLabel: string): string {
     : statusLabel(status, paidLabel).toLowerCase();
 }
 
+export function ourStatusLabel(status: Availability): string {
+  return status === 'limited' ? 'Partial' : statusLabel(status, 'Paid');
+}
+
 export interface ComparisonRow {
   aspect: string;
   // Trusted, authored HTML so a cell can carry entities and links.

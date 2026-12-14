@@ -1,5 +1,11 @@
 ---
-import { type Availability, type ComparisonRow, groupRows, statusLabel } from '../lib/comparison';
+import {
+  type Availability,
+  type ComparisonRow,
+  groupRows,
+  ourStatusLabel,
+  statusLabel,
+} from '../lib/comparison';
 import Icon from './home/Icon.astro';
 import StatusIcon from './StatusIcon.astro';
 
@@ -9,19 +15,10 @@ interface Props {
   paidLabel?: string;
   themSub?: string;
   usSub?: string;
-  intro?: string;
   collapsible?: boolean;
 }
 
-const {
-  competitor,
-  rows,
-  paidLabel = 'Paid',
-  themSub,
-  usSub,
-  intro,
-  collapsible = false,
-} = Astro.props;
+const { competitor, rows, paidLabel = 'Paid', themSub, usSub, collapsible = false } = Astro.props;
 const groups = groupRows(rows);
 
 const extraRows = collapsible ? rows.filter((row) => !row.key).length : 0;
@@ -32,7 +29,6 @@ const label = (status: Availability) => statusLabel(status, paidLabel);
   <div class="wrap">
     <div class="content-card glass reveal">
       <h2>Feature by feature</h2>
-      {intro && <p class="vs-intro" set:html={intro} />}
       <div class="vs-table-wrap">
         <table class:list={['vs-table', { 'is-collapsed': extraRows > 0 }]} id={extraRows > 0 ? 'vs-table' : undefined}>
           <thead>
@@ -81,7 +77,7 @@ const label = (status: Availability) => statusLabel(status, paidLabel);
                     {row.usHas && (
                       <span class={`vs-badge vs-status-${row.usHas}`}>
                         <StatusIcon status={row.usHas} />
-                        {label(row.usHas)}
+                        {ourStatusLabel(row.usHas)}
                       </span>
                     )}
                     <span

@@ -1,5 +1,10 @@
 ---
-import { type Availability, type ComparisonRow, statusPhrase } from '../lib/comparison';
+import {
+  type Availability,
+  type ComparisonRow,
+  ourStatusLabel,
+  statusPhrase,
+} from '../lib/comparison';
 import { HERO } from '../lib/home-content';
 import { SITE } from '../lib/site';
 import StatusIcon from './StatusIcon.astro';
@@ -15,12 +20,19 @@ const { competitor, rows, paidLabel, title } = Astro.props;
 
 const ORDER: Availability[] = ['included', 'limited', 'paid', 'none'];
 const rated = rows.filter((row) => row.themHas && row.usHas);
-const themCounts = ORDER.map((status) => ({
-  status,
-  count: rated.filter((row) => row.themHas === status).length,
-})).filter((entry) => entry.count > 0);
-const usIncluded = rated.filter((row) => row.usHas === 'included').length;
-const label = (status: Availability) => statusPhrase(status, paidLabel);
+const countBy = (side: 'themHas' | 'usHas') =>
+  ORDER.map((status) => ({
+    status,
+    count: rated.filter((row) => row[side] === status).length,
+  })).filter((entry) => entry.count > 0);
+const themCounts = countBy('themHas');
+const usCounts = countBy('usHas');
+type Count = (typeof themCounts)[number];
+const themText = ({ status, count }: Count) => `${count} ${statusPhrase(status, paidLabel)}`;
+const usText = ({ status, count }: Count) =>
+  status === 'included'
+    ? `${count} of ${rated.length} free`
+    : `${count} ${ourStatusLabel(status).toLowerCase()}`;
 ---
 
 <section class="section-pad vs-score-section">
@@ -32,7 +44,7 @@ const label = (status: Availability) => statusPhrase(status, paidLabel);
     <div class="vs-score reveal">
       <div class="vs-score-row">
         <span class="vs-score-name">{competitor}</span>
-        <div class="vs-bar" role="img" aria-label={themCounts.map((e) => `${e.count} ${label(e.status)}`).join(', ')}>
+        <div class="vs-bar" role="img" aria-label={themCounts.map(themText).join(', ')}>
           {themCounts.map((entry) => (
             <span class={`vs-bar-seg vs-seg-${entry.status}`} style={`flex:${entry.count}`} />
           ))}
@@ -41,22 +53,25 @@ const label = (status: Availability) => statusPhrase(status, paidLabel);
           {themCounts.map((entry) => (
             <span class={`vs-status-${entry.status}`}>
               <StatusIcon status={entry.status} />
-              {entry.count} {label(entry.status)}
+              {themText(entry)}
             </span>
           ))}
         </div>
       </div>
       <div class="vs-score-row">
         <span class="vs-score-name">Cuewise</span>
-        <div class="vs-bar" role="img" aria-label={`${usIncluded} of ${rated.length} free`}>
-          <span class="vs-bar-seg vs-seg-included" style={`flex:${usIncluded}`} />
-          {rated.length > usIncluded && <span class="vs-bar-seg vs-seg-none" style={`flex:${rated.length - usIncluded}`} />}
+        <div class="vs-bar" role="img" aria-label={usCounts.map(usText).join(', ')}>
+          {usCounts.map((entry) => (
+            <span class={`vs-bar-seg vs-seg-${entry.status}`} style={`flex:${entry.count}`} />
+          ))}
         </div>
         <div class="vs-score-legend">
-          <span class="vs-status-included">
-            <StatusIcon status="included" />
-            {usIncluded} of {rated.length} free
-          </span>
+          {usCounts.map((entry) => (
+            <span class={`vs-status-${entry.status}`}>
+              <StatusIcon status={entry.status} />
+              {usText(entry)}
+            </span>
+          ))}
         </div>
       </div>
       <div class="vs-score-foot">
