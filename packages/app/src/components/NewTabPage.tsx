@@ -119,7 +119,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     (state) => state.settings.reviewPromptLastShownAt
   );
   const whatsNewSeenVersion = useSettingsStore((state) => state.settings.whatsNewSeenVersion);
-  const whatsNewShows = useSettingsStore((state) => state.settings.whatsNewShows);
+  const whatsNewFirstShown = useSettingsStore((state) => state.settings.whatsNewFirstShown);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
   const pomodoroStatus = usePomodoroStore((state) => state.status);
@@ -164,11 +164,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     ready: !settingsLoading,
     hasSeenOnboarding,
     seenVersion: whatsNewSeenVersion,
-    shows: whatsNewShows,
+    firstShown: whatsNewFirstShown,
     updateSettings,
   });
   const reviewPrompt = useReviewPrompt({
-    ready: !settingsLoading && !whatsNew.holdsOtherPrompts,
+    ready: !settingsLoading,
     pomodoroIdle: pomodoroStatus === 'idle',
     hasSeenOnboarding,
     goals,
@@ -183,7 +183,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     [quotes]
   );
   const conceptNudge = useConceptNudge({
-    ready: !settingsLoading && !conceptsLoading && !whatsNew.holdsOtherPrompts,
+    ready: !settingsLoading && !conceptsLoading,
     enabled: conceptCardsEnabled,
     conceptCount: conceptCards.length,
     totalQuoteViews,
@@ -531,6 +531,17 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           {renderNavControls(floatingMenuRef)}
         </nav>
 
+        {whatsNew.isVisible && (
+          <div
+            className={`absolute top-6 left-1/2 hidden -translate-x-1/2 sm:top-9 lg:block z-30 transition-opacity duration-300 ${
+              showStickyHeader ? 'opacity-0 pointer-events-none' : 'opacity-100'
+            }`}
+            inert={showStickyHeader}
+          >
+            <WhatsNewNotice onSeen={whatsNew.markSeen} />
+          </div>
+        )}
+
         <div ref={headerSentinelRef} className="h-1 flex-shrink-0" aria-hidden="true" />
 
         {(quoteDisplayMode === 'bottom' || quoteDisplayMode === 'hidden') &&
@@ -558,12 +569,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           <div className="max-w-4xl mx-auto">
             <GoalsSection notionHost={notionHost} onOpenIntegrations={handleOpenIntegrations} />
           </div>
-
-          {whatsNew.isVisible && (
-            <div className="flex justify-center">
-              <WhatsNewNotice onSeen={whatsNew.markSeen} />
-            </div>
-          )}
 
           {conceptNudge.isVisible && (
             <div className="flex justify-center">

@@ -13,7 +13,7 @@ describe('DEVICE_LOCAL_SETTINGS_KEYS', () => {
       'notesPinned',
       'goalsSource',
       'whatsNewSeenVersion',
-      'whatsNewShows',
+      'whatsNewFirstShown',
     ]);
   });
 });

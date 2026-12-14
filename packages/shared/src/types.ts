@@ -570,7 +570,7 @@ export interface Settings {
   reviewPromptCount: number; // Times the review prompt has been shown (default 0)
   reviewPromptLastShownAt: string | null; // yyyy-MM-dd day-string of the last show; drives the 7-day gap (default null)
   whatsNewSeenVersion: string | null; // Newest release whose "What's new" notice was seen or skipped on this device (default null)
-  whatsNewShows: { version: string; count: number } | null; // Page loads (new tabs, Mac app launches) that showed that release's notice (default null)
+  whatsNewFirstShown: { version: string; at: number } | null; // When this device first showed that release's line (default null)
   // Concept cards (spaced repetition)
   conceptCardsEnabled: boolean; // Master toggle; stays invisible until a card exists (default true)
   conceptCadence: ConceptCadence; // How often a due card surfaces in the rotation (default 'third')

@@ -22,5 +22,5 @@ export const DEVICE_LOCAL_SETTINGS_KEYS: readonly string[] = [
   'notesPinned',
   'goalsSource',
   'whatsNewSeenVersion',
-  'whatsNewShows',
+  'whatsNewFirstShown',
 ];

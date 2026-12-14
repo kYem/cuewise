@@ -1,34 +1,32 @@
 export interface ReleaseNoteItem {
   text: string;
-  /** In-app route that shows the change; the new-tab panel links it for the items it lists. */
-  tryIt?: { label: string; href: `#${string}` };
 }
 
 export interface ReleaseNote {
   version: `${number}.${number}`;
   headline: string;
+  /** Only flagged releases get the new-tab line; the rest are marked seen quietly. */
+  announce?: boolean;
   /** Absent until the release ships. */
   date?: string;
   items: ReleaseNoteItem[];
 }
 
-/** Newest first. The new tab announces the first entry; cuewise.app/whats-new lists the dated ones. */
+/** Newest first. The new tab announces the first entry if flagged; cuewise.app/whats-new lists the dated ones. */
 export const RELEASE_NOTES: readonly [ReleaseNote, ...ReleaseNote[]] = [
   {
     version: '1.32',
-    headline: 'Drawn backgrounds and a calmer Insights page',
+    headline: 'Drawn backgrounds',
+    announce: true,
     items: [
       {
         text: 'A new Drawn background: a calm illustrated landscape, drawn fresh each time and matched to your theme.',
-        tryIt: { label: 'Try it', href: '#settings/background' },
       },
       {
         text: 'The Quotes page is a compact list, with undo for hiding and deleting.',
-        tryIt: { label: 'Open Quotes', href: '#quotes' },
       },
       {
         text: "Insights is simpler: one card of today's figures, a focus heatmap that starts with your days, and plain messages when there's nothing to show yet.",
-        tryIt: { label: 'Open Insights', href: '#insights' },
       },
       {
         text: 'Reminders that came due while you were away open as a calm "Missed" card instead of a pulsing alert.',
@@ -89,7 +87,7 @@ export const RELEASE_NOTES: readonly [ReleaseNote, ...ReleaseNote[]] = [
 
 export const LATEST_RELEASE = RELEASE_NOTES[0];
 
-export const WHATS_NEW_MAX_SHOWS = 3;
+export const WHATS_NEW_SHOW_MS = 24 * 60 * 60 * 1000;
 
 export type WhatsNewAction = 'show' | 'record' | 'none';
 
@@ -106,15 +104,16 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** `record` marks a user who hasn't onboarded as up to date without announcing anything. */
+/** `record` marks the release seen without announcing it: before onboarding, or when not flagged. */
 export function whatsNewAction(params: {
   seenVersion: string | null;
   hasSeenOnboarding: boolean;
   latestVersion: string;
+  announce: boolean;
 }): WhatsNewAction {
-  const { seenVersion, hasSeenOnboarding, latestVersion } = params;
+  const { seenVersion, hasSeenOnboarding, latestVersion, announce } = params;
   if (seenVersion !== null && compareVersions(seenVersion, latestVersion) >= 0) {
     return 'none';
   }
-  return hasSeenOnboarding ? 'show' : 'record';
+  return hasSeenOnboarding && announce ? 'show' : 'record';
 }

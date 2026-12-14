@@ -4,4 +4,4 @@
 "@cuewise/macos": minor
 ---
 
-After an update, the new tab shows what's new in a short panel, with links to try the main changes.
+After a notable update, the new tab shows one quiet line linking to what's new.
