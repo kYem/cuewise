@@ -7,7 +7,7 @@ interface WhatsNewNoticeProps {
 }
 
 export const WhatsNewNotice: React.FC<WhatsNewNoticeProps> = ({ onSeen }) => (
-  <div className="group photo-chip photo-text flex items-center gap-1 rounded-full py-1 pr-1 pl-2 text-sm text-photo-secondary">
+  <div className="group photo-text flex items-center gap-1 rounded-full bg-surface/80 py-1.5 pr-1.5 pl-3 text-sm text-photo-secondary shadow-md backdrop-blur-sm">
     <a
       href={APP_LINKS.whatsNew}
       target="_blank"
