@@ -560,12 +560,6 @@
   margin-top: 0;
   border-top: 0;
 }
-[data-world="day"] .foot-links {
-  gap: 4px 26px;
-}
-[data-world="day"] .foot-links a {
-  padding: 8px 0;
-}
 [data-world="day"] .foot-copy {
   color: rgba(255, 255, 255, 0.62);
 }

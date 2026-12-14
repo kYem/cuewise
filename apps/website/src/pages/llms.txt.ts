@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { FEATURES } from '../lib/features';
 import { INTEGRATIONS } from '../lib/integrations';
 import { SITE } from '../lib/site';
 
@@ -22,6 +23,11 @@ const body = [
   ),
   `- [Chrome Web Store](${SITE.storeUrl}): Install the extension`,
   `- [Source code](${SITE.githubUrl}): The open-source repository`,
+  '',
+  '## Features',
+  '',
+  link('/features/', 'Features', "What's inside Cuewise"),
+  ...FEATURES.map((f) => link(`/features/${f.slug}/`, f.name, f.summary)),
   '',
   '## Integrations',
   '',
