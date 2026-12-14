@@ -153,11 +153,7 @@ describe('ShortcutProvider settings search', () => {
         <RegisterSettingsSearch key="newer" search={newer} />
       </>
     );
-    rerender(
-      <>
-        <RegisterSettingsSearch key="newer" search={newer} />
-      </>
-    );
+    rerender(<RegisterSettingsSearch key="newer" search={newer} />);
 
     searchPalette('break');
 

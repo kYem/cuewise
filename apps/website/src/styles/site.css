@@ -825,23 +825,6 @@ footer {
   padding: 0;
   margin-bottom: 44px;
 }
-.article .content-card h2 {
-  font-size: 24px;
-}
-.article .content-card h2 svg {
-  display: none;
-}
-.article .content-card p,
-.article .content-card li {
-  font-size: 17px;
-  line-height: 1.75;
-}
-.article .content-card p + p,
-.article .content-card ul + p,
-.article .content-card p + ul {
-  margin-top: 14px;
-}
-
 /* ---------- FAQ accordions (native details) ---------- */
 .faq-item {
   border-radius: var(--radius-xl);
@@ -1298,6 +1281,22 @@ h1.hero-title-wide {
   width: 17px;
   height: 17px;
   margin-top: 3px;
+}
+.article .content-card h2 {
+  font-size: 24px;
+}
+.article .content-card h2 svg {
+  display: none;
+}
+.article .content-card p,
+.article .content-card li {
+  font-size: 17px;
+  line-height: 1.75;
+}
+.article .content-card p + p,
+.article .content-card ul + p,
+.article .content-card p + ul {
+  margin-top: 14px;
 }
 .plain-cols.two > div + div svg {
   color: rgba(255, 255, 255, 0.45);
