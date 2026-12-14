@@ -348,7 +348,7 @@ export const ALL_FOCUS_IMAGE_CATEGORIES: readonly FocusImageCategory[] = FOCUS_I
 // App configuration links
 export const APP_LINKS = {
   website: 'https://cuewise.app/',
-  changelog: 'https://github.com/kYem/cuewise/blob/main/apps/browser-extension/CHANGELOG.md',
+  whatsNew: 'https://cuewise.app/whats-new/',
   github: 'https://github.com/kYem/cuewise',
   featureRequest: 'https://cuewise.app/feedback/',
 } as const;
