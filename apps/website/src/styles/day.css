@@ -74,6 +74,9 @@
   text-align: center;
   color: #fff;
 }
+[data-world="day"] .hero:has([data-promo]) {
+  --meta: 124px;
+}
 .hero-photo {
   position: absolute;
   inset: 0 0 calc(var(--overlap) + var(--meta));

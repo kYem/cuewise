@@ -4,59 +4,71 @@
   if (!stage || !frame) {
     return;
   }
+  const caption = stage.querySelector('[data-promo-caption]');
   const buttons = [...stage.querySelectorAll('button[data-at]')];
   const starts = buttons.map((button) => Number(button.dataset.at));
 
-  const holder = frame.parentElement;
-  new ResizeObserver(([entry]) => {
-    holder.style.setProperty('--promo-scale', String(entry.contentRect.width / 1920));
-  }).observe(holder);
+  const playback = stage.querySelector('[data-playback]');
+  playback.addEventListener('click', () => {
+    frame.contentWindow?.postMessage({ type: 'promo-toggle' }, '/');
+  });
 
   let visible = true;
   const sendVisibility = () => {
     frame.contentWindow?.postMessage({ type: 'promo-visible', visible }, '/');
   };
-  new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!frame.isConnected) {
+      observer.disconnect();
+      return;
+    }
     visible = entry.isIntersecting;
     sendVisibility();
-  }).observe(stage);
+  });
+  observer.observe(frame);
   frame.addEventListener('load', sendVisibility);
 
-  const mark = (t) => {
+  const mark = (t, duration) => {
     let active = 0;
     starts.forEach((start, i) => {
-      if (t >= start - 0.05) {
+      if (t >= start) {
         active = i;
       }
     });
+    const chapter = buttons[active].dataset;
+    const text = t >= Number(chapter.followAt) ? chapter.followCaption : chapter.caption;
+    if (caption.textContent !== text) {
+      caption.textContent = text;
+    }
+    const end = starts[active + 1] ?? duration;
+    const progress = (t - starts[active]) / (end - starts[active]);
+    buttons[active].style.setProperty('--progress', String(progress));
     if (buttons[active].getAttribute('aria-pressed') === 'true') {
       return;
     }
     for (const [i, button] of buttons.entries()) {
       button.setAttribute('aria-pressed', String(i === active));
-    }
-    // On phones the dock scrolls sideways; keep the playing chapter in view without moving the page.
-    const dock = buttons[active].parentElement;
-    if (dock.scrollWidth > dock.clientWidth) {
-      const box = buttons[active].getBoundingClientRect();
-      const offset = box.left - dock.getBoundingClientRect().left;
-      dock.scrollTo({
-        left: dock.scrollLeft + offset - (dock.clientWidth - box.width) / 2,
-        behavior: 'smooth',
-      });
+      if (i !== active) {
+        button.style.setProperty('--progress', i < active ? '1' : '0');
+      }
     }
   };
 
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const t = Number(button.dataset.at);
-      frame.contentWindow?.postMessage({ type: 'promo-seek', t }, '/');
-      mark(t);
+      const still = Number(button.dataset.still);
+      frame.contentWindow?.postMessage({ type: 'promo-seek', t, still }, '/');
     });
   }
   window.addEventListener('message', (event) => {
     if (event.source === frame.contentWindow && event.data?.type === 'promo-time') {
-      mark(Number(event.data.t));
+      const paused = !event.data.playing;
+      if (playback.hasAttribute('data-paused') !== paused) {
+        playback.toggleAttribute('data-paused', paused);
+        playback.setAttribute('aria-label', paused ? 'Play walkthrough' : 'Pause walkthrough');
+      }
+      mark(event.data.t, event.data.duration);
     }
   });
 })();
