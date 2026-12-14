@@ -97,11 +97,9 @@ const CHAPTERS: readonly {
           ))
         }
       </div>
-    </div>
-    <p class="stage-caption">
-      <span data-promo-caption>{CHAPTERS[0].caption}</span>
       <button type="button" class="try-live" data-try-live hidden>Try it right here</button>
-    </p>
+    </div>
+    <p class="stage-caption" data-promo-caption>{CHAPTERS[0].caption}</p>
   </div>
 </div>
 
@@ -134,7 +132,7 @@ const CHAPTERS: readonly {
     display: flex;
     align-items: center;
     gap: 12px;
-    max-width: 760px;
+    max-width: 880px;
     margin: auto;
   }
   .controls button {
@@ -173,6 +171,11 @@ const CHAPTERS: readonly {
     background: var(--violet);
     transform: scaleX(var(--progress, 0));
     transform-origin: left;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .playback:not([data-paused]) + .chapters [aria-pressed="true"]::after {
+      transition: transform 200ms linear;
+    }
   }
   .chapters button:is(:hover, [aria-pressed="true"]) {
     color: var(--violet);
@@ -221,17 +224,18 @@ const CHAPTERS: readonly {
       min-height: 3.2em;
     }
   }
-  .try-live {
-    margin-left: 4px;
-    padding: 0;
-    border: 0;
-    background: none;
+  .controls .try-live {
+    margin-left: 8px;
     color: var(--violet);
-    font: inherit;
-    font-weight: 600;
+    font: 600 14px var(--font-sans);
+    min-height: 40px;
     text-decoration: underline;
     text-underline-offset: 3px;
-    cursor: pointer;
+  }
+  @media (width < 1024px) {
+    .try-live {
+      display: none;
+    }
   }
   @media (max-width: 960px) {
     .promo-frame {

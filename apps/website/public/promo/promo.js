@@ -647,11 +647,11 @@
   });
   document.addEventListener('visibilitychange', sync);
   function start() {
-    started = true;
     if (params.has('t') || exporting) {
       seek(now);
       return;
     }
+    started = true;
     sync();
   }
   ready.then(start, (error) => {
