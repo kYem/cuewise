@@ -32,12 +32,12 @@ pnpm promo --from 12 --to 20  # Render a slice
 pnpm promo --fps 60
 ```
 
-Set `CHROMIUM_PATH` or `FFMPEG` to use another executable. The renderer uses local assets.
+Set `CHROMIUM_PATH` or `FFMPEG` to use another executable. The renderer loads the wallpapers from assets.cuewise.app, so it needs a network connection.
 Keep generated files in the ignored `promo/out/` folder.
 
 ## Editing
 
-- `public/promo/index.html` and `promo.css` recreate the app in a 1440 × 810 stage. The browser loads local fonts and 1920px WebPs. The opening and closing use Paper Lantern Harbor from Cuewise's Anime collection.
+- `public/promo/index.html` and `promo.css` recreate the app in a 1440 × 810 stage. Fonts are local; the 1920px WebPs live in R2 under `website/promo/` with content-hashed names, so upload a changed image under a new hash. The opening and closing use Paper Lantern Harbor from Cuewise's Anime collection.
 - The photos come from Cuewise's Unsplash catalog. [Ocean at sunset](https://images.unsplash.com/photo-1439405326854-014607f694d7) by [Joseph Barrientos](https://unsplash.com/@jbcreate_?utm_source=cuewise&utm_medium=referral) and [Weisshorn](https://images.unsplash.com/photo-1506905925346-21bda4d32df4) by [Sam Ferrara](https://unsplash.com/@samferrara?utm_source=cuewise&utm_medium=referral).
 - `public/promo/promo.js` exposes `window.promo.seek(seconds)`. The click timeline drives the pointer
   and sound effects. Keep the HTML scene starts in sync for musical cues.

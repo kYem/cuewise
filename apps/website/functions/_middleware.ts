@@ -74,12 +74,12 @@ const DEMO_CSP = [
 
 const DEMO_PATHS = new Set(['/demo', '/demo/', '/demo/index.html']);
 
-// The homepage hero frames the promo walkthrough; it reaches nothing beyond its own files.
+// The homepage hero frames the promo walkthrough; beyond its own files it loads only the wallpapers.
 const PROMO_CSP = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://assets.cuewise.app",
   "font-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

@@ -31,7 +31,7 @@ test('all chapter labels fit one row at tablet width', async ({ page }) => {
 
 test('a missing wallpaper does not prevent the walkthrough from starting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**/ocean-sunset.webp', (route) => route.abort());
+  await page.route('**/ocean-sunset-*.webp', (route) => route.abort());
   await page.goto(`http://localhost:${port}/`);
   const promo = page.frameLocator('[data-promo] iframe');
   await expect(promo.locator('#home')).toBeVisible();
