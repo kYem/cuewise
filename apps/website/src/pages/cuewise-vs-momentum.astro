@@ -1,89 +1,195 @@
 ---
+import { getImage } from 'astro:assets';
+import insightsShot from '../assets/demo/insights.webp';
+import pomodoroShot from '../assets/demo/pomodoro.webp';
+import recallShot from '../assets/demo/recall.webp';
 import ComparisonTable from '../components/ComparisonTable.astro';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
+import StatusIcon from '../components/StatusIcon.astro';
 import Base from '../layouts/Base.astro';
 import type { ComparisonRow } from '../lib/comparison';
 import { SITE } from '../lib/site';
 
 const rows: ComparisonRow[] = [
   {
-    aspect: 'Price',
-    them: 'Free tier + Plus ~$40/year',
-    us: 'Free forever — every feature',
-    winner: 'us',
+    group: 'Focus & planning',
+    icon: 'target',
+    aspect: 'Goals &amp; tasks',
+    themHas: 'limited',
+    them: 'A to-do list; more lists and color labels on Plus',
+    usHas: 'included',
+    us: "Goals with subtasks, yesterday's unfinished tasks moved to today, full history",
   },
   {
-    aspect: 'Goal management',
-    them: 'A daily focus and a basic to-do list; more lists on Plus',
-    us: 'Goals, objectives &amp; subtasks, history, transfers',
-    winner: 'us',
+    group: 'Focus & planning',
+    icon: 'timer',
+    aspect: 'Pomodoro timer',
+    themHas: 'paid',
+    them: 'Focus Mode time is limited on Free; Pomodoro and unlimited focus on Plus',
+    usHas: 'included',
+    us: 'Custom intervals and presets, with due concept cards to review on breaks',
   },
   {
-    aspect: 'Quote system',
-    them: 'Daily random quote',
-    us: '10 categories, favorites, custom quotes, collections',
-    winner: 'us',
+    group: 'Focus & planning',
+    icon: 'chart',
+    aspect: 'Stats',
+    themHas: 'limited',
+    them: 'Focus Stats; connected metrics on Plus',
+    usHas: 'included',
+    us: 'Weekly focus heatmap, goal and habit streaks',
   },
   {
-    aspect: 'Timer',
-    them: 'Focus Mode limited each day; Pomodoro and unlimited focus on Plus',
-    us: 'Full Pomodoro: custom intervals, history, heatmaps',
-    winner: 'us',
+    group: 'Learning',
+    icon: 'brain',
+    aspect: 'Spaced repetition',
+    themHas: 'none',
+    them: 'No flashcards or review',
+    usHas: 'included',
+    us: 'Concept cards with active recall and ten starter packs; save any selection with Alt+Shift+C',
   },
   {
-    aspect: 'Analytics',
-    them: 'Free Focus Stats; connected metrics on Plus',
-    us: 'Free: goal streaks, focus charts, Pomodoro heatmaps',
-    winner: 'us',
+    group: 'Learning',
+    icon: 'quote',
+    aspect: 'Quotes',
+    themHas: 'limited',
+    them: 'A daily quote; your own quotes and skipping on Plus',
+    usHas: 'included',
+    us: '10 categories, favorites, your own quotes, collections',
   },
   {
-    aspect: 'Learning &amp; recall',
-    them: 'No equivalent',
-    us: 'Built-in spaced repetition on the new tab — active recall, grading, ten starter packs',
-    winner: 'us',
-  },
-  {
-    aspect: 'Themes',
-    them: 'Dark and light free; fonts, colors and Photo Match on Plus',
-    us: '4 free themes incl. Glass + 3 density modes',
-    winner: 'us',
-  },
-  {
-    aspect: 'Sounds',
-    them: 'Soundscapes, Spotify and YouTube on Plus',
-    us: 'Free ambient soundscapes + YouTube focus music',
-    winner: 'us',
-  },
-  {
+    group: 'Look & sound',
+    icon: 'image',
     aspect: 'Backgrounds',
-    them: 'Curated daily photos; custom images on Plus',
-    us: 'Daily photos, your own image, swap any time — all free',
-    winner: 'us',
+    themHas: 'limited',
+    them: 'Curated daily photos; your own photos on Plus',
+    usHas: 'included',
+    us: 'Daily photos from 14 themes, or your own image',
   },
   {
-    aspect: 'Integrations',
-    them: 'Google &amp; Outlook Calendar free; Todoist and other task apps on Plus',
-    us: 'Google Calendar agenda (read-only, free, off until you connect it)',
+    group: 'Look & sound',
+    icon: 'palette',
+    aspect: 'Themes',
+    themHas: 'limited',
+    them: 'Custom colors, fonts and Photo Match on Plus',
+    usHas: 'included',
+    us: '4 color themes including Glass, 3 layout densities',
+  },
+  {
+    group: 'Look & sound',
+    icon: 'music',
+    aspect: 'Focus sounds',
+    themHas: 'paid',
+    them: 'Soundscapes, Spotify and YouTube',
+    usHas: 'included',
+    us: 'Ambient soundscapes and YouTube focus music',
+  },
+  {
+    group: 'Look & sound',
+    icon: 'grid',
+    aspect: 'Widgets',
+    themHas: 'paid',
+    them: 'World clocks, notes and countdowns',
+    usHas: 'included',
+    us: 'World clock, notes, quick links and a 14-day forecast',
+  },
+  {
+    group: 'Connections',
+    icon: 'calendar',
+    aspect: 'Calendar',
+    themHas: 'included',
+    them: 'Google or Outlook',
+    usHas: 'included',
+    us: 'Google Calendar only, read-only',
     winner: 'them',
   },
   {
-    aspect: 'Storage sync',
-    them: 'Free with an account',
-    us: 'Optional, end-to-end encrypted',
+    group: 'Connections',
+    icon: 'list',
+    aspect: 'Task apps',
+    themHas: 'paid',
+    them: 'Todoist, Asana, Trello, Microsoft To Do and more',
+    usHas: 'included',
+    us: 'Notion tasks, ticked off in both places',
   },
   {
-    aspect: 'Open source',
-    them: 'Proprietary',
-    us: `MIT — code on <a href="${SITE.githubUrl}" target="_blank" rel="noopener noreferrer">GitHub</a>`,
+    group: 'Price & privacy',
+    icon: 'tag',
+    aspect: 'Price',
+    them: 'Free, or Plus at $39.95/year',
+    us: 'Free, with no paid tier',
     winner: 'us',
   },
   {
-    aspect: 'Account required',
-    them: 'Optional; needed for sync and Plus',
-    us: 'Only if you opt into sync',
+    group: 'Price & privacy',
+    icon: 'user',
+    aspect: 'Account',
+    them: 'Optional on Free; required for Plus',
+    us: 'Only for Cloud Sync and Notion',
+  },
+  {
+    group: 'Price & privacy',
+    icon: 'cloud',
+    aspect: 'Sync',
+    them: 'With an account',
+    us: 'Optional, end-to-end encrypted',
+    winner: 'us',
+  },
+  {
+    group: 'Price & privacy',
+    icon: 'code',
+    aspect: 'Open source',
+    them: 'Proprietary',
+    us: `MIT, code on <a href="${SITE.githubUrl}" target="_blank" rel="noopener noreferrer">GitHub</a>`,
+    winner: 'us',
+  },
+  {
+    group: 'Price & privacy',
+    icon: 'globe',
+    aspect: 'Browsers',
+    them: 'Chrome, Edge, Firefox, Safari, plus an iOS app',
+    us: 'Chrome, Edge, Brave and other Chromium browsers',
+    winner: 'them',
   },
 ];
+
+const showcase = await Promise.all(
+  [
+    {
+      file: pomodoroShot,
+      title: 'Pomodoro timer',
+      focus: '31% 47%',
+      zoom: 1.9,
+      text: 'Custom intervals, soundscapes and YouTube focus music.',
+      momentum: 'paid' as const,
+      momentumLabel: 'Plus on Momentum',
+      alt: 'Cuewise Pomodoro timer over a photo of El Capitan, with a quote beside it',
+    },
+    {
+      file: recallShot,
+      title: 'Concept cards',
+      focus: '50% 50%',
+      zoom: 1.45,
+      text: 'Terms come back for review on a spaced-repetition schedule.',
+      momentum: 'none' as const,
+      momentumLabel: 'Not in Momentum',
+      alt: "Cuewise new tab with Today's Focus and a concept card asking you to recall confirmation bias",
+    },
+    {
+      file: insightsShot,
+      title: 'Insights',
+      focus: '20% 20%',
+      zoom: 1.2,
+      text: 'Streaks, focus time and a weekly focus heatmap.',
+      momentum: 'limited' as const,
+      momentumLabel: 'Metrics on Plus',
+      alt: 'Cuewise Insights page with streak, goal and Pomodoro counts above a weekly focus heatmap',
+    },
+  ].map(async ({ file, ...item }) => ({
+    ...item,
+    image: await getImage({ src: file, format: 'webp', width: 960 }),
+  }))
+);
 
 const faqs = [
   {
@@ -92,7 +198,7 @@ const faqs = [
   },
   {
     q: 'Does Cuewise have daily background photos like Momentum?',
-    a: "Yes — the Glass theme and Focus Mode show a fresh curated photo daily (nature, forest, ocean, mountains, minimal, dark), you can set your own image as the background, and you can swap the current photo any time. Momentum's curation is still excellent — but its custom photos are a Plus feature, and in Cuewise they're free.",
+    a: "Yes — the Glass theme and Focus Mode show a fresh curated photo daily from 14 themes, from nature and ocean to space and anime, you can set your own image as the background, and you can swap the current photo any time. Momentum's curation is still excellent — but its custom photos are a Plus feature, and in Cuewise they're free.",
   },
   {
     q: 'Can I import my Momentum to-dos?',
@@ -107,7 +213,7 @@ const faqs = [
 
 <Base
   title="Cuewise vs Momentum — the free, open-source alternative (2026)"
-  description="Looking for a free Momentum alternative? Compare Cuewise vs Momentum: goals, Pomodoro, quotes, analytics, themes, privacy — free and open source."
+  description="Looking for a free Momentum alternative? Compare Cuewise vs Momentum: goals, Pomodoro, spaced repetition, integrations, themes and privacy — free and open source."
 >
   <main>
 
@@ -139,39 +245,44 @@ const faqs = [
       <div class="wrap">
         <div class="section-head reveal">
           <p class="kicker">At a glance</p>
-          <h2 class="section-title">The short version</h2>
+          <h2 class="section-title">What Momentum keeps behind Plus</h2>
+          <p class="section-desc">Real screens from Cuewise. Each one is free, with no account.</p>
         </div>
-        <div class="feat-grid">
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#8B5CF6,#6d28d9)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            </div>
-            <h3>Free forever</h3>
-            <p>Momentum's Pomodoro, sounds and most customization sit behind Plus at ~$40/year. Every Cuewise feature — Pomodoro, themes, soundscapes — is free, with no premium tier waiting to appear.</p>
-          </div>
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#10B981,#059669)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <h3>Deeper productivity tools</h3>
-            <p>Full goal history with subtasks, a complete Pomodoro with heatmaps, and a quote library you can curate — where Momentum's free tier offers a daily focus and a basic to-do list.</p>
-          </div>
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#06B6D4,#0891b2)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
-            <h3>Private &amp; open source</h3>
-            <p>MIT-licensed, no account required, no tracking. Your data stays on your device by default — and you can read the code that makes that promise.</p>
-          </div>
-
+        <div class="vs-shots">
+          {showcase.map((item) => (
+            <figure class="vs-shot glass reveal">
+              <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom}`}>
+                <img src={item.image.src} alt={item.alt} width={item.image.attributes.width} height={item.image.attributes.height} loading="lazy" decoding="async" />
+              </div>
+              <figcaption>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+                <div class="vs-shot-tags">
+                  <span class={`vs-badge vs-status-${item.momentum}`}>
+                    <StatusIcon status={item.momentum} />
+                    {item.momentumLabel}
+                  </span>
+                  <span class="vs-badge vs-status-included">
+                    <StatusIcon status="included" />
+                    Free in Cuewise
+                  </span>
+                </div>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </div>
     </section>
 
-    <ComparisonTable competitor="Momentum" rows={rows} />
+    <ComparisonTable
+      competitor="Momentum"
+      rows={rows}
+      paidLabel="Plus"
+      themSub="Free or Plus"
+      usSub="Everything free"
+      intro="Every Cuewise feature is free. Here's what Momentum includes free and what needs Plus."
+      scoreboard
+    />
 
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
@@ -187,8 +298,11 @@ const faqs = [
             With two million Chrome users (Momentum counts over three million across browsers) and a deeply established ecosystem, it carries a level of brand trust and UI maturity that a newer product simply hasn't had time to build yet.
           </p>
           <p>
-            <strong>Third-party integrations.</strong> Momentum shows your Google or Outlook calendar for free, and connects with Todoist and a number of other task apps through its Plus plan.
-            If your workflow depends on syncing tasks from an external app onto the new tab, Momentum's integration layer is more developed (Cuewise stops at a read-only Google Calendar agenda), and if those integrations are essential to you, Momentum is the stronger pick today.
+            <strong>Third-party integrations.</strong> Momentum shows your Google or Outlook calendar for free, and connects with Todoist, Asana, Trello and a number of other task apps through its Plus plan.
+            Cuewise connects Google Calendar (read-only) and Notion tasks, so if your tasks live anywhere else, Momentum is the stronger pick today.
+          </p>
+          <p>
+            <strong>More browsers.</strong> Momentum runs on Firefox and Safari as well as Chromium browsers, and has an iOS app. Cuewise is Chromium-only for now.
           </p>
         </div>
       </div>

@@ -1,40 +1,149 @@
 ---
-import type { ComparisonRow } from '../lib/comparison';
+import { type Availability, type ComparisonRow, groupRows } from '../lib/comparison';
+import Icon from './home/Icon.astro';
+import StatusIcon from './StatusIcon.astro';
 
 interface Props {
   competitor: string;
   rows: ComparisonRow[];
+  paidLabel?: string;
+  themSub?: string;
+  usSub?: string;
+  intro?: string;
+  scoreboard?: boolean;
 }
 
-const { competitor, rows } = Astro.props;
+const {
+  competitor,
+  rows,
+  paidLabel = 'Paid',
+  themSub,
+  usSub,
+  intro,
+  scoreboard = false,
+} = Astro.props;
+const groups = groupRows(rows);
+
+const legendLabel: Record<Availability, string> = {
+  included: 'included free',
+  limited: 'limited free',
+  paid: `${paidLabel} only`,
+  none: 'not offered',
+};
+const ORDER: Availability[] = ['included', 'limited', 'paid', 'none'];
+const badgeLabel: Record<Availability, string> = {
+  included: 'Included',
+  limited: 'Limited free',
+  paid: paidLabel,
+  none: 'Not offered',
+};
+
+const rated = rows.filter((row) => row.themHas && row.usHas);
+const themCounts = ORDER.map((status) => ({
+  status,
+  count: rated.filter((row) => row.themHas === status).length,
+})).filter((entry) => entry.count > 0);
+const usIncluded = rated.filter((row) => row.usHas === 'included').length;
 ---
 
 <section class="section-pad" style="padding-top:0;">
   <div class="wrap">
     <div class="content-card glass reveal">
       <h2>Feature by feature</h2>
+      {intro && <p class="vs-intro" set:html={intro} />}
+      {scoreboard && rated.length > 0 && (
+        <div class="vs-score">
+          <div class="vs-score-row">
+            <span class="vs-score-name">{competitor}</span>
+            <div class="vs-bar" role="img" aria-label={themCounts.map((e) => `${e.count} ${badgeLabel[e.status]}`).join(', ')}>
+              {themCounts.map((entry) => (
+                <span class={`vs-bar-seg vs-seg-${entry.status}`} style={`flex:${entry.count}`} />
+              ))}
+            </div>
+            <div class="vs-score-legend">
+              {themCounts.map((entry) => (
+                <span class={`vs-status-${entry.status}`}>
+                  <StatusIcon status={entry.status} />
+                  {entry.count} {legendLabel[entry.status]}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div class="vs-score-row">
+            <span class="vs-score-name">Cuewise</span>
+            <div class="vs-bar" role="img" aria-label={`${usIncluded} of ${rated.length} included`}>
+              <span class="vs-bar-seg vs-seg-included" style={`flex:${usIncluded}`} />
+              {rated.length > usIncluded && <span class="vs-bar-seg vs-seg-none" style={`flex:${rated.length - usIncluded}`} />}
+            </div>
+            <div class="vs-score-legend">
+              <span class="vs-status-included">
+                <StatusIcon status="included" />
+                {usIncluded} of {rated.length} free
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
       <div class="vs-table-wrap">
         <table class="vs-table">
           <thead>
             <tr>
               <th>Aspect</th>
-              <th>{competitor}</th>
-              <th>Cuewise</th>
+              <th>
+                {competitor}
+                {themSub && <span class="vs-sub">{themSub}</span>}
+              </th>
+              <th>
+                Cuewise
+                {usSub && <span class="vs-sub">{usSub}</span>}
+              </th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr>
-                <th scope="row" set:html={row.aspect} />
-                <td>
-                  <span class:list={{ 'vs-win': row.winner === 'them' }} set:html={row.them} />
-                </td>
-                <td>
-                  <span class:list={{ 'vs-win': row.winner === 'us' }} set:html={row.us} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          {groups.map((group) => (
+            <tbody>
+              {group.name && (
+                <tr class="vs-group">
+                  <th scope="rowgroup" colspan="3">{group.name}</th>
+                </tr>
+              )}
+              {group.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <span class="vs-aspect">
+                      {row.icon && (
+                        <span class="vs-icon"><Icon name={row.icon} /></span>
+                      )}
+                      <span set:html={row.aspect} />
+                    </span>
+                  </th>
+                  <td data-label={competitor}>
+                    {row.themHas && (
+                      <span class={`vs-badge vs-status-${row.themHas}`}>
+                        <StatusIcon status={row.themHas} />
+                        {badgeLabel[row.themHas]}
+                      </span>
+                    )}
+                    <span
+                      class:list={{ 'vs-win': row.winner === 'them', 'vs-detail': row.themHas }}
+                      set:html={row.them}
+                    />
+                  </td>
+                  <td data-label="Cuewise">
+                    {row.usHas && (
+                      <span class={`vs-badge vs-status-${row.usHas}`}>
+                        <StatusIcon status={row.usHas} />
+                        {row.usHas === 'included' ? 'Free' : badgeLabel[row.usHas]}
+                      </span>
+                    )}
+                    <span
+                      class:list={{ 'vs-win': row.winner === 'us', 'vs-detail': row.usHas }}
+                      set:html={row.us}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
     </div>
