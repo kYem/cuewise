@@ -21,7 +21,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useConceptNudge } from '../hooks/useConceptNudge';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
-import { useWhatsNew } from '../hooks/useWhatsNew';
 import type { NotionHost } from '../notion/notion-host';
 import { useSettingsSearch, useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
@@ -59,7 +58,6 @@ import {
 import { CLOUD_SYNC_SECTION_ID } from './settings/SyncSettingsSection';
 import { WeatherWidget } from './WeatherWidget';
 import { WelcomeModal } from './WelcomeModal';
-import { WhatsNewNotice } from './WhatsNewNotice';
 import { WorldClockWidget } from './WorldClockWidget';
 import { AddWidgetChip } from './widgets/AddWidgetChip';
 import { offeredHomeWidgets } from './widgets/widget-catalog';
@@ -118,8 +116,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const reviewPromptLastShownAt = useSettingsStore(
     (state) => state.settings.reviewPromptLastShownAt
   );
-  const whatsNewSeenVersion = useSettingsStore((state) => state.settings.whatsNewSeenVersion);
-  const whatsNewFirstShown = useSettingsStore((state) => state.settings.whatsNewFirstShown);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
   const pomodoroStatus = usePomodoroStore((state) => state.status);
@@ -160,13 +156,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     };
   }, []);
 
-  const whatsNew = useWhatsNew({
-    ready: !settingsLoading,
-    hasSeenOnboarding,
-    seenVersion: whatsNewSeenVersion,
-    firstShown: whatsNewFirstShown,
-    updateSettings,
-  });
   const reviewPrompt = useReviewPrompt({
     ready: !settingsLoading,
     pomodoroIdle: pomodoroStatus === 'idle',
@@ -530,17 +519,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           {worldClockPosition === 'right' && <WorldClockWidget />}
           {renderNavControls(floatingMenuRef)}
         </nav>
-
-        {whatsNew.isVisible && (
-          <div
-            className={`absolute top-6 left-1/2 hidden -translate-x-1/2 sm:top-9 lg:block z-30 transition-opacity duration-300 ${
-              showStickyHeader ? 'opacity-0 pointer-events-none' : 'opacity-100'
-            }`}
-            inert={showStickyHeader}
-          >
-            <WhatsNewNotice onSeen={whatsNew.markSeen} />
-          </div>
-        )}
 
         <div ref={headerSentinelRef} className="h-1 flex-shrink-0" aria-hidden="true" />
 

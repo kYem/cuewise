@@ -12,8 +12,6 @@ describe('DEVICE_LOCAL_SETTINGS_KEYS', () => {
       'notesExpanded',
       'notesPinned',
       'goalsSource',
-      'whatsNewSeenVersion',
-      'whatsNewFirstShown',
     ]);
   });
 });

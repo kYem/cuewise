@@ -1,7 +1,7 @@
 ---
-"@cuewise/browser-extension": minor
-"@cuewise/app": minor
-"@cuewise/macos": minor
+"@cuewise/browser-extension": patch
+"@cuewise/app": patch
+"@cuewise/macos": patch
 ---
 
-After a notable update, the new tab shows one quiet line linking to what's new.
+The version link in Settings opens a plain-language list of what's new.
