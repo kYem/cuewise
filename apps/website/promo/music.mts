@@ -175,6 +175,20 @@ export function renderMusic(path: string, duration: number, cues: number[], sfx:
     chime(right, hz, at, 0.05 * pan * 2);
   });
 
+  // Leave the opening clutter and end card free of the repeating figure.
+  const motif = [72, 76, 79, 84, 83, 79, 76, 72, 69, 72, 76, 81, 77, 74, 69, 65];
+  for (let beat = 0; beat < 64; beat++) {
+    const at = (beat * chordSpan) / 8;
+    if (at < 2.4 || at > duration - 4 || beat % 8 === 7) {
+      continue;
+    }
+    const note = motif[Math.floor(beat / 2) % motif.length];
+    const hz = midiToHz(beat % 2 === 0 ? note : note - 12);
+    const gain = beat % 2 === 0 ? 0.022 : 0.009;
+    chime(left, hz, at, gain);
+    chime(right, hz, at + 0.035, gain * 0.8);
+  }
+
   const l = reverb(left, 0.35);
   const r = reverb(right, 0.35);
 

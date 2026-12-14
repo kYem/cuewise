@@ -2,40 +2,104 @@
 import type { IconName } from '../../lib/home-content';
 import Icon from './Icon.astro';
 
-// Scene starts in public/promo/promo.js (its CAPTIONS); the hero loops FROM..TO.
-const CHAPTERS: readonly { label: string; icon: IconName; at: number }[] = [
-  { label: 'Today', icon: 'target', at: 11.6 },
-  { label: 'Quotes', icon: 'quote', at: 20.4 },
-  { label: 'Pomodoro', icon: 'timer', at: 26.4 },
-  { label: 'Focus', icon: 'max', at: 34.5 },
-  { label: 'Insights', icon: 'chart', at: 40.2 },
-  { label: 'Reminders', icon: 'bell', at: 48.2 },
-  { label: 'Recall', icon: 'brain', at: 52.7 },
-  { label: 'Themes', icon: 'image', at: 57.8 },
+// Each chapter also has a legible still for paused and reduced-motion playback.
+const CHAPTERS: readonly {
+  label: string;
+  icon: IconName;
+  at: number;
+  still: number;
+  caption: string;
+  followUp?: { at: number; caption: string };
+}[] = [
+  {
+    label: 'New tab',
+    icon: 'max',
+    at: 0,
+    still: 4,
+    caption: 'Open a new tab and see what’s still on your list.',
+  },
+  {
+    label: 'Today',
+    icon: 'target',
+    at: 5,
+    still: 6.5,
+    caption: 'Bring yesterday’s unfinished tasks into today.',
+  },
+  {
+    label: 'Quotes',
+    icon: 'quote',
+    at: 9.1,
+    still: 15.1,
+    caption: 'Save the words that keep you going.',
+  },
+  {
+    label: 'Focus',
+    icon: 'timer',
+    at: 16,
+    still: 16.5,
+    caption: 'Start a 25-minute timer for one task.',
+  },
+  {
+    label: 'Backgrounds',
+    icon: 'image',
+    at: 17.95,
+    still: 20,
+    caption: 'Change the view while your timer runs.',
+    followUp: { at: 21.9, caption: 'Check off the proposal right from Focus mode.' },
+  },
+  {
+    label: 'Break recall',
+    icon: 'brain',
+    at: 26.6,
+    still: 29.5,
+    caption: 'Review a flashcard on your break, or just rest.',
+  },
+  {
+    label: 'Reminders',
+    icon: 'bell',
+    at: 31.6,
+    still: 33.2,
+    caption: 'Snooze a reminder or mark it done.',
+    followUp: { at: 35.5, caption: '' },
+  },
 ];
-const FROM = 11.6;
-const TO = 65.6;
-
-const src = `/promo/?from=${FROM}&to=${TO}&still=22`;
 ---
 
 <div class="stage promo-stage" id="showcase" data-promo>
   <div class="promo-frame">
-    <iframe src={src} title="A walkthrough of the Cuewise new tab" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
+    <iframe src="/promo/index.html" title="A walkthrough of the Cuewise new tab" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
   </div>
   <div class="stage-meta">
-    <div class="dock" role="group" aria-label="Jump to a part of the walkthrough">
-      {
-        CHAPTERS.map((chapter, index) => (
-          <button type="button" data-at={chapter.at} aria-pressed={index === 0 ? 'true' : 'false'}>
-            <Icon name={chapter.icon} />
-            {chapter.label}
-          </button>
-        ))
-      }
+    <div class="controls">
+      <button type="button" class="playback" aria-label="Pause walkthrough" data-playback>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+          <path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z" />
+          <path class="play" d="M6 3v18l15-9z" />
+        </svg>
+      </button>
+      <div class="chapters" role="group" aria-label="Jump to a part of the walkthrough">
+        {
+          CHAPTERS.map((chapter, index) => (
+            <button
+              type="button"
+              aria-label={chapter.label}
+              title={chapter.label}
+              data-at={chapter.at}
+              data-still={chapter.still}
+              data-caption={chapter.caption}
+              data-follow-at={chapter.followUp?.at}
+              data-follow-caption={chapter.followUp?.caption}
+              aria-pressed={index === 0 ? 'true' : 'false'}
+            >
+              <Icon name={chapter.icon} />
+              <span>{chapter.label}</span>
+            </button>
+          ))
+        }
+      </div>
     </div>
-    <p class="stage-note">
-      A walkthrough of the extension, recreated scene by scene from the real app.
+    <p class="stage-caption">
+      <span data-promo-caption>{CHAPTERS[0].caption}</span>
       <button type="button" class="try-live" data-try-live hidden>Try it right here</button>
     </p>
   </div>
@@ -51,26 +115,118 @@ const src = `/promo/?from=${FROM}&to=${TO}&still=22`;
     border-radius: 18px;
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.14),
-      0 40px 100px rgba(0, 0, 0, 0.45);
+      0 24px 62px -28px rgba(4, 12, 34, 0.45);
     background: #0d0819;
   }
   .promo-frame iframe {
     position: absolute;
     top: 0;
     left: 0;
-    width: 1920px;
-    height: 1080px;
+    width: 100%;
+    height: 100%;
     border: 0;
-    transform-origin: 0 0;
-    transform: scale(var(--promo-scale, 0.5));
     pointer-events: none;
+  }
+  .stage-meta {
+    padding-top: 12px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 760px;
+    margin: auto;
+  }
+  .controls button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .controls button:focus-visible {
+    outline: 2px solid var(--violet);
+    outline-offset: 2px;
+  }
+  .chapters {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+  }
+  .chapters button {
+    position: relative;
+    flex: 1 0 auto;
+    height: 42px;
+    font: 500 13px var(--font-sans);
+    white-space: nowrap;
+  }
+  .chapters button::before,
+  .chapters button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 2px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .chapters button::after {
+    background: var(--violet);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+  }
+  .chapters button:is(:hover, [aria-pressed="true"]) {
+    color: var(--violet);
+  }
+  .chapters button:is(:hover, [aria-pressed="true"])::before {
+    background: #d8c8f4;
+  }
+  .chapters :global(svg) {
+    display: none;
+    width: 17px;
+    margin: auto;
+  }
+  .playback {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  .controls .playback {
+    background: var(--ink);
+    color: white;
+  }
+  .playback svg {
+    width: 18px;
+  }
+  .playback:not([data-paused]) .play,
+  .playback[data-paused] .pause {
+    display: none;
+  }
+  .stage-caption {
+    margin-top: 10px;
+    min-height: 1.6em;
+  }
+  @media (max-width: 700px) {
+    .controls {
+      gap: 8px;
+    }
+    .chapters span {
+      display: none;
+    }
+    .chapters :global(svg) {
+      display: block;
+    }
+    .stage-caption {
+      min-height: 3.2em;
+    }
   }
   .try-live {
     margin-left: 4px;
     padding: 0;
     border: 0;
     background: none;
-    color: inherit;
+    color: var(--violet);
     font: inherit;
     font-weight: 600;
     text-decoration: underline;

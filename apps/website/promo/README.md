@@ -1,61 +1,48 @@
-# Cuewise promo video
+# Cuewise hero film
 
-A ~79-second 1080p promo explaining what Cuewise is. Instead of static screenshots it plays out a
-recreated session in the Glass theme: a cursor opens a new tab and uses each core feature.
+“Where was I?” follows one unfinished proposal from a crowded desktop to a completed focus session.
+The homepage plays a silent 39-second loop. The MP4 has a synthesized stereo score and holds on
+the end card instead of looping.
 
 | Time | Scene |
 |---|---|
-| 0:00 | Logo + tagline |
-| 0:04 | Hook: "You open a new tab dozens of times a day. What if every one helped you focus?" |
-| 0:09 | A browser appears, the cursor opens a new tab and Cuewise loads |
-| 0:13 | Today's Focus: types and adds a goal, checks two off, the progress ring fills |
-| 0:20 | Quotes: refreshes to a new quote, favorites it, refreshes again |
-| 0:26 | Pomodoro: picks a goal from the card header, turns on Rain from the corner sounds player, starts the timer (time-lapsed) |
-| 0:34 | Focus Mode: the browser expands into the full-screen timer, "Focusing on" the chosen goal |
-| 0:40 | Insights: Overview stats and Category Insights, then Advanced Analytics → Pomodoro Heatmap |
-| 0:48 | Reminders: the browser notification (Done / Snooze 5 min) and the bell panel's "Needs response" card |
-| 0:52 | Concept Cards: "Bring it to mind, then reveal", then graded "Good" |
-| 0:57 | Themes: gear menu → Theme Switcher, the Live Theme Preview panel switches Purple → Forest → Rose → Glass |
-| 1:06 | Privacy: local-first, no trackers, optional end-to-end encrypted sync |
-| 1:11 | Call to action: the cursor clicks "Add to Chrome", then cuewise.app |
+| 0:00 | A crowded workday, then ⌘T |
+| 0:03 | The Glass new tab over Paper Lantern Harbor |
+| 0:05 | Move yesterday's proposal into Today's Focus |
+| 0:09 | Refresh the quote, favorite it and keep it in view during focus mode |
+| 0:16 | Start a 25-minute Pomodoro |
+| 0:18 | Switch to the ocean at sunset, then the Swiss Alps |
+| 0:21 | Time lapse, check off the proposal, see 3/3 |
+| 0:27 | Reveal and grade a flashcard on a short break |
+| 0:32 | Snooze the reminder to send the proposal for five minutes |
+| 0:36 | Cuewise end card |
 
-Every scene mirrors the current app UI and copy (checked against the running dev server), so the video
-never shows a feature that isn't shipped. When the app's UI changes, update the matching scene.
+The opening quote is from the app's Inspiration collection and [Steve Jobs’s Stanford address](https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says).
+The second is a custom quote from [Lao Tzu’s Tao Te Ching, chapter 64](https://terebess.hu/english/tao/rivenrock.html).
 
-The video is code. `public/promo/index.html` holds the scenes and a hand-built HTML recreation of the app
-(script in `promo.js`, fonts and backdrop beside it; the homepage hero plays the same file at `/promo/`)
-(1440×810 design space). `window.promo.seek(t)` sets every element for time `t`: typed text, checked
-goals, timer, camera zoom, cursor, theme colours. So each frame is deterministic. `render.mts` steps
-through it frame by frame in headless Chromium and pipes the frames into ffmpeg. `music.mts`
-synthesizes an ambient pad, a chime on each scene cut, and the UI clicks, keystrokes and whooshes
-listed in `window.promo.sfx`, so there are no licensing questions. Backdrops are generated SVG
-landscapes, and the fonts sit in `public/promo/fonts`, so rendering works offline.
+## Preview and render
 
-## Render
+From `apps/website`, with the workspace dependencies, Playwright Chromium and ffmpeg with libx264 installed:
 
-From `apps/website`, with an ffmpeg that has libx264 on `PATH` (or `FFMPEG=/path/to/ffmpeg`):
-
-```bash
-pnpm promo                     # → promo/out/cuewise-promo.mp4
-pnpm promo --still 20          # one frame → promo/out/still-20.png
-pnpm promo --from 17 --to 23   # render a slice
+```sh
+pnpm dev                      # Open /#showcase or /promo/index.html?t=6.5
+pnpm promo                    # Write promo/out/cuewise-promo.mp4
+pnpm promo --still 19.2       # Write promo/out/still-19.2.png
+pnpm promo --from 12 --to 20  # Render a slice
 pnpm promo --fps 60
 ```
 
-`CHROMIUM_PATH` points it at a specific Chromium if Playwright's bundled one isn't installed.
-
-To preview live, open `public/promo/index.html` in a browser. It loops in real time; add `?t=20` to freeze
-on one frame.
-
-`out/` is gitignored, like `store-assets/`. Rendered videos are regenerable and would bloat history.
+Set `CHROMIUM_PATH` or `FFMPEG` to use another executable. The renderer uses local assets.
+Keep generated files in the ignored `promo/out/` folder.
 
 ## Editing
 
-- **Timeline:** every interaction time lives in the `T` object (clicks, typing, page changes, theme
-  switches). `MOVES` is the cursor path: `[start, arrive, target]`, where a target is an element id,
-  `{ a: [x, y] }` in app coordinates or `{ s: [x, y] }` in stage pixels. `CLICKS` drives the press
-  and ripple.
-- **Camera:** `CAMERA` keys are `[time, zoom, focus]`. The focus is an element id or `'center'`.
-- **Captions:** `CAPTIONS` sets the left-hand copy for each beat.
-- **Scenes:** each `<section class="scene">` has `data-start` / `data-end` in seconds. Elements with
-  `data-fx="up|left|drop|pop|scale|word"` animate in `data-at` seconds after their scene starts.
+- `public/promo/index.html` and `promo.css` recreate the app in a 1440 × 810 stage. The browser loads local fonts and 1920px WebPs. The opening and closing use Paper Lantern Harbor from Cuewise's Anime collection.
+- The photos come from Cuewise's Unsplash catalog. [Ocean at sunset](https://images.unsplash.com/photo-1439405326854-014607f694d7) by [Joseph Barrientos](https://unsplash.com/@jbcreate_?utm_source=cuewise&utm_medium=referral) and [Weisshorn](https://images.unsplash.com/photo-1506905925346-21bda4d32df4) by [Sam Ferrara](https://unsplash.com/@samferrara?utm_source=cuewise&utm_medium=referral).
+- `public/promo/promo.js` exposes `window.promo.seek(seconds)`. The click timeline drives the pointer
+  and sound effects. Keep the HTML scene starts in sync for musical cues.
+- `src/components/home/PromoStage.astro` defines the chapter buttons, captions and paused stills.
+  `public/scripts/home-promo.js` synchronizes the controls and pauses playback offscreen.
+- `promo/render.mts` steps through the film at 1920 × 1080 with Playwright and encodes it with ffmpeg.
+  `promo/music.mts` generates the score and effects.
+- Run `pnpm e2e home-promo.spec.ts` to check playback and reduced motion against the production build.

@@ -41,15 +41,19 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  await page.goto(pathToFileURL(path.join(here, '../public/promo/index.html')).href);
+  await page.goto(`${pathToFileURL(path.join(here, '../public/promo/index.html')).href}?render`);
   const { fontsOk } = await page.evaluate(() => window.promo.ready);
   if (!fontsOk) {
-    throw new Error('Poppins/Inter did not load — check the woff2 files in public/promo/fonts');
+    throw new Error(
+      'Newsreader/Poppins/Inter did not load — check the woff2 files in public/promo/fonts'
+    );
   }
   const duration = await page.evaluate(() => window.promo.duration);
   const sfx = await page.evaluate(() => window.promo.sfx);
   const cues = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('.scene')].map((s) => Number(s.dataset.start))
+    [...document.querySelectorAll<HTMLElement>('.scene')]
+      .map((s) => Number(s.dataset.start))
+      .sort((a, b) => a - b)
   );
 
   if (values.still !== undefined) {
