@@ -12,14 +12,14 @@ interface WhatsNewNoticeProps {
 
 export const WhatsNewNotice: React.FC<WhatsNewNoticeProps> = ({ onSeen }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const { items } = LATEST_RELEASE;
+  const { headline, items } = LATEST_RELEASE;
 
   return (
     <>
       <div className="mx-auto flex max-w-2xl items-center gap-3 rounded-full border border-border bg-surface/80 px-4 py-2 shadow-md backdrop-blur-sm">
         <Sprout className="h-4 w-4 flex-none text-primary-600" />
         <span className="text-sm text-primary">
-          <span className="font-semibold">New:</span> {LATEST_RELEASE.headline}
+          <span className="font-semibold">New:</span> {headline}
         </span>
         <button
           type="button"

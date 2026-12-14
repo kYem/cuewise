@@ -12,10 +12,10 @@ describe('WhatsNewNotice', () => {
 
     const panel = screen.getByRole('dialog', { name: "What's new" });
     expect(panel).toHaveTextContent(LATEST_RELEASE.items[0].text);
-    expect(screen.getByRole('link', { name: /See all|Full release history/ })).toHaveAttribute(
-      'href',
-      APP_LINKS.whatsNew
-    );
+    expect(panel).not.toHaveTextContent(LATEST_RELEASE.items[4]?.text ?? '');
+    expect(
+      screen.getByRole('link', { name: `See all ${LATEST_RELEASE.items.length} changes` })
+    ).toHaveAttribute('href', APP_LINKS.whatsNew);
   });
 
   it('counts trying a change from the panel as seen', async () => {

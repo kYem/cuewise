@@ -28,6 +28,12 @@ describe('whatsNewAction', () => {
     ).toBe('none');
   });
 
+  it('stays quiet when this device has seen a newer release', () => {
+    expect(whatsNewAction({ seenVersion: '1.33', hasSeenOnboarding: true, latestVersion })).toBe(
+      'none'
+    );
+  });
+
   it('compares versions by number, so 1.10 is newer than 1.9', () => {
     expect(
       whatsNewAction({ seenVersion: '1.9', hasSeenOnboarding: true, latestVersion: '1.10' })
@@ -40,6 +46,7 @@ describe('RELEASE_NOTES', () => {
     const versions = RELEASE_NOTES.map((release) => release.version);
     const sorted = [...versions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     expect(versions).toEqual(sorted);
+    expect(new Set(versions).size).toBe(versions.length);
   });
 
   it('dates every release except possibly the unreleased top one', () => {

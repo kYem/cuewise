@@ -1,6 +1,6 @@
 import { LATEST_RELEASE, WHATS_NEW_MAX_SHOWS } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existingUser, SEEN } from './__fixtures__/whats-new.fixtures';
 
 let useWhatsNew: typeof import('./useWhatsNew').useWhatsNew;
@@ -8,6 +8,10 @@ let useWhatsNew: typeof import('./useWhatsNew').useWhatsNew;
 beforeEach(async () => {
   vi.resetModules();
   ({ useWhatsNew } = await import('./useWhatsNew'));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const version = LATEST_RELEASE.version;
@@ -79,7 +83,6 @@ describe('useWhatsNew', () => {
     });
 
     expect(result.current.holdsOtherPrompts).toBe(true);
-    vi.restoreAllMocks();
   });
 
   it('keeps a dismissed notice hidden when the user returns Home', () => {

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 
 type WhatsNewPatch = Partial<Pick<Settings, 'whatsNewSeenVersion' | 'whatsNewShows'>>;
 
-interface UseWhatsNewParams {
+export interface UseWhatsNewParams {
   ready: boolean;
   hasSeenOnboarding: boolean;
   seenVersion: string | null;
@@ -19,11 +19,9 @@ interface UseWhatsNewParams {
 
 const SEEN: WhatsNewPatch = { whatsNewSeenVersion: LATEST_RELEASE.version, whatsNewShows: null };
 
-// Page-load scope: NewTabPage remounts each time the user returns Home, which is not a new tab.
-const pageLoad: { phase: WhatsNewAction | 'dismissed' | null } = { phase: null };
+const currentPageLoad: { phase: WhatsNewAction | 'dismissed' | null } = { phase: null };
 
-/** `holdsOtherPrompts` lasts from the first show until a dismiss is followed by the tab becoming
- * visible again; on the Mac a page load lasts until the app quits. */
+// On the Mac a page load lasts until the app quits, so the hold also lifts when the window returns.
 export function useWhatsNew({
   ready,
   hasSeenOnboarding,
@@ -33,16 +31,16 @@ export function useWhatsNew({
 }: UseWhatsNewParams) {
   const [, rerender] = useState(0);
   const phase =
-    pageLoad.phase ??
+    currentPageLoad.phase ??
     (ready
       ? whatsNewAction({ seenVersion, hasSeenOnboarding, latestVersion: LATEST_RELEASE.version })
       : null);
 
   useEffect(() => {
-    if (pageLoad.phase !== null || phase === null) {
+    if (currentPageLoad.phase !== null || phase === null) {
       return;
     }
-    pageLoad.phase = phase;
+    currentPageLoad.phase = phase;
     if (phase === 'none') {
       return;
     }
@@ -56,8 +54,8 @@ export function useWhatsNew({
 
   useEffect(() => {
     const releaseHoldAfterDismiss = () => {
-      if (document.visibilityState === 'visible' && pageLoad.phase === 'dismissed') {
-        pageLoad.phase = 'none';
+      if (document.visibilityState === 'visible' && currentPageLoad.phase === 'dismissed') {
+        currentPageLoad.phase = 'none';
         rerender((n) => n + 1);
       }
     };
@@ -66,7 +64,7 @@ export function useWhatsNew({
   }, []);
 
   const markSeen = () => {
-    pageLoad.phase = 'dismissed';
+    currentPageLoad.phase = 'dismissed';
     updateSettings(SEEN);
     rerender((n) => n + 1);
   };

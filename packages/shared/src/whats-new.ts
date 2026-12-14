@@ -36,7 +36,6 @@ export const RELEASE_NOTES: readonly [ReleaseNote, ...ReleaseNote[]] = [
       { text: 'Hover a Resend email to mark it read or delete it.' },
       {
         text: 'Every corner widget can switch sides in Settings › Home screen.',
-        tryIt: { label: 'Open settings', href: '#settings/home' },
       },
       { text: 'Notification sounds use recorded instruments.' },
       {

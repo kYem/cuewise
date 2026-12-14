@@ -1,10 +1,11 @@
-import { LATEST_RELEASE, type Settings } from '@cuewise/shared';
+import { LATEST_RELEASE } from '@cuewise/shared';
+import type { UseWhatsNewParams } from '../useWhatsNew';
 
 export const SEEN = { whatsNewSeenVersion: LATEST_RELEASE.version, whatsNewShows: null };
 
-export const existingUser: {
-  ready: boolean;
-  hasSeenOnboarding: boolean;
-  seenVersion: string | null;
-  shows: Settings['whatsNewShows'];
-} = { ready: true, hasSeenOnboarding: true, seenVersion: null, shows: null };
+export const existingUser: Omit<UseWhatsNewParams, 'updateSettings'> = {
+  ready: true,
+  hasSeenOnboarding: true,
+  seenVersion: null,
+  shows: null,
+};
