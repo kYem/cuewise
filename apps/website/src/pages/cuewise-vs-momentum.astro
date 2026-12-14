@@ -1,15 +1,20 @@
 ---
 import { getImage } from 'astro:assets';
 import insightsShot from '../assets/compare/insights.webp';
-import pomodoroShot from '../assets/demo/pomodoro.webp';
+import focusShot from '../assets/demo/focus.webp';
 import recallShot from '../assets/demo/recall.webp';
+import todayShot from '../assets/demo/today.webp';
+import ComparisonScore from '../components/ComparisonScore.astro';
 import ComparisonTable from '../components/ComparisonTable.astro';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import StatusIcon from '../components/StatusIcon.astro';
 import Base from '../layouts/Base.astro';
-import type { ComparisonRow } from '../lib/comparison';
+import { type ComparisonRow, statusPhrase } from '../lib/comparison';
+import { DESKTOP_NOTE, HERO } from '../lib/home-content';
 import { SITE } from '../lib/site';
+
+const PLUS_URL = 'https://momentumdash.com/plus';
 
 const rows: ComparisonRow[] = [
   {
@@ -25,6 +30,7 @@ const rows: ComparisonRow[] = [
     group: 'Focus & planning',
     icon: 'timer',
     aspect: 'Pomodoro timer',
+    key: true,
     themHas: 'paid',
     them: 'Focus Mode time is limited on Free; Pomodoro and unlimited focus on Plus',
     usHas: 'included',
@@ -43,6 +49,7 @@ const rows: ComparisonRow[] = [
     group: 'Learning',
     icon: 'brain',
     aspect: 'Spaced repetition',
+    key: true,
     themHas: 'none',
     them: 'No flashcards or review',
     usHas: 'included',
@@ -61,6 +68,7 @@ const rows: ComparisonRow[] = [
     group: 'Look & sound',
     icon: 'image',
     aspect: 'Backgrounds',
+    key: true,
     themHas: 'limited',
     them: 'Curated daily photos; your own photos on Plus',
     usHas: 'included',
@@ -79,6 +87,7 @@ const rows: ComparisonRow[] = [
     group: 'Look & sound',
     icon: 'music',
     aspect: 'Focus sounds',
+    key: true,
     themHas: 'paid',
     them: 'Soundscapes, Spotify and YouTube',
     usHas: 'included',
@@ -107,6 +116,7 @@ const rows: ComparisonRow[] = [
     group: 'Connections',
     icon: 'list',
     aspect: 'Task apps',
+    key: true,
     themHas: 'paid',
     them: 'Todoist, Asana, Trello, Microsoft To Do and more',
     usHas: 'included',
@@ -116,6 +126,7 @@ const rows: ComparisonRow[] = [
     group: 'Price & privacy',
     icon: 'tag',
     aspect: 'Price',
+    key: true,
     them: 'Free, or Plus at $39.95/year',
     us: 'Free, with no paid tier',
     winner: 'us',
@@ -153,38 +164,36 @@ const rows: ComparisonRow[] = [
   },
 ];
 
+const hero = await getImage({ src: todayShot, format: 'webp', width: 1440 });
+
 const showcase = await Promise.all(
   [
     {
-      file: pomodoroShot,
-      title: 'Pomodoro timer',
-      focus: '31% 47%',
-      zoom: 1.9,
-      text: 'Custom intervals, soundscapes and YouTube focus music.',
+      file: focusShot,
+      title: 'Pomodoro and Focus Mode',
+      focus: '50% 52%',
+      zoom: 1.8,
+      text: 'Custom intervals, soundscapes and YouTube focus music, with no daily cap.',
       momentum: 'paid' as const,
-      momentumLabel: 'Plus on Momentum',
-      alt: 'Cuewise Pomodoro timer over a photo of El Capitan, with a quote beside it',
+      alt: 'Cuewise Focus Mode: a 24:16 focus timer and the current goal over a photo of El Capitan',
     },
     {
       file: recallShot,
       title: 'Concept cards',
-      focus: '50% 50%',
-      zoom: 1.45,
+      focus: '50% 80%',
+      zoom: 1.9,
       text: 'Terms come back for review on a spaced-repetition schedule.',
       momentum: 'none' as const,
-      momentumLabel: 'Not in Momentum',
-      alt: "Cuewise new tab with Today's Focus and a concept card asking you to recall confirmation bias",
+      alt: 'A Cuewise concept card asking you to recall confirmation bias, then reveal the answer',
     },
     {
       file: insightsShot,
       title: 'Insights',
-      focus: '50% 46%',
-      zoom: 1.12,
-      phoneCrop: '--focus-sm:13% 86%;--zoom-sm:2.1',
-      text: 'Streaks, focus time and a weekly focus heatmap.',
+      focus: '7% 22%',
+      zoom: 2.3,
+      text: 'Focus time, Pomodoros, goals and streaks, plus a weekly heatmap.',
       momentum: 'limited' as const,
-      momentumLabel: 'Metrics on Plus',
-      alt: 'Cuewise Insights page with focus time, Pomodoro, goal and streak counts above a weekly focus heatmap',
+      alt: 'Cuewise Insights: 1h 40m of focus today, 4 Pomodoros and 1 goal, above the focus heatmap',
     },
   ].map(async ({ file, ...item }) => ({
     ...item,
@@ -195,19 +204,19 @@ const showcase = await Promise.all(
 const faqs = [
   {
     q: 'Is Cuewise really a free Momentum alternative?',
-    a: "Yes — every Cuewise feature is free forever. Cuewise is MIT-licensed open source; there is no premium tier to upsell. If you've been paying for Momentum Plus, everything comparable in Cuewise costs nothing.",
+    a: 'Yes. Every Cuewise feature is free, and there is no paid tier to upsell. Cuewise is MIT-licensed open source. If you pay for Momentum Plus, everything comparable in Cuewise costs nothing.',
   },
   {
     q: 'Does Cuewise have daily background photos like Momentum?',
-    a: "Yes — the Glass theme and Focus Mode show a fresh curated photo daily from 14 themes, from nature and ocean to space and anime, you can set your own image as the background, and you can swap the current photo any time. Momentum's curation is still excellent — but its custom photos are a Plus feature, and in Cuewise they're free.",
+    a: "Yes. The Glass theme and Focus Mode show a fresh photo each day from 14 themes, from nature and ocean to space and anime. You can swap the photo any time or use your own image. Momentum's curation is excellent, but your own photos need Plus there; in Cuewise they're free.",
   },
   {
     q: 'Can I import my Momentum to-dos?',
-    a: "There's no direct importer yet. Cuewise goals take seconds to add — and you can bulk-import custom quotes via CSV if you've been collecting favorites.",
+    a: "There's no importer yet. Goals take seconds to add, and you can bulk-import your own quotes from a CSV file.",
   },
   {
     q: 'Does Cuewise work on Edge or Brave?',
-    a: 'Yes — Cuewise runs on any Chromium browser: Chrome, Edge, Brave and others. Firefox support is on the roadmap.',
+    a: 'Yes. Cuewise runs on any Chromium browser: Chrome, Edge, Brave and others. Firefox support is on the roadmap.',
   },
 ];
 ---
@@ -218,41 +227,49 @@ const faqs = [
 >
   <main>
 
-    <section class="page-hero">
+    <section class="page-hero vs-hero">
       <div class="wrap">
-        <div class="eyebrow">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="3" x2="12" y2="21"/>
-            <path d="M3 9l9-7 9 7"/>
-            <path d="M9 22V12h6v10"/>
-          </svg>
-          An honest comparison
-        </div>
         <h1>Cuewise vs Momentum</h1>
         <p class="hero-sub">
-          Momentum made the new tab beautiful. Cuewise makes it yours — free, open source, and private.
-          Here's an honest look at how they compare in 2026.
+          Everything Momentum keeps behind Plus is free in Cuewise, with no account.
+          And Cuewise does one thing Momentum doesn't: it helps you remember what you read.
         </p>
         <div class="hero-cta">
           <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
-            Add Cuewise — Free
+            {HERO.primaryCta}
           </a>
         </div>
+        <p class="vs-desktop-note">{DESKTOP_NOTE}</p>
+        <img
+          class="vs-hero-shot"
+          src={hero.src}
+          alt="The Cuewise new tab: today's three goals over a photo of El Capitan, with a quote, the weather and a focus timer"
+          width={hero.attributes.width}
+          height={hero.attributes.height}
+          fetchpriority="high"
+        />
       </div>
     </section>
 
-    <section class="section-pad">
+    <ComparisonScore competitor="Momentum" rows={rows} paidLabel="Plus" title="Every feature free, no Plus">
+      Momentum includes 1 of these 11 features in full on its free plan. Cuewise includes all of them.
+      <Fragment slot="price">
+        Momentum Plus costs <a href={PLUS_URL} target="_blank" rel="noopener noreferrer">$39.95 a year</a>.
+        Cuewise costs $0, and its code is <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">open on GitHub</a>.
+      </Fragment>
+    </ComparisonScore>
+
+    <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
         <div class="section-head reveal">
-          <p class="kicker">At a glance</p>
-          <h2 class="section-title">What Momentum keeps behind Plus</h2>
-          <p class="section-desc">Real screens from Cuewise. Each one is free, with no account.</p>
+          <h2 class="section-title">Free here, Plus or missing there</h2>
+          <p class="section-desc">Real screens from Cuewise.</p>
         </div>
         <div class="vs-shots">
           {showcase.map((item) => (
             <figure class="vs-shot glass reveal">
-              <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom};${item.phoneCrop ?? ''}`}>
+              <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom}`}>
                 <img src={item.image.src} alt={item.alt} width={item.image.attributes.width} height={item.image.attributes.height} loading="lazy" decoding="async" />
               </div>
               <figcaption>
@@ -261,11 +278,11 @@ const faqs = [
                 <div class="vs-shot-tags">
                   <span class={`vs-badge vs-status-${item.momentum}`}>
                     <StatusIcon status={item.momentum} />
-                    {item.momentumLabel}
+                    Momentum: {statusPhrase(item.momentum, 'Plus')}
                   </span>
                   <span class="vs-badge vs-status-included">
                     <StatusIcon status="included" />
-                    Free in Cuewise
+                    Cuewise: free
                   </span>
                 </div>
               </figcaption>
@@ -282,52 +299,34 @@ const faqs = [
       themSub="Free or Plus"
       usSub="Everything free"
       intro="Every Cuewise feature is free. Here's what Momentum includes free and what needs Plus."
-      scoreboard
+      collapsible
     />
 
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
         <div class="content-card glass reveal">
-          <h2>Where Momentum is stronger</h2>
-          <p>
-            <strong>Photography.</strong> Momentum's daily photography is its soul — the extension was built around the idea of a stunning, full-bleed landscape greeting you the moment a new tab opens.
-            Its curation is excellent and the imagery is core to the product in a way no other new-tab extension has matched.
-            If a stunning photo is the main thing you want from a new tab, Momentum does that better than anyone.
-          </p>
-          <p>
-            <strong>Polish and brand maturity.</strong> Momentum has been refining its product since 2013, and that decade of iteration shows in every animation, every transition, and every design choice.
-            With two million Chrome users (Momentum counts over three million across browsers) and a deeply established ecosystem, it carries a level of brand trust and UI maturity that a newer product simply hasn't had time to build yet.
-          </p>
-          <p>
-            <strong>Third-party integrations.</strong> Momentum shows your Google or Outlook calendar for free, and connects with Todoist, Asana, Trello and a number of other task apps through its Plus plan.
-            Cuewise connects Google Calendar (read-only) and Notion tasks, so if your tasks live anywhere else, Momentum is the stronger pick today.
-          </p>
-          <p>
-            <strong>More browsers.</strong> Momentum runs on Firefox and Safari as well as Chromium browsers, and has an iOS app. Cuewise is Chromium-only for now.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="content-card glass reveal">
-          <h2>Why people switch</h2>
-          <p>People move away from Momentum for a handful of recurring reasons, and none of them are about quality.</p>
-          <p>
-            The most common is the Plus paywall: the Pomodoro, unlimited focus time, sounds, custom backgrounds and task-app integrations all need a subscription.
-          </p>
-          <p>
-            A related frustration is paying an ongoing subscription for software whose core experience runs in your browser tab.
-            When an extension's entire value lives in your own browser tab — pulling from your own stored data — the case for a recurring fee becomes harder to justify, especially against free and open-source alternatives.
-          </p>
-          <p>
-            The third driver is data residency. Momentum's sync keeps your dashboard on its servers.
-            Cuewise is local-first: with sync off (the default), your goals, notes, and focus sessions stay entirely on your own device — no cloud account, and none of it is sent to a server or a third party.
-            And if you do want sync, Cuewise's is end-to-end encrypted, so the server only ever holds ciphertext it cannot read.
-          </p>
-          <p>Cuewise's answer is simple: everything free, everything local, and code you can read.</p>
-          <p>Weighing more than just these two? See our honest roundup of the <a href="/momentum-alternatives/">best Momentum alternatives</a> — including the ones we don't make.</p>
+          <h2>Which should you pick?</h2>
+          <div class="vs-pick">
+            <div>
+              <h3>Pick Momentum if</h3>
+              <ul>
+                <li>A beautiful daily photo is the main thing you want. Momentum's curation is the best there is.</li>
+                <li>Your tasks live in Todoist, Asana, Trello or Microsoft To Do.</li>
+                <li>You need Outlook calendar, Firefox, Safari or an iPhone app.</li>
+                <li>You value polish refined since 2013.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Pick Cuewise if</h3>
+              <ul>
+                <li>You'd rather not pay $39.95 a year for a new tab.</li>
+                <li>You want to remember what you read, with concept cards on a review schedule.</li>
+                <li>You want your data on your device: no account, and sync is off by default and end-to-end encrypted when on.</li>
+                <li>You want code you can read.</li>
+              </ul>
+            </div>
+          </div>
+          <p class="vs-pick-more">Weighing more than these two? See the <a href="/momentum-alternatives/">best Momentum alternatives</a>, including the ones we don't make.</p>
         </div>
       </div>
     </section>

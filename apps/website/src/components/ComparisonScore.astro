@@ -1,0 +1,68 @@
+---
+import { type Availability, type ComparisonRow, statusPhrase } from '../lib/comparison';
+import { HERO } from '../lib/home-content';
+import { SITE } from '../lib/site';
+import StatusIcon from './StatusIcon.astro';
+
+interface Props {
+  competitor: string;
+  rows: ComparisonRow[];
+  paidLabel: string;
+  title: string;
+}
+
+const { competitor, rows, paidLabel, title } = Astro.props;
+
+const ORDER: Availability[] = ['included', 'limited', 'paid', 'none'];
+const rated = rows.filter((row) => row.themHas && row.usHas);
+const themCounts = ORDER.map((status) => ({
+  status,
+  count: rated.filter((row) => row.themHas === status).length,
+})).filter((entry) => entry.count > 0);
+const usIncluded = rated.filter((row) => row.usHas === 'included').length;
+const label = (status: Availability) => statusPhrase(status, paidLabel);
+---
+
+<section class="section-pad vs-score-section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <h2 class="section-title">{title}</h2>
+      <p class="section-desc"><slot /></p>
+    </div>
+    <div class="vs-score reveal">
+      <div class="vs-score-row">
+        <span class="vs-score-name">{competitor}</span>
+        <div class="vs-bar" role="img" aria-label={themCounts.map((e) => `${e.count} ${label(e.status)}`).join(', ')}>
+          {themCounts.map((entry) => (
+            <span class={`vs-bar-seg vs-seg-${entry.status}`} style={`flex:${entry.count}`} />
+          ))}
+        </div>
+        <div class="vs-score-legend">
+          {themCounts.map((entry) => (
+            <span class={`vs-status-${entry.status}`}>
+              <StatusIcon status={entry.status} />
+              {entry.count} {label(entry.status)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div class="vs-score-row">
+        <span class="vs-score-name">Cuewise</span>
+        <div class="vs-bar" role="img" aria-label={`${usIncluded} of ${rated.length} free`}>
+          <span class="vs-bar-seg vs-seg-included" style={`flex:${usIncluded}`} />
+          {rated.length > usIncluded && <span class="vs-bar-seg vs-seg-none" style={`flex:${rated.length - usIncluded}`} />}
+        </div>
+        <div class="vs-score-legend">
+          <span class="vs-status-included">
+            <StatusIcon status="included" />
+            {usIncluded} of {rated.length} free
+          </span>
+        </div>
+      </div>
+      <div class="vs-score-foot">
+        <p><slot name="price" /></p>
+        <a class="btn btn-primary" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+      </div>
+    </div>
+  </div>
+</section>

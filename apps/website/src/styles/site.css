@@ -1031,11 +1031,92 @@ footer {
   width: 17px;
   height: 17px;
 }
+.vs-hero-shot {
+  display: block;
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+  margin: 56px auto 0;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+}
+.vs-desktop-note {
+  display: none;
+  margin-top: 14px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.vs-score-section .section-head {
+  margin-bottom: 36px;
+}
+.vs-score-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.vs-score-foot p {
+  margin: 0;
+  max-width: 52ch;
+  color: rgba(255, 255, 255, 0.78);
+}
+.vs-score-foot a:not(.btn) {
+  color: #c4b5fd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vs-score-foot a:not(.btn):hover {
+  color: #fff;
+}
+.vs-table.is-collapsed [data-extra] {
+  display: none;
+}
+.vs-more {
+  display: block;
+  margin: 18px auto 0;
+  padding: 10px 20px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(196, 181, 253, 0.35);
+  background: rgba(167, 139, 250, 0.1);
+  color: #ddd6fe;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.vs-more:hover {
+  background: rgba(167, 139, 250, 0.2);
+  border-color: rgba(196, 181, 253, 0.6);
+}
+.vs-more:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
+}
+.vs-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 40px;
+}
+.vs-pick h3 {
+  margin-top: 4px;
+}
+.vs-pick-more {
+  margin-top: 22px;
+  max-width: 65ch;
+}
 .vs-score {
   display: grid;
-  gap: 14px;
-  margin: 4px 0 28px;
-  padding: 20px 22px;
+  gap: 18px;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 26px 28px;
   border-radius: var(--radius-lg);
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1053,7 +1134,7 @@ footer {
 .vs-bar {
   display: flex;
   gap: 3px;
-  height: 12px;
+  height: 14px;
 }
 .vs-bar-seg {
   border-radius: var(--radius-full);
@@ -1128,13 +1209,6 @@ footer {
 .vs-shot-tags .vs-badge {
   margin: 0;
 }
-@media (max-width: 600px) {
-  .vs-shot-img img {
-    object-position: var(--focus-sm, var(--focus, center));
-    transform: scale(var(--zoom-sm, var(--zoom, 1)));
-    transform-origin: var(--focus-sm, var(--focus, center));
-  }
-}
 @media (max-width: 900px) {
   .vs-shots {
     grid-template-columns: 1fr;
@@ -1159,8 +1233,17 @@ footer {
   color: rgba(255, 255, 255, 0.6);
 }
 @media (max-width: 700px) {
+  .vs-desktop-note {
+    display: block;
+  }
+  .vs-hero-shot {
+    margin-top: 36px;
+  }
+  .vs-pick {
+    grid-template-columns: 1fr;
+  }
   .vs-score {
-    padding: 16px;
+    padding: 18px;
   }
   .vs-score-row {
     grid-template-columns: 1fr;

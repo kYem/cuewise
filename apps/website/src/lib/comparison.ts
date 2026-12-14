@@ -9,6 +9,22 @@ export const STATUS_PATHS: Record<Availability, string> = {
   none: '<path d="M18 6 6 18M6 6l12 12"/>',
 };
 
+export function statusLabel(status: Availability, paidLabel: string): string {
+  const labels: Record<Availability, string> = {
+    included: 'Free',
+    limited: 'Limited free',
+    paid: `${paidLabel} only`,
+    none: 'Not offered',
+  };
+  return labels[status];
+}
+
+export function statusPhrase(status: Availability, paidLabel: string): string {
+  return status === 'paid'
+    ? statusLabel(status, paidLabel)
+    : statusLabel(status, paidLabel).toLowerCase();
+}
+
 export interface ComparisonRow {
   aspect: string;
   // Trusted, authored HTML so a cell can carry entities and links.
@@ -19,6 +35,7 @@ export interface ComparisonRow {
   icon?: IconName;
   themHas?: Availability;
   usHas?: Availability;
+  key?: boolean;
 }
 
 export interface ComparisonGroup {

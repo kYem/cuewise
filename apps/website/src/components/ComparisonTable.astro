@@ -1,5 +1,5 @@
 ---
-import { type Availability, type ComparisonRow, groupRows } from '../lib/comparison';
+import { type Availability, type ComparisonRow, groupRows, statusLabel } from '../lib/comparison';
 import Icon from './home/Icon.astro';
 import StatusIcon from './StatusIcon.astro';
 
@@ -10,7 +10,7 @@ interface Props {
   themSub?: string;
   usSub?: string;
   intro?: string;
-  scoreboard?: boolean;
+  collapsible?: boolean;
 }
 
 const {
@@ -20,30 +20,12 @@ const {
   themSub,
   usSub,
   intro,
-  scoreboard = false,
+  collapsible = false,
 } = Astro.props;
 const groups = groupRows(rows);
 
-const legendLabel: Record<Availability, string> = {
-  included: 'included free',
-  limited: 'limited free',
-  paid: `${paidLabel} only`,
-  none: 'not offered',
-};
-const ORDER: Availability[] = ['included', 'limited', 'paid', 'none'];
-const badgeLabel: Record<Availability, string> = {
-  included: 'Included',
-  limited: 'Limited free',
-  paid: paidLabel,
-  none: 'Not offered',
-};
-
-const rated = rows.filter((row) => row.themHas && row.usHas);
-const themCounts = ORDER.map((status) => ({
-  status,
-  count: rated.filter((row) => row.themHas === status).length,
-})).filter((entry) => entry.count > 0);
-const usIncluded = rated.filter((row) => row.usHas === 'included').length;
+const extraRows = collapsible ? rows.filter((row) => !row.key).length : 0;
+const label = (status: Availability) => statusLabel(status, paidLabel);
 ---
 
 <section class="section-pad" style="padding-top:0;">
@@ -51,41 +33,8 @@ const usIncluded = rated.filter((row) => row.usHas === 'included').length;
     <div class="content-card glass reveal">
       <h2>Feature by feature</h2>
       {intro && <p class="vs-intro" set:html={intro} />}
-      {scoreboard && rated.length > 0 && (
-        <div class="vs-score">
-          <div class="vs-score-row">
-            <span class="vs-score-name">{competitor}</span>
-            <div class="vs-bar" role="img" aria-label={themCounts.map((e) => `${e.count} ${badgeLabel[e.status]}`).join(', ')}>
-              {themCounts.map((entry) => (
-                <span class={`vs-bar-seg vs-seg-${entry.status}`} style={`flex:${entry.count}`} />
-              ))}
-            </div>
-            <div class="vs-score-legend">
-              {themCounts.map((entry) => (
-                <span class={`vs-status-${entry.status}`}>
-                  <StatusIcon status={entry.status} />
-                  {entry.count} {legendLabel[entry.status]}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div class="vs-score-row">
-            <span class="vs-score-name">Cuewise</span>
-            <div class="vs-bar" role="img" aria-label={`${usIncluded} of ${rated.length} included`}>
-              <span class="vs-bar-seg vs-seg-included" style={`flex:${usIncluded}`} />
-              {rated.length > usIncluded && <span class="vs-bar-seg vs-seg-none" style={`flex:${rated.length - usIncluded}`} />}
-            </div>
-            <div class="vs-score-legend">
-              <span class="vs-status-included">
-                <StatusIcon status="included" />
-                {usIncluded} of {rated.length} free
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
       <div class="vs-table-wrap">
-        <table class="vs-table">
+        <table class:list={['vs-table', { 'is-collapsed': extraRows > 0 }]} id={extraRows > 0 ? 'vs-table' : undefined}>
           <thead>
             <tr>
               <th>Aspect</th>
@@ -100,14 +49,14 @@ const usIncluded = rated.filter((row) => row.usHas === 'included').length;
             </tr>
           </thead>
           {groups.map((group) => (
-            <tbody>
+            <tbody data-extra={collapsible && !group.rows.some((row) => row.key) ? '' : undefined}>
               {group.name && (
                 <tr class="vs-group">
                   <th scope="rowgroup" colspan="3">{group.name}</th>
                 </tr>
               )}
               {group.rows.map((row) => (
-                <tr>
+                <tr data-extra={collapsible && !row.key ? '' : undefined}>
                   <th scope="row">
                     <span class="vs-aspect">
                       {row.icon && (
@@ -120,7 +69,7 @@ const usIncluded = rated.filter((row) => row.usHas === 'included').length;
                     {row.themHas && (
                       <span class={`vs-badge vs-status-${row.themHas}`}>
                         <StatusIcon status={row.themHas} />
-                        {badgeLabel[row.themHas]}
+                        {label(row.themHas)}
                       </span>
                     )}
                     <span
@@ -132,7 +81,7 @@ const usIncluded = rated.filter((row) => row.usHas === 'included').length;
                     {row.usHas && (
                       <span class={`vs-badge vs-status-${row.usHas}`}>
                         <StatusIcon status={row.usHas} />
-                        {row.usHas === 'included' ? 'Free' : badgeLabel[row.usHas]}
+                        {label(row.usHas)}
                       </span>
                     )}
                     <span
@@ -146,6 +95,21 @@ const usIncluded = rated.filter((row) => row.usHas === 'included').length;
           ))}
         </table>
       </div>
+      {extraRows > 0 && (
+        <button type="button" class="vs-more" aria-controls="vs-table" data-vs-more>
+          Show all {rows.length} rows
+        </button>
+      )}
     </div>
   </div>
 </section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-vs-more]')) {
+    button.addEventListener('click', () => {
+      const table = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      table?.classList.remove('is-collapsed');
+      button.remove();
+    });
+  }
+</script>
