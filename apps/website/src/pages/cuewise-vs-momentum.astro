@@ -1,7 +1,5 @@
 ---
 import { getImage } from 'astro:assets';
-import insightsShot from '../assets/compare/insights.webp';
-import recallShot from '../assets/compare/recall-mountains.webp';
 import todayShot from '../assets/demo/backgrounds-forest.webp';
 import focusShot from '../assets/demo/focus.webp';
 import ComparisonScore from '../components/ComparisonScore.astro';
@@ -12,6 +10,7 @@ import StatusIcon from '../components/StatusIcon.astro';
 import Base from '../layouts/Base.astro';
 import { type ComparisonRow, statusPhrase } from '../lib/comparison';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import shots from '../lib/shots.json';
 import { SITE } from '../lib/site';
 
 const PLUS_URL = 'https://momentumdash.com/plus';
@@ -166,40 +165,37 @@ const rows: ComparisonRow[] = [
 
 const hero = await getImage({ src: todayShot, format: 'webp', width: 1440 });
 
-const showcase = await Promise.all(
-  [
-    {
-      file: focusShot,
-      title: 'Pomodoro and Focus Mode',
-      focus: '50% 52%',
-      zoom: 1.8,
-      text: 'Custom intervals, soundscapes and YouTube focus music, with no daily cap.',
-      momentum: 'paid' as const,
-      alt: 'Cuewise Focus Mode: a 24:16 focus timer and the current goal over a photo of El Capitan',
-    },
-    {
-      file: recallShot,
-      title: 'Concept cards',
-      focus: '50% 88%',
-      zoom: 2.6,
-      text: 'Terms come back for review on a spaced-repetition schedule.',
-      momentum: 'none' as const,
-      alt: 'A Cuewise concept card over a mountain photo, asking you to recall confirmation bias',
-    },
-    {
-      file: insightsShot,
-      title: 'Insights',
-      focus: '7% 22%',
-      zoom: 2.3,
-      text: 'Focus time, Pomodoros, goals and streaks, plus a weekly heatmap.',
-      momentum: 'limited' as const,
-      alt: 'Cuewise Insights: 1h 40m of focus today, 4 Pomodoros and 1 goal, above the focus heatmap',
-    },
-  ].map(async ({ file, ...item }) => ({
-    ...item,
-    image: await getImage({ src: file, format: 'webp', width: 960 }),
-  }))
-);
+const focus = await getImage({ src: focusShot, format: 'webp', width: 960 });
+
+const showcase = [
+  {
+    image: { src: focus.src, width: focus.attributes.width, height: focus.attributes.height },
+    title: 'Pomodoro and Focus Mode',
+    focus: '50% 52%',
+    zoom: 1.8,
+    text: 'Custom intervals, soundscapes and YouTube focus music, with no daily cap.',
+    momentum: 'paid' as const,
+    alt: 'Cuewise Focus Mode: a 24:16 focus timer and the current goal over a photo of El Capitan',
+  },
+  {
+    image: shots['compare-recall'],
+    title: 'Concept cards',
+    focus: '50% 88%',
+    zoom: 2.6,
+    text: 'Terms come back for review on a spaced-repetition schedule.',
+    momentum: 'none' as const,
+    alt: 'A Cuewise concept card over a mountain photo, asking you to recall confirmation bias',
+  },
+  {
+    image: shots['compare-insights'],
+    title: 'Insights',
+    focus: '7% 22%',
+    zoom: 2.3,
+    text: 'Focus time, Pomodoros, goals and streaks, plus a weekly heatmap.',
+    momentum: 'limited' as const,
+    alt: 'Cuewise Insights: 1h 40m of focus today, 4 Pomodoros and 1 goal, above the focus heatmap',
+  },
+];
 
 const faqs = [
   {
@@ -270,7 +266,7 @@ const faqs = [
           {showcase.map((item) => (
             <figure class="vs-shot glass reveal">
               <div class="vs-shot-img" style={`--focus:${item.focus};--zoom:${item.zoom}`}>
-                <img src={item.image.src} alt={item.alt} width={item.image.attributes.width} height={item.image.attributes.height} loading="lazy" decoding="async" />
+                <img src={item.image.src} alt={item.alt} width={item.image.width} height={item.image.height} loading="lazy" decoding="async" />
               </div>
               <figcaption>
                 <h3>{item.title}</h3>
