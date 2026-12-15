@@ -3,26 +3,19 @@ import {
   formatLongDate,
   getDueConceptCards,
   getGreeting,
+  LATEST_RELEASE,
   logger,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import {
-  BarChart3,
-  BookMarked,
-  Brain,
-  Flag,
-  Keyboard,
-  PanelRight,
-  Settings,
-  Timer,
-} from 'lucide-react';
+import { Settings, Timer } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useConceptNudge } from '../hooks/useConceptNudge';
 import { useReviewPrompt } from '../hooks/useReviewPrompt';
+import { useWhatsNew } from '../hooks/useWhatsNew';
 import type { NotionHost } from '../notion/notion-host';
-import { useSettingsSearch, useShortcutAction, useShortcutUi } from '../shortcuts/ShortcutProvider';
+import { useSettingsSearch, useShortcutAction } from '../shortcuts/ShortcutProvider';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
@@ -33,12 +26,12 @@ import { useSyncController } from '../sync/sync-controller';
 import { preloadImages } from '../utils/image-preload-cache';
 import { ActivePomodoroWidget } from './ActivePomodoroWidget';
 import { Clock } from './Clock';
-import { ConceptDueBadge } from './ConceptDueBadge';
 import { ConceptForm } from './ConceptForm';
 import { ConceptNudge } from './ConceptNudge';
 import { ConceptRotation } from './ConceptRotation';
 import { GoalsSection } from './GoalsSection';
 import { GoalButton } from './goals';
+import { HomeMenu } from './HomeMenu';
 import { InboxWidget } from './InboxWidget';
 import { Modal } from './Modal';
 import { NotesWidget } from './NotesWidget';
@@ -47,7 +40,6 @@ import { QuoteDisplay } from './QuoteDisplay';
 import { ReminderWidget } from './ReminderWidget';
 import { ReviewPromptModal } from './ReviewPromptModal';
 import { SettingsModal } from './SettingsModal';
-import { SyncMenuFooter } from './SyncMenuFooter';
 import { INBOX_SECTION_ID } from './settings/InboxSettingsSection';
 import { INTEGRATIONS_SECTION_ID } from './settings/NotionSettingsSection';
 import {
@@ -116,6 +108,8 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const reviewPromptLastShownAt = useSettingsStore(
     (state) => state.settings.reviewPromptLastShownAt
   );
+  const whatsNewSeenVersion = useSettingsStore((state) => state.settings.whatsNewSeenVersion);
+  const whatsNewFirstShown = useSettingsStore((state) => state.settings.whatsNewFirstShown);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
   const initializePomodoro = usePomodoroStore((state) => state.initialize);
   const pomodoroStatus = usePomodoroStore((state) => state.status);
@@ -125,7 +119,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   // Enable cross-tab synchronization for Pomodoro timer
   usePomodoroStorageSync();
 
-  const shortcutUi = useShortcutUi();
   const syncController = useSyncController();
   const [settingsOpening, setSettingsOpening] = useState<SettingsOpening | null>(null);
   const settingsSearch = useMemo(() => {
@@ -156,6 +149,14 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     };
   }, []);
 
+  const whatsNew = useWhatsNew({
+    release: LATEST_RELEASE,
+    ready: !settingsLoading,
+    hasSeenOnboarding,
+    seenVersion: whatsNewSeenVersion,
+    firstShown: whatsNewFirstShown,
+    updateSettings,
+  });
   const reviewPrompt = useReviewPrompt({
     ready: !settingsLoading,
     pomodoroIdle: pomodoroStatus === 'idle',
@@ -278,34 +279,9 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     );
   }, [focusModeImageCategory]);
 
-  const handleOpenInsights = () => {
-    setIsMenuOpen(false);
-    window.location.hash = 'insights';
-  };
-
-  const handleOpenGoals = () => {
-    setIsMenuOpen(false);
-    window.location.hash = 'goals';
-  };
-
-  const handleOpenQuoteManagement = () => {
-    setIsMenuOpen(false);
-    window.location.hash = 'quotes';
-  };
-
-  const handleOpenConcepts = () => {
-    setIsMenuOpen(false);
-    window.location.hash = 'concepts';
-  };
-
   const handleOpenSettings = () => {
     setIsMenuOpen(false);
     setSettingsOpening({});
-  };
-
-  const handleOpenSyncSettings = () => {
-    setIsMenuOpen(false);
-    setSettingsOpening({ section: CLOUD_SYNC_SECTION_ID });
   };
 
   const handleOpenInboxSettings = () => {
@@ -316,20 +292,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
     setSettingsOpening({ section: INTEGRATIONS_SECTION_ID });
   };
 
-  const handleOpenShortcuts = () => {
-    setIsMenuOpen(false);
-    shortcutUi?.openCheatSheet();
-  };
-
   useShortcutAction('settings', handleOpenSettings);
   useShortcutAction('focus', () => {
     useFocusModeStore.getState().enterFocusMode();
     window.location.hash = 'pomodoro';
   });
-
-  const handleToggleThemeSwitcher = () => {
-    updateSettings({ showThemeSwitcher: !showThemeSwitcher });
-  };
 
   const { time, period } = formatClockTime(currentTime, timeFormat);
   const greeting = getGreeting(currentTime);
@@ -358,83 +325,28 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           aria-expanded={isMenuOpen}
           aria-haspopup="menu"
-          className="p-2.5 bg-surface/80 backdrop-blur-sm text-primary rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all"
+          aria-label={whatsNew.isVisible ? "Menu, what's new" : 'Menu'}
+          className="relative p-2.5 bg-surface/80 backdrop-blur-sm text-primary rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all"
           title="Menu"
         >
           <Settings className="w-5 h-5" />
+          {whatsNew.isVisible && (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-announce ring-2 ring-surface"
+            />
+          )}
         </button>
 
         {isMenuOpen && (
-          <div
-            role="menu"
-            className="absolute right-0 mt-2 w-48 bg-surface-elevated rounded-lg shadow-xl border border-border overflow-hidden"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenGoals}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors"
-            >
-              <Flag className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Goals</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenQuoteManagement}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <BookMarked className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Manage Quotes</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenConcepts}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <Brain className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Concepts</span>
-              <ConceptDueBadge count={conceptDueCount} />
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenInsights}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <BarChart3 className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">View Insights</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleToggleThemeSwitcher}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <PanelRight className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Theme Switcher</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenShortcuts}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <Keyboard className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Shortcuts</span>
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={handleOpenSettings}
-              className="w-full flex items-center gap-3 px-4 py-3 text-primary hover:bg-surface-variant transition-colors border-t border-divider"
-            >
-              <Settings className="w-5 h-5 text-primary-600" />
-              <span className="text-sm font-medium">Settings</span>
-            </button>
-            <SyncMenuFooter onOpenSettings={handleOpenSyncSettings} />
-          </div>
+          <HomeMenu
+            conceptDueCount={conceptDueCount}
+            unreadRelease={whatsNew.isVisible ? LATEST_RELEASE : null}
+            onReadRelease={whatsNew.markSeen}
+            onClose={() => setIsMenuOpen(false)}
+            onOpenSettings={() => setSettingsOpening({})}
+            onOpenSyncSettings={() => setSettingsOpening({ section: CLOUD_SYNC_SECTION_ID })}
+          />
         )}
       </div>
     </>
@@ -607,7 +519,11 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
       <WelcomeModal
         isOpen={isWelcomeOpen}
         onClose={handleCloseWelcome}
-        onSignIn={syncController === null ? undefined : handleOpenSyncSettings}
+        onSignIn={
+          syncController === null
+            ? undefined
+            : () => setSettingsOpening({ section: CLOUD_SYNC_SECTION_ID })
+        }
       />
 
       <ReviewPromptModal

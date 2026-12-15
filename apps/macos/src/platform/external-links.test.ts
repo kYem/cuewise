@@ -42,6 +42,15 @@ describe('installExternalLinks', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it('opens a menu link that its own click removes from the page', () => {
+    const icon = renderLink('https://example.com/');
+    document.body.addEventListener('click', () => icon.closest('a')?.remove(), { once: true });
+
+    icon.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+    expect(openMock).toHaveBeenCalledWith('https://example.com/');
+  });
+
   it('leaves an in-app link alone, so hash routing still works', () => {
     const icon = renderLink('#pomodoro', '');
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });

@@ -132,6 +132,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewPromptDismissed: false,
   reviewPromptCount: 0,
   reviewPromptLastShownAt: null,
+  whatsNewSeenVersion: null,
+  whatsNewFirstShown: null,
   // Concept cards
   conceptCardsEnabled: true,
   conceptCadence: 'third',
@@ -349,6 +351,7 @@ export const ALL_FOCUS_IMAGE_CATEGORIES: readonly FocusImageCategory[] = FOCUS_I
 export const APP_LINKS = {
   website: 'https://cuewise.app/',
   whatsNew: 'https://cuewise.app/whats-new/',
+  support: 'https://cuewise.app/support/',
   github: 'https://github.com/kYem/cuewise',
   featureRequest: 'https://cuewise.app/feedback/',
 } as const;
