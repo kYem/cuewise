@@ -43,6 +43,8 @@ Keep generated files in the ignored `promo/out/` folder.
   and sound effects. Keep the HTML scene starts in sync for musical cues.
 - `src/components/home/PromoStage.astro` defines the chapter buttons, captions and paused stills.
   `public/scripts/home-promo.js` synchronizes the controls and pauses playback offscreen.
+- `src/assets/promo/` holds the stills the homepage shows while the film loads. After changing the opening or the 4-second frame,
+  re-render them with `--still 0` (`opening.webp`) and `--still 4` (`reduced-motion.webp`).
 - `promo/render.mts` steps through the film at 1920 × 1080 with Playwright and encodes it with ffmpeg.
   `promo/music.mts` generates the score and effects.
 - Run `pnpm e2e home-promo.spec.ts` to check playback and reduced motion against the production build.

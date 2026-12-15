@@ -93,3 +93,21 @@ test('on a phone with reduced motion, chapters open on stills without scrolling 
   await expect(stage.getByRole('button', { name: 'New tab', pressed: true })).toBeVisible();
   await expect(stage.locator('[data-promo-caption]')).toContainText('Open a new tab');
 });
+
+test('the opening frame shows while the walkthrough is still loading', async ({ page }) => {
+  await page.route('**/promo/promo.js', () => {});
+  await page.goto(`http://localhost:${port}/`, { waitUntil: 'commit' });
+  const poster = page.locator('[data-promo-poster]');
+  await expect(poster).toBeInViewport();
+  await expect
+    .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await expect(page.locator('[data-promo] iframe')).toHaveCSS('opacity', '0');
+});
+
+test('the walkthrough starts before its later wallpapers arrive', async ({ page }) => {
+  await page.route(/\/(ocean-sunset|weisshorn)-.*\.webp/, () => {});
+  await page.goto(`http://localhost:${port}/`, { waitUntil: 'commit' });
+  await expect(page.locator('[data-promo] iframe')).toHaveCSS('opacity', '1');
+  await expect(page.frameLocator('[data-promo] iframe').locator('#stage')).toBeVisible();
+});

@@ -1,4 +1,8 @@
 ---
+import { getImage } from 'astro:assets';
+import opening from '../../assets/promo/opening.webp';
+import reducedMotion from '../../assets/promo/reduced-motion.webp';
+import { blurPreview } from '../../lib/blur-preview';
 import type { IconName } from '../../lib/home-content';
 import Icon from './Icon.astro';
 
@@ -63,10 +67,20 @@ const CHAPTERS: readonly {
     followUp: { at: 35.5, caption: '' },
   },
 ];
+
+const POSTER = { format: 'webp', widths: [800, 1080, 1920], quality: 75 };
+const POSTER_SIZES = '(max-width: 960px) calc(100vw - 32px), 1080px';
+const poster = await getImage({ ...POSTER, src: opening });
+const reducedMotionPoster = await getImage({ ...POSTER, src: reducedMotion });
+const preview = await blurPreview('promo/opening.webp');
 ---
 
 <div class="stage promo-stage" id="showcase" data-promo>
-  <div class="promo-frame">
+  <div class="promo-frame" style={{ backgroundImage: preview }}>
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset={reducedMotionPoster.srcSet.attribute} sizes={POSTER_SIZES} />
+      <img src={poster.src} srcset={poster.srcSet.attribute} sizes={POSTER_SIZES} alt="" width="1920" height="1080" fetchpriority="high" data-promo-poster />
+    </picture>
     <iframe src="/promo/index.html" title="A walkthrough of the Cuewise new tab" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
   </div>
   <div class="stage-meta">
@@ -114,9 +128,9 @@ const CHAPTERS: readonly {
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.14),
       0 24px 62px -28px rgba(4, 12, 34, 0.45);
-    background: #0d0819;
+    background: #0d0819 center / cover;
   }
-  .promo-frame iframe {
+  .promo-frame :is(img, iframe) {
     position: absolute;
     top: 0;
     left: 0;
@@ -124,6 +138,13 @@ const CHAPTERS: readonly {
     height: 100%;
     border: 0;
     pointer-events: none;
+  }
+  .promo-frame iframe {
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+  .promo-frame iframe[data-started] {
+    opacity: 1;
   }
   .stage-meta {
     padding-top: 12px;
