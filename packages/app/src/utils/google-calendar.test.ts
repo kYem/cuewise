@@ -105,7 +105,10 @@ describe('connectCalendar', () => {
     await connectCalendar();
 
     expect(permissions.request).toHaveBeenCalledOnce();
-    expect(identity.getAuthToken).toHaveBeenCalledWith({ interactive: true }, expect.any(Function));
+    expect(identity.getAuthToken).toHaveBeenCalledWith(
+      { interactive: true, scopes: ['https://www.googleapis.com/auth/calendar.readonly'] },
+      expect.any(Function)
+    );
   });
 
   it('throws and skips consent when the permission is declined', async () => {

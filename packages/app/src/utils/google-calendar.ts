@@ -12,6 +12,7 @@ import { isGmailConnected } from '../gmail/gmail-inbox-host';
 // Chrome-Extension OAuth client id + the calendar.readonly scope) is static
 // config, not a grant.
 
+const CALENDAR_READONLY_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -136,7 +137,7 @@ function getToken(interactive: boolean): Promise<string> {
     }
     // @types/chrome types the callback arg as a string; Chrome docs describe a GetAuthTokenResult.
     chrome.identity.getAuthToken(
-      { interactive },
+      { interactive, scopes: [CALENDAR_READONLY_SCOPE] },
       (result: string | chrome.identity.GetAuthTokenResult | undefined) => {
         const token = typeof result === 'string' ? result : result?.token;
         if (chrome.runtime.lastError || !token) {
