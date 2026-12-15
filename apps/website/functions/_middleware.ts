@@ -7,7 +7,7 @@ const SITE_CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://assets.cuewise.app",
   "media-src 'self' https://assets.cuewise.app",
   "font-src 'self' https://fonts.gstatic.com",
   "connect-src 'self'",

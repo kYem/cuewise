@@ -17,7 +17,16 @@ export type IconName =
   | 'cmd'
   | 'lock'
   | 'cloud'
-  | 'shield';
+  | 'shield'
+  | 'palette'
+  | 'music'
+  | 'grid'
+  | 'calendar'
+  | 'list'
+  | 'tag'
+  | 'user'
+  | 'code'
+  | 'globe';
 
 export type BackgroundCategory = 'ocean' | 'forest' | 'mountains';
 

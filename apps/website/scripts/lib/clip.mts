@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -7,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
 import clips from '../../src/lib/clips.json' with { type: 'json' };
+import { uploadAsset } from './assets.mts';
 
 /** The homepage crop of a 1440×810 @2x frame, matching the homepage stills. */
 export const HOME_CROP = { width: 1980, height: 1300 };
@@ -211,9 +211,6 @@ export async function startClip(page: Page, { from, frame }: { from: Point; fram
   };
 }
 
-const BUCKET = 'cuewise-assets';
-const ASSETS_ORIGIN = 'https://assets.cuewise.app';
-const ACCOUNT_ID = '7bac9e203d10c5fa35794eb8d583609d';
 const MANIFEST = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   '../../src/lib/clips.json'
@@ -223,26 +220,7 @@ export type ClipName = keyof typeof clips;
 
 /** Uploads a clip to the assets bucket under a content-hashed name, returning its URL. */
 export function uploadClip(name: ClipName, file: string): string {
-  const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 10);
-  const key = `website/clips/${name}-${hash}.mp4`;
-  execFileSync(
-    'wrangler',
-    [
-      'r2',
-      'object',
-      'put',
-      `${BUCKET}/${key}`,
-      '--file',
-      file,
-      '--content-type',
-      'video/mp4',
-      '--cache-control',
-      'public, max-age=31536000, immutable',
-      '--remote',
-    ],
-    { stdio: 'inherit', env: { ...process.env, CLOUDFLARE_ACCOUNT_ID: ACCOUNT_ID } }
-  );
-  return `${ASSETS_ORIGIN}/${key}`;
+  return uploadAsset('website/clips', name, file, 'video/mp4');
 }
 
 /** Encodes a clip's frames through an ffmpeg filter into an MP4 at `file`. */

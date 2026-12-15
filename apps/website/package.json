@@ -22,7 +22,8 @@
     "demo:integration-shot": "node scripts/integration-shot.mts",
     "demo:resend-shot": "node scripts/resend-shot.mts",
     "demo:integration-clips": "node scripts/integration-clips.mts",
-    "demo:resend-zoom-clip": "node scripts/resend-zoom-clip.mts"
+    "demo:resend-zoom-clip": "node scripts/resend-zoom-clip.mts",
+    "shot:publish": "node scripts/publish-shot.mts"
   },
   "dependencies": {
     "astro": "catalog:",

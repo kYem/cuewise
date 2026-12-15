@@ -1,12 +1,28 @@
 ---
-import type { ComparisonRow } from '../lib/comparison';
+import {
+  type Availability,
+  type ComparisonRow,
+  groupRows,
+  ourStatusLabel,
+  statusLabel,
+} from '../lib/comparison';
+import Icon from './home/Icon.astro';
+import StatusIcon from './StatusIcon.astro';
 
 interface Props {
   competitor: string;
   rows: ComparisonRow[];
+  paidLabel?: string;
+  themSub?: string;
+  usSub?: string;
+  collapsible?: boolean;
 }
 
-const { competitor, rows } = Astro.props;
+const { competitor, rows, paidLabel = 'Paid', themSub, usSub, collapsible = false } = Astro.props;
+const groups = groupRows(rows);
+
+const extraRows = collapsible ? rows.filter((row) => !row.key).length : 0;
+const label = (status: Availability) => statusLabel(status, paidLabel);
 ---
 
 <section class="section-pad" style="padding-top:0;">
@@ -14,29 +30,87 @@ const { competitor, rows } = Astro.props;
     <div class="content-card glass reveal">
       <h2>Feature by feature</h2>
       <div class="vs-table-wrap">
-        <table class="vs-table">
+        <table class:list={['vs-table', { 'is-collapsed': extraRows > 0 }]} id={extraRows > 0 ? 'vs-table' : undefined}>
           <thead>
             <tr>
               <th>Aspect</th>
-              <th>{competitor}</th>
-              <th>Cuewise</th>
+              <th>
+                {competitor}
+                {themSub && <span class="vs-sub">{themSub}</span>}
+              </th>
+              <th>
+                Cuewise
+                {usSub && <span class="vs-sub">{usSub}</span>}
+              </th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr>
-                <th scope="row" set:html={row.aspect} />
-                <td>
-                  <span class:list={{ 'vs-win': row.winner === 'them' }} set:html={row.them} />
-                </td>
-                <td>
-                  <span class:list={{ 'vs-win': row.winner === 'us' }} set:html={row.us} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          {groups.map((group) => (
+            <tbody data-extra={collapsible && !group.rows.some((row) => row.key) ? '' : undefined}>
+              {group.name && (
+                <tr class="vs-group">
+                  <th scope="rowgroup" colspan="3">{group.name}</th>
+                </tr>
+              )}
+              {group.rows.map((row) => (
+                <tr data-extra={collapsible && !row.key ? '' : undefined}>
+                  <th scope="row">
+                    <span class="vs-aspect">
+                      {row.icon && (
+                        <span class="vs-icon"><Icon name={row.icon} /></span>
+                      )}
+                      <span set:html={row.aspect} />
+                    </span>
+                  </th>
+                  <td data-label={competitor}>
+                    {row.themHas && (
+                      <span class={`vs-badge vs-status-${row.themHas}`}>
+                        <StatusIcon status={row.themHas} />
+                        {label(row.themHas)}
+                      </span>
+                    )}
+                    <span
+                      class:list={{ 'vs-win': row.winner === 'them', 'vs-detail': row.themHas }}
+                      set:html={row.them}
+                    />
+                  </td>
+                  <td data-label="Cuewise">
+                    {row.usHas && (
+                      <span class={`vs-badge vs-status-${row.usHas}`}>
+                        <StatusIcon status={row.usHas} />
+                        {ourStatusLabel(row.usHas)}
+                      </span>
+                    )}
+                    <span
+                      class:list={{ 'vs-win': row.winner === 'us', 'vs-detail': row.usHas }}
+                      set:html={row.us}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
+      {extraRows > 0 && (
+        <button type="button" class="vs-more" aria-controls="vs-table" data-vs-more>
+          Show all {rows.length} rows
+        </button>
+      )}
     </div>
   </div>
 </section>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-vs-more]')) {
+    button.addEventListener('click', () => {
+      const table = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      table?.classList.remove('is-collapsed');
+      button.remove();
+      const firstRevealed = table?.querySelector<HTMLElement>('tr[data-extra] th');
+      if (firstRevealed) {
+        firstRevealed.tabIndex = -1;
+        firstRevealed.focus();
+      }
+    });
+  }
+</script>
