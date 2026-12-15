@@ -1,15 +1,16 @@
-import { APP_LINKS, LATEST_RELEASE } from '@cuewise/shared';
+import { APP_LINKS } from '@cuewise/shared';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { announcedRelease } from '../hooks/__fixtures__/whats-new.fixtures';
 import { homeMenuProps } from './__fixtures__/home-menu.fixtures';
 import { HomeMenu } from './HomeMenu';
 
-const releaseRow = { name: new RegExp(`^What's new.*${LATEST_RELEASE.headline}`) };
+const releaseRow = { name: new RegExp(`^What's new.*${announcedRelease.headline}`) };
 
 describe('HomeMenu', () => {
   it('puts an unread release first, linking to the release notes', () => {
-    render(<HomeMenu {...homeMenuProps} unreadRelease={LATEST_RELEASE} />);
+    render(<HomeMenu {...homeMenuProps} unreadRelease={announcedRelease} />);
 
     const [first] = screen.getAllByRole('menuitem');
     expect(first).toBe(screen.getByRole('menuitem', releaseRow));
@@ -19,7 +20,7 @@ describe('HomeMenu', () => {
   it('marks the release read when its row is opened', async () => {
     const onReadRelease = vi.fn();
     render(
-      <HomeMenu {...homeMenuProps} unreadRelease={LATEST_RELEASE} onReadRelease={onReadRelease} />
+      <HomeMenu {...homeMenuProps} unreadRelease={announcedRelease} onReadRelease={onReadRelease} />
     );
 
     await userEvent.click(screen.getByRole('menuitem', releaseRow));
@@ -50,7 +51,7 @@ describe('HomeMenu', () => {
   it('marks the release read when it is opened from Help', async () => {
     const onReadRelease = vi.fn();
     render(
-      <HomeMenu {...homeMenuProps} unreadRelease={LATEST_RELEASE} onReadRelease={onReadRelease} />
+      <HomeMenu {...homeMenuProps} unreadRelease={announcedRelease} onReadRelease={onReadRelease} />
     );
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'Help' }));

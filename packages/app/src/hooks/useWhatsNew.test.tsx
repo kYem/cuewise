@@ -18,7 +18,7 @@ describe('useWhatsNew', () => {
 
     const { result } = renderHook(() => useWhatsNew({ ...existingUser, updateSettings }));
 
-    expect(result.current.isVisible).toBe(true);
+    expect(result.current.unreadRelease).toBe(announcedRelease);
     expect(updateSettings).toHaveBeenCalledWith({ whatsNewFirstShown: { version, at: NOW } });
   });
 
@@ -31,7 +31,7 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, firstShown, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(true);
+    expect(result.current.unreadRelease).toBe(announcedRelease);
     expect(updateSettings).not.toHaveBeenCalled();
   });
 
@@ -44,7 +44,7 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, firstShown, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(false);
+    expect(result.current.unreadRelease).toBeNull();
     expect(updateSettings).toHaveBeenCalledWith(SEEN);
   });
 
@@ -57,7 +57,7 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, firstShown, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(true);
+    expect(result.current.unreadRelease).toBe(announcedRelease);
     expect(updateSettings).toHaveBeenCalledWith({ whatsNewFirstShown: { version, at: NOW } });
   });
 
@@ -67,7 +67,7 @@ describe('useWhatsNew', () => {
 
     act(() => result.current.markSeen());
 
-    expect(result.current.isVisible).toBe(false);
+    expect(result.current.unreadRelease).toBeNull();
     expect(updateSettings).toHaveBeenLastCalledWith(SEEN);
   });
 
@@ -78,7 +78,7 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, hasSeenOnboarding: false, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(false);
+    expect(result.current.unreadRelease).toBeNull();
     expect(updateSettings).toHaveBeenCalledWith(SEEN);
   });
 
@@ -89,7 +89,18 @@ describe('useWhatsNew', () => {
       useWhatsNew({ ...existingUser, ready: false, updateSettings })
     );
 
-    expect(result.current.isVisible).toBe(false);
+    expect(result.current.unreadRelease).toBeNull();
+    expect(updateSettings).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet and records nothing when no release is announced', () => {
+    const updateSettings = vi.fn();
+
+    const { result } = renderHook(() =>
+      useWhatsNew({ ...existingUser, release: null, updateSettings })
+    );
+
+    expect(result.current.unreadRelease).toBeNull();
     expect(updateSettings).not.toHaveBeenCalled();
   });
 });

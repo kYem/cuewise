@@ -1,9 +1,9 @@
 import {
+  ANNOUNCED_RELEASE,
   formatClockTime,
   formatLongDate,
   getDueConceptCards,
   getGreeting,
-  LATEST_RELEASE,
   logger,
 } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
@@ -150,7 +150,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   }, []);
 
   const whatsNew = useWhatsNew({
-    release: LATEST_RELEASE,
+    release: ANNOUNCED_RELEASE,
     ready: !settingsLoading,
     hasSeenOnboarding,
     seenVersion: whatsNewSeenVersion,
@@ -325,12 +325,12 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
           onClick={() => setIsMenuOpen(!isMenuOpen)}
           aria-expanded={isMenuOpen}
           aria-haspopup="menu"
-          aria-label={whatsNew.isVisible ? "Menu, what's new" : 'Menu'}
+          aria-label={whatsNew.unreadRelease !== null ? "Menu, what's new" : 'Menu'}
           className="relative p-2.5 bg-surface/80 backdrop-blur-sm text-primary rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all"
           title="Menu"
         >
           <Settings className="w-5 h-5" />
-          {whatsNew.isVisible && (
+          {whatsNew.unreadRelease !== null && (
             <span
               aria-hidden="true"
               className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-announce ring-2 ring-surface"
@@ -341,7 +341,7 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
         {isMenuOpen && (
           <HomeMenu
             conceptDueCount={conceptDueCount}
-            unreadRelease={whatsNew.isVisible ? LATEST_RELEASE : null}
+            unreadRelease={whatsNew.unreadRelease}
             onReadRelease={whatsNew.markSeen}
             onClose={() => setIsMenuOpen(false)}
             onOpenSettings={() => setSettingsOpening({})}

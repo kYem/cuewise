@@ -1,4 +1,4 @@
-import { APP_LINKS, type ReleaseNote } from '@cuewise/shared';
+import { type AnnouncedRelease, APP_LINKS } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import {
   ArrowUpRight,
@@ -69,7 +69,7 @@ const MenuLink: React.FC<MenuLinkProps> = ({ icon: Icon, label, href, onClick })
 export interface HomeMenuProps {
   conceptDueCount: number;
   /** The release to announce at the top of the menu; null once it has been read. */
-  unreadRelease: ReleaseNote | null;
+  unreadRelease: AnnouncedRelease | null;
   onReadRelease: () => void;
   onClose: () => void;
   onOpenSettings: () => void;

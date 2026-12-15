@@ -1,4 +1,4 @@
-import { LATEST_RELEASE } from '../../../../../packages/shared/src/whats-new.ts';
+import { ANNOUNCED_RELEASE } from '../../../../../packages/shared/src/whats-new.ts';
 import type { JourneyContext } from '../drive.mts';
 
 export async function run({ session, expect, openNewTab, shot, stored }: JourneyContext) {
@@ -7,6 +7,9 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
   const menu = page.getByRole('button', { name: 'Menu', exact: true }).last();
   await expect(menu).toBeVisible();
   await shot(page, '1-fresh-install-no-dot');
+  if (ANNOUNCED_RELEASE === null) {
+    return { announced: null };
+  }
   const freshSeenVersion = await stored<string>('settings.whatsNewSeenVersion');
   expect(freshSeenVersion, 'fresh install not recorded as up to date').toMatch(/^\d+\.\d+$/);
 
@@ -15,15 +18,6 @@ export async function run({ session, expect, openNewTab, shot, stored }: Journey
     chrome.storage.local.set({ 'settings.whatsNewSeenVersion': '1.0' })
   );
   await page.reload();
-  if (!LATEST_RELEASE.announce) {
-    await expect(menu).toBeVisible();
-    await expect
-      .poll(() => stored<string>('settings.whatsNewSeenVersion'))
-      .toBe(LATEST_RELEASE.version);
-    await expect(announced).toHaveCount(0);
-    await shot(page, '2-quiet-release-no-dot');
-    return { announced: false };
-  }
   await expect(announced).toBeVisible();
   await shot(page, '2-after-update-dot');
 

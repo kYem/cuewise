@@ -1,12 +1,9 @@
-import type { ReleaseNote } from '@cuewise/shared';
+import type { AnnouncedRelease } from '@cuewise/shared';
 import type { UseWhatsNewParams } from '../useWhatsNew';
 
-export const announcedRelease: ReleaseNote = {
+export const announcedRelease: AnnouncedRelease = {
   version: '1.32',
   headline: 'Drawn backgrounds',
-  date: 'December 21, 2026',
-  announce: true,
-  items: [],
 };
 
 export const SEEN = { whatsNewSeenVersion: announcedRelease.version, whatsNewFirstShown: null };
