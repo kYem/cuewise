@@ -137,7 +137,7 @@
   position: absolute;
   inset: 0 0 calc(var(--overlap) + var(--meta));
   overflow: hidden;
-  background: #2a3a55;
+  background: #2a3a55 center 30% / cover;
 }
 .hero-photo img {
   width: 100%;

@@ -571,17 +571,18 @@
     })),
     ...[7.48, favoriteAt, 24.12, 31.17, 31.88].map((t) => ({ t, kind: 'pop' })),
   ];
+  const fontsLoaded = Promise.all(
+    [
+      '500 80px Newsreader',
+      '600 55px Poppins',
+      '400 20px Inter',
+      '500 24px Inter',
+      '600 24px Inter',
+      '700 24px Inter',
+    ].map((font) => document.fonts.load(font))
+  );
   const ready = (async () => {
-    const fonts = await Promise.all(
-      [
-        '500 80px Newsreader',
-        '600 55px Poppins',
-        '400 20px Inter',
-        '500 24px Inter',
-        '600 24px Inter',
-        '700 24px Inter',
-      ].map((font) => document.fonts.load(font))
-    );
+    const fonts = await fontsLoaded;
     await Promise.all([...document.images].map((image) => image.decode()));
     return { fontsOk: fonts.every((faces) => faces.length > 0) };
   })();
@@ -654,7 +655,7 @@
     started = true;
     sync();
   }
-  ready.then(start, (error) => {
+  ready.catch((error) => {
     console.warn('Cuewise promo: asset unavailable', error);
     if (!exporting) {
       for (const image of document.images) {
@@ -662,6 +663,11 @@
           image.hidden = true;
         }
       }
+    }
+  });
+  const openingReady = exporting ? ready : Promise.all([fontsLoaded, $('harbor').decode()]);
+  openingReady.then(start, () => {
+    if (!exporting) {
       start();
     }
   });

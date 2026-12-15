@@ -63,6 +63,7 @@
   }
   window.addEventListener('message', (event) => {
     if (event.source === frame.contentWindow && event.data?.type === 'promo-time') {
+      frame.toggleAttribute('data-started', true);
       const paused = !event.data.playing;
       if (playback.hasAttribute('data-paused') !== paused) {
         playback.toggleAttribute('data-paused', paused);
