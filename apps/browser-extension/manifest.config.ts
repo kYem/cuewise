@@ -139,7 +139,10 @@ export default defineManifest(async (env) => {
       ? {
           oauth2: {
             client_id: oauthClientId,
-            scopes: ['https://www.googleapis.com/auth/calendar.readonly'],
+            scopes: [
+              'https://www.googleapis.com/auth/calendar.readonly',
+              ...(gmailEnabled ? ['https://www.googleapis.com/auth/gmail.metadata'] : []),
+            ],
           },
         }
       : {}),

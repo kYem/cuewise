@@ -95,6 +95,21 @@ describe('the built manifest', () => {
     expect(connectSrc(built)).toContain('https://gmail.googleapis.com');
   });
 
+  it('declares only the Calendar scope on a Chrome build without Gmail', async () => {
+    const built = await buildManifest('chrome');
+
+    expect(built.oauth2?.scopes).toEqual(['https://www.googleapis.com/auth/calendar.readonly']);
+  });
+
+  it('declares the Gmail scope beside Calendar on a Gmail-flagged Chrome build', async () => {
+    const built = await buildManifest('chrome', 'production', { VITE_GMAIL_INBOX: 'true' });
+
+    expect(built.oauth2?.scopes).toEqual([
+      'https://www.googleapis.com/auth/calendar.readonly',
+      'https://www.googleapis.com/auth/gmail.metadata',
+    ]);
+  });
+
   it('keeps the Gmail API out of a Gmail-flagged Firefox build', async () => {
     const built = await buildManifest('firefox', 'production', { VITE_GMAIL_INBOX: 'true' });
 
