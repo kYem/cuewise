@@ -12,7 +12,7 @@ One React app shipped as a Chrome extension and a macOS (Tauri) app, plus a Clou
 
 ## Linear tickets
 
-Use the `linear-cuewise` MCP server (workspace `kyem`); other Linear connections may point at another workspace.
+Use the `linear-cuewise` MCP server (workspace `kyem`); other Linear connections may point at another workspace. Its `?workspace=kyem` only keeps Claude Code from merging it with those; the workspace is picked at sign-in.
 
 Several agents work the board at once. Claim a ticket before writing code: add the `in-flight` label, move it to In Progress, and comment `Running in agent session <$CLAUDE_CODE_SESSION_ID> on <hostname -s>, branch <branch>`. Don't take a ticket someone else holds. A ticket with `in-flight`, or In Progress with no branch, is held. A claim whose branch has no commits is stale; name the session you replace. `save_issue.labels` replaces the label set, so pass the full set, and keep `in-flight` outside the `Pickup` group. Branch from the ticket's `gitBranchName`, and drop `in-flight` when the PR opens.
 
