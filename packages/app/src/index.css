@@ -38,6 +38,7 @@ html.dark[data-theme="rose"] {
   /* COLOR_THEMES defines each theme's accent as the 600 shade of its primary, so this
      follows every theme and mode override for free. */
   --color-accent: var(--color-primary-600);
+  --color-announce: oklch(0.62 0.24 285);
 
   --color-primary-fill: var(--color-primary-600);
   --color-primary-fill-hover: var(--color-primary-700);

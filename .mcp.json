@@ -1,3 +1,8 @@
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "linear-cuewise": {
+      "type": "http",
+      "url": "https://mcp.linear.app/mcp?workspace=kyem"
+    }
+  }
 }

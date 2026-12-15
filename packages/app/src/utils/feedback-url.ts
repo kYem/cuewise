@@ -2,7 +2,7 @@ import { APP_LINKS } from '@cuewise/shared';
 
 interface FeatureRequestOptions {
   /** App-side callers only — the website links to the form with its own sources. */
-  source: 'settings';
+  source: 'settings' | 'menu';
 }
 
 export function featureRequestUrl({ source }: FeatureRequestOptions): string {

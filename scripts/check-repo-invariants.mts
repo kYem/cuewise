@@ -189,12 +189,40 @@ function checkSourceLines(): void {
   }
 }
 
+function checkAnnouncedReleaseIsOnTheWebsite(): void {
+  const shared = readFileSync(path.join(root, 'packages/shared/src/whats-new.ts'), 'utf8');
+  if (/ANNOUNCED_RELEASE: AnnouncedRelease \| null = null;/.test(shared)) {
+    return;
+  }
+  const announced =
+    /ANNOUNCED_RELEASE[^=]*= \{\s*version: '([\d.]+)',\s*headline: (['"].*?['"]),?\s*\}/.exec(
+      shared
+    );
+  if (announced === null) {
+    fail(
+      'packages/shared/src/whats-new.ts: write ANNOUNCED_RELEASE as null or { version, headline }.'
+    );
+    return;
+  }
+  const [, version, headline] = announced;
+  const page = readFileSync(path.join(root, 'apps/website/src/pages/whats-new.astro'), 'utf8');
+  const entry = page
+    .split(/(?=version: ')/)
+    .find((text) => text.startsWith(`version: '${version}'`));
+  if (entry === undefined || !entry.includes(`headline: ${headline}`) || !/\bdate: '/.test(entry)) {
+    fail(
+      `ANNOUNCED_RELEASE ${version} needs a dated entry with the same headline in apps/website/src/pages/whats-new.astro.`
+    );
+  }
+}
+
 checkWorkspaceDependencies();
 checkCryptoHasNoRuntimeDependencies();
 checkDevFakeAuthNeverConfigured();
 checkMigrationNumbering();
 checkFrozenFiles();
 checkSourceLines();
+checkAnnouncedReleaseIsOnTheWebsite();
 
 if (failures.length > 0) {
   for (const message of failures) {
