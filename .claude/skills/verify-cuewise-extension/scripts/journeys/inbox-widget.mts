@@ -33,8 +33,8 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     {
       'settings.showInbox': true,
       inboxWidgetSeenAt: now - 60 * MIN,
-      'inboxWatch:gmail': { status: 'watching', links: {}, newestAt: now, recent: gmail },
-      'inboxWatch:resend': { status: 'watching', links: {}, newestAt: now, recent: resend },
+      'inboxWatch:gmail': { status: 'watching', unread: null, links: {}, newestAt: now, recent: gmail },
+      'inboxWatch:resend': { status: 'watching', unread: null, links: {}, newestAt: now, recent: resend },
     }
   );
   const page = await openNewTab(session);
@@ -72,7 +72,7 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
     (entries) => chrome.storage.local.set(entries),
     {
       'inboxWatch:gmail': { status: 'not-connected', until: now + 30 * MIN },
-      'inboxWatch:resend': { status: 'watching', links: {}, newestAt: now, recent: resend },
+      'inboxWatch:resend': { status: 'watching', unread: null, links: {}, newestAt: now, recent: resend },
     }
   );
   await page.reload();

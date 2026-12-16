@@ -28,6 +28,6 @@ Preconditions: a sync build for Resend. Gmail needs `VITE_GMAIL_INBOX=true` and 
 
 ## Gotchas
 
-- Headless Chrome can't sign in to Gmail or Resend, so the widget journeys seed `inboxWatch:<provider>` in `chrome.storage.local` with what the watcher saves after a poll. Real polling and the links into the provider are not driven.
+- Headless Chrome can't sign in to Gmail or Resend, so the widget journeys seed `inboxWatch:<provider>` in `chrome.storage.local` with what the watcher saves after a poll. Include `unread` (a total or `null`); without it the page asks for a real poll, which replaces the seed. Real polling and the links into the provider are not driven.
 - `inboxWidgetSeenAt` decides which rows count as new; opening the widget moves it forward, so seed it before the first open.
 - Below about 400px the right-hand nav covers the Mail tile and a click fails with "subtree intercepts pointer events"; focus the tile and press Enter instead.

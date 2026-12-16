@@ -105,8 +105,8 @@ export const ResendInboxRow: React.FC<{
     api
       .listResendEmails()
       .then(
-        (emails): ResendView =>
-          emails === null ? { status: 'disconnected' } : { status: 'connected', recent: emails }
+        (feed): ResendView =>
+          feed === null ? { status: 'disconnected' } : { status: 'connected', recent: feed.emails }
       )
       .catch(async (error: unknown): Promise<ResendView> => {
         const fault = viewForFault(error);

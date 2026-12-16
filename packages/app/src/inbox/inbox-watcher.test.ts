@@ -88,7 +88,7 @@ describe('pollInboxes', () => {
     const source = fakeSource([]);
     source.list.mockImplementation(async () => {
       await resetInboxWatch('resend');
-      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')] };
+      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')], unread: null };
     });
 
     await pollInboxes(poller([source]).deps);
@@ -474,7 +474,7 @@ describe('startInboxWatch', () => {
 
   it('records a just-connected inbox during a work session without announcing it', async () => {
     const { fire, source, notifier } = watchHarness({ holdUntil: async () => NOW + 20_000 });
-    source.list.mockResolvedValue({ kind: 'emails', emails: [notice('em_1')] });
+    source.list.mockResolvedValue({ kind: 'emails', emails: [notice('em_1')], unread: null });
 
     await fire(INBOX_WAKE_ID);
 

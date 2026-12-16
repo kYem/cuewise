@@ -41,7 +41,7 @@ export async function seedInbox(
   source: InboxProviderId,
   recent: InboxNotice[],
   address?: string,
-  unread?: UnreadTotal
+  unread: UnreadTotal | null = null
 ): Promise<void> {
   await getStorage().set(
     inboxStateKey(source),

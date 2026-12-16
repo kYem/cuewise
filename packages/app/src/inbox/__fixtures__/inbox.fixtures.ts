@@ -33,6 +33,7 @@ export function watchingEntry(overrides: Partial<WatchingInboxEntry> = {}): Watc
     status: 'watching',
     emails: [],
     checking: false,
+    unread: null,
     ...overrides,
   };
 }
@@ -62,7 +63,7 @@ export function fakeSource(
     reauthUrl,
     reauthMessage: { title: `${label} needs you`, body: 'Connect again.' },
     list: vi.fn<InboxSource['list']>(async () =>
-      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
+      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed, unread: null }
     ),
     act: vi.fn<NonNullable<InboxSource['act']>>(async () => {}),
   };
@@ -129,7 +130,9 @@ export async function inboxRecentIds(source: InboxProviderId): Promise<string[]>
   return state?.status === 'watching' ? (state.recent ?? []).map((email) => email.id) : [];
 }
 
-export async function inboxUnread(source: InboxProviderId): Promise<UnreadTotal | undefined> {
+export async function inboxUnread(
+  source: InboxProviderId
+): Promise<UnreadTotal | null | undefined> {
   const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
   return state?.status === 'watching' ? state.unread : undefined;
 }

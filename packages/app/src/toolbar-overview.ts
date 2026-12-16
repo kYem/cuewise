@@ -15,9 +15,9 @@ export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
-  countMail,
-  emailMark,
+  countInboxes,
   emptyInboxNote,
+  hasMoreMail,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxEmailAction,
@@ -30,6 +30,7 @@ export {
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
+  totalMail,
   type WidgetSource,
 } from './inbox/inbox-widget';
 export { createResendInboxSource } from './resend/resend-inbox-source';

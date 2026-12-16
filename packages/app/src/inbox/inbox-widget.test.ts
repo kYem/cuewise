@@ -9,11 +9,12 @@ import {
   seedUncheckedInbox,
   watchingEntry,
 } from './__fixtures__/inbox.fixtures';
-import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
+import { INBOX_RECENT_KEPT, inboxStateKey, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
-  countMail,
-  emailMark,
+  type CountedInbox,
+  countInboxes,
   emptyInboxNote,
+  hasMoreMail,
   type InboxWidgetEntry,
   inboxEmailAction,
   mailCountLabel,
@@ -23,6 +24,8 @@ import {
   readInboxSeen,
   readInboxWidget,
   requestInboxCheck,
+  totalMail,
+  type WatchingInboxEntry,
 } from './inbox-widget';
 
 beforeEach(() => {
@@ -47,7 +50,12 @@ describe('readInboxWidget', () => {
 
   it('keeps the account address the provider reports', async () => {
     const source = fakeSource([]);
-    source.list.mockResolvedValue({ kind: 'emails', emails: [], address: 'kes@example.com' });
+    source.list.mockResolvedValue({
+      kind: 'emails',
+      emails: [],
+      unread: null,
+      address: 'kes@example.com',
+    });
     offerInboxWidget([source]);
     await pollInboxes(poller([source]).deps);
 
@@ -62,6 +70,7 @@ describe('readInboxWidget', () => {
     await pollInboxes(poller([source]).deps);
     source.list.mockResolvedValue({
       kind: 'emails',
+      unread: null,
       emails: [notice('e1')],
       address: 'kes@example.com',
     });
@@ -92,6 +101,17 @@ describe('readInboxWidget', () => {
     expect(await readInboxWidget()).toEqual([
       expect.objectContaining({ status: 'watching', checking: true }),
     ]);
+  });
+
+  it('says it is still checking when the saved state predates unread totals', async () => {
+    offerInboxWidget([fakeSource([])]);
+    await getStorage().set(
+      inboxStateKey('resend'),
+      { status: 'watching', links: {}, newestAt: NOW, recent: [notice('e1')] },
+      'local'
+    );
+
+    expect(await readInboxWidget()).toEqual([expect.objectContaining({ checking: true })]);
   });
 
   it('asks the host to check when requested', async () => {
@@ -126,43 +146,70 @@ function watching(id: 'gmail' | 'resend', ages: number[]): InboxWidgetEntry {
     source: fakeSource([], id),
     status: 'watching',
     checking: false,
+    unread: null,
     emails: ages.map((minutes, index) =>
       notice(`${id}-${index}`, { receivedAt: NOW - minutes * 60_000 })
     ),
   };
 }
 
-describe('emptyInboxNote', () => {
-  it('says nothing for an inbox with mail to list', () => {
-    expect(emptyInboxNote(watchingEntry({ emails: [notice('e1')] }), false)).toBeNull();
+function counted(overrides: Partial<WatchingInboxEntry> = {}): CountedInbox {
+  const [inbox] = countInboxes([watchingEntry(overrides)], 0, 'unread');
+  expect(inbox).toBeDefined();
+  return inbox;
+}
+
+describe('hasMoreMail', () => {
+  it('is true for unread mail past the rows the watcher kept', () => {
+    expect(hasMoreMail(counted({ unread: { count: 15, more: false } }), 3)).toBe(true);
   });
 
-  it('says no new mail for a checked inbox with none', () => {
-    expect(emptyInboxNote(watchingEntry(), false)).toBe('No new mail');
-  });
+  it('is false when every email has a row', () => {
+    const inbox = counted({ emails: [notice('e1')], unread: { count: 1, more: false } });
 
-  it('says checking while the first check runs', () => {
-    expect(emptyInboxNote(watchingEntry({ checking: true }), true)).toBe('Checking for mail…');
-  });
-
-  it('says not checked yet once a first check ends without saving mail', () => {
-    expect(emptyInboxNote(watchingEntry({ checking: true }), false)).toBe('Not checked yet');
+    expect(hasMoreMail(inbox, 3)).toBe(false);
   });
 });
 
-describe('countMail', () => {
+describe('emptyInboxNote', () => {
+  it('says nothing while unread mail remains past the cleared rows', () => {
+    expect(emptyInboxNote(counted({ unread: { count: 15, more: false } }), false)).toBeNull();
+  });
+
+  it('says nothing for an inbox with mail to list', () => {
+    expect(emptyInboxNote(counted({ emails: [notice('e1')] }), false)).toBeNull();
+  });
+
+  it('says no new mail for a checked inbox with none', () => {
+    expect(emptyInboxNote(counted(), false)).toBe('No new mail');
+  });
+
+  it('says checking while the first check runs', () => {
+    expect(emptyInboxNote(counted({ checking: true }), true)).toBe('Checking for mail…');
+  });
+
+  it('says not checked yet once a first check ends without saving mail', () => {
+    expect(emptyInboxNote(counted({ checking: true }), false)).toBe('Not checked yet');
+  });
+});
+
+describe('totalMail', () => {
   const seenAt = NOW - 30 * 60_000;
 
   it('counts emails newer than seenAt across inboxes', () => {
     const entries = [watching('gmail', [5, 10, 60]), watching('resend', [1])];
 
-    expect(countMail(entries, seenAt, 'new')).toEqual({ count: 3, more: false, kind: 'new' });
+    expect(totalMail(countInboxes(entries, seenAt, 'new'))).toEqual({
+      count: 3,
+      more: false,
+      kind: 'new',
+    });
   });
 
   it('flags more once new mail fills what the watcher keeps', () => {
     const minutes = Array.from({ length: INBOX_RECENT_KEPT }, (_, i) => i + 1);
 
-    expect(countMail([watching('resend', minutes)], seenAt, 'new')).toEqual({
+    expect(totalMail(countInboxes([watching('resend', minutes)], seenAt, 'new'))).toEqual({
       count: INBOX_RECENT_KEPT,
       more: true,
       kind: 'new',
@@ -170,7 +217,7 @@ describe('countMail', () => {
   });
 
   it('does not flag more when fewer than the kept emails are all new', () => {
-    expect(countMail([watching('resend', [1, 2, 3])], seenAt, 'new')).toEqual({
+    expect(totalMail(countInboxes([watching('resend', [1, 2, 3])], seenAt, 'new'))).toEqual({
       count: 3,
       more: false,
       kind: 'new',
@@ -182,7 +229,11 @@ describe('countMail', () => {
       { source: fakeSource(null), status: 'not-connected', reauth: true },
     ];
 
-    expect(countMail(entries, seenAt, 'new')).toEqual({ count: 0, more: false, kind: 'new' });
+    expect(totalMail(countInboxes(entries, seenAt, 'new'))).toEqual({
+      count: 0,
+      more: false,
+      kind: 'new',
+    });
   });
 });
 
@@ -193,7 +244,7 @@ describe('counting all unread mail', () => {
   });
 
   it('keeps counting mail that was already seen', () => {
-    expect(countMail([unreadGmail], NOW, 'unread')).toEqual({
+    expect(totalMail(countInboxes([unreadGmail], NOW, 'unread'))).toEqual({
       count: 20,
       more: true,
       kind: 'unread',
@@ -203,15 +254,17 @@ describe('counting all unread mail', () => {
   it('counts only new mail in an inbox that reports no unread total', () => {
     const entries = [unreadGmail, watching('resend', [5, 60])];
 
-    expect(countMail(entries, NOW - 30 * 60_000, 'unread').count).toBe(21);
+    expect(totalMail(countInboxes(entries, NOW - 30 * 60_000, 'unread')).count).toBe(21);
   });
 
   it('marks seen mail as unread', () => {
-    expect(emailMark(unreadGmail, notice('g1'), NOW, 'unread')).toBe('unread');
+    const [inbox] = countInboxes([unreadGmail], NOW, 'unread');
+
+    expect([...(inbox?.marked ?? [])]).toEqual(['g1']);
   });
 
   it('ignores the unread total while counting new mail', () => {
-    expect(countMail([unreadGmail], NOW, 'new').count).toBe(0);
+    expect(totalMail(countInboxes([unreadGmail], NOW, 'new')).count).toBe(0);
   });
 
   it('names what it counted', () => {
@@ -265,7 +318,7 @@ describe('new mail after connecting', () => {
     offerInboxWidget([source]);
     await pollInboxes(poller([source]).deps);
 
-    expect(countMail(await readInboxWidget(), seenAt, 'new')).toEqual({
+    expect(totalMail(countInboxes(await readInboxWidget(), seenAt, 'new'))).toEqual({
       count: 0,
       more: false,
       kind: 'new',
@@ -273,7 +326,7 @@ describe('new mail after connecting', () => {
   });
 
   it('counts mail that arrives after connecting', async () => {
-    expect(countMail(await connectThenReceive(), seenAt, 'new')).toEqual({
+    expect(totalMail(countInboxes(await connectThenReceive(), seenAt, 'new'))).toEqual({
       count: 1,
       more: false,
       kind: 'new',
@@ -281,16 +334,9 @@ describe('new mail after connecting', () => {
   });
 
   it('marks only mail that arrived after connecting as unseen', async () => {
-    const [entry] = await connectThenReceive();
-    if (entry?.status !== 'watching') {
-      throw new Error('expected a watched inbox');
-    }
+    const [inbox] = countInboxes(await connectThenReceive(), seenAt, 'new');
 
-    expect(
-      entry.emails
-        .filter((email) => emailMark(entry, email, seenAt, 'new') !== null)
-        .map((email) => email.id)
-    ).toEqual(['new']);
+    expect([...(inbox?.marked ?? [])]).toEqual(['new']);
   });
 });
 
@@ -303,6 +349,7 @@ describe('inboxEmailAction', () => {
       source,
       status: 'watching',
       checking: false,
+      unread: null,
       emails: [thread],
     };
 
@@ -315,6 +362,7 @@ describe('inboxEmailAction', () => {
       source: fakeSource([]),
       status: 'watching',
       checking: false,
+      unread: null,
       emails: [loose],
     };
 
@@ -327,6 +375,7 @@ describe('inboxEmailAction', () => {
       source: readOnly,
       status: 'watching',
       checking: false,
+      unread: null,
       emails: [thread],
     };
 

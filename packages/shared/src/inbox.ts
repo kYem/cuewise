@@ -31,8 +31,8 @@ export type InboxFeed =
       emails: InboxNotice[];
       /** The connected account's own address, where the provider has exactly one. */
       address?: string;
-      /** Absent where the provider can't tell read mail from unread. */
-      unread?: UnreadTotal;
+      /** Null where the provider can't tell read mail from unread. */
+      unread: UnreadTotal | null;
     }
   /** Nothing connected, or no session can ask. */
   | { kind: 'not-connected' }

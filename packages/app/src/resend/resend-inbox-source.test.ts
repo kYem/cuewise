@@ -1,4 +1,3 @@
-import { RESEND_THREADS_PER_INBOX } from '@cuewise/shared';
 import { describe, expect, it } from 'vitest';
 import {
   apiProblem,
@@ -26,32 +25,18 @@ describe('createResendInboxSource', () => {
     await expect(rejecting('server_error').list()).rejects.toThrow('server_error');
   });
 
-  it('reports inbox threads as unread mail', async () => {
-    const { api } = fakeResendHost([{ ...resendNotice('th_1:1'), threadId: 'th_1' }]);
+  it('passes on the unread total the API reports', async () => {
+    const { api } = fakeResendHost([], null, { count: 34, more: false });
 
     expect(await createResendInboxSource(api).list()).toMatchObject({
-      unread: { count: 1, more: false },
+      unread: { count: 34, more: false },
     });
   });
 
-  it('says there may be more unread mail once an inbox fills its share', async () => {
-    const threads = Array.from({ length: RESEND_THREADS_PER_INBOX }, (_, i) => ({
-      ...resendNotice(`th_${i}:1`),
-      threadId: `th_${i}`,
-      to: 'hi@example.app',
-    }));
-
-    expect(await createResendInboxSource(fakeResendHost(threads).api).list()).toMatchObject({
-      unread: { count: RESEND_THREADS_PER_INBOX, more: true },
-    });
-  });
-
-  it('reports no unread total for mail outside an inbox', async () => {
+  it('reports no unread total from an API that predates it', async () => {
     const { api } = fakeResendHost([resendNotice('em_1')]);
 
-    const feed = await createResendInboxSource(api).list();
-
-    expect(feed.kind === 'emails' && feed.unread).toBeUndefined();
+    expect(await createResendInboxSource(api).list()).toMatchObject({ unread: null });
   });
 
   it('marks a thread read in the inbox it arrived at', async () => {

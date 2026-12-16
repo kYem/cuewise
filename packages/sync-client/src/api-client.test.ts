@@ -275,10 +275,11 @@ describe('ApiClient', () => {
 
   it('listResendEmails answers the notices', async () => {
     const emails = [{ id: 'em_1', sender: 'a', subject: 's', receivedAt: 1, url: 'u' }];
-    const { fetchFn } = stubFetch([{ status: 200, body: { emails } }]);
+    const feed = { emails, unread: { count: 1, more: false } };
+    const { fetchFn } = stubFetch([{ status: 200, body: feed }]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
-    expect(await client.listResendEmails()).toEqual(emails);
+    expect(await client.listResendEmails()).toEqual(feed);
   });
 
   it('listResendEmails answers null when Resend is not connected', async () => {

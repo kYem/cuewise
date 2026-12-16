@@ -1,5 +1,5 @@
 import {
-  countMail,
+  countInboxes,
   INBOX_SEEN_KEY,
   inboxStateKey,
   markInboxSeen,
@@ -7,6 +7,7 @@ import {
   offerInboxWidget,
   readInboxSeen,
   readInboxWidget,
+  totalMail,
   type WidgetSource,
 } from '@cuewise/app/toolbar-overview';
 import { logger } from '@cuewise/shared';
@@ -36,7 +37,8 @@ export async function updateInboxBadge(): Promise<void> {
     await markInboxSeen(seenAt);
   }
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
-  await chrome.action.setBadgeText({ text: badgeText(countMail(entries, seenAt, inboxCounts)) });
+  const total = totalMail(countInboxes(entries, seenAt, inboxCounts));
+  await chrome.action.setBadgeText({ text: badgeText(total) });
 }
 
 // One at a time, so an older count can't land after a newer one.

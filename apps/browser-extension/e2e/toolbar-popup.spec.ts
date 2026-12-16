@@ -36,6 +36,7 @@ function gmailWatch(now: number, rows: [string, string, number][]) {
     links: {},
     newestAt: now,
     address: GMAIL_ADDRESS,
+    unread: null,
     recent: rows.map(([sender, subject, minutesAgo], index) => ({
       id: `gmail-${index}`,
       sender,
@@ -125,6 +126,44 @@ test('counting all unread mail keeps the badge after the popup opens', async () 
     )
     .toBe(now - 4 * MIN);
   await expect.poll(badge).toBe('7');
+});
+
+// Answers for Gmail's sign-in and unread list, which headless Chrome can't reach.
+async function stubGmail(ids: string[], receivedAt: number): Promise<void> {
+  await session.context.route('https://gmail.googleapis.com/**', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1);
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' },
+      json:
+        id === 'messages'
+          ? { messages: ids.map((message) => ({ id: message })) }
+          : { id, threadId: id, internalDate: String(receivedAt), payload: { headers: [] } },
+    });
+  });
+  await session.worker.evaluate(() => {
+    Object.assign(chrome, {
+      identity: {
+        getAuthToken: (_details: unknown, done: (token: string) => void) => done('token'),
+      },
+    });
+  });
+}
+
+test('opening the popup fetches an unread total that was never saved', async () => {
+  const now = Date.now();
+  await stubGmail(['a', 'b', 'c'], now - 45 * MIN);
+  const { unread: _unread, ...savedBeforeTotals } = gmailWithMail(now);
+  await seed(session.worker, {
+    'settings.inboxCounts': 'unread',
+    inboxWidgetSeenAt: now,
+    gmailInbox: { email: GMAIL_ADDRESS, needsReconnect: false },
+    'inboxWatch:gmail': savedBeforeTotals,
+  });
+
+  const page = await openPopupPage();
+
+  await expect(page.getByText('3 unread')).toBeVisible();
+  await expect.poll(() => session.worker.evaluate(() => chrome.action.getBadgeText({}))).toBe('3');
 });
 
 test('mail seen in the popup is not counted as new when it opens again', async () => {

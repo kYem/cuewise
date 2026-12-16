@@ -12,9 +12,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
 import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
-  countMail,
-  emailMark,
+  countInboxes,
   emptyInboxNote,
+  hasMoreMail,
   type InboxWidgetEntry,
   inboxEmailAction,
   mailCountLabel,
@@ -23,6 +23,7 @@ import {
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
+  totalMail,
   type WatchingInboxEntry,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
@@ -283,12 +284,12 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     onOpenSettings();
   };
 
-  const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
+  const inboxes = countInboxes(entries, seenAt, counts);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const counted = countMail(entries, seenAt, counts);
+  const counted = totalMail(inboxes);
   const countText = mailCountLabel(counted);
-  const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
-  const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
+  const solo = inboxes.length === 1 && needsKey.length === 0 ? inboxes[0].entry : null;
+  const shown = inboxes.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();
   const tileLabel = [
     'Inbox',
@@ -389,7 +390,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             </button>
           </div>
         ))}
-        {watching.length === 0 && needsKey.length === 0 && (
+        {inboxes.length === 0 && needsKey.length === 0 && (
           <div className="px-3 py-4 text-center">
             <button
               type="button"
@@ -400,7 +401,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             </button>
           </div>
         )}
-        {watching.length > 0 && (
+        {inboxes.length > 0 && (
           <div
             ref={list.listRef}
             onScroll={list.measure}
@@ -411,7 +412,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             )}
           >
             <div ref={list.contentRef}>
-              {watching.map((entry) => {
+              {inboxes.map((inbox) => {
+                const { entry } = inbox;
+                const note = emptyInboxNote(inbox, checking);
                 const all = addresses(entry);
                 return (
                   <section
@@ -434,24 +437,21 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                         <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
                       </h3>
                     )}
-                    {entry.emails.length === 0 ? (
-                      <p className="px-3 py-2 text-sm text-secondary">
-                        {emptyInboxNote(entry, checking)}
-                      </p>
-                    ) : (
+                    {note !== null && <p className="px-3 py-2 text-sm text-secondary">{note}</p>}
+                    {entry.emails.length > 0 && (
                       <ul>
                         {entry.emails.slice(0, shown).map((email) => (
                           <EmailRow
                             key={email.id}
                             email={email}
-                            mark={emailMark(entry, email, seenAt, counts)}
+                            mark={inbox.marked.has(email.id) ? inbox.kind : null}
                             now={now}
                             onAction={withRefresh(inboxEmailAction(entry, email))}
                           />
                         ))}
                       </ul>
                     )}
-                    {entry.emails.length > shown && (
+                    {hasMoreMail(inbox, shown) && (
                       <a
                         href={entry.source.listUrl}
                         target="_blank"

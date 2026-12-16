@@ -1,4 +1,4 @@
-import type { ResendNotice } from '@cuewise/shared';
+import type { ResendNotice, UnreadTotal } from '@cuewise/shared';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { notice } from '../../../inbox/__fixtures__/inbox.fixtures';
@@ -24,7 +24,8 @@ export function returnedWith(query: Record<string, string>): string {
  */
 export function fakeResendHost(
   feed: ResendNotice[] | null = null,
-  redirect: string | null = returnedWith({ code: 'one-time-code' })
+  redirect: string | null = returnedWith({ code: 'one-time-code' }),
+  unread?: UnreadTotal | null
 ) {
   let current = feed;
   const api = {
@@ -37,7 +38,9 @@ export function fakeResendHost(
     disconnectIntegration: vi.fn<ResendInboxApi['disconnectIntegration']>(async () => {
       current = null;
     }),
-    listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () => current),
+    listResendEmails: vi.fn<ResendInboxApi['listResendEmails']>(async () =>
+      current === null ? null : { emails: current, unread }
+    ),
     actOnResendThread: vi.fn<ResendInboxApi['actOnResendThread']>(async () => {}),
   };
   return {
