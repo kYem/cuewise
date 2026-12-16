@@ -156,7 +156,6 @@ function gmailWatch(mail: GmailMail[]) {
   }));
   return {
     status: 'watching',
-    unread: null,
     links: Object.fromEntries(recent.map((m) => [m.id, m.url])),
     newestAt: recent[0]?.receivedAt ?? CLOCK.getTime(),
     baselineAt: CLOCK.getTime() - HOUR_MS,

@@ -16,10 +16,8 @@ export function createResendInboxSource(
     },
     async list() {
       try {
-        const feed = await api.listResendEmails();
-        return feed === null
-          ? { kind: 'not-connected' }
-          : { kind: 'emails', emails: feed.emails, unread: feed.unread ?? null };
+        const emails = await api.listResendEmails();
+        return emails === null ? { kind: 'not-connected' } : { kind: 'emails', emails };
       } catch (error) {
         if (isNoSessionProblem(error)) {
           return { kind: 'not-connected' };

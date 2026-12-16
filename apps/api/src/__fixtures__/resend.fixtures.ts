@@ -37,8 +37,8 @@ export function resendEmail(id: string, overrides: Record<string, unknown> = {})
 }
 
 /** One inbox as Resend's inbox list answers it. */
-export function resendInbox(address: string, unread = 0) {
-  return { object: 'inbox', id: `inbox_${address}`, email_address: address, unread };
+export function resendInbox(address: string) {
+  return { object: 'inbox', id: `inbox_${address}`, email_address: address, unread: 0 };
 }
 
 /** One thread as an inbox's thread list answers it. */

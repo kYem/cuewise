@@ -5,7 +5,6 @@ import {
   type InboxSource,
   type Notifier,
   type SchedulerHost,
-  type UnreadTotal,
 } from '@cuewise/shared';
 import { vi } from 'vitest';
 import {
@@ -33,7 +32,6 @@ export function watchingEntry(overrides: Partial<WatchingInboxEntry> = {}): Watc
     status: 'watching',
     emails: [],
     checking: false,
-    unread: null,
     ...overrides,
   };
 }
@@ -63,7 +61,7 @@ export function fakeSource(
     reauthUrl,
     reauthMessage: { title: `${label} needs you`, body: 'Connect again.' },
     list: vi.fn<InboxSource['list']>(async () =>
-      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed, unread: null }
+      feed === null ? { kind: 'not-connected' } : { kind: 'emails', emails: feed }
     ),
     act: vi.fn<NonNullable<InboxSource['act']>>(async () => {}),
   };
@@ -128,11 +126,4 @@ export function watchHarness(
 export async function inboxRecentIds(source: InboxProviderId): Promise<string[]> {
   const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
   return state?.status === 'watching' ? (state.recent ?? []).map((email) => email.id) : [];
-}
-
-export async function inboxUnread(
-  source: InboxProviderId
-): Promise<UnreadTotal | null | undefined> {
-  const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
-  return state?.status === 'watching' ? state.unread : undefined;
 }

@@ -9,7 +9,6 @@ import {
   logger,
   type Notifier,
   type SchedulerHost,
-  type UnreadTotal,
 } from '@cuewise/shared';
 import { getSettings } from '@cuewise/storage';
 
@@ -40,8 +39,6 @@ export type InboxWatchState =
       /** Newest receivedAt when first read: mail up to then was already there, so never new. */
       baselineAt?: number;
       address?: string;
-      /** Null where the provider can't tell read from unread; absent in state saved before it was kept. */
-      unread?: UnreadTotal | null;
     }
   | {
       status: 'not-connected';
@@ -49,8 +46,6 @@ export type InboxWatchState =
       /** The provider dropped the credentials, which it may report only once. */
       reauth?: true;
     };
-
-type WatchingState = Extract<InboxWatchState, { status: 'watching' }>;
 
 export function inboxStateKey(source: InboxProviderId): string {
   return `inboxWatch:${source}`;
@@ -118,7 +113,7 @@ async function pollSource(
     await storage.set(inboxStateKey(source.id), idle, 'local');
     return null;
   }
-  const { emails, address, unread } = feed;
+  const { emails, address } = feed;
   const watching = state?.status === 'watching' ? state : null;
   const fresh =
     watching === null
@@ -136,9 +131,6 @@ async function pollSource(
     watching.recent !== undefined &&
     newestAt === watching.newestAt &&
     address === watching.address &&
-    watching.unread !== undefined &&
-    unread?.count === watching.unread?.count &&
-    unread?.more === watching.unread?.more &&
     emails.length === Object.keys(watching.links).length &&
     emails.every((email) => watching.links[email.id] === email.url) &&
     watching.recent.every((kept, index) => kept.threadId === emails[index]?.threadId);
@@ -150,7 +142,6 @@ async function pollSource(
       recent: emails.slice(0, INBOX_RECENT_KEPT),
       baselineAt: watching === null ? newestAt : watching.baselineAt,
       ...(address !== undefined && { address }),
-      unread,
     };
     await storage.set(inboxStateKey(source.id), next, 'local');
   }
@@ -387,21 +378,7 @@ export function startInboxWatch(deps: InboxWatchDeps): InboxWatch {
   };
 }
 
-/** The email leaves the list and the total; its link stays, so a late feed can't announce it. */
-function withoutEmail(state: WatchingState, email: InboxNotice): WatchingState {
-  const listed = state.recent?.some(({ id }) => id === email.id) === true;
-  const unread =
-    listed && state.unread
-      ? { ...state.unread, count: Math.max(0, state.unread.count - 1) }
-      : state.unread;
-  return {
-    ...state,
-    unread,
-    links: { ...state.links, [email.id]: email.url },
-    recent: state.recent?.filter(({ id }) => id !== email.id),
-  };
-}
-
+/** After a connect or disconnect, so the next poll starts from a fresh baseline. */
 /** Applies the action upstream, then drops the email from the list without waiting for a poll. */
 export async function actOnInboxEmail(
   source: Pick<InboxSource, 'id' | 'act'>,
@@ -421,10 +398,17 @@ export async function actOnInboxEmail(
   if (latest?.status !== 'watching') {
     return;
   }
-  await storage.set(inboxStateKey(source.id), withoutEmail(latest, email), 'local');
+  await storage.set(
+    inboxStateKey(source.id),
+    {
+      ...latest,
+      links: { ...latest.links, [email.id]: email.url },
+      recent: latest.recent?.filter((e) => e.id !== emailId),
+    },
+    'local'
+  );
 }
 
-/** After a connect or disconnect, so the next poll starts from a fresh baseline. */
 export async function resetInboxWatch(
   source: InboxProviderId,
   storage: KeyValueStore = getStorage()

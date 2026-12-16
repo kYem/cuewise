@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   apiProblem,
   fakeResendHost,
-  resendNotice,
 } from '../components/settings/__fixtures__/resend-inbox-settings.fixtures';
 import { createResendInboxSource } from './resend-inbox-source';
 
@@ -23,20 +22,6 @@ describe('createResendInboxSource', () => {
 
   it('passes other faults through for the next wake to retry', async () => {
     await expect(rejecting('server_error').list()).rejects.toThrow('server_error');
-  });
-
-  it('passes on the unread total the API reports', async () => {
-    const { api } = fakeResendHost([], null, { count: 34, more: false });
-
-    expect(await createResendInboxSource(api).list()).toMatchObject({
-      unread: { count: 34, more: false },
-    });
-  });
-
-  it('reports no unread total from an API that predates it', async () => {
-    const { api } = fakeResendHost([resendNotice('em_1')]);
-
-    expect(await createResendInboxSource(api).list()).toMatchObject({ unread: null });
   });
 
   it('marks a thread read in the inbox it arrived at', async () => {

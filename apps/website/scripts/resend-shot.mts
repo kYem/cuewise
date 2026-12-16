@@ -54,7 +54,6 @@ const ARRIVING = (now: number) =>
 function watch(now: number, recent: ReturnType<typeof sampleMail>) {
   return {
     status: 'watching',
-    unread: null,
     links: Object.fromEntries(recent.map((m) => [m.id, m.url])),
     newestAt: recent[0]?.receivedAt ?? now,
     baselineAt: now - 60 * MINUTE_MS,

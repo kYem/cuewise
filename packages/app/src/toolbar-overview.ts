@@ -15,22 +15,21 @@ export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
-  countInboxes,
+  countNewMail,
   emptyInboxNote,
-  hasMoreMail,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxEmailAction,
   inboxWidgetSources,
-  mailCountLabel,
+  isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
+  newMailLabel,
   offerInboxWidget,
   readInboxSeen,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
-  totalMail,
   type WidgetSource,
 } from './inbox/inbox-widget';
 export { createResendInboxSource } from './resend/resend-inbox-source';

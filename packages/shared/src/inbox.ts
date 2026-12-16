@@ -19,20 +19,12 @@ export interface InboxNotice {
 /** `trash` moves mail to the provider's trash, which it empties on its own schedule. */
 export type InboxAction = 'read' | 'trash';
 
-/** `more` when the provider holds unread mail past what was read. */
-export interface UnreadTotal {
-  count: number;
-  more: boolean;
-}
-
 export type InboxFeed =
   | {
       kind: 'emails';
       emails: InboxNotice[];
       /** The connected account's own address, where the provider has exactly one. */
       address?: string;
-      /** Null where the provider can't tell read mail from unread. */
-      unread: UnreadTotal | null;
     }
   /** Nothing connected, or no session can ask. */
   | { kind: 'not-connected' }

@@ -1,10 +1,4 @@
-import {
-  type InboxAction,
-  type InboxCounts,
-  type InboxNotice,
-  logger,
-  NO_SUBJECT,
-} from '@cuewise/shared';
+import { type InboxAction, type InboxNotice, logger, NO_SUBJECT } from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Mail, MailOpen, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import type React from 'react';
@@ -12,18 +6,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
 import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
-  countInboxes,
+  countNewMail,
   emptyInboxNote,
-  hasMoreMail,
   type InboxWidgetEntry,
   inboxEmailAction,
-  mailCountLabel,
+  isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
+  newMailLabel,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
-  totalMail,
   type WatchingInboxEntry,
 } from '../inbox/inbox-widget';
 import { useSettingsStore } from '../stores/settings-store';
@@ -100,12 +93,13 @@ const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
 
 export const EmailRow: React.FC<{
   email: InboxNotice;
-  mark: InboxCounts | null;
+  unseen: boolean;
   now: number;
   /** Absent where the email can't be changed from here, which hides its actions. */
   onAction?: (action: InboxAction) => Promise<void>;
-}> = ({ email, mark, now, onAction }) => {
+}> = ({ email, unseen, now, onAction }) => {
   const [busy, setBusy] = useState(false);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
   const run = (action: InboxAction) => {
     if (onAction === undefined || busy) {
       return;
@@ -126,16 +120,11 @@ export const EmailRow: React.FC<{
       >
         <span
           aria-hidden="true"
-          className={cn(
-            'mt-1.5 h-1.5 w-1.5 flex-none rounded-full',
-            mark !== null && 'bg-primary-500'
-          )}
+          className={cn('mt-1.5 h-1.5 w-1.5 flex-none rounded-full', unseen && 'bg-primary-500')}
         />
-        {mark !== null && <span className="sr-only">{mark === 'unread' ? 'Unread' : 'New'}: </span>}
+        {unseen && <span className="sr-only">{counts === 'unread' ? 'Unread' : 'New'}: </span>}
         <span className="min-w-0 flex-1">
-          <span
-            className={cn('block truncate text-sm text-primary', mark !== null && 'font-semibold')}
-          >
+          <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
             <SenderLabel sender={email.sender} />
           </span>
           <span
@@ -284,18 +273,14 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
     onOpenSettings();
   };
 
-  const inboxes = countInboxes(entries, seenAt, counts);
+  const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const counted = totalMail(inboxes);
-  const countText = mailCountLabel(counted);
-  const solo = inboxes.length === 1 && needsKey.length === 0 ? inboxes[0].entry : null;
-  const shown = inboxes.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
+  const { count: unseen, more } = countNewMail(entries, seenAt, counts);
+  const unseenText = newMailLabel({ count: unseen, more }, counts);
+  const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
+  const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();
-  const tileLabel = [
-    'Inbox',
-    counted.count > 0 && countText,
-    needsKey.length > 0 && 'needs reconnecting',
-  ]
+  const tileLabel = ['Inbox', unseen > 0 && unseenText, needsKey.length > 0 && 'needs reconnecting']
     .filter(Boolean)
     .join(', ');
 
@@ -310,10 +295,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               title="Inbox"
               className="home-tile relative"
             >
-              <Mail
-                className={cn('h-5 w-5', counted.count > 0 ? 'text-primary-600' : 'text-secondary')}
-              />
-              {(counted.count > 0 || needsKey.length > 0) && (
+              <Mail className={cn('h-5 w-5', unseen > 0 ? 'text-primary-600' : 'text-secondary')} />
+              {(unseen > 0 || needsKey.length > 0) && (
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -331,7 +314,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
         className="w-72 p-0"
         align={position === 'right' ? 'end' : 'start'}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="flex min-w-0 items-baseline gap-1.5">
             {solo && (
               <InboxProviderLogo
@@ -348,9 +331,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               </span>
             )}
           </span>
-          <div className="flex flex-none items-center gap-2">
-            {counted.count > 0 && (
-              <span className="whitespace-nowrap text-xs text-secondary">{countText}</span>
+          <div className="flex items-center gap-2">
+            {unseen > 0 && (
+              <span className="whitespace-nowrap text-xs text-secondary">{unseenText}</span>
             )}
             <button
               type="button"
@@ -390,7 +373,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             </button>
           </div>
         ))}
-        {inboxes.length === 0 && needsKey.length === 0 && (
+        {watching.length === 0 && needsKey.length === 0 && (
           <div className="px-3 py-4 text-center">
             <button
               type="button"
@@ -401,7 +384,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             </button>
           </div>
         )}
-        {inboxes.length > 0 && (
+        {watching.length > 0 && (
           <div
             ref={list.listRef}
             onScroll={list.measure}
@@ -412,9 +395,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             )}
           >
             <div ref={list.contentRef}>
-              {inboxes.map((inbox) => {
-                const { entry } = inbox;
-                const note = emptyInboxNote(inbox, checking);
+              {watching.map((entry) => {
                 const all = addresses(entry);
                 return (
                   <section
@@ -437,21 +418,24 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                         <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
                       </h3>
                     )}
-                    {note !== null && <p className="px-3 py-2 text-sm text-secondary">{note}</p>}
-                    {entry.emails.length > 0 && (
+                    {entry.emails.length === 0 ? (
+                      <p className="px-3 py-2 text-sm text-secondary">
+                        {emptyInboxNote(entry, checking)}
+                      </p>
+                    ) : (
                       <ul>
                         {entry.emails.slice(0, shown).map((email) => (
                           <EmailRow
                             key={email.id}
                             email={email}
-                            mark={inbox.marked.has(email.id) ? inbox.kind : null}
+                            unseen={isUnseenEmail(entry, email, seenAt, counts)}
                             now={now}
                             onAction={withRefresh(inboxEmailAction(entry, email))}
                           />
                         ))}
                       </ul>
                     )}
-                    {hasMoreMail(inbox, shown) && (
+                    {entry.emails.length > shown && (
                       <a
                         href={entry.source.listUrl}
                         target="_blank"

@@ -1,4 +1,4 @@
-import type { InboxAction, InboxNotice, UnreadTotal } from './inbox';
+import type { InboxAction, InboxNotice } from './inbox';
 
 // Wire types of the `/v1/integrations/resend` routes as the clients read them.
 
@@ -18,6 +18,4 @@ export interface ResendThreadAct {
 /** `GET /v1/integrations/resend/emails`: the newest received emails, newest first. */
 export interface ResendNotices {
   emails: ResendNotice[];
-  /** Null without inboxes, where Resend has no read state; absent from an older server. */
-  unread?: UnreadTotal | null;
 }

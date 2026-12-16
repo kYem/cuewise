@@ -13,12 +13,6 @@ import { INBOX_SOUND_OPTIONS, PlayButton } from './sound-controls';
 
 export const INBOX_SECTION_ID = 'inbox';
 
-const soundRow = {
-  label: 'Sound for new mail',
-  help: 'Plays when a new-email notification appears.',
-  keywords: 'sound chime audio alert',
-};
-
 const countsRow = {
   label: 'Count on the badge',
   help: 'New mail clears when you open the inbox. Unread mail stays until you read it.',
@@ -29,6 +23,12 @@ const COUNT_OPTIONS: { value: InboxCounts; label: string }[] = [
   { value: 'new', label: 'New since I last looked' },
   { value: 'unread', label: 'All unread' },
 ];
+
+const soundRow = {
+  label: 'Sound for new mail',
+  help: 'Plays when a new-email notification appears.',
+  keywords: 'sound chime audio alert',
+};
 
 const holdRow = {
   label: 'Hold new mail during focus sessions',

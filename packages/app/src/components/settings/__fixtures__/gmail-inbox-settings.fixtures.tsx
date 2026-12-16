@@ -37,7 +37,6 @@ export function fakeGmailHost(
     }),
     listUnread: vi.fn<GmailInboxHost['listUnread']>(async () => ({
       kind: 'emails',
-      unread: null,
       emails: recent,
     })),
   };

@@ -34,8 +34,8 @@ function worst(now: number) {
     ['王秀英 <wang@example.com>', '季度报告', 13 * MIN, 'support@example.app'],
   ]);
   return {
-    'inboxWatch:gmail': { status: 'watching', unread: null, links: {}, newestAt: now, recent: gmail },
-    'inboxWatch:resend': { status: 'watching', unread: null, links: {}, newestAt: now, recent: resend },
+    'inboxWatch:gmail': { status: 'watching', links: {}, newestAt: now, recent: gmail },
+    'inboxWatch:resend': { status: 'watching', links: {}, newestAt: now, recent: resend },
   };
 }
 
@@ -76,8 +76,8 @@ export async function run({ session, expect, openNewTab, shot }: JourneyContext)
   boxes.right = await openWidget('4-worst-right');
   await seed({
     'settings.inboxPosition': 'left',
-    'inboxWatch:gmail': { status: 'watching', unread: null, links: {}, newestAt: now, recent: [] },
-    'inboxWatch:resend': { status: 'watching', unread: null, links: {}, newestAt: now, recent: [] },
+    'inboxWatch:gmail': { status: 'watching', links: {}, newestAt: now, recent: [] },
+    'inboxWatch:resend': { status: 'watching', links: {}, newestAt: now, recent: [] },
   });
   await page.reload();
   await openWidget('5-empty');

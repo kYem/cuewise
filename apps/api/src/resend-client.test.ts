@@ -23,7 +23,7 @@ describe('listReceivedEmails', () => {
   it('turns each email into a notice that links into the dashboard', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1')] });
 
-    expect((await listReceivedEmails(fetchFn, 're_key')).emails).toEqual([
+    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
       {
         id: 'em_1',
         sender: 'em_1@example.com',
@@ -40,9 +40,7 @@ describe('listReceivedEmails', () => {
       data: [resendEmail('em_1', { to: ['Support <support@cuewise.app>'] })],
     });
 
-    const {
-      emails: [email],
-    } = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
 
     expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app');
   });
@@ -50,9 +48,7 @@ describe('listReceivedEmails', () => {
   it('falls back to the received list without a recipient', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { to: [] })] });
 
-    const {
-      emails: [email],
-    } = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
 
     expect(email?.url).toBe('https://resend.com/emails/receiving');
   });
@@ -60,9 +56,7 @@ describe('listReceivedEmails', () => {
   it('labels an email that has no subject', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { subject: '' })] });
 
-    const {
-      emails: [email],
-    } = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
 
     expect(email?.subject).toBe('(no subject)');
   });
@@ -70,7 +64,7 @@ describe('listReceivedEmails', () => {
   it('skips an item that is not an email', async () => {
     const fetchFn = resendAnswering(200, { data: [null, resendEmail('em_1')] });
 
-    const { emails } = await listReceivedEmails(fetchFn, 're_key');
+    const emails = await listReceivedEmails(fetchFn, 're_key');
 
     expect(emails.map((email) => email.id)).toEqual(['em_1']);
   });
@@ -107,46 +101,9 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const { emails } = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
 
     expect(emails.map((email) => email.id.split(':')[0])).toEqual(['th_new']);
-  });
-
-  it('asks Resend for unread threads only', async () => {
-    const fetchFn = resendRoutes(inboxes);
-
-    await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
-
-    const url = new URL(fetchFn.mock.calls.at(-1)?.[0] ?? '');
-    expect(url.searchParams.get('read')).toBe('false');
-  });
-
-  it('totals the unread threads Resend reports for each inbox', async () => {
-    const fetchFn = resendRoutes({
-      '/inboxes': {
-        body: { data: [resendInbox('a@cuewise.app', 30), resendInbox('b@cuewise.app', 4)] },
-      },
-    });
-
-    const { unread } = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
-
-    expect(unread).toEqual({ count: 34, more: false });
-  });
-
-  it('says there may be more unread mail when some inboxes are not read', async () => {
-    const fetchFn = resendRoutes({
-      '/inboxes': { body: { data: [resendInbox('a@cuewise.app', 1)], has_more: true } },
-    });
-
-    const { unread } = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
-
-    expect(unread).toEqual({ count: 1, more: true });
-  });
-
-  it('reports no unread total for an account without inboxes', async () => {
-    const { unread } = await listReceivedEmails(resendRoutes({}), 're_key');
-
-    expect(unread).toBeNull();
   });
 
   it('links each thread to its conversation in the dashboard', async () => {
@@ -155,7 +112,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       [INBOX]: { body: { data: [resendThread('th_1')] } },
     });
 
-    expect((await listReceivedEmails(fetchFn, 're_key')).emails).toEqual([
+    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
       {
         id: `th_1:${Date.parse('2026-12-05T12:00:00.000Z')}`,
         sender: 'th_1@example.com',
@@ -177,12 +134,8 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const {
-      emails: [before],
-    } = await listReceivedEmails(first, 're_key', undefined, noPause);
-    const {
-      emails: [after],
-    } = await listReceivedEmails(replied, 're_key', undefined, noPause);
+    const [before] = await listReceivedEmails(first, 're_key', undefined, noPause);
+    const [after] = await listReceivedEmails(replied, 're_key', undefined, noPause);
 
     expect(after?.id).not.toBe(before?.id);
   });
@@ -196,7 +149,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const { emails } = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
 
     expect(emails.map((email) => email.subject)).toEqual(['Subject new', 'Subject old']);
   });
@@ -206,9 +159,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    const {
-      emails: [email],
-    } = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await listReceivedEmails(fetchFn, 're_key');
 
     expect(email?.id).toBe('em_1');
   });
@@ -254,9 +205,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    const {
-      emails: [email],
-    } = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const [email] = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
 
     expect(email?.id).toBe('em_1');
   });
@@ -267,6 +216,6 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    expect((await listReceivedEmails(fetchFn, 're_key')).emails).toHaveLength(1);
+    await expect(listReceivedEmails(fetchFn, 're_key')).resolves.toHaveLength(1);
   });
 });

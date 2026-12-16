@@ -2,7 +2,6 @@ import {
   NO_SUBJECT,
   RESEND_RECEIVING_URL,
   type ResendNotice,
-  type ResendNotices,
   type ResendThreadAct,
 } from '@cuewise/shared';
 import { ProviderAuthError, ProviderUnavailableError, retryAfterOf } from './oauth/provider-errors';
@@ -11,7 +10,7 @@ import type { OAuthFetch } from './oauth/token-client';
 const RESEND_API = 'https://api.resend.com';
 const RESEND_INBOXES_URL = 'https://resend.com/inboxes';
 const REQUEST_TIMEOUT_MS = 15_000;
-const RESEND_FEED_SIZE = 50;
+export const RESEND_FEED_SIZE = 50;
 // Each inbox costs a request against Resend's per-token rate limit, so only the first few are read.
 const MAX_INBOXES = 5;
 const THREADS_PER_INBOX = 20;
@@ -140,20 +139,9 @@ async function readResend(fetchFn: ResendFetch, token: string, path: string): Pr
   return res;
 }
 
-interface ResendPage {
-  data: unknown[];
-  hasMore: boolean;
-}
-
-async function pageOf(res: Response): Promise<ResendPage | null> {
-  const body = res.ok
-    ? await res.json<{ data?: unknown; has_more?: unknown }>().catch(() => null)
-    : null;
-  return Array.isArray(body?.data) ? { data: body.data, hasMore: body.has_more === true } : null;
-}
-
 async function dataOf(res: Response): Promise<unknown[] | null> {
-  return (await pageOf(res))?.data ?? null;
+  const body = res.ok ? await res.json<{ data?: unknown }>().catch(() => null) : null;
+  return Array.isArray(body?.data) ? body.data : null;
 }
 
 // Resend allows a team about two requests a second, shared with its own sending.
@@ -166,17 +154,6 @@ function unlessUnavailable(res: Response): Response {
   return res;
 }
 
-function toInbox(item: unknown): { address: string; unread: number } | null {
-  const inbox = item as { email_address?: unknown; unread?: unknown } | null;
-  if (typeof inbox?.email_address !== 'string' || inbox.email_address === '') {
-    return null;
-  }
-  return {
-    address: inbox.email_address,
-    unread: typeof inbox.unread === 'number' ? inbox.unread : 0,
-  };
-}
-
 // An outage throws: the received list uses other ids, so switching to it would re-announce mail.
 // Null falls back to the received list. Only that list judges the token, since a refusal deletes
 // the grant and an inbox endpoint may refuse for other reasons.
@@ -185,18 +162,21 @@ async function listInboxThreads(
   token: string,
   limit: number,
   pause: (ms: number) => Promise<void>
-): Promise<ResendNotices | null> {
-  const page = await pageOf(
+): Promise<ResendNotice[] | null> {
+  const inboxes = await dataOf(
     unlessUnavailable(await callResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
   );
-  const inboxes = (page?.data ?? []).map(toInbox).filter((inbox) => inbox !== null);
-  if (inboxes.length === 0) {
+  const addresses = (inboxes ?? []).flatMap((inbox) => {
+    const address = (inbox as { email_address?: unknown } | null)?.email_address;
+    return typeof address === 'string' && address !== '' ? [address] : [];
+  });
+  if (addresses.length === 0) {
     return null;
   }
   const notices: ResendNotice[] = [];
-  for (const { address } of inboxes) {
+  for (const address of addresses) {
     await pause(REQUEST_GAP_MS);
-    const path = `/inboxes/${encodeURIComponent(address)}/threads?read=false&limit=${Math.min(limit, THREADS_PER_INBOX)}`;
+    const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
     const threads = await dataOf(unlessUnavailable(await callResend(fetchFn, token, path)));
     if (threads === null) {
       return null;
@@ -207,13 +187,7 @@ async function listInboxThreads(
         .filter((notice): notice is ResendNotice => notice !== null)
     );
   }
-  return {
-    emails: notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit),
-    unread: {
-      count: inboxes.reduce((sum, { unread }) => sum + unread, 0),
-      more: page?.hasMore === true,
-    },
-  };
+  return notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit);
 }
 
 /** Newest first: one per inbox thread when the account has inboxes, else the plain received list. */
@@ -222,7 +196,7 @@ export async function listReceivedEmails(
   token: string,
   limit: number = RESEND_FEED_SIZE,
   pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-): Promise<ResendNotices> {
+): Promise<ResendNotice[]> {
   const threads = await listInboxThreads(fetchFn, token, limit, pause);
   if (threads !== null) {
     return threads;
@@ -232,10 +206,7 @@ export async function listReceivedEmails(
   if (data === null) {
     throw outage(res, 'with no email list');
   }
-  return {
-    emails: data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null),
-    unread: null,
-  };
+  return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
 }
 
 /** A refused token renews like a read; a missing thread is an error, so a wrong path shows. */

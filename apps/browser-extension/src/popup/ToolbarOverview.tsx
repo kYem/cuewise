@@ -1,10 +1,9 @@
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
-  countInboxes,
+  countNewMail,
   EmailRow,
   emptyInboxNote,
   formatReminderClock,
-  hasMoreMail,
   INBOX_SECTION_ID,
   InboxProviderLogo,
   type InboxWidgetEntry,
@@ -12,10 +11,11 @@ import {
   inboxEmailAction,
   inboxStateKey,
   inboxWidgetSources,
+  isUnseenEmail,
   livePrompts,
-  mailCountLabel,
   markInboxSeen,
   newestReceivedAt,
+  newMailLabel,
   type ReminderAnswer,
   ReminderPromptBody,
   readInboxSeenAt,
@@ -194,13 +194,20 @@ export const ToolbarOverview: React.FC<{
   const loadFailed = loads.includes('failed');
   // Seen mail stays listed without its dot: opening one email closes the popup, and the rest
   // must still be there on the next click.
-  const inboxes = countInboxes(entries, seenAt, counts).map((inbox) => ({
-    inbox,
-    note: emptyInboxNote(inbox, checking),
-    address: inboxAddressLabel(inbox.entry),
-  }));
+  const inboxes = entries.flatMap((entry) =>
+    entry.status === 'watching'
+      ? [
+          {
+            entry,
+            unseen: countNewMail([entry], seenAt, counts),
+            note: emptyInboxNote(entry, checking),
+            address: inboxAddressLabel(entry),
+          },
+        ]
+      : []
+  );
   const anyMail = inboxes.some(({ note }) => note === null);
-  const anyFirstCheck = checking && inboxes.some(({ inbox }) => inbox.entry.checking);
+  const anyFirstCheck = checking && inboxes.some(({ entry }) => entry.checking);
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
   const allClear =
     !loads.includes('loading') &&
@@ -295,7 +302,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ inbox, inbox: { entry }, note, address }) => (
+      {inboxes.map(({ entry, unseen, note, address }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -314,24 +321,24 @@ export const ToolbarOverview: React.FC<{
               {address.label}
             </span>
             {note !== null && <span className="flex-none text-secondary">{note}</span>}
-            {inbox.count > 0 && (
-              <span className="flex-none text-secondary">{mailCountLabel(inbox)}</span>
+            {unseen.count > 0 && (
+              <span className="flex-none text-secondary">{newMailLabel(unseen, counts)}</span>
             )}
           </h2>
-          {entry.emails.length > 0 && (
+          {note === null && (
             <ul>
               {entry.emails.slice(0, SHOWN_EACH).map((email) => (
                 <EmailRow
                   key={email.id}
                   email={email}
-                  mark={inbox.marked.has(email.id) ? inbox.kind : null}
+                  unseen={isUnseenEmail(entry, email, seenAt, counts)}
                   onAction={withReload(inboxEmailAction(entry, email))}
                   now={now}
                 />
               ))}
             </ul>
           )}
-          {hasMoreMail(inbox, SHOWN_EACH) && (
+          {entry.emails.length > SHOWN_EACH && (
             <a
               href={entry.source.listUrl}
               target="_blank"

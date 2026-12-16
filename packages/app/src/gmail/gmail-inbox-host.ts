@@ -5,7 +5,6 @@ import {
   type KeyValueStore,
   logger,
   NO_SUBJECT,
-  type UnreadTotal,
 } from '@cuewise/shared';
 import { getCalendarState } from '@cuewise/storage';
 import { z } from 'zod/mini';
@@ -42,7 +41,6 @@ export interface GmailInboxHost {
 const profileSchema = z.looseObject({ emailAddress: z.string() });
 const listSchema = z.looseObject({
   messages: z.optional(z.array(z.looseObject({ id: z.string() }))),
-  nextPageToken: z.optional(z.string()),
 });
 const messageSchema = z.looseObject({
   id: z.string(),
@@ -163,9 +161,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     return response.json();
   }
 
-  async function fetchUnread(
-    email: string
-  ): Promise<{ emails: InboxNotice[]; unread: UnreadTotal }> {
+  async function fetchNotices(email: string): Promise<InboxNotice[]> {
     const listed = listSchema.parse(
       await get(`${GMAIL_API}/messages?labelIds=INBOX&labelIds=UNREAD&maxResults=${PAGE_SIZE}`)
     );
@@ -188,10 +184,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     }
     // Only what Gmail still lists, so the cache never outgrows one page.
     await storage().set(CACHE_KEY, Object.fromEntries(notices.map((n) => [n.id, n])), 'local');
-    return {
-      emails: notices.sort((a, b) => b.receivedAt - a.receivedAt),
-      unread: { count: notices.length, more: listed.nextPageToken !== undefined },
-    };
+    return notices.sort((a, b) => b.receivedAt - a.receivedAt);
   }
 
   async function revoke(token: string): Promise<void> {
@@ -258,7 +251,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
       try {
         return {
           kind: 'emails',
-          ...(await fetchUnread(account.email)),
+          emails: await fetchNotices(account.email),
           address: account.email,
         };
       } catch (error) {

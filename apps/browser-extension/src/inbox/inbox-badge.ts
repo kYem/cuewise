@@ -1,5 +1,5 @@
 import {
-  countInboxes,
+  countNewMail,
   INBOX_SEEN_KEY,
   inboxStateKey,
   markInboxSeen,
@@ -7,7 +7,6 @@ import {
   offerInboxWidget,
   readInboxSeen,
   readInboxWidget,
-  totalMail,
   type WidgetSource,
 } from '@cuewise/app/toolbar-overview';
 import { logger } from '@cuewise/shared';
@@ -28,7 +27,6 @@ export function badgeText({ count, more }: { count: number; more: boolean }): st
 
 /** Mail only: reminders already reach the user as notifications. */
 export async function updateInboxBadge(): Promise<void> {
-  const { inboxCounts } = await getSettings();
   const [entries, saved] = await Promise.all([readInboxWidget(), readInboxSeen()]);
   let seenAt = saved;
   if (seenAt === null) {
@@ -36,9 +34,9 @@ export async function updateInboxBadge(): Promise<void> {
     seenAt = Math.max(Date.now(), newestReceivedAt(entries));
     await markInboxSeen(seenAt);
   }
+  const { inboxCounts } = await getSettings();
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
-  const total = totalMail(countInboxes(entries, seenAt, inboxCounts));
-  await chrome.action.setBadgeText({ text: badgeText(total) });
+  await chrome.action.setBadgeText({ text: badgeText(countNewMail(entries, seenAt, inboxCounts)) });
 }
 
 // One at a time, so an older count can't land after a newer one.
@@ -50,7 +48,7 @@ function refreshBadge(): void {
   });
 }
 
-/** Keeps the badge in step with each poll, the count setting, and mail seen in the popup or widget. */
+/** Keeps the badge in step with each poll and with mail seen in the popup or the widget. */
 export function watchInboxBadge(sources: readonly WidgetSource[]): Promise<void> {
   offerInboxWidget(sources);
   const keys = new Set([

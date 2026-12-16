@@ -91,10 +91,10 @@ export function registerResendRoutes(
       await store.refuseProviderConnection(userId, PROVIDER, grant.connection);
       return problem('provider_reauth_required');
     }
-    const feed = await withFreshToken(grant, (token) =>
+    const emails = await withFreshToken(grant, (token) =>
       listReceivedEmails(grant.client.fetch, token)
     );
-    return feed instanceof Response ? feed : c.json(feed);
+    return emails instanceof Response ? emails : c.json({ emails });
   });
 
   app.post('/v1/integrations/resend/threads/act', async (c) => {

@@ -1,5 +1,5 @@
 import { INBOX_SEEN_KEY, markInboxSeen } from '@cuewise/app/toolbar-overview';
-import { getStorage, type KeyValueStore } from '@cuewise/shared';
+import { getStorage } from '@cuewise/shared';
 import { setSettingsPatch } from '@cuewise/storage';
 import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,17 +18,7 @@ const action = {
   setBadgeBackgroundColor: vi.fn(async () => {}),
 };
 
-/** Answers only the seen-time read; the settings read goes through. */
-function failSeenRead(answer: Awaited<ReturnType<KeyValueStore['getMany']>>): void {
-  const storage = getStorage();
-  const getMany = storage.getMany.bind(storage);
-  vi.spyOn(storage, 'getMany').mockImplementation(async (keys, area) =>
-    keys.includes(INBOX_SEEN_KEY) ? answer : getMany(keys, area)
-  );
-}
-
 beforeEach(() => {
-  vi.restoreAllMocks();
   vi.clearAllMocks();
   Object.assign(chrome, { action });
   offerInboxes(GMAIL, RESEND);
@@ -75,7 +65,7 @@ describe('updateInboxBadge', () => {
 
   it('leaves the badge and seen time alone when the seen read fails', async () => {
     await seedInbox('gmail', [email('g1', 2)]);
-    failSeenRead(null);
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce(null);
 
     await expect(updateInboxBadge()).rejects.toThrow('last seen');
 
@@ -85,7 +75,9 @@ describe('updateInboxBadge', () => {
 
   it('replaces an unreadable seen time on the next look', async () => {
     await seedInbox('gmail', [email('g1', 2)]);
-    failSeenRead({ [INBOX_SEEN_KEY]: { readable: false } });
+    vi.spyOn(getStorage(), 'getMany').mockResolvedValueOnce({
+      inboxWidgetSeenAt: { readable: false },
+    });
 
     await updateInboxBadge();
 
@@ -103,23 +95,12 @@ describe('updateInboxBadge', () => {
   });
 });
 
-describe('counting all unread mail', () => {
-  it('keeps the count after the mail is seen', async () => {
-    await seedInbox('gmail', [email('g1', 2)], undefined, { count: 12, more: false });
-    await setSettingsPatch({ inboxCounts: 'unread' });
-    await markInboxSeen(NOW);
-
-    await updateInboxBadge();
-
-    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '12' });
-  });
-});
-
 describe('watchInboxBadge', () => {
-  it('updates when the count setting changes', async () => {
-    await seedInbox('gmail', [email('g1', 2)], undefined, { count: 1, more: false });
+  it('counts seen mail once the setting changes to all unread', async () => {
+    await seedInbox('gmail', [email('g1', 2)]);
     await markInboxSeen(NOW);
     await watchInboxBadge([GMAIL, RESEND]);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
 
     await setSettingsPatch({ inboxCounts: 'unread' });
     (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(

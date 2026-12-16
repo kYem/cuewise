@@ -84,7 +84,6 @@ describe('Gmail unread list', () => {
         },
       ],
       address: 'kes@example.com',
-      unread: { count: 1, more: false },
     });
   });
 
@@ -108,7 +107,6 @@ describe('Gmail unread list', () => {
       kind: 'emails',
       emails: [],
       address: 'kes@example.com',
-      unread: { count: 0, more: false },
     });
     expect(auth.forget).toHaveBeenCalledExactlyOnceWith('token-1');
     expect(fetchFn.mock.calls.at(-1)?.[1]?.headers).toEqual({ Authorization: 'Bearer token-2' });
@@ -135,18 +133,6 @@ describe('Gmail unread list', () => {
     const feed = await host.listUnread();
 
     expect(feed.kind === 'emails' && feed.emails.map((email) => email.id)).toEqual(['new', 'old']);
-  });
-
-  it('reports how many emails are unread', async () => {
-    const { host } = await gmailHost([{ id: 'a' }, { id: 'b' }]);
-
-    expect(await host.listUnread()).toMatchObject({ unread: { count: 2, more: false } });
-  });
-
-  it('says there is more unread mail than one page holds', async () => {
-    const { host } = await gmailHost(Array.from({ length: 21 }, (_, i) => ({ id: `m${i}` })));
-
-    expect(await host.listUnread()).toMatchObject({ unread: { count: 20, more: true } });
   });
 
   it('skips a message deleted between the list and its read', async () => {

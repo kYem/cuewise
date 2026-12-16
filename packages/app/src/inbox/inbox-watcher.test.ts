@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeSource,
   inboxRecentIds,
-  inboxUnread,
   NOW,
   notice,
   poller,
@@ -88,7 +87,7 @@ describe('pollInboxes', () => {
     const source = fakeSource([]);
     source.list.mockImplementation(async () => {
       await resetInboxWatch('resend');
-      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')], unread: null };
+      return { kind: 'emails', emails: [notice('em_2'), notice('em_1')] };
     });
 
     await pollInboxes(poller([source]).deps);
@@ -119,34 +118,6 @@ describe('pollInboxes', () => {
       'read'
     );
     expect(await inboxRecentIds('resend')).toEqual(['em_1']);
-  });
-
-  it('takes an email acted on off the unread total', async () => {
-    const source = fakeSource([]);
-    source.list.mockResolvedValue({
-      kind: 'emails',
-      emails: [notice('em_2'), notice('em_1')],
-      unread: { count: 2, more: false },
-    });
-    await pollInboxes(poller([source]).deps);
-
-    await actOnInboxEmail(source, 'em_2', 'read');
-
-    expect(await inboxUnread('resend')).toEqual({ count: 1, more: false });
-  });
-
-  it('saves the unread total when the listed mail has not changed', async () => {
-    const source = fakeSource([notice('em_1')]);
-    await pollInboxes(poller([source]).deps);
-    source.list.mockResolvedValue({
-      kind: 'emails',
-      emails: [notice('em_1')],
-      unread: { count: 1, more: false },
-    });
-
-    await pollInboxes(poller([source]).deps);
-
-    expect(await inboxUnread('resend')).toEqual({ count: 1, more: false });
   });
 
   it('keeps the email listed when the action fails', async () => {
@@ -474,7 +445,7 @@ describe('startInboxWatch', () => {
 
   it('records a just-connected inbox during a work session without announcing it', async () => {
     const { fire, source, notifier } = watchHarness({ holdUntil: async () => NOW + 20_000 });
-    source.list.mockResolvedValue({ kind: 'emails', emails: [notice('em_1')], unread: null });
+    source.list.mockResolvedValue({ kind: 'emails', emails: [notice('em_1')] });
 
     await fire(INBOX_WAKE_ID);
 

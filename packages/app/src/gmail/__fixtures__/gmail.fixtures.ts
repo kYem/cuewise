@@ -53,11 +53,7 @@ export function fakeGmail(inbox: FakeMessage[], status?: number, statuses: numbe
         return json({ emailAddress: EMAIL });
       }
       if (url.pathname.endsWith('/messages')) {
-        const limit = Number(url.searchParams.get('maxResults'));
-        return json({
-          messages: inbox.slice(0, limit).map(({ id }) => ({ id, threadId: `t_${id}` })),
-          ...(inbox.length > limit && { nextPageToken: 'page-2' }),
-        });
+        return json({ messages: inbox.map(({ id }) => ({ id, threadId: `t_${id}` })) });
       }
       const id = decodeURIComponent(url.pathname.split('/').at(-1) ?? '');
       const message = inbox.find((candidate) => candidate.id === id);
