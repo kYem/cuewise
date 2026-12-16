@@ -85,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   inboxPosition: 'right',
   inboxSound: 'arrival',
   inboxHoldDuringFocus: true,
+  inboxCounts: 'new',
   note: '',
   notesExpanded: false,
   notesPinned: false,

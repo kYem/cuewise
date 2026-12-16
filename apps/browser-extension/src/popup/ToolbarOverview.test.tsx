@@ -54,7 +54,7 @@ describe('ToolbarOverview', () => {
   it('lists up to three new emails per inbox, with a link to the rest', async () => {
     await seedInbox(
       'gmail',
-      [1, 2, 3, 4, 5].map((m) => email(`g${m}`, m))
+      [1, 2, 3, 4, 5, 6].map((m) => email(`g${m}`, m))
     );
     await markInboxSeen(NOW - 60 * 60_000);
 

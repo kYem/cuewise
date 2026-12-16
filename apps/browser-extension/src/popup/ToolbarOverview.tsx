@@ -60,6 +60,7 @@ export const ToolbarOverview: React.FC<{
   const prompts = useReminderPromptStore((state) => state.prompts);
   const initializePrompts = useReminderPromptStore((state) => state.initialize);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
   const [reminders, setReminderList] = useState<Reminder[]>([]);
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
@@ -198,7 +199,7 @@ export const ToolbarOverview: React.FC<{
       ? [
           {
             entry,
-            unseen: countNewMail([entry], seenAt),
+            unseen: countNewMail([entry], seenAt, counts),
             note: emptyInboxNote(entry, checking),
             address: inboxAddressLabel(entry),
           },
@@ -321,7 +322,7 @@ export const ToolbarOverview: React.FC<{
             </span>
             {note !== null && <span className="flex-none text-secondary">{note}</span>}
             {unseen.count > 0 && (
-              <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
+              <span className="flex-none text-secondary">{newMailLabel(unseen, counts)}</span>
             )}
           </h2>
           {note === null && (
@@ -330,7 +331,7 @@ export const ToolbarOverview: React.FC<{
                 <EmailRow
                   key={email.id}
                   email={email}
-                  unseen={isUnseenEmail(entry, email, seenAt)}
+                  unseen={isUnseenEmail(entry, email, seenAt, counts)}
                   onAction={withReload(inboxEmailAction(entry, email))}
                   now={now}
                 />

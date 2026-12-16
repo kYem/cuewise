@@ -44,6 +44,7 @@ export const settingsSchema = z.object({
   inboxPosition: z.enum(['left', 'right']),
   inboxSound: z.enum(INBOX_SOUND_IDS),
   inboxHoldDuringFocus: z.boolean(),
+  inboxCounts: z.enum(['new', 'unread']),
   note: z.string(),
   notesExpanded: z.boolean(),
   notesPinned: z.boolean(),

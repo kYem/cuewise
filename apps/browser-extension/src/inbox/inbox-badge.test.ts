@@ -1,5 +1,6 @@
 import { INBOX_SEEN_KEY, markInboxSeen } from '@cuewise/app/toolbar-overview';
 import { getStorage } from '@cuewise/shared';
+import { setSettingsPatch } from '@cuewise/storage';
 import type { MockChromeStorageEvent } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -95,6 +96,21 @@ describe('updateInboxBadge', () => {
 });
 
 describe('watchInboxBadge', () => {
+  it('counts seen mail once the setting changes to all unread', async () => {
+    await seedInbox('gmail', [email('g1', 2)]);
+    await markInboxSeen(NOW);
+    await watchInboxBadge([GMAIL, RESEND]);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+
+    await setSettingsPatch({ inboxCounts: 'unread' });
+    (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(
+      { 'settings.inboxCounts': { newValue: 'unread' } },
+      'local'
+    );
+
+    await vi.waitFor(() => expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '1' }));
+  });
+
   it('updates when mail is marked seen elsewhere', async () => {
     await markInboxSeen(NOW - 10 * 60_000);
     await seedInbox('gmail', [email('g1', 2)]);

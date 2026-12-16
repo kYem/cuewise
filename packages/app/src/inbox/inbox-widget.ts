@@ -1,13 +1,14 @@
 import {
   getStorage,
   type InboxAction,
+  type InboxCounts,
   type InboxNotice,
   type InboxSource,
   type KeyValueStore,
 } from '@cuewise/shared';
 import {
   actOnInboxEmail,
-  INBOX_RECENT_KEPT,
+  INBOX_COUNT_MAX,
   type InboxWatchState,
   inboxStateKey,
 } from './inbox-watcher';
@@ -116,8 +117,11 @@ export async function markInboxSeen(
   }
 }
 
-export function newMailLabel({ count, more }: { count: number; more: boolean }): string {
-  return `${count}${more ? '+' : ''} new`;
+export function newMailLabel(
+  { count, more }: { count: number; more: boolean },
+  counts: InboxCounts
+): string {
+  return `${count}${more ? '+' : ''} ${counts}`;
 }
 
 /** The row's action handler; undefined where the inbox or the email can't be changed. */
@@ -131,27 +135,30 @@ export function inboxEmailAction(
   return (action) => actOnInboxEmail(entry.source, email.id, action);
 }
 
+/** The watcher keeps only unread mail, so counting unread counts every email it kept. */
 export function isUnseenEmail(
   entry: WatchingInboxEntry,
   email: InboxNotice,
-  seenAt: number
+  seenAt: number,
+  counts: InboxCounts
 ): boolean {
-  return email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0);
+  return counts === 'unread' || email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0);
 }
 
-/** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
+/** Each inbox counts up to INBOX_COUNT_MAX; `more` when one holds mail past that. */
 export function countNewMail(
   entries: InboxWidgetEntry[],
-  seenAt: number
+  seenAt: number,
+  counts: InboxCounts
 ): { count: number; more: boolean } {
   const perInbox = entries.flatMap((entry) =>
     entry.status === 'watching'
-      ? [entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).length]
+      ? [entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt, counts)).length]
       : []
   );
   return {
-    count: perInbox.reduce((sum, count) => sum + count, 0),
-    more: perInbox.some((count) => count >= INBOX_RECENT_KEPT),
+    count: perInbox.reduce((sum, count) => sum + Math.min(count, INBOX_COUNT_MAX), 0),
+    more: perInbox.some((count) => count > INBOX_COUNT_MAX),
   };
 }
 

@@ -99,6 +99,7 @@ export const EmailRow: React.FC<{
   onAction?: (action: InboxAction) => Promise<void>;
 }> = ({ email, unseen, now, onAction }) => {
   const [busy, setBusy] = useState(false);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
   const run = (action: InboxAction) => {
     if (onAction === undefined || busy) {
       return;
@@ -121,7 +122,7 @@ export const EmailRow: React.FC<{
           aria-hidden="true"
           className={cn('mt-1.5 h-1.5 w-1.5 flex-none rounded-full', unseen && 'bg-primary-500')}
         />
-        {unseen && <span className="sr-only">New: </span>}
+        {unseen && <span className="sr-only">{counts === 'unread' ? 'Unread' : 'New'}: </span>}
         <span className="min-w-0 flex-1">
           <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
             <SenderLabel sender={email.sender} />
@@ -186,6 +187,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const checking = checksRunning > 0;
   const [now, setNow] = useState(() => Date.now());
   const position = useSettingsStore((state) => state.settings.inboxPosition);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
 
   const refresh = useCallback(async () => {
     let next = await readInboxWidget();
@@ -273,8 +275,8 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
 
   const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const { count: unseen, more } = countNewMail(entries, seenAt);
-  const unseenText = newMailLabel({ count: unseen, more });
+  const { count: unseen, more } = countNewMail(entries, seenAt, counts);
+  const unseenText = newMailLabel({ count: unseen, more }, counts);
   const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();
@@ -330,7 +332,9 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             )}
           </span>
           <div className="flex items-center gap-2">
-            {unseen > 0 && <span className="text-xs text-secondary">{unseenText}</span>}
+            {unseen > 0 && (
+              <span className="whitespace-nowrap text-xs text-secondary">{unseenText}</span>
+            )}
             <button
               type="button"
               onClick={checkNow}
@@ -424,7 +428,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                           <EmailRow
                             key={email.id}
                             email={email}
-                            unseen={isUnseenEmail(entry, email, seenAt)}
+                            unseen={isUnseenEmail(entry, email, seenAt, counts)}
                             now={now}
                             onAction={withRefresh(inboxEmailAction(entry, email))}
                           />
