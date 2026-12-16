@@ -476,6 +476,8 @@ export interface WeatherState {
   lastFetch: string | null; // ISO timestamp of the last successful fetch
 }
 
+export type InboxCounts = 'new' | 'unread';
+
 // Settings interface
 export interface Settings {
   pomodoroWorkDuration: number; // minutes (default 25)
@@ -516,6 +518,7 @@ export interface Settings {
   inboxPosition: CornerPosition;
   inboxSound: InboxSoundType; // Played when new mail is announced; 'none' is silent
   inboxHoldDuringFocus: boolean; // New-mail alerts wait for the end of a running work session (default true)
+  inboxCounts: InboxCounts; // What the inbox badge and dots count (default 'new' = since last opened)
   // Written per-key, so a burst of typing never rewrites a list. The cap is clampNoteLength on
   // the write path, not the schema — a schema .max() would refuse to *read* an oversized note.
   note: string; // The scratchpad's contents (default '')

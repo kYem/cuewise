@@ -9,6 +9,7 @@ import {
   logger,
   type Notifier,
   type SchedulerHost,
+  type UnreadTotal,
 } from '@cuewise/shared';
 import { getSettings } from '@cuewise/storage';
 
@@ -39,6 +40,8 @@ export type InboxWatchState =
       /** Newest receivedAt when first read: mail up to then was already there, so never new. */
       baselineAt?: number;
       address?: string;
+      /** Absent where the provider can't tell read mail from unread. */
+      unread?: UnreadTotal;
     }
   | {
       status: 'not-connected';
@@ -113,7 +116,7 @@ async function pollSource(
     await storage.set(inboxStateKey(source.id), idle, 'local');
     return null;
   }
-  const { emails, address } = feed;
+  const { emails, address, unread } = feed;
   const watching = state?.status === 'watching' ? state : null;
   const fresh =
     watching === null
@@ -131,6 +134,8 @@ async function pollSource(
     watching.recent !== undefined &&
     newestAt === watching.newestAt &&
     address === watching.address &&
+    unread?.count === watching.unread?.count &&
+    unread?.more === watching.unread?.more &&
     emails.length === Object.keys(watching.links).length &&
     emails.every((email) => watching.links[email.id] === email.url) &&
     watching.recent.every((kept, index) => kept.threadId === emails[index]?.threadId);
@@ -142,6 +147,7 @@ async function pollSource(
       recent: emails.slice(0, INBOX_RECENT_KEPT),
       baselineAt: watching === null ? newestAt : watching.baselineAt,
       ...(address !== undefined && { address }),
+      ...(unread !== undefined && { unread }),
     };
     await storage.set(inboxStateKey(source.id), next, 'local');
   }
@@ -398,10 +404,15 @@ export async function actOnInboxEmail(
   if (latest?.status !== 'watching') {
     return;
   }
+  const listed = latest.recent?.some((e) => e.id === emailId) === true;
   await storage.set(
     inboxStateKey(source.id),
     {
       ...latest,
+      ...(listed &&
+        latest.unread !== undefined && {
+          unread: { ...latest.unread, count: Math.max(0, latest.unread.count - 1) },
+        }),
       links: { ...latest.links, [email.id]: email.url },
       recent: latest.recent?.filter((e) => e.id !== emailId),
     },

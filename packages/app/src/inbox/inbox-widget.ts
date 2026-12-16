@@ -1,9 +1,11 @@
 import {
   getStorage,
   type InboxAction,
+  type InboxCounts,
   type InboxNotice,
   type InboxSource,
   type KeyValueStore,
+  type UnreadTotal,
 } from '@cuewise/shared';
 import {
   actOnInboxEmail,
@@ -47,6 +49,8 @@ export type InboxWidgetEntry =
       /** Mail received up to this time was already there when the inbox was connected. */
       baselineAt?: number;
       address?: string;
+      /** Absent where only new mail can be counted. */
+      unread?: UnreadTotal;
     }
   | { source: WidgetSource; status: 'not-connected'; reauth: boolean };
 
@@ -80,6 +84,7 @@ export async function readInboxWidget(
           checking: state.recent === undefined,
           baselineAt: state.baselineAt,
           address: state.address,
+          unread: state.unread,
         };
       }
       return { source, status: 'not-connected', reauth: state?.reauth === true };
@@ -116,8 +121,14 @@ export async function markInboxSeen(
   }
 }
 
-export function newMailLabel({ count, more }: { count: number; more: boolean }): string {
-  return `${count}${more ? '+' : ''} new`;
+export interface MailCount {
+  count: number;
+  more: boolean;
+  kind: InboxCounts;
+}
+
+export function mailCountLabel({ count, more, kind }: MailCount): string {
+  return `${count}${more ? '+' : ''} ${kind}`;
 }
 
 /** The row's action handler; undefined where the inbox or the email can't be changed. */
@@ -131,27 +142,46 @@ export function inboxEmailAction(
   return (action) => actOnInboxEmail(entry.source, email.id, action);
 }
 
-export function isUnseenEmail(
-  entry: WatchingInboxEntry,
-  email: InboxNotice,
-  seenAt: number
-): boolean {
-  return email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0);
+/** An inbox that can't report unread mail, or hasn't yet, counts new mail whatever was chosen. */
+function countedKind(entry: WatchingInboxEntry, counts: InboxCounts): InboxCounts {
+  return entry.unread === undefined ? 'new' : counts;
 }
 
-/** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
-export function countNewMail(
+/** How a row is marked; null for mail that doesn't count. */
+export function emailMark(
+  entry: WatchingInboxEntry,
+  email: InboxNotice,
+  seenAt: number,
+  counts: InboxCounts
+): InboxCounts | null {
+  if (countedKind(entry, counts) === 'unread') {
+    return 'unread';
+  }
+  return email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0) ? 'new' : null;
+}
+
+/** `more` once new mail fills what the watcher keeps, so older new mail may be missing. */
+function countInbox(entry: WatchingInboxEntry, seenAt: number, counts: InboxCounts): UnreadTotal {
+  if (counts === 'unread' && entry.unread !== undefined) {
+    return entry.unread;
+  }
+  const count = entry.emails.filter(
+    (email) => emailMark(entry, email, seenAt, counts) !== null
+  ).length;
+  return { count, more: count >= INBOX_RECENT_KEPT };
+}
+
+export function countMail(
   entries: InboxWidgetEntry[],
-  seenAt: number
-): { count: number; more: boolean } {
-  const perInbox = entries.flatMap((entry) =>
-    entry.status === 'watching'
-      ? [entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).length]
-      : []
-  );
+  seenAt: number,
+  counts: InboxCounts
+): MailCount {
+  const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
+  const perInbox = watching.map((entry) => countInbox(entry, seenAt, counts));
   return {
-    count: perInbox.reduce((sum, count) => sum + count, 0),
-    more: perInbox.some((count) => count >= INBOX_RECENT_KEPT),
+    count: perInbox.reduce((sum, { count }) => sum + count, 0),
+    more: perInbox.some(({ more }) => more),
+    kind: watching.some((entry) => countedKind(entry, counts) === 'unread') ? 'unread' : 'new',
   };
 }
 

@@ -1,6 +1,8 @@
 import {
   NO_SUBJECT,
+  RESEND_FEED_SIZE,
   RESEND_RECEIVING_URL,
+  RESEND_THREADS_PER_INBOX,
   type ResendNotice,
   type ResendThreadAct,
 } from '@cuewise/shared';
@@ -10,10 +12,8 @@ import type { OAuthFetch } from './oauth/token-client';
 const RESEND_API = 'https://api.resend.com';
 const RESEND_INBOXES_URL = 'https://resend.com/inboxes';
 const REQUEST_TIMEOUT_MS = 15_000;
-export const RESEND_FEED_SIZE = 50;
 // Each inbox costs a request against Resend's per-token rate limit, so only the first few are read.
 const MAX_INBOXES = 5;
-const THREADS_PER_INBOX = 20;
 
 export type ResendFetch = OAuthFetch;
 
@@ -176,7 +176,7 @@ async function listInboxThreads(
   const notices: ResendNotice[] = [];
   for (const address of addresses) {
     await pause(REQUEST_GAP_MS);
-    const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, THREADS_PER_INBOX)}`;
+    const path = `/inboxes/${encodeURIComponent(address)}/threads?limit=${Math.min(limit, RESEND_THREADS_PER_INBOX)}`;
     const threads = await dataOf(unlessUnavailable(await callResend(fetchFn, token, path)));
     if (threads === null) {
       return null;

@@ -4,11 +4,11 @@ New mail from connected inboxes (Gmail, Resend): rows in Settings › Inbox to c
 
 ## Sub-features
 
-- `inbox.settings-rows`: Gmail and Resend rows in Settings › Inbox, separated by a divider, then "Sound for new mail" and "Hold new mail during focus sessions".
+- `inbox.settings-rows`: Gmail and Resend rows in Settings › Inbox, separated by a divider, then "Count on the badge" (new or all unread), "Sound for new mail" and "Hold new mail during focus sessions".
 - `inbox.widget`: the Mail tile and its popover. A dot marks unseen mail; a red dot marks an inbox that needs reconnecting.
 - `inbox.widget-states`: one inbox (named in the header), several inboxes (a section each), empty, checking, reconnect.
 - `inbox.widget-corner`: the widget picker moves the widget to the left or right corner.
-- `inbox.toolbar-popup`: clicking the toolbar icon lists due reminders (Done, Snooze) and each inbox's recent mail; the icon's badge counts unseen mail.
+- `inbox.toolbar-popup`: clicking the toolbar icon lists due reminders (Done, Snooze) and each inbox's recent mail; the icon's badge counts unseen mail, or all unread mail when set to.
 
 ## How to get to it (user POV)
 
@@ -22,6 +22,7 @@ Preconditions: a sync build for Resend. Gmail needs `VITE_GMAIL_INBOX=true` and 
 
 - Settings rows: `inbox-rows` (Connect Gmail, and Resend's signed-out "Sign in…"; needs the Gmail flags), `inbox-signed-out` (Resend's "Sign in…" opens Account & Sync).
 - Widget with sample data: `inbox-widget`. Worst-case data at 1280, 500 and 320px, 200% text, empty, one email and reconnect: `inbox-worst`.
+- Counting all unread mail (setting, badge, popup, widget): `inbox-unread`; needs the Gmail flags.
 - Open the widget with `getByRole('button', { name: /^Inbox/ })`; its popover is `getByRole('dialog')`.
 - Toolbar popup: `apps/browser-extension/e2e/toolbar-popup.spec.ts` seeds mail and fired reminders, opens `popup.html` as a page, snoozes one, marks one done, reads the badge with `chrome.action.getBadgeText({})` in the worker, and checks an empty inbox's line.
 

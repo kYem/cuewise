@@ -1,5 +1,10 @@
 import { inboxStateKey, offerInboxWidget } from '@cuewise/app/toolbar-overview';
-import { getStorage, type InboxNotice, type InboxProviderId } from '@cuewise/shared';
+import {
+  getStorage,
+  type InboxNotice,
+  type InboxProviderId,
+  type UnreadTotal,
+} from '@cuewise/shared';
 
 export const NOW = Date.parse('2026-12-06T09:00:00.000Z');
 
@@ -35,11 +40,19 @@ export function email(
 export async function seedInbox(
   source: InboxProviderId,
   recent: InboxNotice[],
-  address?: string
+  address?: string,
+  unread?: UnreadTotal
 ): Promise<void> {
   await getStorage().set(
     inboxStateKey(source),
-    { status: 'watching', links: {}, newestAt: recent[0]?.receivedAt ?? 0, recent, address },
+    {
+      status: 'watching',
+      links: {},
+      newestAt: recent[0]?.receivedAt ?? 0,
+      recent,
+      address,
+      unread,
+    },
     'local'
   );
 }

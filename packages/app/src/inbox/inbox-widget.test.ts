@@ -11,11 +11,12 @@ import {
 } from './__fixtures__/inbox.fixtures';
 import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
-  countNewMail,
+  countMail,
+  emailMark,
   emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
-  isUnseenEmail,
+  mailCountLabel,
   markInboxSeen,
   newestReceivedAt,
   offerInboxWidget,
@@ -149,28 +150,30 @@ describe('emptyInboxNote', () => {
   });
 });
 
-describe('countNewMail', () => {
+describe('countMail', () => {
   const seenAt = NOW - 30 * 60_000;
 
   it('counts emails newer than seenAt across inboxes', () => {
     const entries = [watching('gmail', [5, 10, 60]), watching('resend', [1])];
 
-    expect(countNewMail(entries, seenAt)).toEqual({ count: 3, more: false });
+    expect(countMail(entries, seenAt, 'new')).toEqual({ count: 3, more: false, kind: 'new' });
   });
 
   it('flags more once new mail fills what the watcher keeps', () => {
     const minutes = Array.from({ length: INBOX_RECENT_KEPT }, (_, i) => i + 1);
 
-    expect(countNewMail([watching('resend', minutes)], seenAt)).toEqual({
+    expect(countMail([watching('resend', minutes)], seenAt, 'new')).toEqual({
       count: INBOX_RECENT_KEPT,
       more: true,
+      kind: 'new',
     });
   });
 
   it('does not flag more when fewer than the kept emails are all new', () => {
-    expect(countNewMail([watching('resend', [1, 2, 3])], seenAt)).toEqual({
+    expect(countMail([watching('resend', [1, 2, 3])], seenAt, 'new')).toEqual({
       count: 3,
       more: false,
+      kind: 'new',
     });
   });
 
@@ -179,7 +182,40 @@ describe('countNewMail', () => {
       { source: fakeSource(null), status: 'not-connected', reauth: true },
     ];
 
-    expect(countNewMail(entries, seenAt)).toEqual({ count: 0, more: false });
+    expect(countMail(entries, seenAt, 'new')).toEqual({ count: 0, more: false, kind: 'new' });
+  });
+});
+
+describe('counting all unread mail', () => {
+  const unreadGmail = watchingEntry({
+    emails: [notice('g1')],
+    unread: { count: 20, more: true },
+  });
+
+  it('keeps counting mail that was already seen', () => {
+    expect(countMail([unreadGmail], NOW, 'unread')).toEqual({
+      count: 20,
+      more: true,
+      kind: 'unread',
+    });
+  });
+
+  it('counts only new mail in an inbox that reports no unread total', () => {
+    const entries = [unreadGmail, watching('resend', [5, 60])];
+
+    expect(countMail(entries, NOW - 30 * 60_000, 'unread').count).toBe(21);
+  });
+
+  it('marks seen mail as unread', () => {
+    expect(emailMark(unreadGmail, notice('g1'), NOW, 'unread')).toBe('unread');
+  });
+
+  it('ignores the unread total while counting new mail', () => {
+    expect(countMail([unreadGmail], NOW, 'new').count).toBe(0);
+  });
+
+  it('names what it counted', () => {
+    expect(mailCountLabel({ count: 20, more: true, kind: 'unread' })).toBe('20+ unread');
   });
 });
 
@@ -229,11 +265,19 @@ describe('new mail after connecting', () => {
     offerInboxWidget([source]);
     await pollInboxes(poller([source]).deps);
 
-    expect(countNewMail(await readInboxWidget(), seenAt)).toEqual({ count: 0, more: false });
+    expect(countMail(await readInboxWidget(), seenAt, 'new')).toEqual({
+      count: 0,
+      more: false,
+      kind: 'new',
+    });
   });
 
   it('counts mail that arrives after connecting', async () => {
-    expect(countNewMail(await connectThenReceive(), seenAt)).toEqual({ count: 1, more: false });
+    expect(countMail(await connectThenReceive(), seenAt, 'new')).toEqual({
+      count: 1,
+      more: false,
+      kind: 'new',
+    });
   });
 
   it('marks only mail that arrived after connecting as unseen', async () => {
@@ -243,7 +287,9 @@ describe('new mail after connecting', () => {
     }
 
     expect(
-      entry.emails.filter((email) => isUnseenEmail(entry, email, seenAt)).map((email) => email.id)
+      entry.emails
+        .filter((email) => emailMark(entry, email, seenAt, 'new') !== null)
+        .map((email) => email.id)
     ).toEqual(['new']);
   });
 });

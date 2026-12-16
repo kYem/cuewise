@@ -5,6 +5,7 @@ import {
   type InboxSource,
   type Notifier,
   type SchedulerHost,
+  type UnreadTotal,
 } from '@cuewise/shared';
 import { vi } from 'vitest';
 import {
@@ -126,4 +127,9 @@ export function watchHarness(
 export async function inboxRecentIds(source: InboxProviderId): Promise<string[]> {
   const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
   return state?.status === 'watching' ? (state.recent ?? []).map((email) => email.id) : [];
+}
+
+export async function inboxUnread(source: InboxProviderId): Promise<UnreadTotal | undefined> {
+  const state = await getStorage().get<InboxWatchState>(inboxStateKey(source), 'local');
+  return state?.status === 'watching' ? state.unread : undefined;
 }

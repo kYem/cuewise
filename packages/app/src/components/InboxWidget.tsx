@@ -1,4 +1,10 @@
-import { type InboxAction, type InboxNotice, logger, NO_SUBJECT } from '@cuewise/shared';
+import {
+  type InboxAction,
+  type InboxCounts,
+  type InboxNotice,
+  logger,
+  NO_SUBJECT,
+} from '@cuewise/shared';
 import { cn, Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@cuewise/ui';
 import { Mail, MailOpen, RefreshCw, Settings, Trash2 } from 'lucide-react';
 import type React from 'react';
@@ -6,14 +12,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { senderName } from '../gmail/gmail-inbox-host';
 import { useMoreBelow } from '../hooks/useMoreBelow';
 import {
-  countNewMail,
+  countMail,
+  emailMark,
   emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
-  isUnseenEmail,
+  mailCountLabel,
   markInboxSeen,
   newestReceivedAt,
-  newMailLabel,
   readInboxSeenAt,
   readInboxWidget,
   requestInboxCheck,
@@ -93,11 +99,11 @@ const SenderLabel: React.FC<{ sender: string }> = ({ sender }) => {
 
 export const EmailRow: React.FC<{
   email: InboxNotice;
-  unseen: boolean;
+  mark: InboxCounts | null;
   now: number;
   /** Absent where the email can't be changed from here, which hides its actions. */
   onAction?: (action: InboxAction) => Promise<void>;
-}> = ({ email, unseen, now, onAction }) => {
+}> = ({ email, mark, now, onAction }) => {
   const [busy, setBusy] = useState(false);
   const run = (action: InboxAction) => {
     if (onAction === undefined || busy) {
@@ -119,11 +125,16 @@ export const EmailRow: React.FC<{
       >
         <span
           aria-hidden="true"
-          className={cn('mt-1.5 h-1.5 w-1.5 flex-none rounded-full', unseen && 'bg-primary-500')}
+          className={cn(
+            'mt-1.5 h-1.5 w-1.5 flex-none rounded-full',
+            mark !== null && 'bg-primary-500'
+          )}
         />
-        {unseen && <span className="sr-only">New: </span>}
+        {mark !== null && <span className="sr-only">{mark === 'unread' ? 'Unread' : 'New'}: </span>}
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-sm text-primary', unseen && 'font-semibold')}>
+          <span
+            className={cn('block truncate text-sm text-primary', mark !== null && 'font-semibold')}
+          >
             <SenderLabel sender={email.sender} />
           </span>
           <span
@@ -186,6 +197,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
   const checking = checksRunning > 0;
   const [now, setNow] = useState(() => Date.now());
   const position = useSettingsStore((state) => state.settings.inboxPosition);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
 
   const refresh = useCallback(async () => {
     let next = await readInboxWidget();
@@ -273,12 +285,16 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
 
   const watching = entries.flatMap((entry) => (entry.status === 'watching' ? [entry] : []));
   const needsKey = entries.filter((entry) => entry.status === 'not-connected' && entry.reauth);
-  const { count: unseen, more } = countNewMail(entries, seenAt);
-  const unseenText = newMailLabel({ count: unseen, more });
+  const counted = countMail(entries, seenAt, counts);
+  const countText = mailCountLabel(counted);
   const solo = watching.length === 1 && needsKey.length === 0 ? watching[0] : null;
   const shown = watching.length > 1 ? SHOWN_EACH : SHOWN_ALONE;
   const list = useMoreBelow();
-  const tileLabel = ['Inbox', unseen > 0 && unseenText, needsKey.length > 0 && 'needs reconnecting']
+  const tileLabel = [
+    'Inbox',
+    counted.count > 0 && countText,
+    needsKey.length > 0 && 'needs reconnecting',
+  ]
     .filter(Boolean)
     .join(', ');
 
@@ -293,8 +309,10 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               title="Inbox"
               className="home-tile relative"
             >
-              <Mail className={cn('h-5 w-5', unseen > 0 ? 'text-primary-600' : 'text-secondary')} />
-              {(unseen > 0 || needsKey.length > 0) && (
+              <Mail
+                className={cn('h-5 w-5', counted.count > 0 ? 'text-primary-600' : 'text-secondary')}
+              />
+              {(counted.count > 0 || needsKey.length > 0) && (
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -312,7 +330,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
         className="w-72 p-0"
         align={position === 'right' ? 'end' : 'start'}
       >
-        <div className="flex items-center justify-between border-b border-border px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
           <span className="flex min-w-0 items-baseline gap-1.5">
             {solo && (
               <InboxProviderLogo
@@ -329,8 +347,10 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
               </span>
             )}
           </span>
-          <div className="flex items-center gap-2">
-            {unseen > 0 && <span className="text-xs text-secondary">{unseenText}</span>}
+          <div className="flex flex-none items-center gap-2">
+            {counted.count > 0 && (
+              <span className="whitespace-nowrap text-xs text-secondary">{countText}</span>
+            )}
             <button
               type="button"
               onClick={checkNow}
@@ -424,7 +444,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                           <EmailRow
                             key={email.id}
                             email={email}
-                            unseen={isUnseenEmail(entry, email, seenAt)}
+                            mark={emailMark(entry, email, seenAt, counts)}
                             now={now}
                             onAction={withRefresh(inboxEmailAction(entry, email))}
                           />

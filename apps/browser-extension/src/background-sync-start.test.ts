@@ -3,7 +3,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 const { startMock } = vi.hoisted(() => ({ startMock: vi.fn(() => Promise.resolve()) }));
 
-vi.mock('@cuewise/storage', () => ({
+vi.mock('@cuewise/storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cuewise/storage')>()),
   getReminders: vi.fn(() => Promise.resolve([])),
   setReminders: vi.fn(() => Promise.resolve({ success: true })),
   ensureSettingsMigrated: vi.fn(() => Promise.reject(new Error('storage unavailable'))),

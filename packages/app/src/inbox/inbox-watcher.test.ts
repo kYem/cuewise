@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeSource,
   inboxRecentIds,
+  inboxUnread,
   NOW,
   notice,
   poller,
@@ -118,6 +119,34 @@ describe('pollInboxes', () => {
       'read'
     );
     expect(await inboxRecentIds('resend')).toEqual(['em_1']);
+  });
+
+  it('takes an email acted on off the unread total', async () => {
+    const source = fakeSource([]);
+    source.list.mockResolvedValue({
+      kind: 'emails',
+      emails: [notice('em_2'), notice('em_1')],
+      unread: { count: 2, more: false },
+    });
+    await pollInboxes(poller([source]).deps);
+
+    await actOnInboxEmail(source, 'em_2', 'read');
+
+    expect(await inboxUnread('resend')).toEqual({ count: 1, more: false });
+  });
+
+  it('saves the unread total when the listed mail has not changed', async () => {
+    const source = fakeSource([notice('em_1')]);
+    await pollInboxes(poller([source]).deps);
+    source.list.mockResolvedValue({
+      kind: 'emails',
+      emails: [notice('em_1')],
+      unread: { count: 1, more: false },
+    });
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await inboxUnread('resend')).toEqual({ count: 1, more: false });
   });
 
   it('keeps the email listed when the action fails', async () => {

@@ -105,6 +105,28 @@ test('opening the popup clears the badge for unseen mail', async () => {
   await expect.poll(badge).toBe('');
 });
 
+test('counting all unread mail keeps the badge after the popup opens', async () => {
+  const now = Date.now();
+  await seed(session.worker, {
+    'settings.inboxCounts': 'unread',
+    inboxWidgetSeenAt: now - 60 * MIN,
+    'inboxWatch:gmail': { ...gmailWithMail(now), unread: { count: 7, more: false } },
+  });
+  const badge = () => session.worker.evaluate(() => chrome.action.getBadgeText({}));
+
+  const page = await openPopupPage();
+
+  await expect(page.getByText('7 unread')).toBeVisible();
+  await expect
+    .poll(() =>
+      session.worker.evaluate(
+        async () => (await chrome.storage.local.get('inboxWidgetSeenAt')).inboxWidgetSeenAt
+      )
+    )
+    .toBe(now - 4 * MIN);
+  await expect.poll(badge).toBe('7');
+});
+
 test('mail seen in the popup is not counted as new when it opens again', async () => {
   const now = Date.now();
   await seed(session.worker, {

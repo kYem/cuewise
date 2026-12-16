@@ -15,16 +15,16 @@ export { createGmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
 export { type InboxSound, inboxStateKey } from './inbox/inbox-watcher';
 export {
-  countNewMail,
+  countMail,
+  emailMark,
   emptyInboxNote,
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxEmailAction,
   inboxWidgetSources,
-  isUnseenEmail,
+  mailCountLabel,
   markInboxSeen,
   newestReceivedAt,
-  newMailLabel,
   offerInboxWidget,
   readInboxSeen,
   readInboxSeenAt,

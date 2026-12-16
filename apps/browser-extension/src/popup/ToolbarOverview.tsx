@@ -1,7 +1,8 @@
 import { useSettingsStore } from '@cuewise/app/settings-store';
 import {
-  countNewMail,
+  countMail,
   EmailRow,
+  emailMark,
   emptyInboxNote,
   formatReminderClock,
   INBOX_SECTION_ID,
@@ -11,11 +12,10 @@ import {
   inboxEmailAction,
   inboxStateKey,
   inboxWidgetSources,
-  isUnseenEmail,
   livePrompts,
+  mailCountLabel,
   markInboxSeen,
   newestReceivedAt,
-  newMailLabel,
   type ReminderAnswer,
   ReminderPromptBody,
   readInboxSeenAt,
@@ -60,6 +60,7 @@ export const ToolbarOverview: React.FC<{
   const prompts = useReminderPromptStore((state) => state.prompts);
   const initializePrompts = useReminderPromptStore((state) => state.initialize);
   const timeFormat = useSettingsStore((state) => state.settings.timeFormat);
+  const counts = useSettingsStore((state) => state.settings.inboxCounts);
   const [reminders, setReminderList] = useState<Reminder[]>([]);
   const [entries, setEntries] = useState<InboxWidgetEntry[]>([]);
   const [seenAt, setSeenAt] = useState(0);
@@ -198,7 +199,7 @@ export const ToolbarOverview: React.FC<{
       ? [
           {
             entry,
-            unseen: countNewMail([entry], seenAt),
+            counted: countMail([entry], seenAt, counts),
             note: emptyInboxNote(entry, checking),
             address: inboxAddressLabel(entry),
           },
@@ -301,7 +302,7 @@ export const ToolbarOverview: React.FC<{
         </p>
       ))}
 
-      {inboxes.map(({ entry, unseen, note, address }) => (
+      {inboxes.map(({ entry, counted, note, address }) => (
         <section
           key={entry.source.id}
           aria-labelledby={`inbox-${entry.source.id}`}
@@ -320,8 +321,8 @@ export const ToolbarOverview: React.FC<{
               {address.label}
             </span>
             {note !== null && <span className="flex-none text-secondary">{note}</span>}
-            {unseen.count > 0 && (
-              <span className="flex-none text-secondary">{newMailLabel(unseen)}</span>
+            {counted.count > 0 && (
+              <span className="flex-none text-secondary">{mailCountLabel(counted)}</span>
             )}
           </h2>
           {note === null && (
@@ -330,7 +331,7 @@ export const ToolbarOverview: React.FC<{
                 <EmailRow
                   key={email.id}
                   email={email}
-                  unseen={isUnseenEmail(entry, email, seenAt)}
+                  mark={emailMark(entry, email, seenAt, counts)}
                   onAction={withReload(inboxEmailAction(entry, email))}
                   now={now}
                 />

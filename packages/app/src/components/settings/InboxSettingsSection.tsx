@@ -1,3 +1,4 @@
+import type { InboxCounts } from '@cuewise/shared';
 import { Mail } from 'lucide-react';
 import type React from 'react';
 import type { GmailInboxHost } from '../../gmail/gmail-inbox-host';
@@ -17,6 +18,17 @@ const soundRow = {
   help: 'Plays when a new-email notification appears.',
   keywords: 'sound chime audio alert',
 };
+
+const countsRow = {
+  label: 'Count on the badge',
+  help: 'New mail clears when you open the inbox. Unread mail stays until you read it.',
+  keywords: 'unread new seen number dot toolbar icon',
+};
+
+const COUNT_OPTIONS: { value: InboxCounts; label: string }[] = [
+  { value: 'new', label: 'New since I last looked' },
+  { value: 'unread', label: 'All unread' },
+];
 
 const holdRow = {
   label: 'Hold new mail during focus sessions',
@@ -40,6 +52,14 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
         <ResendInboxRow host={hosts.resend} filter={filter} onOpenSection={onOpenSection} />
       )}
       <SettingDivider />
+      <SettingRow {...countsRow} filter={filter}>
+        <SelectControl
+          label={countsRow.label}
+          value={s.inboxCounts}
+          options={COUNT_OPTIONS}
+          onChange={(inboxCounts) => set({ inboxCounts })}
+        />
+      </SettingRow>
       <SettingRow {...soundRow} filter={filter}>
         <div className="flex items-center gap-2">
           <SelectControl
@@ -70,6 +90,7 @@ export function createInboxSettingsSection(hosts: InboxSettingsHosts): SettingsS
     rows: [
       ...(hosts.gmail ? [gmailSearchRow] : []),
       ...(hosts.resend ? [resendSearchRow] : []),
+      countsRow,
       soundRow,
       holdRow,
     ],
