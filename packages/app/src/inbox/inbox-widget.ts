@@ -8,7 +8,7 @@ import {
 } from '@cuewise/shared';
 import {
   actOnInboxEmail,
-  INBOX_RECENT_KEPT,
+  INBOX_COUNT_MAX,
   type InboxWatchState,
   inboxStateKey,
 } from './inbox-watcher';
@@ -145,7 +145,7 @@ export function isUnseenEmail(
   return counts === 'unread' || email.receivedAt > Math.max(seenAt, entry.baselineAt ?? 0);
 }
 
-/** `more` once an inbox's new mail fills what the watcher keeps, so older new mail may be missing. */
+/** Each inbox counts up to INBOX_COUNT_MAX; `more` when one holds mail past that. */
 export function countNewMail(
   entries: InboxWidgetEntry[],
   seenAt: number,
@@ -157,8 +157,8 @@ export function countNewMail(
       : []
   );
   return {
-    count: perInbox.reduce((sum, count) => sum + count, 0),
-    more: perInbox.some((count) => count >= INBOX_RECENT_KEPT),
+    count: perInbox.reduce((sum, count) => sum + Math.min(count, INBOX_COUNT_MAX), 0),
+    more: perInbox.some((count) => count > INBOX_COUNT_MAX),
   };
 }
 

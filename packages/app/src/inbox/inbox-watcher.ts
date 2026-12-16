@@ -24,8 +24,10 @@ const SUMMARY_NOTIFICATION_ID = `${NOTIFICATION_PREFIX}summary`;
 const MAX_SINGLE_NOTIFICATIONS = 3;
 // A source with nothing connected is asked this rarely; connecting from settings clears it.
 const NOT_CONNECTED_BACKOFF_MS = 30 * 60_000;
-/** The newest emails kept for the new-tab widget. */
-export const INBOX_RECENT_KEPT = 5;
+/** The highest count shown for one inbox; more than this shows as `5+`. */
+export const INBOX_COUNT_MAX = 5;
+/** The newest emails kept: one past the highest count, to tell 5 from 5+. */
+export const INBOX_RECENT_KEPT = INBOX_COUNT_MAX + 1;
 
 /** Absent until the first poll after connecting, which only records what is already there. */
 export type InboxWatchState =
@@ -128,7 +130,7 @@ async function pollSource(
   const newestAt = Math.max(watching?.newestAt ?? 0, ...emails.map((email) => email.receivedAt));
   const unchanged =
     watching !== null &&
-    watching.recent !== undefined &&
+    watching.recent?.length === Math.min(emails.length, INBOX_RECENT_KEPT) &&
     newestAt === watching.newestAt &&
     address === watching.address &&
     emails.length === Object.keys(watching.links).length &&

@@ -3,13 +3,14 @@ import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fakeSource,
+  inboxRecentIds,
   NOW,
   notice,
   poller,
   seedUncheckedInbox,
   watchingEntry,
 } from './__fixtures__/inbox.fixtures';
-import { INBOX_RECENT_KEPT, markInboxReauth, pollInboxes } from './inbox-watcher';
+import { INBOX_COUNT_MAX, inboxStateKey, markInboxReauth, pollInboxes } from './inbox-watcher';
 import {
   countNewMail,
   emptyInboxNote,
@@ -72,14 +73,34 @@ describe('readInboxWidget', () => {
     ]);
   });
 
-  it('keeps only the newest five', async () => {
-    const source = fakeSource(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => notice(id)));
+  it('keeps one email past the highest count', async () => {
+    const source = fakeSource(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => notice(id)));
     offerInboxWidget([source]);
     await pollInboxes(poller([source]).deps);
 
     const [entry] = await readInboxWidget();
 
-    expect(entry?.status === 'watching' && entry.emails).toHaveLength(5);
+    expect(entry?.status === 'watching' && entry.emails).toHaveLength(INBOX_COUNT_MAX + 1);
+  });
+
+  it('fills in an email an older version did not keep', async () => {
+    const feed = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => notice(id));
+    const source = fakeSource(feed);
+    offerInboxWidget([source]);
+    await getStorage().set(
+      inboxStateKey('resend'),
+      {
+        status: 'watching',
+        links: Object.fromEntries(feed.map(({ id, url }) => [id, url])),
+        newestAt: NOW,
+        recent: feed.slice(0, 5),
+      },
+      'local'
+    );
+
+    await pollInboxes(poller([source]).deps);
+
+    expect(await inboxRecentIds('resend')).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
   });
 
   it('says it is still checking when the saved state predates the email list', async () => {
@@ -158,18 +179,18 @@ describe('countNewMail', () => {
     expect(countNewMail(entries, seenAt, 'new')).toEqual({ count: 3, more: false });
   });
 
-  it('flags more once new mail fills what the watcher keeps', () => {
-    const minutes = Array.from({ length: INBOX_RECENT_KEPT }, (_, i) => i + 1);
+  it('shows the highest count and more for an inbox past it', () => {
+    const minutes = Array.from({ length: INBOX_COUNT_MAX + 1 }, (_, i) => i + 1);
 
     expect(countNewMail([watching('resend', minutes)], seenAt, 'new')).toEqual({
-      count: INBOX_RECENT_KEPT,
+      count: INBOX_COUNT_MAX,
       more: true,
     });
   });
 
-  it('does not flag more when fewer than the kept emails are all new', () => {
-    expect(countNewMail([watching('resend', [1, 2, 3])], seenAt, 'new')).toEqual({
-      count: 3,
+  it('counts exactly the highest count without more', () => {
+    expect(countNewMail([watching('resend', [1, 2, 3, 4, 5])], seenAt, 'new')).toEqual({
+      count: INBOX_COUNT_MAX,
       more: false,
     });
   });
