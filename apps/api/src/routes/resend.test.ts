@@ -101,6 +101,16 @@ describe('GET /v1/integrations/resend/emails', () => {
     expect(body.emails.map((email) => email.id)).toEqual(['em_1']);
   });
 
+  it("keeps the released clients' emails list beside the inboxes it read", async () => {
+    const server = new FakeAuthorizationServer('resend', { received: [resendEmail('em_1')] });
+    const { app, token } = await connected(RESEND_CASE, server);
+
+    const body = await (await read(app, RESEND_CASE, token)).json<Record<string, unknown>>();
+
+    expect(Object.keys(body).sort()).toEqual(['emails', 'inboxes', 'moreInboxes']);
+    expect(Array.isArray(body.emails)).toBe(true);
+  });
+
   it('renews a token about to expire before reading with it', async () => {
     const server = new FakeAuthorizationServer('resend', { accessTtlSeconds: 30 });
     const { app, token } = await connected(RESEND_CASE, server);
