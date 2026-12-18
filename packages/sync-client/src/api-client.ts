@@ -10,7 +10,6 @@ import {
   type NotionConnection,
   type NotionItems,
   type NotionTables,
-  type ResendNotice,
   type ResendNotices,
   type ResendThreadAct,
 } from '@cuewise/shared';
@@ -370,7 +369,7 @@ export class ApiClient {
   }
 
   /** Null when Resend is not connected; throws `provider_reauth_required` until a grant Resend refused is reconnected or disconnected. */
-  async listResendEmails(): Promise<ResendNotice[] | null> {
+  async listResendEmails(): Promise<ResendNotices | null> {
     // Polled in the background by every install: signed out, the API could only answer 401.
     if ((await this.opts.getToken()) === null) {
       return null;
@@ -381,7 +380,12 @@ export class ApiClient {
         { method: 'GET' },
         { auth: true }
       );
-      return (await this.parseSuccessBody<ResendNotices>(res)).emails;
+      const feed = await this.parseSuccessBody<Partial<ResendNotices>>(res);
+      return {
+        emails: feed.emails ?? [],
+        inboxes: feed.inboxes ?? [],
+        moreInboxes: feed.moreInboxes === true,
+      };
     });
   }
 

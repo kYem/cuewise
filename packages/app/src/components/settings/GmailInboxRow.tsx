@@ -1,9 +1,8 @@
-import { type InboxNotice, logger } from '@cuewise/shared';
+import { logger } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { GmailConnectResult, GmailInboxHost } from '../../gmail/gmail-inbox-host';
 import { markInboxReauth } from '../../inbox/inbox-watcher';
-import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 
 const LABEL = 'Gmail';
@@ -16,7 +15,7 @@ type GmailView =
   | { status: 'failed' }
   | { status: 'disconnected' }
   | { status: 'reconnect'; email: string }
-  | { status: 'connected'; email: string; recent: InboxNotice[] };
+  | { status: 'connected'; email: string };
 
 const CONNECT_PROBLEM: Record<Exclude<GmailConnectResult, 'connected'>, string> = {
   declined: 'Gmail was not connected. Connect again whenever you like.',
@@ -76,7 +75,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       }
       const feed = await host.listUnread();
       if (feed.kind === 'emails') {
-        return { status: 'connected', email: account.email, recent: feed.emails };
+        return { status: 'connected', email: account.email };
       }
       // Gmail answers "reauth" once; record it so the watcher doesn't wait for another.
       if (feed.kind === 'reauth') {
@@ -178,10 +177,6 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
       error={problem ?? (view.status === 'reconnect' ? RECONNECT_PROBLEM : null)}
       keywords={KEYWORDS}
       filter={filter}
-      below={
-        view.status === 'connected' &&
-        view.recent.length > 0 && <InboxRecentEmails caption="Unread" emails={view.recent} />
-      }
     >
       {controls}
     </SettingRow>

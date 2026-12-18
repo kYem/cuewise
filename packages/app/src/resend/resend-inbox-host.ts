@@ -1,10 +1,10 @@
-import type { ResendNotice, ResendThreadAct } from '@cuewise/shared';
+import type { ResendNotices, ResendThreadAct } from '@cuewise/shared';
 import type { ConsentWindow, IntegrationConnectApi } from '../integrations/connect-integration';
 
 /** The Resend routes of the sync API client, declared structurally so this package stays off it. */
 export interface ResendInboxApi extends IntegrationConnectApi {
   /** Null when Resend is not connected; rejects `provider_reauth_required` until a grant Resend refused is reconnected or disconnected. */
-  listResendEmails(): Promise<ResendNotice[] | null>;
+  listResendEmails(): Promise<ResendNotices | null>;
   actOnResendThread(request: ResendThreadAct): Promise<void>;
 }
 

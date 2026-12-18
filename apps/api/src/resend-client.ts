@@ -2,6 +2,7 @@ import {
   NO_SUBJECT,
   RESEND_RECEIVING_URL,
   type ResendNotice,
+  type ResendNotices,
   type ResendThreadAct,
 } from '@cuewise/shared';
 import { ProviderAuthError, ProviderUnavailableError, retryAfterOf } from './oauth/provider-errors';
@@ -139,9 +140,15 @@ async function readResend(fetchFn: ResendFetch, token: string, path: string): Pr
   return res;
 }
 
+async function listOf(res: Response): Promise<{ data: unknown[]; hasMore: boolean } | null> {
+  const body = res.ok
+    ? await res.json<{ data?: unknown; has_more?: unknown }>().catch(() => null)
+    : null;
+  return Array.isArray(body?.data) ? { data: body.data, hasMore: body.has_more === true } : null;
+}
+
 async function dataOf(res: Response): Promise<unknown[] | null> {
-  const body = res.ok ? await res.json<{ data?: unknown }>().catch(() => null) : null;
-  return Array.isArray(body?.data) ? body.data : null;
+  return (await listOf(res))?.data ?? null;
 }
 
 // Resend allows a team about two requests a second, shared with its own sending.
@@ -162,11 +169,11 @@ async function listInboxThreads(
   token: string,
   limit: number,
   pause: (ms: number) => Promise<void>
-): Promise<ResendNotice[] | null> {
-  const inboxes = await dataOf(
+): Promise<ResendNotices | null> {
+  const inboxes = await listOf(
     unlessUnavailable(await callResend(fetchFn, token, `/inboxes?limit=${MAX_INBOXES}`))
   );
-  const addresses = (inboxes ?? []).flatMap((inbox) => {
+  const addresses = (inboxes?.data ?? []).flatMap((inbox) => {
     const address = (inbox as { email_address?: unknown } | null)?.email_address;
     return typeof address === 'string' && address !== '' ? [address] : [];
   });
@@ -187,7 +194,11 @@ async function listInboxThreads(
         .filter((notice): notice is ResendNotice => notice !== null)
     );
   }
-  return notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit);
+  return {
+    emails: notices.sort((a, b) => b.receivedAt - a.receivedAt).slice(0, limit),
+    inboxes: addresses,
+    moreInboxes: inboxes?.hasMore ?? false,
+  };
 }
 
 /** Newest first: one per inbox thread when the account has inboxes, else the plain received list. */
@@ -196,7 +207,7 @@ export async function listReceivedEmails(
   token: string,
   limit: number = RESEND_FEED_SIZE,
   pause: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-): Promise<ResendNotice[]> {
+): Promise<ResendNotices> {
   const threads = await listInboxThreads(fetchFn, token, limit, pause);
   if (threads !== null) {
     return threads;
@@ -206,7 +217,8 @@ export async function listReceivedEmails(
   if (data === null) {
     throw outage(res, 'with no email list');
   }
-  return data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
+  const emails = data.map(toNotice).filter((notice): notice is ResendNotice => notice !== null);
+  return { emails, inboxes: [], moreInboxes: false };
 }
 
 /** A refused token renews like a read; a missing thread is an error, so a wrong path shows. */

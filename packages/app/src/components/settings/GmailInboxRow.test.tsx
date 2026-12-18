@@ -44,12 +44,11 @@ describe('Gmail row in Settings › Inbox', () => {
     expect(await screen.findByText(/Gmail was not connected/)).toBeInTheDocument();
   });
 
-  it('links the most recent unread emails into Gmail', async () => {
+  it('shows the account, not its emails, once connected', async () => {
     renderGmailInboxSection(fakeGmailHost(connectedAccount, [gmailNotice('m1')]));
 
-    const link = await screen.findByRole('link', { name: /Sender m1/ });
-
-    expect(link).toHaveAttribute('href', gmailNotice('m1').url);
+    expect(await screen.findByText(GMAIL_EMAIL)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('asks to reconnect after Google stopped accepting access', async () => {
@@ -74,12 +73,6 @@ describe('Gmail row in Settings › Inbox', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Gmail' }));
 
     expect(host.disconnect).toHaveBeenCalledOnce();
-  });
-
-  it('labels its list as unread mail', async () => {
-    renderGmailInboxSection(fakeGmailHost(connectedAccount, [gmailNotice('m1')]));
-
-    expect(await screen.findByText('Unread')).toBeInTheDocument();
   });
 
   it('asks to reconnect when Google refuses access while Settings is open', async () => {
