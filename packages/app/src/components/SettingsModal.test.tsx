@@ -9,7 +9,7 @@ import { FakeSyncController } from '../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext } from '../sync/sync-controller';
 import { SettingsModal } from './SettingsModal';
 import { fakeGmailHost } from './settings/__fixtures__/gmail-inbox-settings.fixtures';
-import { fakeResendHost } from './settings/__fixtures__/resend-inbox-settings.fixtures';
+import { fakeResendHost, resendFeed } from './settings/__fixtures__/resend-inbox-settings.fixtures';
 import {
   confirmAndSaveRecoveryCode,
   openEnrollCodeInput,
@@ -207,7 +207,7 @@ describe('SettingsModal', () => {
     const user = userEvent.setup();
     const controller = new FakeSyncController();
     controller.setStatus('active');
-    const inbox = createInboxSettingsSection({ resend: fakeResendHost([]) });
+    const inbox = createInboxSettingsSection({ resend: fakeResendHost(resendFeed()) });
     render(
       <SyncControllerContext.Provider value={controller}>
         <SettingsModal isOpen onClose={vi.fn()} extraSections={[inbox]} />
