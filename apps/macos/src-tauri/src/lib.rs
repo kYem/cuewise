@@ -1,5 +1,7 @@
 mod error;
 mod glow;
+mod keychain;
+mod loopback;
 mod notifications;
 mod posture;
 mod scheduler;
@@ -43,6 +45,7 @@ pub fn run() {
         .manage(scheduler::SchedulerState::default())
         .manage(posture::PostureState::default())
         .manage(tray::TrayMenuState::default())
+        .manage(loopback::LoopbackState::default())
         .invoke_handler(tauri::generate_handler![
             scheduler::schedule_wake,
             scheduler::cancel_wake,
@@ -56,7 +59,13 @@ pub fn run() {
             glow::hide_glow,
             notifications::notification_permission,
             notifications::show_notification,
-            notifications::clear_notification
+            notifications::clear_notification,
+            loopback::oauth_loopback_listen,
+            loopback::oauth_loopback_wait,
+            loopback::oauth_loopback_cancel,
+            keychain::keychain_get,
+            keychain::keychain_set,
+            keychain::keychain_delete
         ])
         .setup(|app| {
             notifications::init(app.handle());

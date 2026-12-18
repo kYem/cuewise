@@ -36,6 +36,8 @@ export interface GmailInboxHost {
   disconnect(): Promise<void>;
   /** Newest unread inbox mail; `reauth` only once, then not-connected until reconnected. */
   listUnread(): Promise<InboxFeed>;
+  /** Present when a connect waits on a browser the user may abandon. */
+  cancel?(): void;
 }
 
 const profileSchema = z.looseObject({ emailAddress: z.string() });
@@ -201,8 +203,10 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     }
   }
 
+  const cancel = deps.auth.cancel?.bind(deps.auth);
   return {
     account: readAccount,
+    ...(cancel === undefined ? {} : { cancel }),
 
     async connect() {
       try {
@@ -238,6 +242,7 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
           await revoke(token);
         }
       }
+      await deps.auth.clear?.();
       await storage().remove(ACCOUNT_KEY, 'local');
       await storage().remove(CACHE_KEY, 'local');
       await resetInboxWatch('gmail', storage());

@@ -1,5 +1,6 @@
-import type { NotionHost, ResendInboxHost, SyncController } from '@cuewise/app';
+import type { InboxSettingsHosts, NotionHost, SyncController } from '@cuewise/app';
 import {
+  createGmailInboxSource,
   createResendInboxSource,
   inboxHoldUntil,
   isNotionEnabled,
@@ -21,6 +22,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { AppWrapper } from './AppWrapper';
 import { GlowOverlay } from './glow/GlowOverlay';
+import { createTauriGmailHost } from './inbox/tauri-gmail-host';
 import { createTauriNotionHost, NOTION_RETURN_URI } from './notion/tauri-notion-host';
 import { createTauriConsentWindow, RESEND_RETURN_URI } from './oauth/tauri-consent-window';
 import { TauriNotifier, TauriScheduler, WebNotifier } from './platform';
@@ -79,7 +81,7 @@ if (window.location.hash === '#glow') {
   const syncApiBaseUrl = import.meta.env.VITE_SYNC_API_BASE_URL;
   let syncController: SyncController | null = null;
   let notionHost: NotionHost | undefined;
-  let resendHost: ResendInboxHost | undefined;
+  const inboxHosts: InboxSettingsHosts = {};
   if (syncApiBaseUrl) {
     // E4: construct the controller WITH the engine — DirectSyncController wires its own
     // trampoline callbacks into createSyncEngine, so it (not main.tsx) owns onStatus/etc.
@@ -113,7 +115,7 @@ if (window.location.hash === '#glow') {
         fetchFn: inTauri ? tauriFetch : undefined,
       });
     }
-    resendHost = {
+    inboxHosts.resend = {
       api: createSessionApiClient({
         baseUrl: syncApiBaseUrl,
         keyStore: storage,
@@ -125,17 +127,28 @@ if (window.location.hash === '#glow') {
         'Resend'
       ),
     };
+  }
+
+  // Gmail is read from this Mac, so unlike Resend it needs no Cuewise session.
+  if (inTauri) {
+    inboxHosts.gmail = createTauriGmailHost();
+  }
+
+  const inboxSources = [
+    ...(inboxHosts.gmail === undefined ? [] : [createGmailInboxSource(inboxHosts.gmail)]),
+    ...(inboxHosts.resend === undefined ? [] : [createResendInboxSource(inboxHosts.resend.api)]),
+  ];
+  if (inboxSources.length > 0) {
     // Window focus is the only presence signal the webview has.
-    const resendSource = createResendInboxSource(resendHost.api);
     const watch = startInboxWatch({
-      sources: [resendSource],
+      sources: inboxSources,
       scheduler,
       notifier: getNotifier(),
       isActive: () => document.hasFocus(),
       chime: async (sound) => playInboxSound(sound),
       holdUntil: inboxHoldUntil,
     });
-    offerInboxWidget([resendSource], () => watch.checkNow());
+    offerInboxWidget(inboxSources, () => watch.checkNow());
     const pollSoon = () => {
       watch
         .pollSoon()
@@ -158,7 +171,7 @@ if (window.location.hash === '#glow') {
         <AppWrapper
           syncController={syncController}
           notionHost={notionHost}
-          resendHost={resendHost}
+          inboxHosts={inboxHosts}
         />
       </PomodoroPipProvider>
     </React.StrictMode>

@@ -42,6 +42,21 @@ export function fakeGmailHost(
   };
 }
 
+/** A host whose connect() waits on the browser until cancel() ends it as declined. */
+export function cancellableGmailHost() {
+  let finish: (result: 'declined') => void = () => {};
+  return {
+    ...fakeGmailHost(null),
+    connect: vi.fn<GmailInboxHost['connect']>(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    ),
+    cancel: vi.fn(() => finish('declined')),
+  };
+}
+
 export const connectedAccount: GmailAccount = { email: GMAIL_EMAIL, needsReconnect: false };
 
 export function renderGmailInboxSection(host: GmailInboxHost) {
