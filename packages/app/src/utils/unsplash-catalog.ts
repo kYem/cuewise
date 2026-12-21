@@ -1608,13 +1608,6 @@ export const CURATED_PHOTOS: Record<
       username: 'liviaphotographs',
       location: 'Switzerland',
     },
-    // Horse-drawn sleigh
-    {
-      id: 'photo-1704155477838-2e58e6a5acc4',
-      photographer: 'Mahesh Gupta',
-      username: 'snapper542',
-      location: null,
-    },
     // Snowy steeple at dusk
     {
       id: 'photo-1765197567983-990f26165af1',
