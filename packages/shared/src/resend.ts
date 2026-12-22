@@ -15,7 +15,7 @@ export interface ResendThreadAct {
   action: InboxAction;
 }
 
-/** `GET /v1/integrations/resend/emails`: the newest received emails, newest first. */
+/** `GET /v1/integrations/resend/emails`: the newest received emails, newest first, and the inboxes they came from. */
 export interface ResendNotices {
   emails: ResendNotice[];
   /** The inbox addresses read; empty when the account has none and all received mail is read. */

@@ -16,7 +16,7 @@ function rejecting(code: string) {
 
 describe('createResendInboxSource', () => {
   it('lists the emails of a connected feed', async () => {
-    const { api } = fakeResendHost(resendFeed([RESEND_INBOX], false, [RESEND_EMAIL]));
+    const { api } = fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], emails: [RESEND_EMAIL] }));
 
     expect(await createResendInboxSource(api).list()).toEqual({
       kind: 'emails',

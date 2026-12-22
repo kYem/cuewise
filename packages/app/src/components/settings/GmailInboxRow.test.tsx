@@ -37,7 +37,7 @@ describe('Gmail row in Settings › Inbox', () => {
   });
 
   it('says so when the user declines Google consent', async () => {
-    renderGmailInboxSection(fakeGmailHost(null, [], 'declined'));
+    renderGmailInboxSection(fakeGmailHost(null, { connectResult: 'declined' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
 
@@ -45,7 +45,7 @@ describe('Gmail row in Settings › Inbox', () => {
   });
 
   it('shows the account, not its emails, once connected', async () => {
-    renderGmailInboxSection(fakeGmailHost(connectedAccount, [gmailNotice('m1')]));
+    renderGmailInboxSection(fakeGmailHost(connectedAccount, { recent: [gmailNotice('m1')] }));
 
     expect(await screen.findByText(GMAIL_EMAIL)).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('Gmail row in Settings › Inbox', () => {
   });
 
   it('points to the network when Google is unreachable', async () => {
-    renderGmailInboxSection(fakeGmailHost(null, [], 'offline'));
+    renderGmailInboxSection(fakeGmailHost(null, { connectResult: 'offline' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
 
@@ -104,7 +104,7 @@ describe('Gmail row in Settings › Inbox', () => {
   });
 
   it('points to the Chrome sign-in when Google refuses to connect', async () => {
-    renderGmailInboxSection(fakeGmailHost(null, [], 'failed'));
+    renderGmailInboxSection(fakeGmailHost(null, { connectResult: 'failed' }));
 
     await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
 

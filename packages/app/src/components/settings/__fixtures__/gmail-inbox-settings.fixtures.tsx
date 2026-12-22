@@ -20,8 +20,13 @@ export function gmailNotice(id: string): InboxNotice {
 /** A host whose account starts as given; connect() flips it to connected. */
 export function fakeGmailHost(
   account: GmailAccount | null,
-  recent: InboxNotice[] = [],
-  connectResult: Awaited<ReturnType<GmailInboxHost['connect']>> = 'connected'
+  {
+    recent = [],
+    connectResult = 'connected',
+  }: {
+    recent?: InboxNotice[];
+    connectResult?: Awaited<ReturnType<GmailInboxHost['connect']>>;
+  } = {}
 ) {
   let current = account;
   return {

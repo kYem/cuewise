@@ -153,13 +153,17 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('names the inboxes it notifies about once connected', async () => {
-    renderResendInboxRow(fakeResendHost(resendFeed([RESEND_INBOX, 'hello@cuewise.app'])));
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX, 'hello@cuewise.app'] }))
+    );
 
     expect(await screen.findByText(`${RESEND_INBOX}, hello@cuewise.app`)).toBeInTheDocument();
   });
 
   it('says when Resend has more inboxes than notify', async () => {
-    renderResendInboxRow(fakeResendHost(resendFeed([RESEND_INBOX], true)));
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], moreInboxes: true }))
+    );
 
     expect(await screen.findByText(/only these notify you/)).toBeInTheDocument();
   });
@@ -173,7 +177,9 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('lists no emails in Settings', async () => {
-    renderResendInboxRow(fakeResendHost(resendFeed([RESEND_INBOX], false, [RESEND_EMAIL])));
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], emails: [RESEND_EMAIL] }))
+    );
 
     await screen.findByRole('button', { name: 'Disconnect Resend' });
 
