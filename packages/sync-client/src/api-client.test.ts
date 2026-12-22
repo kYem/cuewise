@@ -293,6 +293,13 @@ describe('ApiClient', () => {
     });
   });
 
+  it('listResendEmails refuses a reply with no emails list', async () => {
+    const { fetchFn } = stubFetch([{ status: 200, body: {} }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    await expect(client.listResendEmails()).rejects.toMatchObject({ code: 'invalid_response' });
+  });
+
   it('listResendEmails answers null when Resend is not connected', async () => {
     const { fetchFn } = stubFetch([problemResponse('provider_not_connected', 404)]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });

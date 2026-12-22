@@ -5,4 +5,4 @@
 "@cuewise/api": minor
 ---
 
-Settings → Inbox shows which Resend inboxes notify you, instead of listing emails.
+Settings → Inbox no longer lists emails; the Resend row names the inboxes that notify you.

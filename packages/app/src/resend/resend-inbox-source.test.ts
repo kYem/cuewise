@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   apiProblem,
   fakeResendHost,
+  RESEND_EMAIL,
+  RESEND_INBOX,
+  resendFeed,
 } from '../components/settings/__fixtures__/resend-inbox-settings.fixtures';
 import { createResendInboxSource } from './resend-inbox-source';
 
@@ -12,6 +15,15 @@ function rejecting(code: string) {
 }
 
 describe('createResendInboxSource', () => {
+  it('lists the emails of a connected feed', async () => {
+    const { api } = fakeResendHost(resendFeed([RESEND_INBOX], false, [RESEND_EMAIL]));
+
+    expect(await createResendInboxSource(api).list()).toEqual({
+      kind: 'emails',
+      emails: [RESEND_EMAIL],
+    });
+  });
+
   it('reads as not connected while there is no Cuewise session', async () => {
     expect(await rejecting('invalid_token').list()).toEqual({ kind: 'not-connected' });
   });

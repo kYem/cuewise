@@ -1,4 +1,4 @@
-import type { ResendNotices } from '@cuewise/shared';
+import type { ResendNotice, ResendNotices } from '@cuewise/shared';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { ResendInboxApi, ResendInboxHost } from '../../../resend/resend-inbox-host';
@@ -8,9 +8,23 @@ import { ResendInboxRow } from '../ResendInboxRow';
 
 export const RESEND_INBOX = 'support@cuewise.app';
 
-/** A connected account's feed with no mail, reading the given inboxes. */
-export function resendFeed(inboxes: string[] = [], moreInboxes = false): ResendNotices {
-  return { emails: [], inboxes, moreInboxes };
+export const RESEND_EMAIL: ResendNotice = {
+  id: 'th_1:1',
+  sender: 'Ada',
+  subject: 'Hello',
+  receivedAt: 1,
+  url: 'https://resend.com/emails/th_1',
+  to: RESEND_INBOX,
+  threadId: 'th_1',
+};
+
+/** A connected account's feed reading the given inboxes. */
+export function resendFeed(
+  inboxes: string[] = [],
+  moreInboxes = false,
+  emails: ResendNotice[] = []
+): ResendNotices {
+  return { emails, inboxes, moreInboxes };
 }
 
 export const RESEND_RETURN_URI = 'https://ext.chromiumapp.org/resend';

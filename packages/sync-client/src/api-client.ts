@@ -380,10 +380,15 @@ export class ApiClient {
         { method: 'GET' },
         { auth: true }
       );
-      const feed = await this.parseSuccessBody<Partial<ResendNotices>>(res);
+      const feed = await this.parseSuccessBody<Partial<ResendNotices> | null>(res);
+      if (!Array.isArray(feed?.emails)) {
+        throw new ApiError('invalid_response', res.status, {
+          detail: 'resend feed carried no emails list',
+        });
+      }
       return {
-        emails: feed.emails ?? [],
-        inboxes: feed.inboxes ?? [],
+        emails: feed.emails,
+        inboxes: Array.isArray(feed.inboxes) ? feed.inboxes : [],
         moreInboxes: feed.moreInboxes === true,
       };
     });

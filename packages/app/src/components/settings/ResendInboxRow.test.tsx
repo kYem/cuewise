@@ -9,6 +9,7 @@ import {
   apiProblem,
   cancellableResendHost,
   fakeResendHost,
+  RESEND_EMAIL,
   RESEND_INBOX,
   RESEND_RETURN_URI,
   renderResendInboxRow,
@@ -172,7 +173,7 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('lists no emails in Settings', async () => {
-    renderResendInboxRow(fakeResendHost(resendFeed([RESEND_INBOX])));
+    renderResendInboxRow(fakeResendHost(resendFeed([RESEND_INBOX], false, [RESEND_EMAIL])));
 
     await screen.findByRole('button', { name: 'Disconnect Resend' });
 
