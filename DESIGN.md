@@ -17,3 +17,13 @@ Copy before inventing: popover and list → `InboxWidget`, settings row → `set
 - Cut long addresses in the middle, add the year to dates from another year, italicise stand-ins like "(no subject)", fade a list's bottom edge while rows hide below.
 - Picker and menu help is one short phrase (test-capped at 40 characters) so menus scan at a glance.
 - A label showing a setting's value (e.g. "Top left") is the control that changes it.
+
+## States
+
+- Anything that loads or syncs gets words for each state it can be in before it ships: first check, empty, failed, offline, signed out and access refused. "Not checked yet" is not "No new mail".
+- An action with a delay or an undo still finishes when its tab closes, and a second open tab shows the result.
+
+## Text over a photo
+
+- In Glass, `text-secondary` and `text-tertiary` wash out directly on the background. Use `photo-text` on the block, and `text-photo-secondary` inside a `photo-chip` for small text (see `ConceptCardDisplay`).
+- Check new surfaces, and photos added to the catalog, in Glass over a near-white photo with dim at 0, not only the day's photo.
