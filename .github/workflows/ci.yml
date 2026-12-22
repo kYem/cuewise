@@ -98,25 +98,25 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Decide whether the macOS app changed, and how much of it, so each downstream
-  # job only runs when its own surface is touched. `native` is narrow (only what
-  # can affect the Rust/Swift build); `macos_app` is the whole app (TS/UI/e2e
-  # included) for the Playwright job below. Mirrors the native-analysis gate in
-  # codeql.yml.
+  # Decide which clients changed, so each downstream job only runs when its own
+  # surface is touched. `native` is narrow (only what can affect the Rust/Swift
+  # build); `macos_app` and `extension` are the whole app (TS/UI/e2e included) for
+  # the Playwright jobs below. Mirrors the native-analysis gate in codeql.yml.
   changes:
-    name: Detect macOS app changes
+    name: Detect client changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
       native: ${{ steps.filter.outputs.native }}
       macos_app: ${{ steps.filter.outputs.macos_app }}
+      extension: ${{ steps.filter.outputs.extension }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Detect macOS app changes
+      - name: Detect client changes
         id: filter
         if: github.event_name == 'pull_request'
         env:
@@ -136,6 +136,12 @@ jobs:
             echo "macos_app=true" >> "$GITHUB_OUTPUT"
           else
             echo "macos_app=false" >> "$GITHUB_OUTPUT"
+          fi
+          # apps/website is included because the player spec builds and frames its page.
+          if grep -qE '^(apps/browser-extension/|apps/website/|packages/|pnpm-lock\.yaml|\.github/workflows/ci\.yml)' <<< "$CHANGED"; then
+            echo "extension=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "extension=false" >> "$GITHUB_OUTPUT"
           fi
 
   # Rust/Swift checks for the macOS Tauri app. Needs a macOS runner because the
@@ -268,3 +274,51 @@ jobs:
           path: apps/macos/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Playwright e2e that loads the built, unpacked extension in Chromium. The only
+  # place the real service worker, alarms and toolbar popup run.
+  e2e-extension:
+    name: E2E (extension)
+    needs: changes
+    # Fail OPEN: see the comment on the `rust` job's identical gate above.
+    if: ${{ github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.extension == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        # Backdrop photos are blocked here on purpose: no spec depends on one loading.
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        with:
+          egress-policy: block
+          disable-sudo: true
+          allowed-endpoints: >
+            github.com:443
+            registry.npmjs.org:443
+            cdn.playwright.dev:443
+            playwright.download.prss.microsoft.com:443
+            results-receiver.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # No --with-deps: the runner image already has Chrome's libraries, and apt's
+      # rotating mirrors are what kept breaking the WebKit install above.
+      - name: Install Playwright chromium
+        run: pnpm --filter @cuewise/browser-extension exec playwright install --no-shell chromium
+
+      - name: Run e2e
+        run: pnpm --filter @cuewise/browser-extension e2e
