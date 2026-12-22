@@ -1,6 +1,7 @@
 import type { ResendNotice, ResendNotices } from '@cuewise/shared';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { notice } from '../../../inbox/__fixtures__/inbox.fixtures';
 import type { ResendInboxApi, ResendInboxHost } from '../../../resend/resend-inbox-host';
 import { FakeSyncController } from '../../../sync/__fixtures__/fake-sync-controller';
 import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-controller';
@@ -8,15 +9,7 @@ import { ResendInboxRow } from '../ResendInboxRow';
 
 export const RESEND_INBOX = 'support@cuewise.app';
 
-export const RESEND_EMAIL: ResendNotice = {
-  id: 'th_1:1',
-  sender: 'Ada',
-  subject: 'Hello',
-  receivedAt: 1,
-  url: 'https://resend.com/emails/th_1',
-  to: RESEND_INBOX,
-  threadId: 'th_1',
-};
+export const RESEND_EMAIL: ResendNotice = notice('th_1:1', { to: RESEND_INBOX, threadId: 'th_1' });
 
 /** A connected account's feed reading the given inboxes. */
 export function resendFeed(

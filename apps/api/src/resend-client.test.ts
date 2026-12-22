@@ -227,9 +227,10 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    const [email] = (await listReceivedEmails(fetchFn, 're_key', undefined, noPause)).emails;
+    const feed = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
 
-    expect(email?.id).toBe('em_1');
+    expect(feed.emails.map((email) => email.id)).toEqual(['em_1']);
+    expect(feed.inboxes).toEqual([]);
   });
 
   it('leaves judging the key to the received list when an inbox endpoint refuses', async () => {
