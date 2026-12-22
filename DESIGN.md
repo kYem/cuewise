@@ -27,4 +27,4 @@ Copy before inventing: popover and list → `InboxWidget`, settings row → `set
 
 - In Glass, `text-secondary` and `text-tertiary` wash out directly on the background. Use `photo-text` on the block, and `text-photo-secondary` inside a `photo-chip` for small text (see `ConceptCardDisplay`).
 - Check new surfaces in Glass over a near-white photo with dim at 0, not only the day's photo.
-- Run `pnpm photos:check <photo id>` before adding a photo to the catalog; CI rejects one too bright for the text over it.
+- Run `pnpm photos:check <photo id>` before adding a photo to the catalog; it fails on one too bright for the text over it.
