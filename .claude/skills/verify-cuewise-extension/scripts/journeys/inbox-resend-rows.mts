@@ -1,7 +1,5 @@
-import { createServer } from 'node:http';
 import type { JourneyContext } from '../drive.mts';
-
-export const STUB_PORT = 48721;
+import { connected, openResendRow, rowLayout, signIn, startResendStub } from '../resend-stub.mts';
 
 const LONG = [
   'support@cuewise.app',
@@ -10,53 +8,40 @@ const LONG = [
   'hello@example.app',
   'no-reply+receipts-and-invoices@mail.example.app',
 ];
+const MORE = 'Resend has more inboxes; only these notify you.';
 
-/** Settings › Inbox's Resend row against a stub API; needs a development build pointed at STUB_PORT (see inbox.md). */
+/** Settings › Inbox's Resend row against the stub API (see features/inbox.md for the build). */
 export async function run({ session, expect, openNewTab, openSettings, shot }: JourneyContext) {
-  let feed: unknown = { emails: [], inboxes: ['support@cuewise.app'], moreInboxes: false };
-  const server = createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', '*');
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204).end();
-      return;
-    }
-    if (req.url === '/v1/integrations/resend/emails') {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(feed));
-      return;
-    }
-    res.writeHead(404, { 'Content-Type': 'application/problem+json' });
-    res.end(JSON.stringify({ code: 'not_found' }));
-  });
-  await new Promise<void>((resolve) => server.listen(STUB_PORT, '127.0.0.1', resolve));
+  const stub = await startResendStub(connected(['support@cuewise.app']));
   try {
-    await session.worker.evaluate(() => chrome.storage.local.set({ syncSession: 'verify-session-token', cloudSyncEnabled: true }));
+    await signIn(session.worker);
     const page = await openNewTab(session);
-    const results: Record<string, string | null> = {};
-    const state = async (step: string, next: unknown) => {
-      feed = next;
-      await page.reload();
-      const dialog = await openSettings(page);
-      await dialog.getByRole('navigation', { name: 'Settings sections' }).getByText('Inbox', { exact: true }).click();
-      const row = dialog.getByText('Resend', { exact: true }).locator('xpath=ancestor::*[.//button][1]');
-      await expect(dialog.getByText(/Checking your Resend connection/)).toHaveCount(0, { timeout: 15_000 });
-      await expect(dialog.getByRole('button', { name: /Sign in to connect Resend/ })).toHaveCount(0);
-      await page.waitForTimeout(300);
-      await shot(page, step);
-      results[step] = await row.textContent();
+    const results: Record<string, unknown> = {};
+    const step = async (name: string, expectedLines: string[], action: RegExp) => {
+      const { row } = await openResendRow(page, openSettings);
+      await expect(row.getByRole('button', { name: action })).toBeVisible();
+      const layout = await rowLayout(row);
+      expect(layout.text.split('\n').slice(1, 1 + expectedLines.length)).toEqual(expectedLines);
+      expect(layout.clipped).toBe(false);
+      await shot(page, name);
+      results[name] = layout;
       await page.keyboard.press('Escape');
     };
-    await state('1-one-inbox', { emails: [], inboxes: ['support@cuewise.app'], moreInboxes: false });
-    await state('2-five-long-more', { emails: [], inboxes: LONG, moreInboxes: true });
+
+    await step('1-one-inbox', ['support@cuewise.app'], /Disconnect/);
+    stub.answer(connected(LONG, true));
+    await step('2-five-long-more', [...LONG, MORE], /Disconnect/);
     await page.setViewportSize({ width: 500, height: 800 });
-    await state('3-five-long-more-500', { emails: [], inboxes: LONG, moreInboxes: true });
+    await step('3-five-long-more-500', [...LONG, MORE], /Disconnect/);
     await page.setViewportSize({ width: 1280, height: 720 });
-    await state('6-no-inboxes', { emails: [], inboxes: [], moreInboxes: false });
-    await state('7-old-worker', { emails: [] });
-    await state('8-broken-feed', {});
+    stub.answer(connected([]));
+    await step('4-no-inboxes', ['Notifying you about all mail Resend receives.'], /Disconnect/);
+    stub.answer({ status: 200, body: { emails: [] } });
+    await step('5-old-worker', ['Notifying you about all mail Resend receives.'], /Disconnect/);
+    stub.answer({ status: 200, body: {} });
+    await step('6-broken-feed', ["Couldn't reach Cuewise to check your Resend connection."], /Try again/);
     return results;
   } finally {
-    server.close();
+    await stub.close();
   }
 }

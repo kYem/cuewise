@@ -1,6 +1,6 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { screen, waitFor } from '@testing-library/react';
+import { getDefaultNormalizer, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
@@ -16,6 +16,8 @@ import {
   resendFeed,
   returnedWith,
 } from './__fixtures__/resend-inbox-settings.fixtures';
+
+const KEEP_LINES = getDefaultNormalizer({ collapseWhitespace: false });
 
 beforeEach(() => {
   localStorage.clear();
@@ -157,7 +159,9 @@ describe('Resend row in Settings › Inbox', () => {
       fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX, 'hello@cuewise.app'] }))
     );
 
-    expect(await screen.findByText(`${RESEND_INBOX} hello@cuewise.app`)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`${RESEND_INBOX}\nhello@cuewise.app`, { normalizer: KEEP_LINES })
+    ).toBeInTheDocument();
   });
 
   it('says when Resend has more inboxes than notify', async () => {
@@ -165,7 +169,11 @@ describe('Resend row in Settings › Inbox', () => {
       fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], moreInboxes: true }))
     );
 
-    expect(await screen.findByText(/only these notify you/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`${RESEND_INBOX}\nResend has more inboxes; only these notify you.`, {
+        normalizer: KEEP_LINES,
+      })
+    ).toBeInTheDocument();
   });
 
   it('says all received mail notifies when the account has no inboxes', async () => {

@@ -368,7 +368,7 @@ export class ApiClient {
     return this.disconnectIntegration('notion');
   }
 
-  /** Null when Resend is not connected; throws `provider_reauth_required` until a grant Resend refused is reconnected or disconnected. */
+  /** Null when Resend is not connected; throws `provider_reauth_required` until a grant Resend refused is reconnected or disconnected, and `invalid_response` for a feed with no emails list. */
   async listResendEmails(): Promise<ResendNotices | null> {
     // Polled in the background by every install: signed out, the API could only answer 401.
     if ((await this.opts.getToken()) === null) {
