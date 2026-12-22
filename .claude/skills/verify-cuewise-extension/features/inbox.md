@@ -20,7 +20,7 @@ New mail from connected inboxes (Gmail, Resend): rows in Settings › Inbox to c
 
 Preconditions: a sync build for Resend. Gmail needs `VITE_GMAIL_INBOX=true` and any `VITE_GOOGLE_OAUTH_CLIENT_ID` on `build.sh`; without them only Resend appears.
 
-- Settings rows: `inbox-rows` (Connect Gmail, and Resend's signed-out "Sign in…"; needs the Gmail flags), `inbox-signed-out` (Resend's "Sign in…" opens Account & Sync).
+- Settings rows: `inbox-rows` (Connect Gmail, and Resend's signed-out "Sign in…"; needs the Gmail flags), `inbox-signed-out` (Resend's "Sign in…" opens Account & Sync), `inbox-resend-rows` (connected Resend against a stub API: inbox names, many long inboxes at 500px, no inboxes, an old Worker, a broken feed). Build it with `VITE_SYNC_API_BASE_URL=http://127.0.0.1:48721 pnpm exec vite build --mode development --outDir "$TMPDIR/cuewise-verify/ext" --emptyOutDir` in `apps/browser-extension`: only a development build lets the extension reach 127.0.0.1.
 - Widget with sample data: `inbox-widget`. Worst-case data at 1280, 500 and 320px, 200% text, empty, one email and reconnect: `inbox-worst`.
 - Open the widget with `getByRole('button', { name: /^Inbox/ })`; its popover is `getByRole('dialog')`.
 - Toolbar popup: `apps/browser-extension/e2e/toolbar-popup.spec.ts` seeds mail and fired reminders, opens `popup.html` as a page, snoozes one, marks one done, reads the badge with `chrome.action.getBadgeText({})` in the worker, and checks an empty inbox's line.

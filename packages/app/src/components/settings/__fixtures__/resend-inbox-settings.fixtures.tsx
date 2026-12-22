@@ -11,7 +11,6 @@ export const RESEND_INBOX = 'support@cuewise.app';
 
 export const RESEND_EMAIL: ResendNotice = notice('th_1:1', { to: RESEND_INBOX, threadId: 'th_1' });
 
-/** A connected account's feed: no mail and no inboxes unless overridden. */
 export function resendFeed(overrides: Partial<ResendNotices> = {}): ResendNotices {
   return { emails: [], inboxes: [], moreInboxes: false, ...overrides };
 }
