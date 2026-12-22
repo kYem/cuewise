@@ -1,5 +1,74 @@
 # @cuewise/macos
 
+## 0.15.0
+
+### Minor Changes
+
+- 29d7e06: New Drawn background: a calm illustrated landscape, drawn fresh each time and matched to your theme.
+- 4f108b6: The menu has a Help list, and a dot on it points to what's new after a notable update.
+- dfe9cd3: Hover a Resend email to mark it read or delete it.
+- 01dcd5c: Choose whether the inbox badge counts new mail or all unread mail, in Settings → Inbox.
+- efd58c2: Cmd/Ctrl+K now finds settings too, and Settings shows the shortcut in its search box.
+- c4e0c88: The Quotes page is now a compact list, with undo for hiding and deleting.
+- 97460e7: Settings → Inbox no longer lists emails; the Resend row names the inboxes that notify you.
+
+### Patch Changes
+
+- 8ad64d6: Resend and Notion offer a Sign in button that opens the renamed Account & Sync settings.
+- 9214a02: Simplify Insights with one card of today's figures, a days-first focus heatmap and plain empty states, and fix "View in Insights" on habit cards.
+- 865c52b: Reminders that came due while you were away open as a calm "Missed" card, or just the bell badge for interval nudges, instead of a pulsing alert.
+- 784c13c: Richer Glass now tints the new-tab icon buttons like the other buttons beside them.
+- cdb54ad: Keyboard focus and screen readers no longer reach the new-tab toolbar while it's faded out.
+- 74b609a: Mail, weather, Notion goals and the calendar catch up as soon as the network comes back.
+- a4bd28a: Every device now asks you to reconnect a refused inbox.
+- a63ef1a: Clicking a Mac notification now opens Cuewise, even when it's hidden in the menu bar.
+- 525b265: A new Mac inbox summary now replaces the previous one instead of piling up.
+- 8fb6a64: Notification sounds now use recorded instruments, and new mail plays a longer Arrival sound by default.
+- 380e570: Ticking a Notion task plays the tick before the task moves to completed.
+- 3732863: A Pomodoro timer that has never run shows its full length instead of 00:00.
+- f955f29: Each connected inbox keeps its line in the toolbar popup, and an empty Gmail shows its account address there and in the Inbox widget.
+- e49c631: Deleting quotes another device already removed no longer shows a storage error.
+- 51ae845: A quote deleted just before closing the tab is no longer lost.
+- 1855769: The Collections tab matches the Quotes list, toasts fit the Glass theme, and bulk Delete only removes your own quotes.
+- ace46a8: The recovery code dialog highlights the group to retype, and its download names your account.
+- 4b7ded4: Fixed a reminder's Mark done button sometimes ignoring a click.
+- 2abc201: The version link in Settings opens a plain-language list of what's new.
+- 1dd5f57: Every corner widget can switch sides in Settings › Home screen, and weather and inbox now start on the right.
+- Updated dependencies [8ad64d6]
+- Updated dependencies [9214a02]
+- Updated dependencies [865c52b]
+- Updated dependencies [29d7e06]
+- Updated dependencies [95a0fc1]
+- Updated dependencies [b49b08f]
+- Updated dependencies [784c13c]
+- Updated dependencies [4d244f3]
+- Updated dependencies [4f108b6]
+- Updated dependencies [cdb54ad]
+- Updated dependencies [74b609a]
+- Updated dependencies [a4bd28a]
+- Updated dependencies [dfe9cd3]
+- Updated dependencies [01dcd5c]
+- Updated dependencies [8fb6a64]
+- Updated dependencies [380e570]
+- Updated dependencies [efd58c2]
+- Updated dependencies [3732863]
+- Updated dependencies [f955f29]
+- Updated dependencies [e49c631]
+- Updated dependencies [51ae845]
+- Updated dependencies [1855769]
+- Updated dependencies [c4e0c88]
+- Updated dependencies [ace46a8]
+- Updated dependencies [4b7ded4]
+- Updated dependencies [97460e7]
+- Updated dependencies [2abc201]
+- Updated dependencies [1dd5f57]
+  - @cuewise/app@1.30.0
+  - @cuewise/shared@1.32.0
+  - @cuewise/ui@1.32.0
+  - @cuewise/storage@1.32.0
+  - @cuewise/sync-client@0.3.5
+  - @cuewise/sync-engine@0.5.3
+
 ## 0.14.0
 
 ### Minor Changes

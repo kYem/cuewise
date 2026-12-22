@@ -1,5 +1,18 @@
 # @cuewise/shared
 
+## 1.32.0
+
+### Minor Changes
+
+- 29d7e06: New Drawn background: a calm illustrated landscape, drawn fresh each time and matched to your theme.
+- 95a0fc1: New Festive background theme with Christmas markets, snowy villages and New Year fireworks.
+
+### Patch Changes
+
+- 8fb6a64: Notification sounds now use recorded instruments, and new mail plays a longer Arrival sound by default.
+- 1855769: The Collections tab matches the Quotes list, toasts fit the Glass theme, and bulk Delete only removes your own quotes.
+- 1dd5f57: Every corner widget can switch sides in Settings › Home screen, and weather and inbox now start on the right.
+
 ## 1.29.0
 
 ### Minor Changes
