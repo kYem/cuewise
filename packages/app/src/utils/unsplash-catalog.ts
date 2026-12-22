@@ -1531,12 +1531,12 @@ export const CURATED_PHOTOS: Record<
       username: 'jahan_photobox',
       location: 'Munich, Germany',
     },
-    // Lit carousel
+    // Porch with icicle lights and a lit tree
     {
-      id: 'photo-1544212415-b269f18bf7ed',
-      photographer: 'cmophoto.net',
-      username: 'cmophoto',
-      location: 'Frankfurt Christmas Market, Frankfurt am Main, Germany',
+      id: 'photo-1544397838-37a35169ebf0',
+      photographer: 'Wonderlane',
+      username: 'wonderlane',
+      location: 'Anchorage, Alaska, USA',
     },
     // Riga Dome Square market
     {
@@ -1573,19 +1573,19 @@ export const CURATED_PHOTOS: Record<
       username: 'jamie_fenn',
       location: null,
     },
-    // Harbour fireworks at dusk
+    // Log cabin glowing in snowy trees
     {
-      id: 'photo-1498931299472-f7a63a5a1cfa',
-      photographer: 'Ray Hennessy',
-      username: 'rayhennessy',
-      location: 'Lubec, Maine, United States',
+      id: 'photo-1735527919007-3ba8d909049e',
+      photographer: 'Dennis Haug',
+      username: 'dennisjhaug',
+      location: 'Vail, CO, USA',
     },
-    // Fireworks burst
+    // Fireworks over the Seoul skyline
     {
-      id: 'photo-1533230408708-8f9f91d1235a',
-      photographer: 'Jingda Chen',
-      username: 'jingdachen',
-      location: 'English Bay Beach Park, Vancouver, Canada',
+      id: 'photo-1601747297625-cf77828558db',
+      photographer: 'Jul Lee',
+      username: 'semeemee',
+      location: 'Seoul, 대한민국',
     },
     // Fireworks mirrored on water
     {
