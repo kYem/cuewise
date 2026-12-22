@@ -1,4 +1,4 @@
-import { logger, type ResendNotice } from '@cuewise/shared';
+import { logger, type ResendNotices } from '@cuewise/shared';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useSyncSignedIn } from '../../hooks/useSyncSignedIn';
@@ -7,7 +7,6 @@ import { markInboxReauth, resetInboxWatch } from '../../inbox/inbox-watcher';
 import { type ConnectOutcome, connectIntegration } from '../../integrations/connect-integration';
 import type { ResendInboxHost } from '../../resend/resend-inbox-host';
 import { isNoSessionProblem, problemCode } from '../../utils/problem-code';
-import { InboxRecentEmails } from './InboxRecentEmails';
 import { SettingRow } from './SettingControls';
 import { NEEDS_ACCOUNT_HELP, SESSION_GONE_HELP, SignedOutRow } from './SignedOutRow';
 import type { SettingsSectionProps } from './settings-types';
@@ -29,7 +28,7 @@ type ResendView =
   | { status: 'disconnected' }
   /** Resend stopped accepting Cuewise's access, so the API dropped the grant. */
   | { status: 'reauth' }
-  | { status: 'connected'; recent: ResendNotice[] };
+  | ({ status: 'connected' } & Pick<ResendNotices, 'inboxes' | 'moreInboxes'>);
 
 const HELP: Record<ResendView['status'], string> = {
   loading: 'Checking your Resend connection…',
@@ -37,7 +36,7 @@ const HELP: Record<ResendView['status'], string> = {
   unavailable: SESSION_GONE_HELP,
   disconnected: `${PURPOSE} Resend asks for full access, the only kind that can read received mail.`,
   reauth: 'Connect Resend again to keep getting notified.',
-  connected: 'Notifying you about new emails in Resend.',
+  connected: 'Notifying you about all mail Resend receives.',
 };
 export const resendSearchRow = {
   label: RESEND_LABEL,
@@ -48,6 +47,15 @@ const REAUTH_PROBLEM = "Resend stopped accepting Cuewise's access.";
 const NARROWED = "Choose Full access on Resend's screen. Sending access can't read mail.";
 const CONNECT_FAILED = "Couldn't connect Resend. Check your connection and try again.";
 const DISCONNECT_FAILED = "Couldn't disconnect. Check your connection and try again.";
+const MORE_INBOXES = 'Resend has more inboxes; only these notify you.';
+
+function helpFor(view: ResendView): string {
+  if (view.status !== 'connected' || view.inboxes.length === 0) {
+    return HELP[view.status];
+  }
+  const addresses = view.inboxes.join('\n');
+  return view.moreInboxes ? `${addresses}\n${MORE_INBOXES}` : addresses;
+}
 
 function viewForFault(error: unknown): ResendView | null {
   if (isNoSessionProblem(error)) {
@@ -105,8 +113,10 @@ export const ResendInboxRow: React.FC<{
     api
       .listResendEmails()
       .then(
-        (emails): ResendView =>
-          emails === null ? { status: 'disconnected' } : { status: 'connected', recent: emails }
+        (feed): ResendView =>
+          feed === null
+            ? { status: 'disconnected' }
+            : { status: 'connected', inboxes: feed.inboxes, moreInboxes: feed.moreInboxes }
       )
       .catch(async (error: unknown): Promise<ResendView> => {
         const fault = viewForFault(error);
@@ -268,14 +278,10 @@ export const ResendInboxRow: React.FC<{
   return (
     <SettingRow
       label={RESEND_LABEL}
-      help={HELP[view.status]}
+      help={helpFor(view)}
       error={problem ?? (view.status === 'reauth' ? REAUTH_PROBLEM : null)}
       keywords={KEYWORDS}
       filter={filter}
-      below={
-        view.status === 'connected' &&
-        view.recent.length > 0 && <InboxRecentEmails caption="Recent" emails={view.recent} />
-      }
     >
       {controls}
     </SettingRow>

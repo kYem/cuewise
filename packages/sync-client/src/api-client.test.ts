@@ -273,12 +273,31 @@ describe('ApiClient', () => {
     expect(calls[0].init.method).toBe('DELETE');
   });
 
-  it('listResendEmails answers the notices', async () => {
+  it('listResendEmails answers the notices and the inboxes read', async () => {
     const emails = [{ id: 'em_1', sender: 'a', subject: 's', receivedAt: 1, url: 'u' }];
-    const { fetchFn } = stubFetch([{ status: 200, body: { emails } }]);
+    const feed = { emails, inboxes: ['hi@example.app'], moreInboxes: true };
+    const { fetchFn } = stubFetch([{ status: 200, body: feed }]);
     const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
 
-    expect(await client.listResendEmails()).toEqual(emails);
+    expect(await client.listResendEmails()).toEqual(feed);
+  });
+
+  it('listResendEmails reads no inboxes from a Worker that does not name them', async () => {
+    const { fetchFn } = stubFetch([{ status: 200, body: { emails: [] } }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    expect(await client.listResendEmails()).toEqual({
+      emails: [],
+      inboxes: [],
+      moreInboxes: false,
+    });
+  });
+
+  it('listResendEmails refuses a reply with no emails list', async () => {
+    const { fetchFn } = stubFetch([{ status: 200, body: {} }]);
+    const client = new ApiClient({ baseUrl: BASE_URL, getToken: async () => TOKEN, fetchFn });
+
+    await expect(client.listResendEmails()).rejects.toMatchObject({ code: 'invalid_response' });
   });
 
   it('listResendEmails answers null when Resend is not connected', async () => {

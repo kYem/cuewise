@@ -1,6 +1,6 @@
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
-import { screen, waitFor } from '@testing-library/react';
+import { getDefaultNormalizer, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
@@ -9,11 +9,15 @@ import {
   apiProblem,
   cancellableResendHost,
   fakeResendHost,
+  RESEND_EMAIL,
+  RESEND_INBOX,
   RESEND_RETURN_URI,
   renderResendInboxRow,
-  resendNotice,
+  resendFeed,
   returnedWith,
 } from './__fixtures__/resend-inbox-settings.fixtures';
+
+const KEEP_LINES = getDefaultNormalizer({ collapseWhitespace: false });
 
 beforeEach(() => {
   localStorage.clear();
@@ -150,13 +154,44 @@ describe('Resend row in Settings › Inbox', () => {
     expect(host.cancel).toHaveBeenCalled();
   });
 
-  it('links the most recent emails into Resend once connected', async () => {
-    renderResendInboxRow(fakeResendHost([resendNotice('em_1')]));
+  it('names the inboxes it notifies about once connected', async () => {
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX, 'hello@cuewise.app'] }))
+    );
 
-    const link = await screen.findByRole('link', { name: /em_1@example.com/ });
+    expect(
+      await screen.findByText(`${RESEND_INBOX}\nhello@cuewise.app`, { normalizer: KEEP_LINES })
+    ).toBeInTheDocument();
+  });
 
-    expect(link).toHaveAttribute('href', 'https://resend.com/inboxes/support@cuewise.app');
-    expect(link).toHaveAttribute('target', '_blank');
+  it('says when Resend has more inboxes than notify', async () => {
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], moreInboxes: true }))
+    );
+
+    expect(
+      await screen.findByText(`${RESEND_INBOX}\nResend has more inboxes; only these notify you.`, {
+        normalizer: KEEP_LINES,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('says all received mail notifies when the account has no inboxes', async () => {
+    renderResendInboxRow(fakeResendHost(resendFeed()));
+
+    expect(
+      await screen.findByText('Notifying you about all mail Resend receives.')
+    ).toBeInTheDocument();
+  });
+
+  it('lists no emails in Settings', async () => {
+    renderResendInboxRow(
+      fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX], emails: [RESEND_EMAIL] }))
+    );
+
+    await screen.findByRole('button', { name: 'Disconnect Resend' });
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('offers Reconnect after Resend stopped accepting the grant', async () => {
@@ -245,7 +280,7 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('retries a failed check', async () => {
-    const host = fakeResendHost([]);
+    const host = fakeResendHost(resendFeed());
     host.api.listResendEmails.mockRejectedValueOnce(new Error('offline'));
     renderResendInboxRow(host);
 
@@ -255,7 +290,7 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('keeps Disconnect available after it fails', async () => {
-    const host = fakeResendHost([]);
+    const host = fakeResendHost(resendFeed());
     host.api.disconnectIntegration.mockRejectedValueOnce(new Error('offline'));
     renderResendInboxRow(host);
 
@@ -267,7 +302,7 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('asks for a second tap before disconnecting', async () => {
-    const host = fakeResendHost([]);
+    const host = fakeResendHost(resendFeed());
     renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));
@@ -276,7 +311,7 @@ describe('Resend row in Settings › Inbox', () => {
   });
 
   it('disconnects on the second tap', async () => {
-    const host = fakeResendHost([]);
+    const host = fakeResendHost(resendFeed());
     renderResendInboxRow(host);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Disconnect Resend' }));

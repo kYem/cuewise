@@ -10,7 +10,6 @@ import {
   type NotionConnection,
   type NotionItems,
   type NotionTables,
-  type ResendNotice,
   type ResendNotices,
   type ResendThreadAct,
 } from '@cuewise/shared';
@@ -369,8 +368,8 @@ export class ApiClient {
     return this.disconnectIntegration('notion');
   }
 
-  /** Null when Resend is not connected; throws `provider_reauth_required` until a grant Resend refused is reconnected or disconnected. */
-  async listResendEmails(): Promise<ResendNotice[] | null> {
+  /** Null when Resend is not connected; throws `provider_reauth_required` until a grant Resend refused is reconnected or disconnected, and `invalid_response` for a feed with no emails list. */
+  async listResendEmails(): Promise<ResendNotices | null> {
     // Polled in the background by every install: signed out, the API could only answer 401.
     if ((await this.opts.getToken()) === null) {
       return null;
@@ -381,7 +380,17 @@ export class ApiClient {
         { method: 'GET' },
         { auth: true }
       );
-      return (await this.parseSuccessBody<ResendNotices>(res)).emails;
+      const feed = await this.parseSuccessBody<Partial<ResendNotices> | null>(res);
+      if (!Array.isArray(feed?.emails)) {
+        throw new ApiError('invalid_response', res.status, {
+          detail: 'resend feed carried no emails list',
+        });
+      }
+      return {
+        emails: feed.emails,
+        inboxes: Array.isArray(feed.inboxes) ? feed.inboxes : [],
+        moreInboxes: feed.moreInboxes === true,
+      };
     });
   }
 

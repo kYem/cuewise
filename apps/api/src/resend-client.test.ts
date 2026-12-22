@@ -9,6 +9,10 @@ import {
 import { ProviderUnavailableError } from './oauth/provider-errors';
 import { listReceivedEmails, ResendAuthError } from './resend-client';
 
+async function emailsOf(...args: Parameters<typeof listReceivedEmails>) {
+  return (await listReceivedEmails(...args)).emails;
+}
+
 describe('listReceivedEmails', () => {
   it('reads the received list with the key as a bearer token', async () => {
     const fetchFn = resendAnswering(200);
@@ -23,7 +27,7 @@ describe('listReceivedEmails', () => {
   it('turns each email into a notice that links into the dashboard', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1')] });
 
-    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
+    expect(await emailsOf(fetchFn, 're_key')).toEqual([
       {
         id: 'em_1',
         sender: 'em_1@example.com',
@@ -40,7 +44,7 @@ describe('listReceivedEmails', () => {
       data: [resendEmail('em_1', { to: ['Support <support@cuewise.app>'] })],
     });
 
-    const [email] = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await emailsOf(fetchFn, 're_key');
 
     expect(email?.url).toBe('https://resend.com/inboxes/support@cuewise.app');
   });
@@ -48,7 +52,7 @@ describe('listReceivedEmails', () => {
   it('falls back to the received list without a recipient', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { to: [] })] });
 
-    const [email] = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await emailsOf(fetchFn, 're_key');
 
     expect(email?.url).toBe('https://resend.com/emails/receiving');
   });
@@ -56,7 +60,7 @@ describe('listReceivedEmails', () => {
   it('labels an email that has no subject', async () => {
     const fetchFn = resendAnswering(200, { data: [resendEmail('em_1', { subject: '' })] });
 
-    const [email] = await listReceivedEmails(fetchFn, 're_key');
+    const [email] = await emailsOf(fetchFn, 're_key');
 
     expect(email?.subject).toBe('(no subject)');
   });
@@ -64,7 +68,7 @@ describe('listReceivedEmails', () => {
   it('skips an item that is not an email', async () => {
     const fetchFn = resendAnswering(200, { data: [null, resendEmail('em_1')] });
 
-    const emails = await listReceivedEmails(fetchFn, 're_key');
+    const emails = await emailsOf(fetchFn, 're_key');
 
     expect(emails.map((email) => email.id)).toEqual(['em_1']);
   });
@@ -101,7 +105,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const emails = await emailsOf(fetchFn, 're_key', undefined, noPause);
 
     expect(emails.map((email) => email.id.split(':')[0])).toEqual(['th_new']);
   });
@@ -112,7 +116,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       [INBOX]: { body: { data: [resendThread('th_1')] } },
     });
 
-    expect(await listReceivedEmails(fetchFn, 're_key')).toEqual([
+    expect(await emailsOf(fetchFn, 're_key')).toEqual([
       {
         id: `th_1:${Date.parse('2026-12-05T12:00:00.000Z')}`,
         sender: 'th_1@example.com',
@@ -134,8 +138,8 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const [before] = await listReceivedEmails(first, 're_key', undefined, noPause);
-    const [after] = await listReceivedEmails(replied, 're_key', undefined, noPause);
+    const [before] = await emailsOf(first, 're_key', undefined, noPause);
+    const [after] = await emailsOf(replied, 're_key', undefined, noPause);
 
     expect(after?.id).not.toBe(before?.id);
   });
@@ -149,7 +153,7 @@ describe('listReceivedEmails with Resend inboxes', () => {
       },
     });
 
-    const emails = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const emails = await emailsOf(fetchFn, 're_key', undefined, noPause);
 
     expect(emails.map((email) => email.subject)).toEqual(['Subject new', 'Subject old']);
   });
@@ -159,9 +163,31 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    const [email] = await listReceivedEmails(fetchFn, 're_key');
+    const feed = await listReceivedEmails(fetchFn, 're_key');
 
-    expect(email?.id).toBe('em_1');
+    expect(feed.emails.map((email) => email.id)).toEqual(['em_1']);
+    expect(feed.inboxes).toEqual([]);
+  });
+
+  it('names the inboxes it reads', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { body: { data: [resendInbox('a@cuewise.app'), resendInbox('b@cuewise.app')] } },
+    });
+
+    const feed = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+
+    expect(feed.inboxes).toEqual(['a@cuewise.app', 'b@cuewise.app']);
+    expect(feed.moreInboxes).toBe(false);
+  });
+
+  it('says when Resend has more inboxes than it reads', async () => {
+    const fetchFn = resendRoutes({
+      '/inboxes': { body: { data: [resendInbox('a@cuewise.app')], has_more: true } },
+    });
+
+    const feed = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+
+    expect(feed.moreInboxes).toBe(true);
   });
 
   it('pauses between Resend requests to stay under its per-second limit', async () => {
@@ -205,9 +231,10 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    const [email] = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
+    const feed = await listReceivedEmails(fetchFn, 're_key', undefined, noPause);
 
-    expect(email?.id).toBe('em_1');
+    expect(feed.emails.map((email) => email.id)).toEqual(['em_1']);
+    expect(feed.inboxes).toEqual([]);
   });
 
   it('leaves judging the key to the received list when an inbox endpoint refuses', async () => {
@@ -216,6 +243,6 @@ describe('listReceivedEmails with Resend inboxes', () => {
       '/emails/receiving': { body: { data: [resendEmail('em_1')] } },
     });
 
-    await expect(listReceivedEmails(fetchFn, 're_key')).resolves.toHaveLength(1);
+    await expect(emailsOf(fetchFn, 're_key')).resolves.toHaveLength(1);
   });
 });

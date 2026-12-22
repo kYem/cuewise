@@ -42,7 +42,9 @@ export const SettingRow: React.FC<SettingRowProps> = ({
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-sm font-medium text-primary">{label}</span>
       {help && (
-        <span className="max-w-[420px] text-pretty text-xs leading-snug text-tertiary">{help}</span>
+        <span className="max-w-[420px] whitespace-pre-line text-pretty break-words text-xs leading-snug text-tertiary">
+          {help}
+        </span>
       )}
       {error && (
         <p role="alert" className="max-w-[420px] text-xs leading-snug text-error">

@@ -1,4 +1,4 @@
-import type { ResendNotice } from '@cuewise/shared';
+import type { ResendNotice, ResendNotices } from '@cuewise/shared';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { notice } from '../../../inbox/__fixtures__/inbox.fixtures';
@@ -7,8 +7,12 @@ import { FakeSyncController } from '../../../sync/__fixtures__/fake-sync-control
 import { SyncControllerContext, type SyncUiStatus } from '../../../sync/sync-controller';
 import { ResendInboxRow } from '../ResendInboxRow';
 
-export function resendNotice(id: string): ResendNotice {
-  return notice(id, { receivedAt: 0, url: 'https://resend.com/inboxes/support@cuewise.app' });
+export const RESEND_INBOX = 'support@cuewise.app';
+
+export const RESEND_EMAIL: ResendNotice = notice('th_1:1', { to: RESEND_INBOX, threadId: 'th_1' });
+
+export function resendFeed(overrides: Partial<ResendNotices> = {}): ResendNotices {
+  return { emails: [], inboxes: [], moreInboxes: false, ...overrides };
 }
 
 export const RESEND_RETURN_URI = 'https://ext.chromiumapp.org/resend';
@@ -23,7 +27,7 @@ export function returnedWith(query: Record<string, string>): string {
  * an empty inbox.
  */
 export function fakeResendHost(
-  feed: ResendNotice[] | null = null,
+  feed: ResendNotices | null = null,
   redirect: string | null = returnedWith({ code: 'one-time-code' })
 ) {
   let current = feed;
@@ -32,7 +36,7 @@ export function fakeResendHost(
       async () => 'https://api.resend.com/oauth/authorize'
     ),
     claimIntegration: vi.fn<ResendInboxApi['claimIntegration']>(async () => {
-      current = current ?? [];
+      current = current ?? resendFeed();
     }),
     disconnectIntegration: vi.fn<ResendInboxApi['disconnectIntegration']>(async () => {
       current = null;

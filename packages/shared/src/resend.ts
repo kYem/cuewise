@@ -15,7 +15,11 @@ export interface ResendThreadAct {
   action: InboxAction;
 }
 
-/** `GET /v1/integrations/resend/emails`: the newest received emails, newest first. */
+/** `GET /v1/integrations/resend/emails`: the newest received emails, newest first, and the inboxes read. */
 export interface ResendNotices {
   emails: ResendNotice[];
+  /** The inbox addresses read; empty when the feed fell back to all received mail. */
+  inboxes: string[];
+  /** Resend has more inboxes than Cuewise reads. */
+  moreInboxes: boolean;
 }
