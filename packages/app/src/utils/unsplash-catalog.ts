@@ -1509,4 +1509,139 @@ export const CURATED_PHOTOS: Record<
       location: null,
     },
   ],
+  festive: [
+    // Frankfurt market carousel
+    {
+      id: 'photo-1544212415-85fec3f52087',
+      photographer: 'cmophoto.net',
+      username: 'cmophoto',
+      location: 'Frankfurt Christmas Market, Frankfurt am Main, Germany',
+    },
+    // Budapest basilica market
+    {
+      id: 'photo-1545903579-2577ed82e3eb',
+      photographer: 'Krisztian Tabori',
+      username: 'ktabori',
+      location: 'Budapest, Hungary',
+    },
+    // Munich market from above
+    {
+      id: 'photo-1734567112080-ef59a3fa9763',
+      photographer: 'Jahanzeb Ahsan',
+      username: 'jahan_photobox',
+      location: 'Munich, Germany',
+    },
+    // Porch with icicle lights and a lit tree
+    {
+      id: 'photo-1544397838-37a35169ebf0',
+      photographer: 'Wonderlane',
+      username: 'wonderlane',
+      location: 'Anchorage, Alaska, USA',
+    },
+    // Riga Dome Square market
+    {
+      id: 'photo-1575659458448-27b1d2836de2',
+      photographer: 'Daniels Joffe',
+      username: 'ydaniels',
+      location: 'Dome Square, Central District, Riga, Latvia',
+    },
+    // Town square tree
+    {
+      id: 'photo-1577188947090-95007502b22f',
+      photographer: 'Alsu Vershinina',
+      username: 'alsyshka',
+      location: null,
+    },
+    // Tallinn market
+    {
+      id: 'photo-1609616362029-b9954b88950c',
+      photographer: 'Vladyslav Melnyk',
+      username: 'vmelnyk',
+      location: 'Tallinn, Estonia',
+    },
+    // Half-timbered houses in lights
+    {
+      id: 'photo-1543783111-ea3c70001cde',
+      photographer: 'Niklas Ohlrogge (niamoh.de)',
+      username: 'ohlrogge',
+      location: 'Leonberg',
+    },
+    // New Year fireworks over snowy mountains
+    {
+      id: 'photo-1514876246314-d9a231ea21db',
+      photographer: 'Jamie Fenn',
+      username: 'jamie_fenn',
+      location: null,
+    },
+    // Log cabin glowing in snowy trees
+    {
+      id: 'photo-1735527919007-3ba8d909049e',
+      photographer: 'Dennis Haug',
+      username: 'dennisjhaug',
+      location: 'Vail, CO, USA',
+    },
+    // Fireworks over the Seoul skyline
+    {
+      id: 'photo-1601747297625-cf77828558db',
+      photographer: 'Jul Lee',
+      username: 'semeemee',
+      location: 'Seoul, 대한민국',
+    },
+    // Fireworks mirrored on water
+    {
+      id: 'photo-1548386135-b47fa5a79ae6',
+      photographer: 'MIO ITO',
+      username: 'mioitophotography',
+      location: null,
+    },
+    // Snowy village road
+    {
+      id: 'photo-1667324022612-03447934fa42',
+      photographer: 'Immo Wegmann',
+      username: 'tinkerman',
+      location: 'Taunusstein, Germany',
+    },
+    // Alpine church at night
+    {
+      id: 'photo-1734942416345-ed84ae363c5e',
+      photographer: 'Livia',
+      username: 'liviaphotographs',
+      location: 'Switzerland',
+    },
+    // Snowy steeple at dusk
+    {
+      id: 'photo-1765197567983-990f26165af1',
+      photographer: 'Pascal Debrunner',
+      username: 'debrupas',
+      location: 'Schweiz',
+    },
+    // Chapel on a winter night
+    {
+      id: 'photo-1577268173819-d36a3378f8d8',
+      photographer: 'andreas kretschmer',
+      username: 'andikausg',
+      location: 'Krün, Deutschland',
+    },
+    // Tree by the fireplace
+    {
+      id: 'photo-1640101128550-cfb12d3d1f43',
+      photographer: 'Mike Cox',
+      username: 'iprefermike',
+      location: null,
+    },
+    // Trees wrapped in lights
+    {
+      id: 'photo-1671202102016-728241136e68',
+      photographer: 'Bryan Dickerson',
+      username: 'txprphan85',
+      location: 'Vitruvian Park, Ponte Avenue, Addison, TX, USA',
+    },
+    // Regent Street angels
+    {
+      id: 'photo-1514543580686-6488d80c6875',
+      photographer: 'Jamie Davies',
+      username: 'jamie_davies',
+      location: 'Regent Street, London, United Kingdom',
+    },
+  ],
 };

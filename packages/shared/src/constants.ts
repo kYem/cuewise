@@ -330,6 +330,7 @@ export const COLOR_THEMES: Record<
 
 // Focus mode image categories with display names
 export const FOCUS_IMAGE_CATEGORIES: Record<FocusImageCategory, string> = {
+  festive: 'Festive',
   nature: 'Nature',
   forest: 'Forest',
   ocean: 'Ocean',

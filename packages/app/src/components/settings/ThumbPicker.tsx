@@ -24,6 +24,10 @@ function thumbUrl(category: FocusImageCategory, imageId: string): string {
 
 /** Representative thumbnail + gradient fallback per focus-mode background category. */
 const CATEGORY_THUMBS: Record<FocusImageCategory, { imageId: string; fallback: string }> = {
+  festive: {
+    imageId: 'photo-1575659458448-27b1d2836de2',
+    fallback: 'linear-gradient(135deg, #c8892f, #2a1408)',
+  },
   nature: {
     imageId: 'photo-1501854140801-50d01698950b',
     fallback: 'linear-gradient(135deg, #5a7d6b, #2c4a3e)',
