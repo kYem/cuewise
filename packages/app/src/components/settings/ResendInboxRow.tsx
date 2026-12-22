@@ -53,8 +53,8 @@ function helpFor(view: ResendView): string {
   if (view.status !== 'connected' || view.inboxes.length === 0) {
     return HELP[view.status];
   }
-  const addresses = view.inboxes.join(', ');
-  return view.moreInboxes ? `${addresses}. ${MORE_INBOXES}` : addresses;
+  const addresses = view.inboxes.join('\n');
+  return view.moreInboxes ? `${addresses}\n${MORE_INBOXES}` : addresses;
 }
 
 function viewForFault(error: unknown): ResendView | null {

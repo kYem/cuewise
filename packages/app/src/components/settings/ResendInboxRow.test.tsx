@@ -157,7 +157,7 @@ describe('Resend row in Settings › Inbox', () => {
       fakeResendHost(resendFeed({ inboxes: [RESEND_INBOX, 'hello@cuewise.app'] }))
     );
 
-    expect(await screen.findByText(`${RESEND_INBOX}, hello@cuewise.app`)).toBeInTheDocument();
+    expect(await screen.findByText(`${RESEND_INBOX} hello@cuewise.app`)).toBeInTheDocument();
   });
 
   it('says when Resend has more inboxes than notify', async () => {
