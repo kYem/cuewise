@@ -40,3 +40,18 @@ test('the footer shows every column heading', async ({ page }) => {
     await expect(footer.getByRole('heading', { name: column.heading })).toBeVisible();
   }
 });
+
+test('the homepage footer links to the Nick Launches listing', async ({ page }) => {
+  await page.goto(`${BASE}/`);
+
+  await expect(page.getByRole('link', { name: 'Cuewise on Nick Launches' })).toHaveAttribute(
+    'href',
+    'https://nicklaunches.com/products/cuewise/'
+  );
+});
+
+test('the Nick Launches badge stays off other pages', async ({ page }) => {
+  await page.goto(`${BASE}/support/`);
+
+  await expect(page.getByRole('link', { name: 'Cuewise on Nick Launches' })).toHaveCount(0);
+});
