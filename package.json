@@ -31,6 +31,7 @@
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "husky": "^9.1.7",
+    "sharp": "catalog:",
     "tsx": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:"
