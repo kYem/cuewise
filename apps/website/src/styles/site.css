@@ -628,6 +628,13 @@ footer {
   font-size: 14px;
   color: rgba(255, 255, 255, 0.62);
 }
+.foot-badge {
+  display: inline-block;
+  margin-top: 20px;
+}
+.foot-badge img {
+  display: block;
+}
 .foot-cols {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -2,6 +2,7 @@
 import { FOOTER_COLUMNS } from '../lib/footer';
 
 const year = new Date().getFullYear();
+const isHome = Astro.url.pathname === '/';
 ---
 
 <footer>
@@ -10,6 +11,13 @@ const year = new Date().getFullYear();
       <div class="foot-brand">
         <a class="brand" href="/"><img src="/images/logo-mark-white.svg" alt="" /> Cuewise</a>
         <p class="foot-tagline">Turn every new tab into a meaningful moment.</p>
+        {
+          isHome && (
+            <a class="foot-badge" href="https://nicklaunches.com/products/cuewise/" target="_blank" rel="noopener">
+              <img src="/images/nick-launches-badge.png" alt="Cuewise on Nick Launches" width="160" height="37" loading="lazy" />
+            </a>
+          )
+        }
       </div>
       <nav class="foot-cols" aria-label="Footer">
         {
