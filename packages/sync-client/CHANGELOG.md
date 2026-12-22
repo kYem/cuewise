@@ -1,5 +1,16 @@
 # @cuewise/sync-client
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [29d7e06]
+- Updated dependencies [95a0fc1]
+- Updated dependencies [8fb6a64]
+- Updated dependencies [1855769]
+- Updated dependencies [1dd5f57]
+  - @cuewise/shared@1.32.0
+
 ## 0.3.4
 
 ### Patch Changes

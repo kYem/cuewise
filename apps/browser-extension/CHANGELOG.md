@@ -1,5 +1,43 @@
 # @cuewise/browser-extension
 
+## 1.32.0
+
+### Minor Changes
+
+- 29d7e06: New Drawn background: a calm illustrated landscape, drawn fresh each time and matched to your theme.
+- 95a0fc1: New Festive background theme with Christmas markets, snowy villages and New Year fireworks.
+- 4f108b6: The menu has a Help list, and a dot on it points to what's new after a notable update.
+- dfe9cd3: Hover a Resend email to mark it read or delete it.
+- 01dcd5c: Choose whether the inbox badge counts new mail or all unread mail, in Settings → Inbox.
+- efd58c2: Cmd/Ctrl+K now finds settings too, and Settings shows the shortcut in its search box.
+- c4e0c88: The Quotes page is now a compact list, with undo for hiding and deleting.
+- 97460e7: Settings → Inbox no longer lists emails; the Resend row names the inboxes that notify you.
+
+### Patch Changes
+
+- 8ad64d6: Resend and Notion offer a Sign in button that opens the renamed Account & Sync settings.
+- 19e6e3b: The break recall tag line now stays readable over bright background photos.
+- 9214a02: Simplify Insights with one card of today's figures, a days-first focus heatmap and plain empty states, and fix "View in Insights" on habit cards.
+- 865c52b: Reminders that came due while you were away open as a calm "Missed" card, or just the bell badge for interval nudges, instead of a pulsing alert.
+- 784c13c: Richer Glass now tints the new-tab icon buttons like the other buttons beside them.
+- cdb54ad: Keyboard focus and screen readers no longer reach the new-tab toolbar while it's faded out.
+- 74b609a: Mail, weather, Notion goals and the calendar catch up as soon as the network comes back.
+- a4bd28a: Every device now asks you to reconnect a refused inbox.
+- 8fb6a64: Notification sounds now use recorded instruments, and new mail plays a longer Arrival sound by default.
+- 380e570: Ticking a Notion task plays the tick before the task moves to completed.
+- 3732863: A Pomodoro timer that has never run shows its full length instead of 00:00.
+- f955f29: Each connected inbox keeps its line in the toolbar popup, and an empty Gmail shows its account address there and in the Inbox widget.
+- b454fed: The toolbar popup opens straight away on a loading frame, then fills in.
+- df10ac9: The toolbar popup appears sooner, before its styles and fonts finish loading.
+- e49c631: Deleting quotes another device already removed no longer shows a storage error.
+- 51ae845: A quote deleted just before closing the tab is no longer lost.
+- 1855769: The Collections tab matches the Quotes list, toasts fit the Glass theme, and bulk Delete only removes your own quotes.
+- ace46a8: The recovery code dialog highlights the group to retype, and its download names your account.
+- 2777397: The reminder card now stays readable over bright background photos.
+- 4b7ded4: Fixed a reminder's Mark done button sometimes ignoring a click.
+- 2abc201: The version link in Settings opens a plain-language list of what's new.
+- 1dd5f57: Every corner widget can switch sides in Settings › Home screen, and weather and inbox now start on the right.
+
 ## 1.31.0
 
 ### Minor Changes

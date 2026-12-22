@@ -1,5 +1,21 @@
 # @cuewise/api
 
+## 0.5.0
+
+### Minor Changes
+
+- 97460e7: Settings → Inbox no longer lists emails; the Resend row names the inboxes that notify you.
+
+### Patch Changes
+
+- a4bd28a: Every device now asks you to reconnect a refused inbox.
+- Updated dependencies [29d7e06]
+- Updated dependencies [95a0fc1]
+- Updated dependencies [8fb6a64]
+- Updated dependencies [1855769]
+- Updated dependencies [1dd5f57]
+  - @cuewise/shared@1.32.0
+
 ## 0.4.1
 
 ### Patch Changes

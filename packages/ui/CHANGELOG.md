@@ -1,5 +1,15 @@
 # @cuewise/ui
 
+## 1.32.0
+
+### Minor Changes
+
+- c4e0c88: The Quotes page is now a compact list, with undo for hiding and deleting.
+
+### Patch Changes
+
+- 1855769: The Collections tab matches the Quotes list, toasts fit the Glass theme, and bulk Delete only removes your own quotes.
+
 ## 1.30.0
 
 ### Patch Changes
