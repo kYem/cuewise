@@ -24,6 +24,7 @@ test.afterAll(() => {
 
 test.beforeEach(async () => {
   session = await launchExtension({ extensionDir });
+  await waitForFirstSeenMark(session.worker);
 });
 
 test.afterEach(async () => {
@@ -45,6 +46,14 @@ function gmailWatch(now: number, rows: [string, string, number][]) {
       to: GMAIL_ADDRESS,
     })),
   };
+}
+
+// On a fresh profile the worker marks mail as seen at startup, which would overwrite a seeded time.
+async function waitForFirstSeenMark(worker: Worker): Promise<void> {
+  await expect(async () => {
+    const stored = await worker.evaluate(() => chrome.storage.local.get('inboxWidgetSeenAt'));
+    expect(stored.inboxWidgetSeenAt).toBeDefined();
+  }).toPass({ timeout: 5_000 });
 }
 
 // Retried: a worker caught mid-startup has no chrome.storage yet.
