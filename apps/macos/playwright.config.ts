@@ -22,6 +22,8 @@ export default defineConfig({
   // from ~13s to over its 30s budget, failing on whatever step the clock ran out
   // on. Serial on CI trades ~15s of wall time for a deterministic suite.
   workers: process.env.CI ? 1 : undefined,
+  // csp.spec.ts walks every surface in one test and takes 17-27s on CI, too close to the 30s default.
+  timeout: 90_000,
   // A failed actionability check says only "waiting for element to be visible,
   // enabled and stable" — the trace's DOM snapshot is the only way to see which
   // check it was and what was on top of the element.
