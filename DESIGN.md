@@ -2,7 +2,7 @@
 
 Tokens and brand: `.claude/skills/cuewise-design`.
 
-Copy before inventing: popover and list → `InboxWidget`, settings row → `settings/ResendInboxRow`.
+Copy before inventing: popover and list → `packages/app/src/components/InboxWidget.tsx`, settings row → `packages/app/src/components/settings/ResendInboxRow.tsx`.
 
 ## Layout
 
