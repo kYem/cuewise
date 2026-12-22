@@ -208,6 +208,7 @@ export type InboxSoundType = (typeof INBOX_SOUND_IDS)[number];
 
 // Focus mode image categories for Unsplash backgrounds; order is the settings picker's order
 export const FOCUS_IMAGE_CATEGORY_IDS = [
+  'festive',
   'nature',
   'forest',
   'ocean',
