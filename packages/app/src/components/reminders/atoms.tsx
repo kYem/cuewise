@@ -87,6 +87,8 @@ export function ReminderCategoryCheck({
       title={actionLabel}
       className={cn(
         'flex-none inline-flex items-center justify-center rounded-full border-2 transition-all',
+        // Chrome drops the click if the pressed icon is swapped out before the mouse is released.
+        '[&_svg]:pointer-events-none',
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
         urgent || completed ? cn(styles.text, styles.border) : 'border-current'
       )}
