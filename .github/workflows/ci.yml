@@ -111,6 +111,7 @@ jobs:
       native: ${{ steps.filter.outputs.native }}
       macos_app: ${{ steps.filter.outputs.macos_app }}
       extension: ${{ steps.filter.outputs.extension }}
+      photos: ${{ steps.filter.outputs.photos }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,6 +143,11 @@ jobs:
             echo "extension=true" >> "$GITHUB_OUTPUT"
           else
             echo "extension=false" >> "$GITHUB_OUTPUT"
+          fi
+          if grep -qE '^(packages/app/src/utils/unsplash-catalog\.ts|scripts/check-photo-brightness\.mts)' <<< "$CHANGED"; then
+            echo "photos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "photos=false" >> "$GITHUB_OUTPUT"
           fi
 
   # Rust/Swift checks for the macOS Tauri app. Needs a macOS runner because the
@@ -325,8 +331,11 @@ jobs:
       - name: Run e2e
         run: pnpm --filter @cuewise/browser-extension e2e
 
+  # Measures only the photos a PR adds to the background catalog, so main never needs it.
   photos:
     name: Photo brightness
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result == 'failure' || needs.changes.outputs.photos == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -345,6 +354,9 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, to find the photos added since the base.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -359,4 +371,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Check brightness
-        run: node scripts/calibrate-photos.mts
+        run: pnpm photos:check

@@ -21,7 +21,8 @@
     "extension:local": "pnpm --filter @cuewise/browser-extension build:local",
     "release:extension": "pnpm --filter @cuewise/browser-extension build:store",
     "publish:chrome": "node scripts/publish-chrome.mts",
-    "release:status": "node scripts/release-status.mts"
+    "release:status": "node scripts/release-status.mts",
+    "photos:check": "node scripts/check-photo-brightness.mts"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:",
