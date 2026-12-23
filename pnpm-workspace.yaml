@@ -29,7 +29,10 @@ overrides:
   source-map-js@1: 1.2.2
   brace-expansion@5: 5.0.12
   launch-editor@2: 2.14.2
-  minimatch@10: 11.0.8
+  minimatch@10: 11.0.12
+  # node-html-parser and svgo pin older majors, which hold css-what and domutils on vulnerable versions.
+  css-select: 7.0.0
+  css-what: 8.1.0
   ws@8: 8.23.0
   terser@5: 5.51.3
   # rolldown's wasm binding drags in emnapi 2.0 betas, which pair with 1.x cores and crash astro check.
