@@ -14,6 +14,9 @@ minimumReleaseAge: 20160
 minimumReleaseAgeExclude:
   - typescript
   - '@typescript/*'
+  # Only this release skips the cooldown. It pins its @tsrs/* binaries to the same version.
+  - tsrs@7.1.0
+  - '@tsrs/*'
 
 # Force patched versions of transitive deps flagged by Dependabot. Major-scoped
 # so unrelated majors are untouched. All targets are >14 days old, so they clear
@@ -83,6 +86,7 @@ catalog:
   sharp: ^0.35.6
   tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
+  tsrs: 7.1.0
   turbo: ^2.11.14
   typescript: ^7.1.2
   vite: ^8.4.2
