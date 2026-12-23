@@ -17,9 +17,10 @@ async function openPad() {
 }
 
 // Radix defers a primary-button pointerdown outside until the click that completes it.
-function clickAway() {
+async function clickAway() {
   fireEvent.pointerDown(document.body, { button: 0 });
   fireEvent.click(document.body);
+  await act(async () => {});
 }
 
 /** Settles promises without advancing the clock, so the debounce can't satisfy an assertion. */
@@ -246,7 +247,7 @@ describe('NotesWidget', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Keep notes open' }));
     await settle();
-    clickAway();
+    await clickAway();
     expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
     fireEvent.keyDown(pad, { key: 'Escape' });
     expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
@@ -262,7 +263,7 @@ describe('NotesWidget', () => {
     render(<NotesWidget />);
     await openPad();
 
-    clickAway();
+    await clickAway();
 
     expect(screen.queryByRole('textbox', { name: 'Notes' })).not.toBeInTheDocument();
   });
@@ -273,7 +274,7 @@ describe('NotesWidget', () => {
 
     expect(await screen.findByRole('textbox', { name: 'Notes' })).toHaveValue('left open');
     expect(screen.getByRole('button', { name: 'Unpin notes' })).toBeInTheDocument();
-    clickAway();
+    await clickAway();
     expect(screen.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument();
   });
 

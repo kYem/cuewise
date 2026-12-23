@@ -15,7 +15,6 @@ minimumReleaseAgeExclude:
   - typescript
   - '@typescript/*'
 
-
 # Force patched versions of transitive deps flagged by Dependabot. Major-scoped
 # so unrelated majors are untouched. All targets are >14 days old, so they clear
 # the minimumReleaseAge cooldown above.
@@ -43,50 +42,49 @@ allowBuilds:
   workerd: true
 
 catalog:
-  '@astrojs/sitemap': ^3.7.6
-  '@biomejs/biome': ^2.6.8
-  '@changesets/cli': ^3.0.3
-  '@cloudflare/vitest-plugin': ^1.9.0
-  '@cloudflare/workers-types': ^5.20261123.1
-  '@commitlint/cli': ^21.2.4
-  '@commitlint/config-conventional': ^21.2.4
+  '@astrojs/sitemap': ^3.7.7
+  '@biomejs/biome': ^2.6.10
+  '@changesets/cli': ^3.1.0
+  '@cloudflare/vitest-plugin': ^1.11.1
+  '@cloudflare/workers-types': ^5.20261207.1
+  '@commitlint/cli': ^21.3.0
+  '@commitlint/config-conventional': ^21.3.0
   '@crxjs/vite-plugin': ^3.0.0
-  '@playwright/test': ^1.65.1
+  '@playwright/test': ^1.65.2
   '@tailwindcss/postcss': ^4.3.5
   '@testing-library/jest-dom': ^8.0.0
   '@testing-library/react': ^16.3.3
-  '@testing-library/user-event': ^14.6.13
-  '@types/chrome': ^0.3.7
-  '@types/node': ^26.6.6
-  '@types/react': ^19.3.0
+  '@testing-library/user-event': ^14.6.14
+  '@types/chrome': ^0.3.10
+  '@types/node': ^26.6.11
+  '@types/react': ^19.3.3
   '@types/react-dom': ^19.3.0
-  '@vitejs/plugin-react': ^6.3.0
-  '@vitest/coverage-istanbul': 5.1.1
-  '@vitest/coverage-v8': 5.1.1
-  '@vitest/ui': 5.1.1
-  astro: 7.4.13
-  autoprefixer: ^10.7.0
+  '@vitejs/plugin-react': ^6.3.1
+  '@vitest/coverage-istanbul': 5.1.2
+  '@vitest/coverage-v8': 5.1.2
+  '@vitest/ui': 5.1.2
+  astro: 7.4.14
+  autoprefixer: ^10.7.1
   clsx: ^2.1.1
   country-flag-icons: ^1.6.20
   date-fns: ^4.4.0
   fishery: ^2.4.0
   hono: ^4.13.20
-  jose: ^6.2.18
+  jose: ^6.3.1
   jsdom: ^31.0.1
-  lucide-react: ^1.77.0
-  postcss: ^8.5.33
+  lucide-react: ^1.89.0
+  postcss: ^8.5.34
   react: ^19.3.1
   react-dom: ^19.3.1
-  recharts: 3.11.0
-  sharp: ^0.35.5
-  tailwind-merge: ^3.7.1
+  recharts: 3.11.3
+  sharp: ^0.35.6
+  tailwind-merge: ^3.7.3
   tailwindcss: ^4.3.5
   tsx: ^4.23.15
-  turbo: ^2.11.13
-  typescript: ^7.0.2
-  vite: ^8.3.8
-  vitest: 5.1.1
-  wrangler: ^4.166.0
+  turbo: ^2.11.14
+  typescript: ^7.1.2
+  vite: ^8.4.2
+  vitest: 5.1.2
+  wrangler: ^4.172.1
   zod: ^4.6.7
   zustand: 5.1.0
-
