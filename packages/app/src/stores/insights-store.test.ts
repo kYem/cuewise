@@ -229,6 +229,25 @@ describe('Insights Store - Import Methods', () => {
       expect(result.imported.quotes).toBe(1);
     });
 
+    it('reads the sessions it merges into from inside the lock', async () => {
+      const heldWhenRead: boolean[] = [];
+      vi.mocked(storage.getPomodoroSessionsRaw).mockImplementation(async () => {
+        heldWhenRead.push(heldLocks.has('pomodoroSessions'));
+        return [];
+      });
+      vi.mocked(storage.setPomodoroSessionsRaw).mockResolvedValue({ success: true });
+      useInsightsStore.setState({
+        importValidation: createValidImportValidation({
+          pomodoroSessions: [pomodoroFactory.build({ id: 'new-s' })],
+        }),
+      });
+
+      const result = await useInsightsStore.getState().executeImport(DEFAULT_IMPORT_OPTIONS);
+
+      expect(heldWhenRead).toEqual([true]);
+      expect(result.imported.pomodoroSessions).toBe(1);
+    });
+
     // The backup's whole contract is faithfulness, and it was only ever mocked, never run.
     it('exports every stored item, including the ones this build cannot render', async () => {
       mockStorageWithData({ goals: [goalFactory.build({ id: 'g1' })] });

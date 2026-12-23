@@ -32,6 +32,8 @@ describe('App pomodoro countdown', () => {
     removeLockManager = installLockManagerMock();
     storage = getStorage();
     usePomodoroStore.getState().reset();
+    usePomodoroStore.setState({ sessionType: 'work', consecutiveWorkSessions: 0 });
+    useCelebrationStore.getState().dismiss();
   });
 
   afterEach(async () => {
@@ -73,8 +75,6 @@ describe('App pomodoro countdown', () => {
     async (page) => {
       usePomodoroStore.setState({
         status: 'running',
-        sessionType: 'work',
-        consecutiveWorkSessions: 0,
         currentSessionId: 'expired',
         timeRemaining: 60,
         totalTime: 25 * 60,

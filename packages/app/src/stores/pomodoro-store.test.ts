@@ -464,7 +464,6 @@ describe('completeSession celebration trigger', () => {
     celebrateMock.mockClear();
     vi.mocked(storage.getSettings).mockResolvedValue(defaultSettings);
     vi.mocked(storage.readSettings).mockResolvedValue(settingsRead(defaultSettings));
-    // addPomodoroSession returns Promise<StorageResult> = { success: boolean }.
     vi.mocked(storage.addPomodoroSession).mockResolvedValue({ success: true });
   });
 

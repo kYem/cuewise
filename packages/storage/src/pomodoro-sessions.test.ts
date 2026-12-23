@@ -30,6 +30,19 @@ describe('addPomodoroSession', () => {
     await expect(getPomodoroSessions()).resolves.toEqual([session]);
   });
 
+  it('keeps a stored row this build cannot validate', async () => {
+    const newerRow = { ...pomodoroFactory.build(), type: 'nap' };
+    const { store, areas } = recordingStore({
+      local: { [STORAGE_KEYS.POMODORO_SESSIONS]: [newerRow] },
+    });
+    configurePlatform({ storage: store });
+    const session = pomodoroFactory.build();
+
+    await addPomodoroSession(session);
+
+    expect(areas.local[STORAGE_KEYS.POMODORO_SESSIONS]).toEqual([newerRow, session]);
+  });
+
   it('does not write over a list it could not read', async () => {
     const stored = pomodoroFactory.buildList(2);
     const { store, areas } = recordingStore({
