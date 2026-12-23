@@ -62,6 +62,17 @@ export function cancellableGmailHost() {
   };
 }
 
+/** A host whose connect() hears back from Google, then waits on the profile fetch. */
+export function approvedGmailHost() {
+  return {
+    ...cancellableGmailHost(),
+    connect: vi.fn<GmailInboxHost['connect']>((onApproved) => {
+      onApproved?.();
+      return new Promise(() => {});
+    }),
+  };
+}
+
 export const connectedAccount: GmailAccount = { email: GMAIL_EMAIL, needsReconnect: false };
 
 export function renderGmailInboxSection(host: GmailInboxHost) {

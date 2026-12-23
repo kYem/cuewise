@@ -32,7 +32,7 @@ export interface GmailAccount {
 export interface GmailInboxHost {
   account(): Promise<GmailAccount | null>;
   /** Call straight from the click: it may open a browser permission prompt first. */
-  connect(): Promise<GmailConnectResult>;
+  connect(onApproved?: () => void): Promise<GmailConnectResult>;
   disconnect(): Promise<void>;
   /** Newest unread inbox mail; `reauth` only once, then not-connected until reconnected. */
   listUnread(): Promise<InboxFeed>;
@@ -208,12 +208,12 @@ export function createGmailInboxHost(deps: GmailInboxHostDeps): GmailInboxHost {
     account: readAccount,
     ...(cancel === undefined ? {} : { cancel }),
 
-    async connect() {
+    async connect(onApproved) {
       try {
         if (!(await deps.auth.requestAccess())) {
           return 'declined';
         }
-        await deps.auth.token(true);
+        await deps.auth.token(true, onApproved);
         const profile = profileSchema.parse(await get(`${GMAIL_API}/profile`));
         const account: GmailAccount = { email: profile.emailAddress, needsReconnect: false };
         await storage().set(ACCOUNT_KEY, account, 'local');

@@ -23,7 +23,7 @@ describe('Gmail connect', () => {
 
     await host.connect();
 
-    expect(auth.token).toHaveBeenCalledWith(true);
+    expect(auth.token).toHaveBeenCalledWith(true, undefined);
   });
 
   it('reads a closed consent window as declined', async () => {

@@ -1,3 +1,4 @@
+import { logger } from '@cuewise/shared';
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-shell';
 import { isCommandError } from './command-error';
@@ -7,20 +8,24 @@ import { OAuthCancelledError } from './oauth-driver';
 export interface LoopbackOAuth {
   /**
    * Opens the URL `buildStartUrl` makes for the loopback redirect URI and resolves with the
-   * callback's query. Rejects OAuthCancelledError after cancel(), or on timeout.
+   * callback's query. Rejects OAuthCancelledError once `signal` aborts, after cancel(), or on timeout.
    */
-  authorize(buildStartUrl: (redirectUri: string) => string): Promise<URLSearchParams>;
+  authorize(
+    buildStartUrl: (redirectUri: string) => string,
+    signal?: AbortSignal
+  ): Promise<URLSearchParams>;
   cancel(): void;
 }
 
 export function createTauriLoopbackOAuth(): LoopbackOAuth {
-  // Latched, since a cancel while the port is still binding has no listener to drop yet.
-  let cancelled = false;
   return {
-    async authorize(buildStartUrl) {
-      cancelled = false;
+    async authorize(buildStartUrl, signal) {
+      if (signal?.aborted) {
+        throw new OAuthCancelledError();
+      }
       const port = await invoke<number>('oauth_loopback_listen');
-      if (cancelled) {
+      // A cancel while the port was binding found no listener to drop.
+      if (signal?.aborted) {
         await invoke('oauth_loopback_cancel');
         throw new OAuthCancelledError();
       }
@@ -45,8 +50,9 @@ export function createTauriLoopbackOAuth(): LoopbackOAuth {
       }
     },
     cancel() {
-      cancelled = true;
-      invoke('oauth_loopback_cancel').catch(() => {});
+      invoke('oauth_loopback_cancel').catch((error: unknown) => {
+        logger.warn('Could not cancel the Gmail sign-in listener', { error });
+      });
     },
   };
 }

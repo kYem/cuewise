@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inboxNeedsReauth } from '../../inbox/inbox-watcher';
 import {
+  approvedGmailHost,
   cancellableGmailHost,
   connectedAccount,
   fakeGmailHost,
@@ -121,6 +122,25 @@ describe('Gmail row in Settings › Inbox', () => {
 
     expect(host.cancel).toHaveBeenCalledOnce();
     expect(await screen.findByRole('button', { name: 'Connect Gmail' })).toBeEnabled();
+  });
+
+  it('hides Cancel once Google sends the user back', async () => {
+    renderGmailInboxSection(approvedGmailHost());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Connect Gmail' })).toBeDisabled();
+  });
+
+  it('cancels a sign-in left waiting when Settings closes', async () => {
+    const host = cancellableGmailHost();
+    const { unmount } = renderGmailInboxSection(host);
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
+
+    unmount();
+
+    expect(host.cancel).toHaveBeenCalledOnce();
   });
 
   it('offers no Cancel when the host cannot cancel a sign-in', async () => {

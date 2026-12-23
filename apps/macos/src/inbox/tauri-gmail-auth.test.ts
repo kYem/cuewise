@@ -1,5 +1,5 @@
 import { GmailAuthRequiredError, GmailConsentDeclinedError } from '@cuewise/app';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { OAuthCancelledError } from '../platform/oauth-driver';
 import {
   fakeKeychain,
@@ -8,6 +8,7 @@ import {
   REDIRECT_URI,
   REFRESH_TOKEN_KEY,
   tauriGmailAuth,
+  waitingLoopback,
 } from './__fixtures__/tauri-gmail-auth.fixtures';
 
 describe('Gmail sign-in on the Mac', () => {
@@ -89,12 +90,42 @@ describe('Gmail sign-in on the Mac', () => {
     await expect(auth.token(true)).rejects.toBeInstanceOf(GmailConsentDeclinedError);
   });
 
-  it('passes cancel through to the waiting browser sign-in', () => {
+  it('cancels a sign-in waiting on the browser', async () => {
+    const { auth, loopback } = tauriGmailAuth({ loopback: waitingLoopback() });
+    const flow = auth.token(true);
+    await vi.waitFor(() => expect(loopback.startUrls).toHaveLength(1));
+
+    auth.cancel?.();
+
+    await expect(flow).rejects.toBeInstanceOf(GmailConsentDeclinedError);
+  });
+
+  it('opens no browser when cancelled while the saved sign-in is checked', async () => {
+    let answer: (secret: string | null) => void = () => {};
+    const keychain = fakeKeychain();
+    keychain.get.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const { auth, loopback } = tauriGmailAuth({ keychain, loopback: waitingLoopback() });
+    const flow = auth.token(true);
+
+    auth.cancel?.();
+    answer(null);
+
+    await expect(flow).rejects.toBeInstanceOf(GmailConsentDeclinedError);
+    expect(loopback.startUrls).toHaveLength(0);
+  });
+
+  it('finishes connecting when cancelled after Google sent the user back', async () => {
+    const { auth } = tauriGmailAuth();
+
+    await expect(auth.token(true, () => auth.cancel?.())).resolves.toBe('access-1');
+  });
+
+  it('ignores cancel when no sign-in is waiting', () => {
     const { auth, loopback } = tauriGmailAuth();
 
     auth.cancel?.();
 
-    expect(loopback.loopback.cancel).toHaveBeenCalledOnce();
+    expect(loopback.loopback.cancel).not.toHaveBeenCalled();
   });
 });
 

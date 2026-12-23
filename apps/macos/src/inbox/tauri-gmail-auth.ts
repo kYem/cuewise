@@ -40,6 +40,7 @@ export interface TauriGmailAuthDeps {
 export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
   const now = deps.now ?? Date.now;
   let cached: { token: string; expiresAt: number } | null = null;
+  let pending: AbortController | null = null;
 
   async function requestToken(params: Record<string, string>): Promise<TokenResult> {
     const response = await deps.fetchFn(TOKEN_URL, {
@@ -78,7 +79,19 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
     throw new Error(`Google refused to refresh the Gmail token: ${result.error}`);
   }
 
-  async function signIn(): Promise<string> {
+  /** A cached or refreshed token, or `null` when only the user can grant one. */
+  async function silentToken(): Promise<string | null> {
+    if (cached !== null && cached.expiresAt - EXPIRY_MARGIN_MS > now()) {
+      return cached.token;
+    }
+    const stored = await deps.keychain.get(REFRESH_TOKEN_KEY);
+    return stored === null ? null : refresh(stored);
+  }
+
+  async function signIn(signal: AbortSignal, onApproved?: () => void): Promise<string> {
+    if (signal.aborted) {
+      throw new GmailConsentDeclinedError('Sign-in cancelled');
+    }
     const verifier = generateCodeVerifier();
     const challenge = await computeCodeChallenge(verifier);
     const state = generateCodeVerifier();
@@ -101,13 +114,15 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
           prompt: 'consent',
         }).toString();
         return url.toString();
-      });
+      }, signal);
     } catch (error) {
       if (error instanceof OAuthCancelledError) {
         throw new GmailConsentDeclinedError('Sign-in cancelled');
       }
       throw error;
     }
+    pending = null;
+    onApproved?.();
     if (callback.get('state') !== state) {
       throw new Error('Google sign-in came back with a different state');
     }
@@ -142,19 +157,23 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
 
   return {
     requestAccess: async () => true,
-    async token(interactive) {
-      if (cached !== null && cached.expiresAt - EXPIRY_MARGIN_MS > now()) {
-        return cached.token;
-      }
-      const stored = await deps.keychain.get(REFRESH_TOKEN_KEY);
-      const refreshed = stored === null ? null : await refresh(stored);
-      if (refreshed !== null) {
-        return refreshed;
-      }
+    async token(interactive, onApproved) {
       if (!interactive) {
-        throw new GmailAuthRequiredError('No Gmail grant on this Mac');
+        const silent = await silentToken();
+        if (silent === null) {
+          throw new GmailAuthRequiredError('No Gmail grant on this Mac');
+        }
+        return silent;
       }
-      return signIn();
+      const attempt = new AbortController();
+      pending = attempt;
+      try {
+        return (await silentToken()) ?? (await signIn(attempt.signal, onApproved));
+      } finally {
+        if (pending === attempt) {
+          pending = null;
+        }
+      }
     },
     async forget(token) {
       if (cached?.token === token) {
@@ -165,6 +184,12 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
       cached = null;
       await deps.keychain.delete(REFRESH_TOKEN_KEY);
     },
-    cancel: () => deps.loopback.cancel(),
+    cancel() {
+      if (pending === null) {
+        return;
+      }
+      pending.abort();
+      deps.loopback.cancel();
+    },
   };
 }

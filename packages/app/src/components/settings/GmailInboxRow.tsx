@@ -51,7 +51,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
 }) => {
   const [view, setView] = useState<GmailView>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
-  const [busy, setBusy] = useState<'connecting' | 'disconnecting' | null>(null);
+  const [busy, setBusy] = useState<'connecting' | 'finishing' | 'disconnecting' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const disconnectRef = useRef<HTMLButtonElement>(null);
   const focusDisconnect = useRef(false);
@@ -112,7 +112,7 @@ export const GmailInboxRow: React.FC<{ host: GmailInboxHost; filter: string }> =
     setBusy('connecting');
     setProblem(null);
     connectPending.current = true;
-    const result = await host.connect().catch(() => 'failed' as const);
+    const result = await host.connect(() => setBusy('finishing')).catch(() => 'failed' as const);
     connectPending.current = false;
     setBusy(null);
     if (result === 'connected') {

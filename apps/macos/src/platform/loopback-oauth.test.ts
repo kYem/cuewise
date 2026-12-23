@@ -94,10 +94,10 @@ describe('loopback OAuth', () => {
       () => new Promise(() => {}),
       () => new Promise((resolve) => (bound = resolve))
     );
-    const oauth = createTauriLoopbackOAuth();
-    const flow = oauth.authorize(() => 'https://idp.test/');
+    const attempt = new AbortController();
+    const flow = createTauriLoopbackOAuth().authorize(() => 'https://idp.test/', attempt.signal);
 
-    oauth.cancel();
+    attempt.abort();
     bound(52100);
 
     await expect(flow).rejects.toBeInstanceOf(OAuthCancelledError);

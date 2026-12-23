@@ -2,6 +2,7 @@ import { GMAIL_METADATA_SCOPE } from '@cuewise/app';
 import { vi } from 'vitest';
 import type { SecretStore } from '../../platform/keychain';
 import type { LoopbackOAuth } from '../../platform/loopback-oauth';
+import { OAuthCancelledError } from '../../platform/oauth-driver';
 import { createTauriGmailAuth } from '../tauri-gmail-auth';
 
 export const REDIRECT_URI = 'http://127.0.0.1:52100';
@@ -47,6 +48,23 @@ export function fakeLoopback(callback: Callback = { code: 'code-1', scope: GMAIL
   return { loopback, startUrls };
 }
 
+/** Waits on the browser until `cancel` or the attempt's signal ends it. */
+export function waitingLoopback() {
+  const startUrls: URL[] = [];
+  let release: () => void = () => {};
+  const loopback = {
+    authorize(buildStartUrl: (redirectUri: string) => string, signal?: AbortSignal) {
+      startUrls.push(new URL(buildStartUrl(REDIRECT_URI)));
+      return new Promise<URLSearchParams>((_, reject) => {
+        release = () => reject(new OAuthCancelledError());
+        signal?.addEventListener('abort', release);
+      });
+    },
+    cancel: vi.fn<LoopbackOAuth['cancel']>(() => release()),
+  } satisfies LoopbackOAuth;
+  return { loopback, startUrls };
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status });
 }
@@ -74,7 +92,7 @@ export function fakeTokenEndpoint(...answers: Array<{ status: number; body: unkn
 export function tauriGmailAuth(
   options: {
     keychain?: ReturnType<typeof fakeKeychain>;
-    loopback?: ReturnType<typeof fakeLoopback>;
+    loopback?: ReturnType<typeof fakeLoopback> | ReturnType<typeof waitingLoopback>;
     tokens?: ReturnType<typeof fakeTokenEndpoint>;
     now?: () => number;
   } = {}

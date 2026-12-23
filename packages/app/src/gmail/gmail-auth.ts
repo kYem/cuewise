@@ -15,8 +15,9 @@ export interface GmailAuth {
   /**
    * A token for `gmail.metadata`. `interactive` only from a click. Rejects
    * GmailAuthRequiredError when no grant is left, GmailConsentDeclinedError on a "no".
+   * `onApproved` runs once Google sends the user back; `cancel` no longer applies after it.
    */
-  token(interactive: boolean): Promise<string>;
+  token(interactive: boolean, onApproved?: () => void): Promise<string>;
   /** Drops a cached token so the next call mints a fresh one. */
   forget(token: string): Promise<void>;
   /** Deletes a grant the host stores itself, on disconnect. */
