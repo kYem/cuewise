@@ -1,11 +1,13 @@
 ---
 import { getImage } from 'astro:assets';
 import drawnShot from '../../assets/blog/festive/drawn.webp';
+import festiveShot from '../../assets/blog/festive/festive.webp';
 import insightsShot from '../../assets/blog/festive/insights.webp';
 import Base from '../../layouts/Base.astro';
 import { SITE } from '../../lib/site';
 
 const drawn = await getImage({ src: drawnShot, format: 'webp', width: 1440 });
+const festive = await getImage({ src: festiveShot, format: 'webp', width: 1440 });
 const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440 });
 ---
 
@@ -28,6 +30,10 @@ const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440
         <p class="post-meta">December 23, 2026 · The Cuewise team</p>
       </div>
     </section>
+
+    <figure class="post-hero-shot reveal">
+      <img src={festive.src} alt="The Cuewise new tab with Today's Focus and a quote over the lit-up Christmas market on Riga's Dome Square at night" width={festive.attributes.width} height={festive.attributes.height} />
+    </figure>
 
     <section class="section-pad">
       <div class="wrap">
@@ -101,6 +107,13 @@ const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440
     color: rgba(255, 255, 255, 0.55);
   }
 
+  .post-hero-shot {
+    max-width: 1100px;
+    margin: 48px auto 0;
+    padding: 0 24px;
+  }
+
+  .post-hero-shot img,
   .post-inline img {
     display: block;
     width: 100%;
