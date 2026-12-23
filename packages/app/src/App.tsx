@@ -1,7 +1,7 @@
 import { logger } from '@cuewise/shared';
 import { ToastContainer } from '@cuewise/ui';
 import { Coffee } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundCredit } from './components/BackgroundCredit';
 import { ConceptsPage } from './components/ConceptsPage';
 import { CelebrationOverlay } from './components/celebration/CelebrationOverlay';
@@ -64,12 +64,12 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
   // are claimed before the first await, so a newer id means asked for later, not landed later.
   const nextRequestRef = useRef(0);
   const appliedRequestRef = useRef(0);
-  const applyBackground = (requestId: number, url: string | null): void => {
+  const applyBackground = useCallback((requestId: number, url: string | null): void => {
     if (requestId > appliedRequestRef.current) {
       appliedRequestRef.current = requestId;
       setBackgroundImage(url);
     }
-  };
+  }, []);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [isRefreshingBackground, setIsRefreshingBackground] = useState(false);
   const customBackground = useBackgroundStore((s) => s.customBackground);
@@ -198,6 +198,7 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
     settings.theme,
     customBackground,
     isCustomBackgroundLoaded,
+    applyBackground,
   ]);
 
   const handleRefreshBackground = async () => {

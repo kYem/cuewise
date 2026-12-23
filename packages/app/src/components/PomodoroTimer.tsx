@@ -217,12 +217,11 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     initSounds();
   }, [initialize, initGoals, initSounds]);
 
+  const { pomodoroMusicEnabled, pomodoroMusicAutoStart, pomodoroMusicPlayDuringBreaks } = settings;
+
   // Unified sound management (ambient + YouTube via sounds-store)
   // The sounds-store handles leader election and cross-tab sync internally
   useEffect(() => {
-    const { pomodoroMusicEnabled, pomodoroMusicAutoStart, pomodoroMusicPlayDuringBreaks } =
-      settings;
-
     // Skip if sounds feature is disabled or auto-start is off
     if (!pomodoroMusicEnabled || !pomodoroMusicAutoStart) {
       return;
@@ -262,9 +261,9 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     sessionType,
     activeSource,
     isSoundsLeader,
-    settings.pomodoroMusicEnabled,
-    settings.pomodoroMusicAutoStart,
-    settings.pomodoroMusicPlayDuringBreaks,
+    pomodoroMusicEnabled,
+    pomodoroMusicAutoStart,
+    pomodoroMusicPlayDuringBreaks,
     resumeSounds,
     pauseSounds,
     stopSounds,

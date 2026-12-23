@@ -87,12 +87,11 @@ export class TauriScheduler implements SchedulerHost {
     // immediately if disposed before it arrives) so onFire stays synchronous.
     let unlisten: (() => void) | null = null;
     let disposed = false;
-    listen<string>('scheduler://fire', async (event) => {
-      try {
-        await handler(event.payload);
-      } catch (error) {
-        logger.error('Scheduler onFire handler failed', error);
-      }
+    const deliver = async (id: string): Promise<void> => handler(id);
+    listen<string>('scheduler://fire', (event) => {
+      deliver(event.payload).catch((error: unknown) =>
+        logger.error('Scheduler onFire handler failed', error)
+      );
     })
       .then((fn) => {
         if (disposed) {

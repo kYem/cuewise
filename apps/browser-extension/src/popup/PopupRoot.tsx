@@ -1,6 +1,6 @@
 import { logger } from '@cuewise/shared';
 import type React from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type CaptureDraft, draftHasContent } from '../capture/capture-draft';
 import { CapturePopup } from './CapturePopup';
 import { type CapturePopupApi, chromeCapturePopupApi } from './capture-popup-api';
@@ -16,10 +16,10 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi; localBuild?: LocalBuil
   const [overviewMounted, setOverviewMounted] = useState(false);
   const latest = useRef<CaptureDraft>({ kind: 'concept', text: '', pageUrl: '' });
 
-  const showOverview = () => {
+  const showOverview = useCallback(() => {
     setOverviewMounted(true);
     setView('overview');
-  };
+  }, []);
 
   // Forgets the stored draft, or every later click on this tab would reopen the form.
   const back = (draft: CaptureDraft | null) => {
@@ -47,7 +47,7 @@ export const PopupRoot: React.FC<{ api?: CapturePopupApi; localBuild?: LocalBuil
         logger.error('Could not load the capture draft', error);
         showOverview();
       });
-  }, [api]);
+  }, [api, showOverview]);
 
   // Keeps edits made before Back, so returning to the form resumes them.
   const captureApi = useMemo<CapturePopupApi>(

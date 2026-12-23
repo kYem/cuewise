@@ -15,7 +15,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useShortcutAction } from '../shortcuts/ShortcutProvider';
 import { useQuoteStore } from '../stores/quote-store';
@@ -25,6 +25,12 @@ import { AuthorTicker } from './AuthorTicker';
 import { CategoryFilter } from './CategoryFilter';
 import { CategoryTicker } from './CategoryTicker';
 import { ErrorFallback } from './ErrorFallback';
+
+function logFailure(action: () => Promise<void>, message: string): () => void {
+  return () => {
+    action().catch((error: unknown) => logger.error(message, error));
+  };
+}
 
 interface QuoteDisplayProps {
   onManualRefresh?: () => void;
@@ -122,6 +128,8 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
     setTimeRemaining(quoteChangeInterval); // Reset countdown on manual refresh
     onManualRefresh?.();
   };
+  const showNewQuote = logFailure(handleRefreshClick, 'Could not refresh the quote');
+  const showNewQuoteFromKey = useEffectEvent(showNewQuote);
 
   // Space goes through the click handler, not refreshQuote: skipping onManualRefresh
   // would leave the auto-rotation timer running and overwrite the quote just asked for.
@@ -136,13 +144,11 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
         return;
       }
       e.preventDefault();
-      handleRefreshClick().catch((error: unknown) =>
-        logger.error('Could not refresh the quote', error)
-      );
+      showNewQuoteFromKey();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [enableSpaceShortcut, error, isLoading, currentQuote, handleRefreshClick]);
+  }, [enableSpaceShortcut, error, isLoading, currentQuote]);
 
   const quoteOnScreen = enableSpaceShortcut && !error && !isLoading && currentQuote;
   useShortcutAction('quote.next', quoteOnScreen ? handleRefreshClick : null);
@@ -359,7 +365,9 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
       <div className={cn('flex items-center justify-center gap-2', isBottom ? 'mt-2' : 'mt-4')}>
         <button
           type="button"
-          onClick={releaseFocusOnPointer(handleGoBack)}
+          onClick={releaseFocusOnPointer(
+            logFailure(handleGoBack, 'Could not show the previous quote')
+          )}
           disabled={!canGoBack()}
           className={cn(
             'p-2 rounded-full transition-all',
@@ -374,7 +382,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
 
         <button
           type="button"
-          onClick={releaseFocusOnPointer(handleRefreshClick)}
+          onClick={releaseFocusOnPointer(showNewQuote)}
           className="relative p-2.5 bg-surface/60 text-primary rounded-full hover:bg-surface hover:scale-105 transition-all overflow-hidden"
           title="New quote"
         >
@@ -412,7 +420,9 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
 
         <button
           type="button"
-          onClick={releaseFocusOnPointer(handleGoForward)}
+          onClick={releaseFocusOnPointer(
+            logFailure(handleGoForward, 'Could not show the next quote')
+          )}
           disabled={!canGoForward()}
           className={cn(
             'p-2 rounded-full transition-all',

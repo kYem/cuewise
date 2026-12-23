@@ -27,7 +27,7 @@ import { type InboxAction, logger, type Reminder } from '@cuewise/shared';
 import { getReminders } from '@cuewise/storage';
 import { AlarmClock, CircleCheck, Plus, RefreshCw, Settings } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 const SHOWN_EACH = 3;
 
@@ -42,6 +42,15 @@ interface Snoozed {
   id: string;
   text: string;
   until: string;
+}
+
+function markSeen(seen: number | null, latest: InboxWidgetEntry[]): void {
+  if (seen === null) {
+    return;
+  }
+  markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
+    logger.warn('Could not mark the mail seen', { cause });
+  });
 }
 
 type Load = 'loading' | 'ready' | 'failed';
@@ -73,15 +82,6 @@ export const ToolbarOverview: React.FC<{
   const [checking, setChecking] = useState(false);
   const firstSeen = useRef<number | null>(null);
 
-  const markSeen = (seen: number | null, latest: InboxWidgetEntry[]) => {
-    if (seen === null) {
-      return;
-    }
-    markInboxSeen(Math.max(seen, newestReceivedAt(latest))).catch((cause: unknown) => {
-      logger.warn('Could not mark the mail seen', { cause });
-    });
-  };
-
   const reloadInbox = () => {
     readInboxWidget()
       .then((latest) => {
@@ -108,6 +108,7 @@ export const ToolbarOverview: React.FC<{
         reloadInbox();
       });
   };
+  const finishPendingCheck = useEffectEvent(checkNow);
 
   useEffect(() => {
     initializePrompts()
@@ -131,7 +132,7 @@ export const ToolbarOverview: React.FC<{
         setSeenAt(seen ?? Number.POSITIVE_INFINITY);
         markSeen(seen, latest);
         if (latest.some((entry) => entry.status === 'watching' && entry.checking)) {
-          checkNow();
+          finishPendingCheck();
         }
       })
       .catch((cause: unknown) => {
