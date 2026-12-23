@@ -145,6 +145,25 @@ mod tests {
     }
 
     #[test]
+    fn serves_the_callback_after_a_connection_that_sends_nothing() {
+        tauri::async_runtime::block_on(async {
+            let state = LoopbackState::default();
+            let port = listen(&state).await.unwrap();
+
+            let (waited, callback) = tokio::join!(wait(&state), async {
+                let idle = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+                    .await
+                    .unwrap();
+                drop(idle);
+                request(port, "GET /?state=s&code=c HTTP/1.1\r\n\r\n").await
+            });
+
+            assert!(callback.starts_with("HTTP/1.1 200"));
+            assert_eq!(waited.unwrap(), "state=s&code=c");
+        });
+    }
+
+    #[test]
     fn answers_a_stray_request_with_404_then_serves_the_callback() {
         tauri::async_runtime::block_on(async {
             let state = LoopbackState::default();
