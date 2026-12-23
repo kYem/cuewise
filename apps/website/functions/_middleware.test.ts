@@ -202,6 +202,25 @@ describe('onRequest', () => {
     expect(response.headers.get('Location')).toBe('https://cuewise.app/privacy/?ref=newsletter');
   });
 
+  it('301-redirects the production pages.dev host to cuewise.app, preserving path and query', async () => {
+    const response = await onRequest({
+      request: new Request('https://cuewise.pages.dev/momentum-alternatives/?ref=search'),
+      next: () => Promise.resolve(makeUpstreamResponse()),
+    });
+    expect(response.status).toBe(301);
+    expect(response.headers.get('Location')).toBe(
+      'https://cuewise.app/momentum-alternatives/?ref=search'
+    );
+  });
+
+  it('serves a branch preview on pages.dev without redirecting', async () => {
+    const response = await onRequest({
+      request: new Request('https://my-branch.cuewise.pages.dev/'),
+      next: () => Promise.resolve(makeUpstreamResponse()),
+    });
+    expect(response.status).toBe(200);
+  });
+
   it('never renders the mirrored page when redirecting www', async () => {
     let originInvoked = false;
     const response = await onRequest({
