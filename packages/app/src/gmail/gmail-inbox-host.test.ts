@@ -26,6 +26,15 @@ describe('Gmail connect', () => {
     expect(auth.token).toHaveBeenCalledWith(true, undefined);
   });
 
+  it('tells the sign-in whom to call once Google sends the user back', async () => {
+    const { host, auth } = await gmailHost([], { connected: false });
+    const onApproved = vi.fn();
+
+    await host.connect(onApproved);
+
+    expect(auth.token).toHaveBeenCalledWith(true, onApproved);
+  });
+
   it('reads a closed consent window as declined', async () => {
     const auth = fakeAuth({
       token: vi.fn(async () => {

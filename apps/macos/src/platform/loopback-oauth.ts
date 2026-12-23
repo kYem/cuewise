@@ -8,7 +8,8 @@ import { OAuthCancelledError } from './oauth-driver';
 export interface LoopbackOAuth {
   /**
    * Opens the URL `buildStartUrl` makes for the loopback redirect URI and resolves with the
-   * callback's query. Rejects OAuthCancelledError once `signal` aborts, after cancel(), or on timeout.
+   * callback's query. Rejects OAuthCancelledError after cancel() or on timeout; an aborted
+   * `signal` only stops the browser opening.
    */
   authorize(
     buildStartUrl: (redirectUri: string) => string,

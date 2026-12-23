@@ -98,17 +98,14 @@ describe('Gmail sign-in on the Mac', () => {
     auth.cancel?.();
 
     await expect(flow).rejects.toBeInstanceOf(GmailConsentDeclinedError);
+    expect(loopback.loopback.cancel).toHaveBeenCalledOnce();
   });
 
-  it('opens no browser when cancelled while the saved sign-in is checked', async () => {
-    let answer: (secret: string | null) => void = () => {};
-    const keychain = fakeKeychain();
-    keychain.get.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    const { auth, loopback } = tauriGmailAuth({ keychain, loopback: waitingLoopback() });
+  it('opens no browser when cancelled before it opens', async () => {
+    const { auth, loopback } = tauriGmailAuth({ loopback: waitingLoopback() });
     const flow = auth.token(true);
 
     auth.cancel?.();
-    answer(null);
 
     await expect(flow).rejects.toBeInstanceOf(GmailConsentDeclinedError);
     expect(loopback.startUrls).toHaveLength(0);
@@ -173,13 +170,13 @@ describe('Gmail tokens on the Mac', () => {
     expect(keychain.store.has(REFRESH_TOKEN_KEY)).toBe(false);
   });
 
-  it('signs in again from a click after Google dropped the grant', async () => {
+  it('asks Google again from a click even while the stored grant still refreshes', async () => {
     const { auth, loopback } = tauriGmailAuth({
       keychain: fakeKeychain({ [REFRESH_TOKEN_KEY]: 'refresh-old' }),
-      tokens: fakeTokenEndpoint({ status: 400, body: { error: 'invalid_grant' } }),
     });
 
-    await expect(auth.token(true)).resolves.toBe('access-1');
+    await auth.token(true);
+
     expect(loopback.startUrls).toHaveLength(1);
   });
 
@@ -191,16 +188,6 @@ describe('Gmail tokens on the Mac', () => {
 
     await expect(auth.token(false)).rejects.toThrow('503');
     expect(keychain.store.get(REFRESH_TOKEN_KEY)).toBe('refresh-old');
-  });
-
-  it('does not open the browser from a click during a Google outage', async () => {
-    const { auth, loopback } = tauriGmailAuth({
-      keychain: fakeKeychain({ [REFRESH_TOKEN_KEY]: 'refresh-old' }),
-      tokens: fakeTokenEndpoint({ status: 503, body: {} }),
-    });
-
-    await expect(auth.token(true)).rejects.toThrow('503');
-    expect(loopback.startUrls).toHaveLength(0);
   });
 
   it('mints a fresh token after forgetting the cached one', async () => {

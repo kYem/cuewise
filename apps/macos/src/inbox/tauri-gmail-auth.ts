@@ -79,15 +79,6 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
     throw new Error(`Google refused to refresh the Gmail token: ${result.error}`);
   }
 
-  /** A cached or refreshed token, or `null` when only the user can grant one. */
-  async function silentToken(): Promise<string | null> {
-    if (cached !== null && cached.expiresAt - EXPIRY_MARGIN_MS > now()) {
-      return cached.token;
-    }
-    const stored = await deps.keychain.get(REFRESH_TOKEN_KEY);
-    return stored === null ? null : refresh(stored);
-  }
-
   async function signIn(signal: AbortSignal, onApproved?: () => void): Promise<string> {
     if (signal.aborted) {
       throw new GmailConsentDeclinedError('Sign-in cancelled');
@@ -159,16 +150,21 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
     requestAccess: async () => true,
     async token(interactive, onApproved) {
       if (!interactive) {
-        const silent = await silentToken();
-        if (silent === null) {
+        if (cached !== null && cached.expiresAt - EXPIRY_MARGIN_MS > now()) {
+          return cached.token;
+        }
+        const stored = await deps.keychain.get(REFRESH_TOKEN_KEY);
+        const refreshed = stored === null ? null : await refresh(stored);
+        if (refreshed === null) {
           throw new GmailAuthRequiredError('No Gmail grant on this Mac');
         }
-        return silent;
+        return refreshed;
       }
+      // A click always asks Google again: the stored grant may be the one Gmail just refused.
       const attempt = new AbortController();
       pending = attempt;
       try {
-        return (await silentToken()) ?? (await signIn(attempt.signal, onApproved));
+        return await signIn(attempt.signal, onApproved);
       } finally {
         if (pending === attempt) {
           pending = null;

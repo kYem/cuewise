@@ -1,26 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const invokeMock = vi.fn<(command: string) => Promise<unknown>>();
-const openMock = vi.fn<(url: string) => Promise<void>>();
-
 vi.mock('@tauri-apps/api/core', () => ({ invoke: (command: string) => invokeMock(command) }));
 vi.mock('@tauri-apps/plugin-shell', () => ({ open: (url: string) => openMock(url) }));
 
+import { invokeMock, loopbackCommands, openMock } from './__fixtures__/loopback-oauth.fixtures';
 import { createTauriLoopbackOAuth } from './loopback-oauth';
 import { OAuthCancelledError } from './oauth-driver';
-
-/** Answers each loopback command; `wait` is what oauth_loopback_wait settles with. */
-function loopbackCommands(wait: () => Promise<unknown>, listen = async () => 52100) {
-  invokeMock.mockImplementation(async (command) => {
-    if (command === 'oauth_loopback_listen') {
-      return listen();
-    }
-    if (command === 'oauth_loopback_wait') {
-      return wait();
-    }
-    return undefined;
-  });
-}
 
 beforeEach(() => {
   invokeMock.mockReset();

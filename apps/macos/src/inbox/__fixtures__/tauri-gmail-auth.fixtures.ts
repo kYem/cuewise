@@ -48,16 +48,18 @@ export function fakeLoopback(callback: Callback = { code: 'code-1', scope: GMAIL
   return { loopback, startUrls };
 }
 
-/** Waits on the browser until `cancel` or the attempt's signal ends it. */
+/** Waits on the browser until `cancel`; like the real adapter, the signal only stops it opening. */
 export function waitingLoopback() {
   const startUrls: URL[] = [];
   let release: () => void = () => {};
   const loopback = {
-    authorize(buildStartUrl: (redirectUri: string) => string, signal?: AbortSignal) {
+    async authorize(buildStartUrl: (redirectUri: string) => string, signal?: AbortSignal) {
+      if (signal?.aborted) {
+        throw new OAuthCancelledError();
+      }
       startUrls.push(new URL(buildStartUrl(REDIRECT_URI)));
       return new Promise<URLSearchParams>((_, reject) => {
         release = () => reject(new OAuthCancelledError());
-        signal?.addEventListener('abort', release);
       });
     },
     cancel: vi.fn<LoopbackOAuth['cancel']>(() => release()),

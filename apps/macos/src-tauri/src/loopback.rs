@@ -79,6 +79,21 @@ async fn accept_callback(listener: &TcpListener) -> Result<String, Error> {
 /// Binds a free loopback port for the redirect URI; `oauth_loopback_wait` then serves it once.
 #[tauri::command]
 pub async fn oauth_loopback_listen(state: State<'_, LoopbackState>) -> Result<u16, Error> {
+    listen(&state).await
+}
+
+/// Resolves with the callback's query string, then closes the port.
+#[tauri::command]
+pub async fn oauth_loopback_wait(state: State<'_, LoopbackState>) -> Result<String, Error> {
+    wait(&state).await
+}
+
+#[tauri::command]
+pub fn oauth_loopback_cancel(state: State<'_, LoopbackState>) -> Result<(), Error> {
+    cancel(&state)
+}
+
+async fn listen(state: &LoopbackState) -> Result<u16, Error> {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
         .map_err(Error::Loopback)?;
@@ -87,9 +102,7 @@ pub async fn oauth_loopback_listen(state: State<'_, LoopbackState>) -> Result<u1
     Ok(port)
 }
 
-/// Resolves with the callback's query string, then closes the port.
-#[tauri::command]
-pub async fn oauth_loopback_wait(state: State<'_, LoopbackState>) -> Result<String, Error> {
+async fn wait(state: &LoopbackState) -> Result<String, Error> {
     // Registered before the listener leaves state, so a cancel in between still wakes this wait.
     let cancelled = state.cancel.notified();
     tokio::pin!(cancelled);
@@ -107,8 +120,7 @@ pub async fn oauth_loopback_wait(state: State<'_, LoopbackState>) -> Result<Stri
     }
 }
 
-#[tauri::command]
-pub fn oauth_loopback_cancel(state: State<'_, LoopbackState>) -> Result<(), Error> {
+fn cancel(state: &LoopbackState) -> Result<(), Error> {
     state.listener.lock().map_err(log_poison)?.take();
     state.cancel.notify_waiters();
     Ok(())
@@ -116,7 +128,36 @@ pub fn oauth_loopback_cancel(state: State<'_, LoopbackState>) -> Result<(), Erro
 
 #[cfg(test)]
 mod tests {
-    use super::callback_query;
+    use super::{callback_query, cancel, listen, wait, LoopbackState};
+    use crate::error::Error;
+
+    #[test]
+    fn a_cancel_before_the_wait_ends_it_as_cancelled() {
+        tauri::async_runtime::block_on(async {
+            let state = LoopbackState::default();
+            assert!(listen(&state).await.is_ok());
+
+            assert!(cancel(&state).is_ok());
+
+            assert!(matches!(wait(&state).await, Err(Error::LoopbackCancelled)));
+        });
+    }
+
+    #[test]
+    fn a_cancel_during_the_wait_ends_it_as_cancelled() {
+        tauri::async_runtime::block_on(async {
+            let state = LoopbackState::default();
+            assert!(listen(&state).await.is_ok());
+
+            let (waited, cancelled) = tokio::join!(wait(&state), async {
+                tokio::task::yield_now().await;
+                cancel(&state)
+            });
+
+            assert!(cancelled.is_ok());
+            assert!(matches!(waited, Err(Error::LoopbackCancelled)));
+        });
+    }
 
     #[test]
     fn takes_the_query_of_a_redirect_to_the_root() {
