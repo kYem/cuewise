@@ -12,8 +12,11 @@ export interface Integration {
   faqs: { q: string; a: string }[];
   /** Alt text for src/assets/integrations/<slug>.webp; absent when there is no real screenshot. */
   shotAlt?: string;
-  /** Plays in place of the screenshot, which becomes its poster. */
-  clip?: { src: string; label: string };
+  /**
+   * Plays in place of the screenshot, which becomes its poster unless `poster` names a file in
+   * src/assets/demo/ framed like the clip.
+   */
+  clip?: { src: string; label: string; poster?: string };
 }
 
 export const INTEGRATIONS: readonly Integration[] = [
@@ -52,6 +55,12 @@ export const INTEGRATIONS: readonly Integration[] = [
     ],
     shotAlt:
       "Cuewise new tab with today's goals and a Google Calendar card listing the day's events",
+    clip: {
+      src: clips.calendar,
+      poster: 'calendar',
+      label:
+        "Today's events under the goals on the Cuewise new tab, then beside the timer after clicking Pomodoro",
+    },
   },
   {
     slug: 'resend',
@@ -128,5 +137,10 @@ export const INTEGRATIONS: readonly Integration[] = [
       },
     ],
     shotAlt: "Cuewise new tab with the Today's Focus card listing open tasks from a Notion table",
+    clip: {
+      src: clips['notion-fuji'],
+      label:
+        'Tasks from a Notion table on the Cuewise new tab; ticking the first one moves it to completed',
+    },
   },
 ];

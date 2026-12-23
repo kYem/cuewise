@@ -4,7 +4,7 @@ import newTabShot from '../../assets/blog/resend/new-tab-inbox.webp';
 import popupShot from '../../assets/blog/resend/popup.webp';
 import Base from '../../layouts/Base.astro';
 import clips from '../../lib/clips.json';
-import { SITE } from '../../lib/site';
+import { storeLink } from '../../lib/site';
 
 const newTab = await getImage({ src: newTabShot, format: 'webp', width: 1440 });
 const popup = await getImage({ src: popupShot, format: 'webp', width: 380 });
@@ -111,7 +111,7 @@ const sources = {
             <h2>Hear about new mail without opening another tab</h2>
             <p>Free in Cuewise for Chrome and the Mac app.</p>
             <div class="hero-cta">
-              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
+              <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
               <a class="btn btn-ghost btn-lg" href="/privacy/">Read our privacy promise</a>
             </div>
           </div>

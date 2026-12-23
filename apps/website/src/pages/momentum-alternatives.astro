@@ -1,8 +1,12 @@
 ---
+import { getImage } from 'astro:assets';
+import today from '../assets/demo/today.webp';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
+
+const cuewiseShot = await getImage({ src: today, format: 'webp', width: 1440 });
 
 const faqs = [
   {
@@ -11,11 +15,15 @@ const faqs = [
   },
   {
     q: 'Is Tabliss still maintained?',
-    a: "Not actively. The Chrome, Firefox and Edge store builds have not been updated since April 2022, and the last code change on GitHub was January 2024. It still installs and runs today, but parts have already broken; don't expect new features or fixes.",
+    a: "Not actively. The Chrome, Firefox and Edge store builds have not been updated since April 2022, and the last code change on GitHub was January 2024. It still installs and runs today, but parts have already broken; don't expect new features or fixes. TablissNG, a community fork, is maintained and runs on Chrome, Firefox and Edge.",
   },
   {
     q: 'Which alternatives work without creating an account?',
-    a: 'Cuewise, Tabliss, Bonjourr and Mue all work fully without any account. Cuewise only asks you to sign in if you opt into its end-to-end encrypted sync. Infinity New Tab needs an account for sync, and daily.dev needs one for voting and commenting.',
+    a: 'Cuewise, Tabliss, Bonjourr and Mue all work fully without any account. Cuewise only asks you to sign in for its optional encrypted sync, Notion or Resend. Infinity New Tab needs an account for sync, and daily.dev needs one for voting and commenting.',
+  },
+  {
+    q: 'Which free Momentum alternative works with Notion or Google Calendar?',
+    a: "Cuewise does both for free. It shows the open tasks from one Notion table and ticks them off in Notion, and it shows today's events from your primary Google Calendar, read-only. For Todoist, Asana or Trello, Momentum Plus is the better fit.",
   },
   {
     q: 'Do any Momentum alternatives work in Safari?',
@@ -42,7 +50,7 @@ const faqs = [
         <p class="hero-sub">
           Momentum's free tier gives you a daily photo, a quote, a simple to-do, your calendar and a focus timer limited
           each day — but the Pomodoro, unlimited focus, task-app integrations, sounds and most customization sit behind
-          Plus at roughly $40/year. If that deal doesn't fit,
+          Plus at <a href="https://momentumdash.com/plus" target="_blank" rel="noopener noreferrer">$39.95 a year</a>. If that deal doesn't fit,
           these six alternatives cover every reason people go looking.
         </p>
         <p class="hero-sub">
@@ -65,7 +73,7 @@ const faqs = [
               <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
             </div>
             <h3>Best free all-rounder</h3>
-            <p><strong>Cuewise</strong> (ours) — goals with subtasks, a full Pomodoro with heatmaps, curated quotes and insights. Everything free, open source, local-first.</p>
+            <p><strong>Cuewise</strong> (ours) — goals, a full Pomodoro, flashcards, and your Notion tasks and Google Calendar. Everything free, open source, local-first.</p>
           </div>
 
           <div class="feat glass reveal">
@@ -109,7 +117,7 @@ const faqs = [
                   <td>Cuewise (ours)</td>
                   <td><span class="vs-win">Free — every feature</span></td>
                   <td><span class="vs-win">MIT</span></td>
-                  <td>Only for optional sync</td>
+                  <td>Only for sync, Notion and Resend</td>
                   <td>Chrome, Edge, Brave</td>
                   <td><span class="vs-win">Yes</span></td>
                 </tr>
@@ -128,6 +136,14 @@ const faqs = [
                   <td><span class="vs-win">None</span></td>
                   <td><span class="vs-win">Chrome, Firefox, Edge; Safari via web</span></td>
                   <td>No store update since 2022</td>
+                </tr>
+                <tr>
+                  <td>TablissNG (Tabliss fork)</td>
+                  <td><span class="vs-win">Free</span></td>
+                  <td><span class="vs-win">GPL-3.0</span></td>
+                  <td><span class="vs-win">None</span></td>
+                  <td><span class="vs-win">Chrome, Firefox, Edge</span></td>
+                  <td><span class="vs-win">Yes</span></td>
                 </tr>
                 <tr>
                   <td>Mue</td>
@@ -155,7 +171,7 @@ const faqs = [
                 </tr>
                 <tr>
                   <td>Momentum</td>
-                  <td>Free tier + Plus ~$40/yr</td>
+                  <td>Free tier + Plus, $39.95/yr</td>
                   <td>Proprietary</td>
                   <td>For sync and Plus</td>
                   <td><span class="vs-win">Chrome, Firefox, Edge, Safari</span></td>
@@ -180,15 +196,30 @@ const faqs = [
             backgrounds you can make your own, and productivity insights with streaks and charts. It's MIT-licensed with the
             <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">code on GitHub</a>.
           </p>
+          <img
+            class="alt-shot"
+            src={cuewiseShot.src}
+            alt="The Cuewise new tab with three goals for today and a quote over a photo"
+            width={cuewiseShot.attributes.width}
+            height={cuewiseShot.attributes.height}
+            loading="lazy"
+            decoding="async"
+          />
           <p>
-            It's also local-first: your data stays on your device by default, with no account and no tracking.
+            It also connects to tools you already use. <a href="/integrations/notion/">Notion</a> tasks can take the place of
+            your goals, and ticking one off marks it done in Notion. <a href="/integrations/google-calendar/">Google Calendar</a>
+            shows today's events, and a <a href="/integrations/resend/">Resend</a> inbox can notify you of new mail. And
+            <a href="/features/spaced-repetition/">flashcards</a> bring back what you read when it's time to review it.
+          </p>
+          <p>
+            It's local-first too: your data stays on your device by default, with no account and no tracking.
             If you want your setup on multiple machines, the optional sync is end-to-end encrypted — the server
             only ever stores ciphertext it cannot read.
           </p>
           <p>
             <strong>Honest limitations:</strong> Chromium browsers only today (Chrome, Edge, Brave — Firefox is on the
-            roadmap), and integrations stop at a read-only Google Calendar agenda, so if you need Todoist or other
-            task apps on the new tab, Momentum Plus still serves that better. For the full head-to-head, see
+            roadmap), and English only. Notion is the only task app it connects to, so if your tasks live in Todoist, Asana or
+            Trello, Momentum Plus still serves that better. Notion and Resend need the optional Cuewise sign-in. For the full head-to-head, see
             <a href="/cuewise-vs-momentum/">Cuewise vs Momentum</a>.
           </p>
         </div>
@@ -211,18 +242,23 @@ const faqs = [
         </div>
 
         <div class="content-card glass reveal">
-          <h2>3. Tabliss — the classic, now dormant</h2>
+          <h2>3. Tabliss — the classic, now carried on by TablissNG</h2>
           <p>
             Tabliss has been the default "free Momentum alternative" recommendation for years, and it earned it:
             fully free, GPL-3.0, no account, and a single storage permission that installs without a warning.
             Backgrounds from Unsplash, GIPHY or your own images, plus widgets for weather, quotes, to-dos and links.
           </p>
           <p>
-            <strong>The honest caveat:</strong> it appears dormant. The Chrome, Firefox and Edge store builds haven't been
+            <strong>The honest caveat:</strong> the original appears dormant. The Chrome, Firefox and Edge store builds haven't been
             updated since April 2022 and the last code change was January 2024. It still installs and runs today — but you're
             adopting software that isn't moving, and it's already showing: most of its quote categories stopped loading
             when their API went paid. Release builds also send error reports to Sentry with no opt-out. See
             <a href="/cuewise-vs-tabliss/">Cuewise vs Tabliss</a>.
+          </p>
+          <p>
+            <strong>Install the fork instead:</strong> <a href="https://github.com/BookCatKid/TablissNG" target="_blank" rel="noopener noreferrer">TablissNG</a> is a community continuation with
+            updates through 2026. It keeps the license and the look, and adds more widgets and backgrounds. It has its own
+            listing in the Chrome, Firefox and Edge stores, and it sends crash reports unless you turn them off in settings.
           </p>
         </div>
 
@@ -282,7 +318,7 @@ const faqs = [
             Start from why you're leaving. If it's the <strong>Plus paywall</strong> — you want the productivity
             features Momentum charges for — Cuewise gives you the deepest free toolset, and Mue the closest free
             recreation of Momentum's look. If it's <strong>simplicity</strong> you're after, Bonjourr is the most
-            polished minimal option and Tabliss the classic one (dormancy noted). If your new tab is really a
+            polished minimal option and TablissNG the maintained way to get the classic one. If your new tab is really a
             <strong>reading habit</strong>, daily.dev is the only one built for that. And if you want
             <strong>maximum widgets</strong> in one grid, Infinity New Tab does the most — just read its privacy
             policy first.
@@ -301,3 +337,21 @@ const faqs = [
 
   </main>
 </Base>
+
+<style>
+  .hero-sub a {
+    color: #c4b5fd;
+    text-underline-offset: 3px;
+  }
+  .content-card p + p {
+    margin-top: 12px;
+  }
+  .alt-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 20px 0;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+</style>

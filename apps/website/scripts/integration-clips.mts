@@ -5,7 +5,7 @@
  * written to a local file until Gmail ships, so it is recorded only when named.
  *
  * Usage (from apps/website):
- *   pnpm demo:integration-clips [calendar|notion|gmail]
+ *   pnpm demo:integration-clips [calendar|notion|notion-fuji|gmail]
  */
 
 import { execFileSync } from 'node:child_process';
@@ -16,11 +16,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type BrowserContext, chromium, type Worker } from '@playwright/test';
-import { buildDemoSeed } from '../public/scripts/demo-seed.js';
+import { buildDemoSeed, dayKey } from '../public/scripts/demo-seed.js';
 import {
   encodeClip,
   homeCrop,
   homeFrame,
+  type Point,
   publishClip,
   startClip,
   writeHomePoster,
@@ -30,6 +31,12 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const posterDir = path.join(root, 'src', 'assets', 'demo');
 // Below the toolbar, so no button shows cut in half at the crop's edge.
 const CROP = { left: 450, top: 160 };
+// The goals card with Mount Fuji below it.
+const FUJI_CROP = { left: 260, top: 160 };
+// Keeps the summit in view while the camera is zoomed in.
+const FUJI_VIEW = { zoom: 1.15, focus: { x: 600, y: 400 } };
+const FUJI_PHOTO =
+  'https://images.unsplash.com/photo-1525635569544-610f9540664a?w=1920&h=1080&fit=crop&auto=format';
 // A fixed morning, so the sample day reads like a working day whenever this runs.
 const CLOCK = new Date('2026-12-08T10:20:00');
 const HOUR_MS = 60 * 60 * 1000;
@@ -271,19 +278,29 @@ async function calendarClip(extensionDir: string) {
   }
 }
 
-async function notionClip(extensionDir: string) {
+interface NotionShot {
+  name: 'notion' | 'notion-fuji';
+  crop: { left: number; top: number };
+  poster: string;
+  seed?: Record<string, unknown>;
+  /** Holds the camera here instead of following the pointer. */
+  view?: { zoom: number; focus: Point };
+}
+
+async function recordNotion(extensionDir: string, { name, crop, poster, seed, view }: NotionShot) {
   notionItems = sampleNotionItems();
   const { context, page } = await launch(extensionDir, {
     syncSession: 'demo',
     // The page reads the sign-in from the status the worker's engine would have written.
     'cuewise.sync.status': 'active',
     'settings.goalsSource': 'notion',
+    ...seed,
   });
   const from = { x: 980, y: 640 };
   const first = page.getByText('Review the onboarding flow');
   await first.waitFor();
   await page.waitForTimeout(SETTLE_MS);
-  const clip = await startClip(page, { from, frame: homeFrame(CROP.left, CROP.top) });
+  const clip = await startClip(page, { from, frame: homeFrame(crop.left, crop.top) });
   try {
     await clip.hold(0.8);
     const tick = await clip.centerOf(
@@ -292,8 +309,8 @@ async function notionClip(extensionDir: string) {
     const row = await clip.centerOf(first);
     await clip.to({
       point: tick,
-      zoom: 1.4,
-      focus: { x: (tick.x + row.x) / 2, y: tick.y + 40 },
+      zoom: view?.zoom ?? 1.4,
+      focus: view?.focus ?? { x: (tick.x + row.x) / 2, y: tick.y + 40 },
       seconds: 1.4,
     });
     await clip.hold(0.2);
@@ -302,18 +319,45 @@ async function notionClip(extensionDir: string) {
     await clip.to({ point: { x: tick.x + 64, y: tick.y + 12 }, seconds: 0.35 });
     await clip.hold(0.8);
     const completed = await clip.centerOf(page.getByRole('button', { name: /^Show completed/ }));
-    await clip.to({ point: completed, focus: { x: row.x, y: completed.y }, seconds: 0.9 });
+    await clip.to({
+      point: completed,
+      focus: view?.focus ?? { x: row.x, y: completed.y },
+      seconds: 0.9,
+    });
     await clip.hold(0.15);
     await clip.click();
     await clip.hold(1.8);
     await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
     await clip.hold(0.6);
-    publishClip(clip.files, [[homeCrop(CROP.left, CROP.top), 'notion']]);
-    await writeHomePoster(clip.files, CROP, path.join(posterDir, 'notion.webp'));
+    publishClip(clip.files, [[homeCrop(crop.left, crop.top), name]]);
+    await writeHomePoster(clip.files, crop, poster);
   } finally {
     clip.cleanup();
     await context.close();
   }
+}
+
+async function notionClip(extensionDir: string) {
+  await recordNotion(extensionDir, {
+    name: 'notion',
+    crop: CROP,
+    poster: path.join(posterDir, 'notion.webp'),
+  });
+}
+
+/** The same steps for the Notion page, over the Mount Fuji photo. */
+async function notionFujiClip(extensionDir: string) {
+  await recordNotion(extensionDir, {
+    name: 'notion-fuji',
+    crop: FUJI_CROP,
+    poster: path.join(root, 'src', 'assets', 'integrations', 'notion.webp'),
+    seed: {
+      dailyBackground: { url: FUJI_PHOTO, category: 'japan', date: dayKey(CLOCK) },
+      'settings.focusModeImageCategory': 'japan',
+      'settings.quoteDisplayMode': 'hidden',
+    },
+    view: FUJI_VIEW,
+  });
 }
 
 async function gmailClip(extensionDir: string) {
@@ -398,6 +442,7 @@ function buildExtension(outDir: string, env: Record<string, string>) {
 const CLIPS = {
   calendar: calendarClip,
   notion: notionClip,
+  'notion-fuji': notionFujiClip,
   gmail: gmailClip,
 };
 

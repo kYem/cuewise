@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { SITE } from '../../lib/site';
+import { SITE, storeLink } from '../../lib/site';
 
 const reportUrl = `${SITE.githubUrl}/security/advisories/new`;
 ---
@@ -103,7 +103,7 @@ const reportUrl = `${SITE.githubUrl}/security/advisories/new`;
             <h2>Private by Design, Secure by Default</h2>
             <p>Calm, mindful productivity you can actually trust.</p>
             <div class="hero-cta">
-              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
+              <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
               <a class="btn btn-ghost btn-lg" href="/privacy/">Read our privacy promise</a>
             </div>
           </div>

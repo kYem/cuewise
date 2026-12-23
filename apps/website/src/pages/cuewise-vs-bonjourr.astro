@@ -4,12 +4,12 @@ import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
 import type { ComparisonRow } from '../lib/comparison';
-import { SITE } from '../lib/site';
+import { storeLink } from '../lib/site';
 
 const rows: ComparisonRow[] = [
   { aspect: 'Price', them: 'Free, donation-funded', us: 'Free — every feature' },
   { aspect: 'Open source', them: 'GPL-3.0', us: 'MIT' },
-  { aspect: 'Account required', them: 'Never', us: 'Only if you opt into sync' },
+  { aspect: 'Account required', them: 'Never', us: 'Only for Cloud Sync, Notion and Resend' },
   {
     aspect: 'Browsers',
     them: 'Chrome, Firefox, Edge, Brave, Vivaldi; Safari as a web homepage',
@@ -127,7 +127,7 @@ const faqs = [
           Cuewise turns the new tab into a calm place to plan and focus. Here's how they compare in 2026.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
             Add Cuewise — Free
           </a>

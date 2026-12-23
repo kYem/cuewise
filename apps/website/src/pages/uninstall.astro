@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { SITE } from '../lib/site';
+import { SITE, storeLink } from '../lib/site';
 
 const reasons = [
   { value: 'missing-feature', label: 'Missing a feature I need' },
@@ -79,7 +79,7 @@ const reasons = [
               >
                 Request a feature
               </a>
-              <a class="btn btn-ghost" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+              <a class="btn btn-ghost" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
                 Changed your mind? Reinstall
               </a>
             </div>

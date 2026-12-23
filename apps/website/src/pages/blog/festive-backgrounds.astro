@@ -4,7 +4,7 @@ import drawnShot from '../../assets/blog/festive/drawn.webp';
 import festiveShot from '../../assets/blog/festive/festive.webp';
 import insightsShot from '../../assets/blog/festive/insights.webp';
 import Base from '../../layouts/Base.astro';
-import { SITE } from '../../lib/site';
+import { storeLink } from '../../lib/site';
 
 const drawn = await getImage({ src: drawnShot, format: 'webp', width: 1440 });
 const festive = await getImage({ src: festiveShot, format: 'webp', width: 1440 });
@@ -89,7 +89,7 @@ const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440
             <h2>Get Cuewise for Chrome</h2>
             <p>Free, with no account. Your data stays in your browser unless you turn on end-to-end encrypted Cloud Sync.</p>
             <div class="hero-cta">
-              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
+              <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
               <a class="btn btn-ghost btn-lg" href="/privacy/">Read our privacy promise</a>
             </div>
           </div>

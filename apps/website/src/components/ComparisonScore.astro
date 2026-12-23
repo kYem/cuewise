@@ -6,7 +6,7 @@ import {
   statusPhrase,
 } from '../lib/comparison';
 import { HERO } from '../lib/home-content';
-import { SITE } from '../lib/site';
+import { storeLink } from '../lib/site';
 import StatusIcon from './StatusIcon.astro';
 
 interface Props {
@@ -76,7 +76,7 @@ const usText = ({ status, count }: Count) =>
       </div>
       <div class="vs-score-foot">
         <p><slot name="price" /></p>
-        <a class="btn btn-primary" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+        <a class="btn btn-primary" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
       </div>
     </div>
   </div>
