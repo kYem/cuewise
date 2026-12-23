@@ -22,7 +22,7 @@ import {
   STAGE_NOTES,
   type StepKey,
 } from '../../lib/home-content';
-import { SITE } from '../../lib/site';
+import { storeLink } from '../../lib/site';
 import Icon from './Icon.astro';
 import PromoStage from './PromoStage.astro';
 
@@ -86,7 +86,7 @@ const [first] = DOCK_STEPS;
     <h1 class="hero-title">{HERO.title}</h1>
     <p class="hero-sub">{HERO.sub}</p>
     <div class="hero-cta">
-      <a class="btn btn-light btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+      <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
         {HERO.primaryCta}
       </a>

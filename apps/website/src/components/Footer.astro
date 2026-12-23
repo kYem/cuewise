@@ -1,5 +1,6 @@
 ---
 import { FOOTER_COLUMNS } from '../lib/footer';
+import { SITE, storeLink } from '../lib/site';
 
 const year = new Date().getFullYear();
 const isHome = Astro.url.pathname === '/';
@@ -28,7 +29,7 @@ const isHome = Astro.url.pathname === '/';
                 {column.links.map((link) => (
                   <li>
                     {link.external ? (
-                      <a href={link.href} target="_blank" rel="noopener noreferrer">
+                      <a href={link.href === SITE.storeUrl ? storeLink(Astro.url.pathname) : link.href} target="_blank" rel="noopener noreferrer">
                         {link.label}
                       </a>
                     ) : (

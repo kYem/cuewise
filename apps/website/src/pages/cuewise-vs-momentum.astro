@@ -11,7 +11,7 @@ import Base from '../layouts/Base.astro';
 import { type ComparisonRow, statusPhrase } from '../lib/comparison';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
 import shots from '../lib/shots.json';
-import { SITE } from '../lib/site';
+import { SITE, storeLink } from '../lib/site';
 
 const PLUS_URL = 'https://momentumdash.com/plus';
 
@@ -135,7 +135,7 @@ const rows: ComparisonRow[] = [
     icon: 'user',
     aspect: 'Account',
     them: 'Optional on Free; required for Plus',
-    us: 'Only for Cloud Sync and Notion',
+    us: 'Only for Cloud Sync, Notion and Resend',
   },
   {
     group: 'Price & privacy',
@@ -231,7 +231,7 @@ const faqs = [
           Cuewise also does one thing Momentum doesn't: it helps you remember what you read.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
             {HERO.primaryCta}
           </a>

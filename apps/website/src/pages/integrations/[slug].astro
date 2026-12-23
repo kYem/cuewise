@@ -4,7 +4,7 @@ import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
 import Base from '../../layouts/Base.astro';
 import { INTEGRATIONS, type Integration } from '../../lib/integrations';
-import { SITE } from '../../lib/site';
+import { storeLink } from '../../lib/site';
 
 export function getStaticPaths() {
   return INTEGRATIONS.map((integration) => ({
@@ -22,7 +22,16 @@ const live = integration.status === 'live';
 const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/integrations/*.webp', {
   eager: true,
 });
-const shotFile = shots[`../../assets/integrations/${integration.slug}.webp`];
+const posters = import.meta.glob<{ default: ImageMetadata }>('../../assets/demo/*.webp', {
+  eager: true,
+});
+const posterName = integration.clip?.poster;
+const shotFile = posterName
+  ? posters[`../../assets/demo/${posterName}.webp`]
+  : shots[`../../assets/integrations/${integration.slug}.webp`];
+if (posterName && shotFile === undefined) {
+  throw new Error(`No poster named ${posterName} for ${integration.slug}`);
+}
 const shot =
   shotFile && integration.shotAlt
     ? await getImage({ src: shotFile.default, format: 'webp', width: 1440 })
@@ -41,7 +50,7 @@ const shot =
         <p class="hero-sub">{integration.intro}</p>
         {live && (
           <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
+            <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
           </div>
         )}
       </div>
@@ -51,13 +60,14 @@ const shot =
       <section class="section-pad shot-section">
         <div class="wrap">
           {integration.clip ? (
-            <video class="integration-shot" src={integration.clip.src} poster={shot.src} autoplay muted loop playsinline preload="metadata" width="1920" height="1080" aria-label={integration.clip.label}></video>
+            <video class="integration-shot" data-motion-clip src={integration.clip.src} poster={shot.src} autoplay muted loop playsinline preload="metadata" width={shot.attributes.width} height={shot.attributes.height} aria-label={integration.clip.label}></video>
           ) : (
             <img class="integration-shot" src={shot.src} alt={integration.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
           )}
         </div>
       </section>
     )}
+    {integration.clip && <script src="/scripts/motion-clip.js" is:inline></script>}
 
     <section class="section-pad" style={shot ? 'padding-top:0;' : undefined}>
       <div class="wrap">

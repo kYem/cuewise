@@ -4,12 +4,12 @@ import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
 import type { ComparisonRow } from '../lib/comparison';
-import { SITE } from '../lib/site';
+import { storeLink } from '../lib/site';
 
 const rows: ComparisonRow[] = [
   { aspect: 'Price', them: 'Free', us: 'Free — every feature' },
   { aspect: 'Open source', them: 'GPL-3.0', us: 'MIT' },
-  { aspect: 'Account required', them: 'Never', us: 'Only if you opt into sync' },
+  { aspect: 'Account required', them: 'Never', us: 'Only for Cloud Sync, Notion and Resend' },
   {
     aspect: 'Last update',
     them: 'April 2022 (store builds); no code changes since January 2024',
@@ -90,7 +90,11 @@ const rows: ComparisonRow[] = [
 const faqs = [
   {
     q: 'Is Tabliss still maintained?',
-    a: "Not actively. The Chrome, Firefox and Edge builds were last updated in April 2022, and the last code change on GitHub was January 2024. Issues are still being filed, but none have been fixed since. It still installs and runs today — its Chrome build already uses Manifest V3 — but don't expect fixes when something it depends on breaks.",
+    a: "Not actively. The Chrome, Firefox and Edge builds were last updated in April 2022, and the last code change on GitHub was January 2024. Issues are still being filed, but none have been fixed since. It still installs and runs today — its Chrome build already uses Manifest V3 — but don't expect fixes when something it depends on breaks. TablissNG, a separate community fork, is maintained.",
+  },
+  {
+    q: 'What is TablissNG?',
+    a: 'A community fork of Tabliss for Chrome, Firefox and Edge, with updates through 2026, extra widgets and backgrounds, and the same GPL-3.0 license. If you like Tabliss and just want it maintained, it is the closest replacement.',
   },
   {
     q: "Why don't Tabliss quotes load anymore?",
@@ -129,7 +133,7 @@ const faqs = [
           and parts of it have stopped working. Here's how it compares with Cuewise in 2026.
         </p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
             Add Cuewise — Free
           </a>
@@ -210,6 +214,11 @@ const faqs = [
             daily focus list that carries unfinished work forward, a Pomodoro that remembers your sessions, insights into when
             you actually focus, reminders, and spaced-repetition cards for what you're learning. Its quotes ship with the
             extension, so they don't depend on anyone's API.
+          </p>
+          <p>
+            If you want Tabliss as it was, only maintained, try <a href="https://github.com/BookCatKid/TablissNG" target="_blank" rel="noopener noreferrer">TablissNG</a>. It's a community
+            fork for Chrome, Firefox and Edge that kept shipping updates in 2026. Pick Cuewise if you want goals, a Pomodoro and
+            review cards too.
           </p>
           <p>
             Also weighing <a href="/cuewise-vs-bonjourr/">Bonjourr</a> or <a href="/cuewise-vs-mue/">Mue</a>? See the

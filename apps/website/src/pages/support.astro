@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { SITE } from '../lib/site';
+import { SITE, storeLink } from '../lib/site';
 ---
 
 <Base
@@ -38,7 +38,7 @@ import { SITE } from '../lib/site';
           <div class="faq-body">
             <p>Installing Cuewise is quick and easy:</p>
             <ol>
-              <li>Visit the <a href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Chrome Web Store</a></li>
+              <li>Visit the <a href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Chrome Web Store</a></li>
               <li>Click "Add to Chrome"</li>
               <li>Confirm the installation when prompted</li>
               <li>The extension icon will appear in your browser toolbar</li>
@@ -191,7 +191,7 @@ import { SITE } from '../lib/site';
             <h2>Ready to Start Your Journey?</h2>
             <p>Transform your daily productivity with Cuewise.</p>
             <div class="hero-cta">
-              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">
+              <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
                 Add to Chrome — Free
               </a>

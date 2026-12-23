@@ -4,7 +4,7 @@ import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
 import Base from '../../layouts/Base.astro';
 import { FEATURES, type Feature } from '../../lib/features';
-import { SITE } from '../../lib/site';
+import { storeLink } from '../../lib/site';
 
 export function getStaticPaths() {
   return FEATURES.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
@@ -34,7 +34,7 @@ const others = FEATURES.filter((other) => other.slug !== feature.slug);
         <h1>{feature.name}</h1>
         <p class="hero-sub">{feature.intro}</p>
         <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
         </div>
       </div>
     </section>
