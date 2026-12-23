@@ -19,7 +19,7 @@ import { useSettingsSearch, useShortcutAction } from '../shortcuts/ShortcutProvi
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
-import { usePomodoroStorageSync, usePomodoroStore } from '../stores/pomodoro-store';
+import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useQuoteStore } from '../stores/quote-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSyncController } from '../sync/sync-controller';
@@ -115,9 +115,6 @@ export const NewTabPage: React.FC<NewTabPageProps> = ({ extraSections, notionHos
   const pomodoroStatus = usePomodoroStore((state) => state.status);
   const pomodoroSessions = usePomodoroStore((state) => state.sessions);
   const goals = useGoalStore((state) => state.goals);
-
-  // Enable cross-tab synchronization for Pomodoro timer
-  usePomodoroStorageSync();
 
   const syncController = useSyncController();
   const [settingsOpening, setSettingsOpening] = useState<SettingsOpening | null>(null);

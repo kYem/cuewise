@@ -5,8 +5,7 @@ language js(typescript)
 // why every one of these calls sits inside withCollectionLock.
 // Only catches a lexically nested lock — a caller handed the lock by a helper still slips through,
 // and reads are not covered at all: getQuotes has many legitimate unlocked callers.
-// setPomodoroSessionsRaw is absent on purpose — sessions are not a synced collection, so no pull
-// can race them.
+// writeRaw is the setter importCollection is handed.
 // The match is on the callee name, so an aliased import (`setGoals as saveAllGoals`) slips through.
 `$setter($_)` as $write where {
   $setter <: or {
@@ -19,7 +18,9 @@ language js(typescript)
     `setReminders`,
     `setRemindersRaw`,
     `setConceptCards`,
-    `setHabitHistoryRaw`
+    `setHabitHistoryRaw`,
+    `setPomodoroSessionsRaw`,
+    `writeRaw`
   },
   $filename <: not r".*\.test\.tsx?$",
   $write <: not within or {

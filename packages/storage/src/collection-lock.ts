@@ -13,6 +13,7 @@ export const COLLECTION_LOCKS = [
   'reminderActivity', // device-local, never synced — locked for the two realms, not the pull
   'reminderPrompts', // device-local, never synced — locked for the two realms, not the pull
   'habitHistory', // always local, cloud sync only — locked for the two realms and the pull
+  'pomodoroSessions', // not synced — locked for the open pages
   'pendingQuoteDeletes', // device-local, never synced — locked for the open pages
 ] as const;
 

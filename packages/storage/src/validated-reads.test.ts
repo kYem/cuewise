@@ -20,9 +20,9 @@ import { getConceptCards, setConceptCards } from './concept-cards';
 import { getCalendarState, getPostureStats, getWeatherState } from './device-state';
 import { getGoals, getGoalsRaw, setGoals, setGoalsRaw } from './goals';
 import {
+  addPomodoroSession,
   getPomodoroSessions,
   getPomodoroSessionsRaw,
-  setPomodoroSessions,
   setPomodoroSessionsRaw,
 } from './pomodoro-sessions';
 import { getQuickLinks, setQuickLinks } from './quick-links';
@@ -1300,7 +1300,7 @@ describe('writes land in the area their reader uses', () => {
       'pomodoro sessions',
       'pomodoroSessions',
       session,
-      () => setPomodoroSessions([session as never]),
+      () => addPomodoroSession(session as never),
       getPomodoroSessions,
       () => setPomodoroSessionsRaw([session as never]),
       getPomodoroSessionsRaw,
