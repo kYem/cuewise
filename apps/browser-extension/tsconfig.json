@@ -8,9 +8,5 @@
     "types": ["chrome", "node", "vite/client", "@cuewise/test-utils/jest-dom", "vitest/globals"]
   },
   "include": ["src"],
-  "references": [
-    {
-      "path": "./tsconfig.node.json"
-    }
-  ]
+  "references": [{ "path": "./tsconfig.node.json" }]
 }

@@ -1,10 +1,5 @@
 {
-  "extends": "astro/tsconfigs/strict",
-  "compilerOptions": {
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
-  },
+  "extends": ["../../tsconfig.base.json", "astro/tsconfigs/strict"],
   "include": [".astro/types.d.ts", "src/**/*", "functions/**/*"],
   "exclude": ["dist"],
   "contentMappers": [

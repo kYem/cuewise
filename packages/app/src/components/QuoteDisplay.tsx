@@ -151,7 +151,7 @@ export const QuoteDisplay: React.FC<QuoteDisplayProps> = ({
   }, [enableSpaceShortcut, error, isLoading, currentQuote]);
 
   const quoteOnScreen = enableSpaceShortcut && !error && !isLoading && currentQuote;
-  useShortcutAction('quote.next', quoteOnScreen ? handleRefreshClick : null);
+  useShortcutAction('quote.next', quoteOnScreen ? showNewQuote : null);
 
   const handleGoBack = async () => {
     await goBack();
