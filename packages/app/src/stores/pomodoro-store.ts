@@ -9,10 +9,10 @@ import {
   STORAGE_KEYS,
 } from '@cuewise/shared';
 import {
+  addPomodoroSession,
   getPomodoroSessions,
   getSettings,
   readSettings,
-  setPomodoroSessions,
 } from '@cuewise/storage';
 import { useEffect } from 'react';
 import { create } from 'zustand';
@@ -447,7 +447,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
           type: sessionType,
           ...(selectedGoalId && sessionType === 'work' ? { goalId: selectedGoalId } : {}),
         };
-        const updatedSessions = [...sessions, completedSession];
 
         // Only the persistence is guarded: the transitions, the celebration and the sounds below
         // must not be reported as "failed to save", nor pause a break that already started.
@@ -464,7 +463,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
             autoStartBreaks = false;
           }
 
-          const saveResult = await setPomodoroSessions(updatedSessions);
+          const saveResult = await addPomodoroSession(completedSession);
           saved = saveResult.success;
 
           if (!saveResult.success) {
@@ -497,7 +496,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // Only on a save that landed: a session held in memory alone shows in the heatmap and is
         // gone on the next reload, which reads the history back from storage.
         if (saved) {
-          set({ sessions: updatedSessions });
+          set({ sessions: [...sessions, completedSession] });
         }
 
         // Both callers are fire-and-forget, so a throw past here would be an unhandled rejection

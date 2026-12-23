@@ -12,8 +12,6 @@ import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStorageSync, useSoundsStore } from '../stores/sounds-store';
 import { PomodoroTimer } from './PomodoroTimer';
 
-// The timer pulls from five stores plus leader/sync hooks; stub them all so the
-// suite can drive the goal-picker behaviour in isolation.
 vi.mock('../stores/pomodoro-store', () => ({
   usePomodoroStore: vi.fn(),
 }));

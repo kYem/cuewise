@@ -440,18 +440,21 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
         result.skipped.quotes = skippedCount;
       }
 
-      // Unlocked, unlike the two blocks above: sessions are not a synced collection, so no pull
-      // can race this read.
       if (options.importPomodoroSessions === true && data.pomodoroSessions.length > 0) {
-        const existingSessions = await getPomodoroSessionsRaw();
-        const { merged, importedCount, skippedCount } = mergeImport(
-          existingSessions,
-          data.pomodoroSessions,
-          options.skipDuplicates === true
+        const { importedCount, skippedCount } = await withCollectionLock(
+          'pomodoroSessions',
+          async () => {
+            const counts = mergeImport(
+              await getPomodoroSessionsRaw(),
+              data.pomodoroSessions,
+              options.skipDuplicates === true
+            );
+            if (counts.importedCount > 0) {
+              assertPersisted(await setPomodoroSessionsRaw(counts.merged));
+            }
+            return counts;
+          }
         );
-        if (importedCount > 0) {
-          assertPersisted(await setPomodoroSessionsRaw(merged));
-        }
         result.imported.pomodoroSessions = importedCount;
         result.skipped.pomodoroSessions = skippedCount;
       }

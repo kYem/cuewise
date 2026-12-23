@@ -37,7 +37,6 @@ vi.mock('@cuewise/storage', () => ({
   getQuotes: vi.fn(),
   setQuotes: vi.fn(),
   getPomodoroSessions: vi.fn(),
-  setPomodoroSessions: vi.fn(),
   // Import and export read raw: the merge and the backup rewrite whole arrays, so starting
   // from the rendering view would delete items it merely could not parse.
   getGoalsRaw: vi.fn(),
@@ -495,7 +494,7 @@ describe('Insights Store - Import Methods', () => {
       expect(result.imported).toEqual({ goals: 0, quotes: 0, pomodoroSessions: 0 });
       expect(storage.setGoals).not.toHaveBeenCalled();
       expect(storage.setQuotes).not.toHaveBeenCalled();
-      expect(storage.setPomodoroSessions).not.toHaveBeenCalled();
+      expect(storage.setPomodoroSessionsRaw).not.toHaveBeenCalled();
     });
   });
 

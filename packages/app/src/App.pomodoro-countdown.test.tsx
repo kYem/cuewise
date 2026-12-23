@@ -1,4 +1,7 @@
 import { configurePlatform, getStorage, type KeyValueStore } from '@cuewise/shared';
+import { getPomodoroSessionsRaw, setPomodoroSessionsRaw } from '@cuewise/storage';
+import { pomodoroFactory } from '@cuewise/test-utils/factories';
+import { installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,21 +14,22 @@ vi.mock(
   async () => (await import('./__fixtures__/app-module-stubs')).unsplashStub
 );
 
-import { grantWebLocks, installAppRenderStubs } from './__fixtures__/app-render.fixtures';
+import { installAppRenderStubs } from './__fixtures__/app-render.fixtures';
 import App from './App';
 import { fakeObservableStore } from './stores/__fixtures__/storage-changes.fixtures';
+import { useCelebrationStore } from './stores/celebration-store';
 import { usePomodoroStore } from './stores/pomodoro-store';
 
 const PAGES = ['', 'pomodoro', 'insights', 'quotes', 'goals', 'concepts'];
 
 describe('App pomodoro countdown', () => {
-  let revokeWebLocks: () => void;
+  let removeLockManager: () => void;
   let storage: KeyValueStore;
 
   beforeEach(() => {
     vi.useFakeTimers();
     installAppRenderStubs();
-    revokeWebLocks = grantWebLocks();
+    removeLockManager = installLockManagerMock();
     storage = getStorage();
     usePomodoroStore.getState().reset();
   });
@@ -33,7 +37,7 @@ describe('App pomodoro countdown', () => {
   afterEach(async () => {
     usePomodoroStore.getState().reset();
     await vi.advanceTimersByTimeAsync(200);
-    revokeWebLocks();
+    removeLockManager();
     configurePlatform({ storage });
     vi.useRealTimers();
     window.location.hash = '';
@@ -62,5 +66,43 @@ describe('App pomodoro countdown', () => {
     fake.emit(['pomodoroState']);
 
     expect(rehydrate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(PAGES)(
+    'does not celebrate a timer that ran out while closed, on page "%s"',
+    async (page) => {
+      usePomodoroStore.setState({
+        status: 'running',
+        sessionType: 'work',
+        consecutiveWorkSessions: 0,
+        currentSessionId: 'expired',
+        timeRemaining: 60,
+        totalTime: 25 * 60,
+        lastTickTime: Date.now() - 60 * 60 * 1000,
+      });
+      window.location.hash = page;
+      render(<App />);
+
+      await act(() => vi.advanceTimersByTimeAsync(3000));
+
+      expect(usePomodoroStore.getState().sessionType).toBe('break');
+      expect(useCelebrationStore.getState().active).toBeNull();
+    }
+  );
+
+  it('keeps sessions imported while the timer runs on Insights', async () => {
+    window.location.hash = 'insights';
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    const imported = pomodoroFactory.build();
+    await setPomodoroSessionsRaw([imported]);
+    usePomodoroStore.setState({ timeRemaining: 1 });
+
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+
+    const stored = await getPomodoroSessionsRaw();
+    expect(stored).toHaveLength(2);
+    expect(stored).toContainEqual(imported);
   });
 });

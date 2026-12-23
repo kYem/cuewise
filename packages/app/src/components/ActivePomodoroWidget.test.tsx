@@ -5,8 +5,6 @@ import { usePomodoroStore } from '../stores/pomodoro-store';
 import { ActivePomodoroWidget } from './ActivePomodoroWidget';
 import { usePomodoroPip } from './PomodoroPipProvider';
 
-// The widget reads the pomodoro store and runs leader/sync hooks; stub them so
-// the suite can drive the pop-out button in isolation.
 vi.mock('../stores/pomodoro-store', () => ({
   usePomodoroStore: vi.fn(),
 }));

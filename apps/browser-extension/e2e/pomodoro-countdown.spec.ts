@@ -9,7 +9,7 @@ async function savedTimer(worker: Worker): Promise<{ status: string; timeRemaini
   });
 }
 
-test('a tab on Insights counts down, and stops when another tab pauses', async () => {
+test('a tab counting down on Insights stops when another tab pauses', async () => {
   const session = await launchExtension();
   const insights = await openNewTab(session);
   await insights.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
