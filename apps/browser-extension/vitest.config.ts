@@ -7,9 +7,25 @@ export default mergeConfig(
   defineConfig({
     plugins: [react()],
     test: {
-      environment: 'jsdom',
-      include: ['src/**/*.test.{ts,tsx}', 'manifest/**/*.test.ts'],
-      setupFiles: ['./vitest.setup.ts'],
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'node',
+            include: ['src/**/*.test.ts', 'manifest/**/*.test.ts'],
+            setupFiles: ['./vitest.setup.ts'],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'dom',
+            environment: 'jsdom',
+            include: ['src/**/*.test.tsx'],
+            setupFiles: ['./vitest.setup.ts', './vitest.setup.dom.ts'],
+          },
+        },
+      ],
     },
   })
 );

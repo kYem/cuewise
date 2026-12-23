@@ -18,6 +18,7 @@ export const sharedCoverage = {
 export const sharedConfig = defineConfig({
   test: {
     globals: true,
+    pool: 'threads',
     environment: 'node', // Override per-package as needed
     // Suites share a CI runner's cores, where crypto and paging tests pass 5s, the default.
     testTimeout: 15_000,

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { configurePlatform, getStorage } from '@cuewise/shared';
 import { LocalStorageKeyValueStore, setSettingsPatch } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

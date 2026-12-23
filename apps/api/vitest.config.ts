@@ -22,6 +22,8 @@ export default defineConfig(async () => {
       // Restores spies (e.g. logger.warn/error) before each test runs, not after — functionally
       // beforeEach(vi.restoreAllMocks). A mock set in a file's last test is never auto-restored.
       restoreMocks: true,
+      unstubGlobals: true,
+      isolate: false,
       // workerd has no node:inspector, which v8 coverage needs.
       coverage: { ...sharedCoverage, provider: 'istanbul' },
     },

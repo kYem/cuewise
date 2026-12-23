@@ -4,6 +4,8 @@ One React app shipped as a Chrome extension and a macOS (Tauri) app, plus a Clou
 
 - A feature both clients show goes in `packages/app`; domain logic and platform ports go in `packages/shared`. Each host registers its adapters with `configurePlatform`.
 - Verify with `pnpm lint && pnpm type-check && pnpm test` (add `--filter <package>` to narrow). A change to `apps/browser-extension`, `packages/app` or `packages/shared` also runs `pnpm --filter @cuewise/browser-extension e2e` (about 45 s).
+- While editing, `pnpm --filter <package> exec vitest run --changed` runs only the tests your uncommitted edits reach. Run the full suite before finishing.
+- In `packages/app` and `apps/browser-extension`, `.test.ts` files run in Node. One that needs a DOM starts with `// @vitest-environment jsdom`.
 - A user-visible change needs a changeset (`pnpm changeset`) of one short sentence.
 - Before building or changing UI, read `DESIGN.md`.
 - Comments: keep one only when the code makes no sense without it, such as behaviour forced by a dependency, platform or protocol, a public API contract, an issue or RFC link, or a license header. Fix a surprise in our own code with a rename, extract or type, and enforce a "do not remove" constraint with a test, type or lint rule. One or two lines, no narration, history or ticket references.

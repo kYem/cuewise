@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   CONTENT_SETTINGS_KEYS,
   configurePlatform,

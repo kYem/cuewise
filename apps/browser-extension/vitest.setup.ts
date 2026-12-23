@@ -1,8 +1,6 @@
 import { configurePlatform } from '@cuewise/shared';
 import { fakeNotifier, installChromeStorageMock } from '@cuewise/test-utils/mocks';
-import { cleanup } from '@testing-library/react';
-import { afterEach, beforeEach, vi } from 'vitest';
-import '@testing-library/jest-dom/vitest';
+import { beforeEach, vi } from 'vitest';
 
 // Incidental consumers (page components embedding EmptyState/celebration) must not
 // run the real lottie SVG renderer in jsdom. Dedicated lottie tests override this
@@ -18,9 +16,6 @@ vi.mock('lottie-web/build/player/lottie_light', () => ({
     })),
   },
 }));
-
-// Mock scrollIntoView which is not implemented in JSDOM
-Element.prototype.scrollIntoView = () => {};
 
 // chrome must exist at import time too, so @cuewise/storage self-registers the
 // ChromeKeyValueStore backend (mirroring the real extension) rather than the
@@ -41,9 +36,4 @@ beforeEach(() => {
     },
     notifier: fakeNotifier(),
   });
-});
-
-// Cleanup React Testing Library after each test
-afterEach(() => {
-  cleanup();
 });
