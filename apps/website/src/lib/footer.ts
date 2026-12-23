@@ -29,6 +29,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: 'Cuewise vs Tabliss', href: '/cuewise-vs-tabliss/' },
       { label: 'Cuewise vs Mue', href: '/cuewise-vs-mue/' },
       { label: 'Momentum alternatives', href: '/momentum-alternatives/' },
+      { label: 'Tabliss alternatives', href: '/tabliss-alternatives/' },
     ],
   },
   {

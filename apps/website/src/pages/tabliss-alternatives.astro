@@ -1,0 +1,322 @@
+---
+import { getImage } from 'astro:assets';
+import mountainsShot from '../assets/demo/backgrounds-mountains.webp';
+import mountains from '../assets/photos/kluane-mountains.jpg';
+import FaqSection from '../components/FaqSection.astro';
+import FinalCta from '../components/FinalCta.astro';
+import Base from '../layouts/Base.astro';
+import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import { storeLink } from '../lib/site';
+
+const shot = await getImage({ src: mountainsShot, format: 'webp', width: 1440 });
+const photo = await getImage({ src: mountains, format: 'webp', width: 1920, quality: 70 });
+
+const picks = [
+  {
+    want: 'Tabliss, but maintained',
+    name: 'TablissNG',
+    why: 'A community fork with the same look, more widgets and updates through 2026.',
+    href: 'https://github.com/BookCatKid/TablissNG',
+    link: 'TablissNG on GitHub',
+  },
+  {
+    want: 'Something calm and minimal',
+    name: 'Bonjourr',
+    why: 'A clock, the weather, quick links and a lovely background, in about 40 languages.',
+    href: '/cuewise-vs-bonjourr/',
+    link: 'Compare Bonjourr with Cuewise',
+  },
+  {
+    want: 'A new tab that helps you focus',
+    name: 'Cuewise',
+    ours: true,
+    why: 'Goals, a Pomodoro timer and review cards over a daily photo. Chromium browsers only.',
+    href: '#cuewise',
+    link: 'See Cuewise',
+  },
+  {
+    want: 'Photo and quote packs to swap in',
+    name: 'Mue',
+    why: 'A photo, a greeting and a quote, with a marketplace of community packs.',
+    href: '/cuewise-vs-mue/',
+    link: 'Compare Mue with Cuewise',
+  },
+];
+
+const table = [
+  {
+    name: 'Tabliss',
+    updated: 'April 2022',
+    browsers: 'Chrome, Firefox, Edge, web',
+    timer: 'None',
+    license: 'GPL-3.0',
+  },
+  {
+    name: 'TablissNG',
+    updated: 'September 2026',
+    browsers: 'Chrome, Firefox, Edge',
+    timer: 'None',
+    license: 'GPL-3.0',
+  },
+  {
+    name: 'Bonjourr',
+    updated: 'July 2026',
+    browsers: 'Chrome, Firefox, Edge, web',
+    timer: 'Pomodoro',
+    license: 'GPL-3.0',
+  },
+  {
+    name: 'Cuewise (ours)',
+    updated: 'December 2026',
+    browsers: 'Chrome, Edge, Brave',
+    timer: 'Pomodoro with history',
+    license: 'MIT',
+  },
+  {
+    name: 'Mue',
+    updated: 'January 2026',
+    browsers: 'Chrome, Firefox, Edge (older build)',
+    timer: 'None',
+    license: 'BSD-3',
+  },
+];
+
+const faqs = [
+  {
+    q: 'Is Tabliss still maintained?',
+    a: 'Not actively. Its store builds were last updated in April 2022. It still installs and runs, but reported problems, such as quotes that no longer load, have not been fixed in a release.',
+  },
+  {
+    q: 'What is the best Tabliss alternative for Firefox?',
+    a: 'TablissNG if you want the Tabliss layout, or Bonjourr if you want something simpler. Mue runs on Firefox too. Cuewise does not support Firefox yet.',
+  },
+  {
+    q: 'Can I import my Tabliss settings into Cuewise?',
+    a: 'No, there is no importer. You can add your quick links again by hand and bring your own quotes in from a CSV file.',
+  },
+  {
+    q: 'Are these Tabliss alternatives free?',
+    a: 'Yes. TablissNG, Bonjourr, Cuewise and Mue are all free and open source, and none of them needs an account to start. Cuewise asks you to sign in only for Cloud Sync, Notion and Resend.',
+  },
+];
+---
+
+<Base
+  title="4 Best Tabliss Alternatives in 2026 — Free & Open Source"
+  description="Tabliss has had no store update since 2022. Compare TablissNG, Bonjourr, Cuewise and Mue: what each is best for, which browsers they run on, and how to switch."
+>
+  <main>
+
+    <section class="page-hero scene">
+      <img class="scene-photo" src={photo.src} alt="" width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
+      <div class="wrap">
+        <h1>4 Tabliss alternatives that still get updates</h1>
+        <p class="hero-sub">
+          Tabliss still runs, but its last store update was in April 2022 and most of its quotes no longer load.
+          These four are free and open source. One of them, Cuewise, is ours.
+        </p>
+        <h2 class="picks-lead">What do you want instead?</h2>
+        <ul class="picks">
+          {picks.map((pick) => (
+            <li>
+              <p class="pick-want">{pick.want}</p>
+              <div>
+                <h3>
+                  {pick.name}
+                  {pick.ours && <span class="pick-ours">ours</span>}
+                </h3>
+                <p>{pick.why}</p>
+              </div>
+              <a
+                href={pick.href}
+                target={pick.href.startsWith('https') ? '_blank' : undefined}
+                rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
+              >{pick.link}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-pad" id="cuewise">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2 class="section-title">The photo and the quote stay. Your day joins them.</h2>
+          <p class="section-desc">
+            Cuewise keeps today's goals on every new tab, times your focus, and brings back what you're learning when it's due.
+            Its quotes ship with the extension, so they keep working.
+          </p>
+        </div>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+        </div>
+        <p class="vs-desktop-note shot-note">{DESKTOP_NOTE}</p>
+        <img
+          class="vs-hero-shot"
+          src={shot.src}
+          alt="The Cuewise new tab: three goals for today over a mountain photo, with a quote, the weather and a focus timer"
+          width={shot.attributes.width}
+          height={shot.attributes.height}
+          loading="lazy"
+          decoding="async"
+        />
+        <p class="shot-more">
+          Cuewise has no Firefox version, and Tabliss has more small widgets. See the full <a href="/cuewise-vs-tabliss/">Cuewise vs Tabliss</a> comparison.
+        </p>
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <div class="content-card glass reveal">
+          <h2>Side by side</h2>
+          <div class="vs-table-wrap">
+            <table class="vs-table roundup">
+              <thead>
+                <tr>
+                  <th>Extension</th>
+                  <th>Last store update</th>
+                  <th>Browsers</th>
+                  <th>Focus timer</th>
+                  <th>License</th>
+                </tr>
+              </thead>
+              <tbody>
+                {table.map((row) => (
+                  <tr>
+                    <th scope="row">{row.name}</th>
+                    <td data-label="Last store update">{row.updated}</td>
+                    <td data-label="Browsers">{row.browsers}</td>
+                    <td data-label="Focus timer">{row.timer}</td>
+                    <td data-label="License">{row.license}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="checked">Checked in December 2026.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <div class="content-card glass reveal">
+          <h2>Before you remove Tabliss</h2>
+          <ul>
+            <li>Removing an extension deletes its settings, so copy your links, notes and to-dos first.</li>
+            <li>Save any background photos you uploaded. TablissNG leaves uploaded images out of its own backups.</li>
+            <li>TablissNG can import a settings file, but its <a href="https://tablissng.smrff.dev/guides/backup-and-export/" target="_blank" rel="noopener noreferrer">backup guide</a> doesn't say whether one from Tabliss works. Keep Tabliss installed until your new tab looks right.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <FaqSection faqs={faqs} />
+
+    <FinalCta />
+
+  </main>
+</Base>
+
+<style>
+  .scene {
+    position: relative;
+    isolation: isolate;
+    margin-top: -130px;
+    padding-top: 220px;
+  }
+  .scene-photo {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    width: 100%;
+    height: 720px;
+    object-fit: cover;
+    object-position: 50% 30%;
+    filter: brightness(0.55);
+    mask-image: linear-gradient(#000 45%, transparent);
+  }
+  .scene .hero-sub {
+    color: #fff;
+  }
+  .roundup thead th:not(:first-child) {
+    width: auto;
+  }
+  .picks-lead {
+    margin-top: 120px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 24px;
+    color: #fff;
+  }
+  .picks {
+    list-style: none;
+    max-width: 980px;
+    margin: 20px auto 0;
+    padding: 0;
+    text-align: left;
+  }
+  .picks li {
+    display: grid;
+    grid-template-columns: 210px 1fr auto;
+    align-items: center;
+    gap: 8px 32px;
+    padding: 26px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .picks p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .picks .pick-want {
+    color: #ddd6fe;
+  }
+  .picks h3 {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(32px, 4vw, 46px);
+    line-height: 1.1;
+    color: #fff;
+  }
+  .pick-ours {
+    margin-left: 6px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #c4b5fd;
+  }
+  .picks a,
+  .shot-more a,
+  .content-card a {
+    color: #c4b5fd;
+    text-underline-offset: 3px;
+  }
+  .shot-note {
+    text-align: center;
+  }
+  .shot-more {
+    margin: 24px auto 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .content-card .checked {
+    margin-top: 16px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  @media (max-width: 700px) {
+    .scene {
+      padding-top: 190px;
+    }
+    .picks-lead {
+      margin-top: 72px;
+    }
+    .picks li {
+      grid-template-columns: 1fr;
+      padding: 22px 0;
+    }
+  }
+</style>
