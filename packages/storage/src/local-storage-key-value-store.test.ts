@@ -458,9 +458,7 @@ describe('LocalStorageKeyValueStore.onChanged', () => {
   it('reports a subscriber that rejects, which the sync catch cannot see', async () => {
     const store = new LocalStorageKeyValueStore();
     const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
-    store.onChanged(async () => {
-      throw new Error('subscriber rejected');
-    });
+    store.onChanged(vi.fn().mockRejectedValue(new Error('subscriber rejected')));
 
     await store.set('settings.theme', 'dark', 'local');
     await Promise.resolve();

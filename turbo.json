@@ -1,7 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
-  "globalDependencies": ["**/.env.*local"],
+  "globalDependencies": ["**/.env.*local", "tsconfig.base.json"],
   "//": "Pass telemetry opt-outs to tasks (Turbo runs strict env mode) so e.g. the Astro build honors them. Not in the cache hash.",
   "globalPassThroughEnv": ["DO_NOT_TRACK", "TURBO_TELEMETRY_DISABLED", "ASTRO_TELEMETRY_DISABLED"],
   "tasks": {

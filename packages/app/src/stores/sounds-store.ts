@@ -138,10 +138,12 @@ function initYoutubeLeader(set: (partial: Partial<SoundsStore>) => void): void {
     set({ isYoutubeReady: state.isReady });
   });
 
-  youtubePlayer.onTimeUpdate(async (videoId, time) => {
+  youtubePlayer.onTimeUpdate((videoId, time) => {
     const playlistId = youtubePlayer.getCurrentPlaylistId();
     if (playlistId) {
-      await updateVideoProgress(playlistId, videoId, time);
+      updateVideoProgress(playlistId, videoId, time).catch((error: unknown) =>
+        logger.warn('Could not save the video progress', { error })
+      );
     }
   });
 }

@@ -78,7 +78,7 @@ const buffers = new Map<string, Promise<AudioBuffer>>();
 
 const loadBuffer = (ctx: BaseAudioContext, url: string): Promise<AudioBuffer> => {
   const cached = buffers.get(url);
-  if (cached) {
+  if (cached !== undefined) {
     return cached;
   }
   const loading = fetch(url).then(async (response) => {

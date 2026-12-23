@@ -195,9 +195,9 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
 
   useEffect(() => {
     initialize();
-    loadStorageInfo().catch((error: unknown) =>
-      logger.warn('Could not read storage usage', { error })
-    );
+    getStorageUsage()
+      .then(setStorageUsage)
+      .catch((error: unknown) => logger.warn('Could not read storage usage', { error }));
   }, [initialize]);
 
   useEffect(() => {
@@ -215,11 +215,6 @@ export const GoalsSection: React.FC<GoalsSectionProps> = ({
       initCalendar();
     }
   }, [showCalendar, initCalendar]);
-
-  const loadStorageInfo = async () => {
-    const usage = await getStorageUsage();
-    setStorageUsage(usage);
-  };
 
   const handleModeChange = (mode: GoalViewMode) => {
     updateSettings({ goalViewMode: mode });

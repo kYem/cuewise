@@ -1,6 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { cn } from '../lib/utils';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -25,6 +25,15 @@ interface ToastItemProps {
 const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
   const [isVisible, setIsVisible] = useState(false);
 
+  const handleClose = () => {
+    setIsVisible(false);
+    // Wait for animation to complete before removing
+    setTimeout(() => {
+      onClose(toast.id);
+    }, 300);
+  };
+  const autoDismiss = useEffectEvent(handleClose);
+
   useEffect(() => {
     // Trigger animation on mount
     requestAnimationFrame(() => {
@@ -34,20 +43,12 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onClose }) => {
     // Auto-dismiss after duration
     if (toast.duration && toast.duration > 0) {
       const timer = setTimeout(() => {
-        handleClose();
+        autoDismiss();
       }, toast.duration);
 
       return () => clearTimeout(timer);
     }
   }, [toast.duration, toast.repeatedAt]);
-
-  const handleClose = () => {
-    setIsVisible(false);
-    // Wait for animation to complete before removing
-    setTimeout(() => {
-      onClose(toast.id);
-    }, 300);
-  };
 
   const getIcon = () => {
     switch (toast.type) {
