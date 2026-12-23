@@ -690,12 +690,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
  * Rehydrates on a storage change reported through the KeyValueStore port, which `chromeLocalStorage`
  * only reaches on the extension backend — see the note there.
  *
- * Usage: Call this hook in components that need cross-tab synchronization
- * @example
- * export const PomodoroTimer = () => {
- *   usePomodoroStorageSync();
- *   // ... rest of component
- * }
+ * Mounted once, in App, alongside usePomodoroLeader: a tab that counts down has to hear a pause
+ * made in another tab, or it writes its running state back over it.
  */
 export function usePomodoroStorageSync() {
   useEffect(() => {

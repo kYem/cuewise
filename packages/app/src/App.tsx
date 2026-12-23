@@ -15,10 +15,12 @@ import type { SettingsSection } from './components/settings/SettingsSections';
 import { syncSettingsSection } from './components/settings/SyncSettingsSection';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { useDayChange } from './hooks/useDayChange';
+import { usePomodoroLeader } from './hooks/usePomodoroLeader';
 import type { NotionHost } from './notion/notion-host';
 import { ShortcutProvider } from './shortcuts/ShortcutProvider';
 import { useBackgroundStore } from './stores/background-store';
 import { useGoalStore } from './stores/goal-store';
+import { usePomodoroStorageSync } from './stores/pomodoro-store';
 import {
   selectBackgroundBlur,
   selectBackgroundDim,
@@ -82,6 +84,9 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
 
   // Glass gates content on its background; bounded by BACKGROUND_REVEAL_DEADLINE_MS so it can't stick.
   const hideContent = showBackgroundImage && !imageLoaded;
+
+  usePomodoroStorageSync();
+  usePomodoroLeader();
 
   // Goals are day-scoped: refresh Today and roll newly due tasks at midnight.
   useDayChange(() => useGoalStore.getState().handleDayRollover());

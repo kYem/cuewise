@@ -13,7 +13,7 @@ const logger = createLogger({
 
 /**
  * Hook to handle Pomodoro timer ticking with leader election
- * Only one tab/component across the entire browser will run the timer
+ * Mounted once, in App, so the countdown runs on every page; only one tab runs the timer
  * Uses Web Locks API for automatic leader election and failover
  */
 export function usePomodoroLeader() {

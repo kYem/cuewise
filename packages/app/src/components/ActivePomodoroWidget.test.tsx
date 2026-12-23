@@ -9,9 +9,7 @@ import { usePomodoroPip } from './PomodoroPipProvider';
 // the suite can drive the pop-out button in isolation.
 vi.mock('../stores/pomodoro-store', () => ({
   usePomodoroStore: vi.fn(),
-  usePomodoroStorageSync: vi.fn(),
 }));
-vi.mock('../hooks/usePomodoroLeader', () => ({ usePomodoroLeader: vi.fn() }));
 vi.mock('./PomodoroPipProvider', () => ({ usePomodoroPip: vi.fn() }));
 
 function mockPip(options: { isSupported?: boolean; open?: Mock } = {}) {

@@ -15,11 +15,10 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { usePomodoroLeader } from '../hooks/usePomodoroLeader';
 import { useSoundsLeader } from '../hooks/useSoundsLeader';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
-import { usePomodoroStorageSync, usePomodoroStore } from '../stores/pomodoro-store';
+import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { useSoundsStorageSync, useSoundsStore } from '../stores/sounds-store';
 import type { ChromeVariant } from '../utils/chrome-variant';
@@ -190,9 +189,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
 
   useClickOutside(goalPickerRef, () => setShowGoalPicker(false), showGoalPicker);
 
-  // Enable cross-tab synchronization
-  usePomodoroStorageSync();
-
   // Must precede useSoundsLeader: cleanups run in order, and resigning first clears isLeader,
   // so YouTube this tab holds would keep playing.
   useEffect(() => {
@@ -200,9 +196,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
       stopSoundsHere();
     };
   }, [stopSoundsHere]);
-
-  // Timer leader election - only one tab/component runs the timer
-  usePomodoroLeader();
 
   // Sounds leader election - only one tab plays YouTube audio
   useSoundsLeader();

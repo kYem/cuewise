@@ -18,6 +18,16 @@ export function installAppRenderStubs(): void {
   window.IntersectionObserver = StubIntersectionObserver as unknown as typeof IntersectionObserver;
 }
 
+/** jsdom has no Web Locks; grants every request, as if this were the only open tab. Returns the undo. */
+export function grantWebLocks(): () => void {
+  const request = (name: string, callback: (lock: Pick<Lock, 'name'>) => Promise<unknown>) =>
+    callback({ name });
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
+  return () => {
+    Reflect.deleteProperty(navigator, 'locks');
+  };
+}
+
 /** The layer always renders; only a loaded background gives it a url() and full opacity. */
 export function photoLayer(): HTMLElement {
   return screen.getByTestId('background-photo');

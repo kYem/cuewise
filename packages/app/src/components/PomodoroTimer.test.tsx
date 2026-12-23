@@ -16,7 +16,6 @@ import { PomodoroTimer } from './PomodoroTimer';
 // suite can drive the goal-picker behaviour in isolation.
 vi.mock('../stores/pomodoro-store', () => ({
   usePomodoroStore: vi.fn(),
-  usePomodoroStorageSync: vi.fn(),
 }));
 vi.mock('../stores/goal-store', () => ({ useGoalStore: vi.fn() }));
 vi.mock('../stores/settings-store', () => ({ useSettingsStore: vi.fn() }));
@@ -27,7 +26,6 @@ vi.mock('../stores/sounds-store', () => ({
 vi.mock('../stores/focus-mode-store', () => ({
   useFocusModeStore: Object.assign(vi.fn(), { getState: () => ({ enterFocusMode: vi.fn() }) }),
 }));
-vi.mock('../hooks/usePomodoroLeader', () => ({ usePomodoroLeader: vi.fn() }));
 vi.mock('../hooks/useSoundsLeader', () => ({ useSoundsLeader: vi.fn() }));
 
 interface MockOptions {
