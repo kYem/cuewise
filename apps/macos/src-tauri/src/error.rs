@@ -36,6 +36,14 @@ pub enum Error {
     NotificationsUnavailable,
     #[error("notification failed: {0}")]
     Notification(String),
+    #[error("sign-in listener failed: {0}")]
+    Loopback(std::io::Error),
+    #[error("sign-in was cancelled")]
+    LoopbackCancelled,
+    #[error("timed out waiting for the sign-in callback")]
+    LoopbackTimedOut,
+    #[error("keychain failed: {0}")]
+    Keychain(String),
 }
 
 impl Error {
@@ -50,6 +58,10 @@ impl Error {
             Error::NotificationsBlocked => "notifications_blocked",
             Error::NotificationsUnavailable => "notifications_unavailable",
             Error::Notification(_) => "notification",
+            Error::Loopback(_) => "loopback",
+            Error::LoopbackCancelled => "loopback_cancelled",
+            Error::LoopbackTimedOut => "loopback_timed_out",
+            Error::Keychain(_) => "keychain",
         }
     }
 }

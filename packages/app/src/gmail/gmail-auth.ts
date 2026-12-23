@@ -15,10 +15,15 @@ export interface GmailAuth {
   /**
    * A token for `gmail.metadata`. `interactive` only from a click. Rejects
    * GmailAuthRequiredError when no grant is left, GmailConsentDeclinedError on a "no".
+   * Hosts with `cancel` call `onApproved` once Google sends the user back; `cancel` stops there.
    */
-  token(interactive: boolean): Promise<string>;
+  token(interactive: boolean, onApproved?: () => void): Promise<string>;
   /** Drops a cached token so the next call mints a fresh one. */
   forget(token: string): Promise<void>;
+  /** Deletes a grant the host stores itself, on disconnect. */
+  clear?(): Promise<void>;
+  /** Ends a pending interactive `token()` with GmailConsentDeclinedError. */
+  cancel?(): void;
 }
 
 export const GMAIL_METADATA_SCOPE = 'https://www.googleapis.com/auth/gmail.metadata';

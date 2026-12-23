@@ -2,7 +2,7 @@ import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMAIL, fakeAuth, gmailHost, noGrant } from './__fixtures__/gmail.fixtures';
-import { GmailConsentDeclinedError } from './gmail-auth';
+import { type GmailAuth, GmailConsentDeclinedError } from './gmail-auth';
 import { isGmailConnected, senderName } from './gmail-inbox-host';
 
 beforeEach(() => {
@@ -23,7 +23,16 @@ describe('Gmail connect', () => {
 
     await host.connect();
 
-    expect(auth.token).toHaveBeenCalledWith(true);
+    expect(auth.token).toHaveBeenCalledWith(true, undefined);
+  });
+
+  it('tells the sign-in whom to call once Google sends the user back', async () => {
+    const { host, auth } = await gmailHost([], { connected: false });
+    const onApproved = vi.fn();
+
+    await host.connect(onApproved);
+
+    expect(auth.token).toHaveBeenCalledWith(true, onApproved);
   });
 
   it('reads a closed consent window as declined', async () => {
@@ -190,6 +199,53 @@ describe('Gmail disconnect', () => {
 
     expect(await host.account()).toBeNull();
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+});
+
+describe('Gmail auth the host stores itself', () => {
+  it('deletes the stored grant on disconnect even when Google already dropped it', async () => {
+    const clear = vi.fn(async () => {});
+    const { host } = await gmailHost([], { auth: fakeAuth({ token: noGrant(), clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('deletes the stored grant on disconnect while offline', async () => {
+    const clear = vi.fn(async () => {});
+    const token = vi.fn<GmailAuth['token']>(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const { host } = await gmailHost([], { auth: fakeAuth({ token, clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('deletes the stored grant on disconnect', async () => {
+    const clear = vi.fn(async () => {});
+    const { host } = await gmailHost([], { auth: fakeAuth({ clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('passes cancel through to an auth that can cancel a sign-in', async () => {
+    const cancel = vi.fn();
+    const { host } = await gmailHost([], { auth: fakeAuth({ cancel }) });
+
+    host.cancel?.();
+
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('offers no cancel when the auth cannot cancel a sign-in', async () => {
+    const { host } = await gmailHost([]);
+
+    expect(host.cancel).toBeUndefined();
   });
 });
 
