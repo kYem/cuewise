@@ -1,4 +1,4 @@
-import { z } from 'zod/mini';
+import * as z from 'zod/mini';
 import { FOCUS_IMAGE_CATEGORY_IDS, INBOX_SOUND_IDS, type Settings } from '../types';
 import { assertNoDrift } from './drift';
 import { quoteCategorySchema } from './quotes';
