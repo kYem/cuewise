@@ -1,0 +1,138 @@
+---
+import { getImage } from 'astro:assets';
+import drawnShot from '../../assets/blog/festive/drawn.webp';
+import festiveShot from '../../assets/blog/festive/festive.webp';
+import insightsShot from '../../assets/blog/festive/insights.webp';
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../lib/site';
+
+const drawn = await getImage({ src: drawnShot, format: 'webp', width: 1440 });
+const festive = await getImage({ src: festiveShot, format: 'webp', width: 1440 });
+const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440 });
+---
+
+<Base
+  title="Festive backgrounds for your new tab - Cuewise"
+  description="Christmas markets, snowy villages and New Year fireworks on every new tab, plus drawn landscapes, simpler Insights and quicker inbox actions in Cuewise 1.32."
+>
+  <main class="article">
+
+    <section class="page-hero">
+      <div class="wrap">
+        <div class="eyebrow">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+          </svg>
+          New in Cuewise
+        </div>
+        <h1>Festive backgrounds for your new tab</h1>
+        <p class="hero-sub">Cuewise 1.32 brings Christmas markets, snowy villages and New Year fireworks to your new tab, and makes the rest of it calmer.</p>
+        <p class="post-meta">December 23, 2026 · The Cuewise team</p>
+      </div>
+    </section>
+
+    <figure class="post-hero-shot reveal">
+      <img src={festive.src} alt="The Cuewise new tab with Today's Focus and a quote over the lit-up Christmas market on Riga's Dome Square at night" width={festive.attributes.width} height={festive.attributes.height} />
+    </figure>
+
+    <section class="section-pad">
+      <div class="wrap">
+
+        <div class="content-card glass reveal">
+          <h2>Dress your new tab for the season</h2>
+          <p>The Festive theme has 19 photos, from the Christmas markets in Riga, Tallinn and Budapest to snowy Alpine churches and fireworks over Seoul. Open Settings › Background and pick Festive. It's the first one in the list.</p>
+          <p>Prefer something quieter? Pick Drawn for a calm illustrated landscape. Each one is drawn fresh: soft hills at dusk in light mode, a night sky in dark mode.</p>
+          <figure class="post-inline">
+            <img src={drawn.src} alt="The Cuewise new tab with Today's Focus and a quote over a drawn landscape of green hills under a low sun" width={drawn.attributes.width} height={drawn.attributes.height} loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>See your day at a glance</h2>
+          <p>Insights now puts today's figures in one card. The focus heatmap starts with your days, and you can switch to hours when you want the detail.</p>
+          <figure class="post-inline">
+            <img src={insights.src} alt="Cuewise Insights with today's figures in one card above a focus heatmap by day of the week" width={insights.attributes.width} height={insights.attributes.height} loading="lazy" />
+          </figure>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>Come back to a calmer screen</h2>
+          <ul>
+            <li>A reminder that came due while you were away opens as a quiet "Missed" card or a badge on the bell, not a pulsing alert.</li>
+            <li>Notification sounds are recorded instruments.</li>
+            <li>Mail, weather, Notion goals and your calendar catch up as soon as you're back online.</li>
+          </ul>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>Clear mail from your new tab</h2>
+          <p>Hover a Resend email in the Inbox list to mark it read or delete it. In Settings › Inbox, choose whether the badge counts new mail or all unread mail. New to the inbox? <a href="/blog/resend-inbox-notifications/">Read how to set it up</a>.</p>
+        </div>
+
+        <div class="content-card glass reveal">
+          <h2>Find and arrange things faster</h2>
+          <ul>
+            <li>Press <kbd>Cmd</kbd>+<kbd>K</kbd> on a Mac or <kbd>Ctrl</kbd>+<kbd>K</kbd> on Windows to find any setting.</li>
+            <li>The Quotes page is a compact list, and you can undo hiding or deleting a quote.</li>
+            <li>Every corner widget can switch sides in Settings › Home screen.</li>
+          </ul>
+          <p>See every release on the <a href="/whats-new/">What's new page</a>.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section-pad" style="padding-top:0;">
+      <div class="wrap">
+        <div class="final glass reveal">
+          <div class="final-inner">
+            <h2>Get Cuewise for Chrome</h2>
+            <p>Free, with no account. Your data stays in your browser unless you turn on end-to-end encrypted Cloud Sync.</p>
+            <div class="hero-cta">
+              <a class="btn btn-primary btn-lg" href={SITE.storeUrl} target="_blank" rel="noopener noreferrer">Get Cuewise</a>
+              <a class="btn btn-ghost btn-lg" href="/privacy/">Read our privacy promise</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</Base>
+
+<style>
+  .post-meta {
+    margin-top: 12px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.55);
+  }
+
+  .post-hero-shot {
+    max-width: 1100px;
+    margin: 48px auto 0;
+    padding: 0 24px;
+  }
+
+  .post-hero-shot img,
+  .post-inline img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--glass-hairline);
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+  }
+
+  .post-inline {
+    margin: 28px 0;
+  }
+
+  .content-card kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 0.1em 0.4em;
+  }
+</style>
