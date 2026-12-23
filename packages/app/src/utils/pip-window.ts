@@ -1,18 +1,5 @@
 import { logger } from '@cuewise/shared';
 
-// Document Picture-in-Picture is not in the TS DOM lib; declare the slice we use.
-// Remove once lib.dom ships `Window.documentPictureInPicture` (it will then
-// conflict with this augmentation via TS2717).
-interface DocumentPictureInPictureApi {
-  requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
-}
-
-declare global {
-  interface Window {
-    documentPictureInPicture?: DocumentPictureInPictureApi;
-  }
-}
-
 /** True when the browser supports the Document Picture-in-Picture API (Chrome/Edge 116+). */
 export function isDocumentPipSupported(): boolean {
   return typeof window !== 'undefined' && 'documentPictureInPicture' in window;
