@@ -35,9 +35,9 @@ export {
 } from './habit-history';
 export { LocalStorageKeyValueStore } from './local-storage-key-value-store';
 export {
+  addPomodoroSession,
   getPomodoroSessions,
   getPomodoroSessionsRaw,
-  setPomodoroSessions,
   setPomodoroSessionsRaw,
 } from './pomodoro-sessions';
 export { getQuickLinks, setQuickLinks } from './quick-links';

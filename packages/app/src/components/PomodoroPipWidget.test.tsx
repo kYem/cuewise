@@ -2,18 +2,13 @@ import { createSelectorMock } from '@cuewise/test-utils';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { usePomodoroLeader } from '../hooks/usePomodoroLeader';
-import { usePomodoroStorageSync, usePomodoroStore } from '../stores/pomodoro-store';
+import { usePomodoroStore } from '../stores/pomodoro-store';
 import type { SessionType } from '../utils/pomodoro-styles';
 import { PomodoroPipWidget } from './PomodoroPipWidget';
 
-// The widget reads the pomodoro store and runs the leader/sync hooks; stub them
-// so the suite can drive the display in isolation.
 vi.mock('../stores/pomodoro-store', () => ({
   usePomodoroStore: vi.fn(),
-  usePomodoroStorageSync: vi.fn(),
 }));
-vi.mock('../hooks/usePomodoroLeader', () => ({ usePomodoroLeader: vi.fn() }));
 
 interface MockOptions {
   status?: 'idle' | 'running' | 'paused';
@@ -56,13 +51,6 @@ describe('PomodoroPipWidget', () => {
     mockStore({ status: 'running', sessionType });
     render(<PomodoroPipWidget />);
     expect(screen.getByText(label)).toBeInTheDocument();
-  });
-
-  it('runs the storage-sync and leader hooks so the float keeps ticking standalone', () => {
-    mockStore({ status: 'running' });
-    render(<PomodoroPipWidget />);
-    expect(usePomodoroStorageSync).toHaveBeenCalled();
-    expect(usePomodoroLeader).toHaveBeenCalled();
   });
 
   it('pauses a running session on click', async () => {

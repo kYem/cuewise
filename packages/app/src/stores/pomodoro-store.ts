@@ -9,10 +9,10 @@ import {
   STORAGE_KEYS,
 } from '@cuewise/shared';
 import {
+  addPomodoroSession,
   getPomodoroSessions,
   getSettings,
   readSettings,
-  setPomodoroSessions,
 } from '@cuewise/storage';
 import { useEffect } from 'react';
 import { create } from 'zustand';
@@ -447,7 +447,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
           type: sessionType,
           ...(selectedGoalId && sessionType === 'work' ? { goalId: selectedGoalId } : {}),
         };
-        const updatedSessions = [...sessions, completedSession];
 
         // Only the persistence is guarded: the transitions, the celebration and the sounds below
         // must not be reported as "failed to save", nor pause a break that already started.
@@ -464,7 +463,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
             autoStartBreaks = false;
           }
 
-          const saveResult = await setPomodoroSessions(updatedSessions);
+          const saveResult = await addPomodoroSession(completedSession);
           saved = saveResult.success;
 
           if (!saveResult.success) {
@@ -497,12 +496,12 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // Only on a save that landed: a session held in memory alone shows in the heatmap and is
         // gone on the next reload, which reads the history back from storage.
         if (saved) {
-          set({ sessions: updatedSessions });
+          set({ sessions: [...sessions, completedSession] });
         }
 
         // Both callers are fire-and-forget, so a throw past here would be an unhandled rejection
         // with no log — and one that skips the transition leaves the timer running with the time
-        // up, so the next tick re-enters and appends this same session id again, every second.
+        // up, so the next tick re-enters and completes this same session again, every second.
         try {
           // Auto-switch logic
           if (sessionType === 'work') {
@@ -690,12 +689,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
  * Rehydrates on a storage change reported through the KeyValueStore port, which `chromeLocalStorage`
  * only reaches on the extension backend — see the note there.
  *
- * Usage: Call this hook in components that need cross-tab synchronization
- * @example
- * export const PomodoroTimer = () => {
- *   usePomodoroStorageSync();
- *   // ... rest of component
- * }
+ * Mounted once, in App, alongside usePomodoroLeader: a tab that counts down has to hear a pause
+ * made in another tab, or it writes its running state back over it.
  */
 export function usePomodoroStorageSync() {
   useEffect(() => {

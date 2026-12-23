@@ -9,6 +9,8 @@ import {
   type ExtensionSession,
   launchExtension,
   openNewTab,
+  readSavedTimer,
+  startTimerFromPage,
 } from './extension-harness';
 
 interface StubEmail {
@@ -111,21 +113,6 @@ async function failedPolls(worker: Worker): Promise<number | undefined> {
   return worker.evaluate(
     async () => (await chrome.storage.local.get('inboxFailedPolls')).inboxFailedPolls
   );
-}
-
-async function readSavedTimer(worker: Worker): Promise<{ status?: string; sessionType?: string }> {
-  return worker.evaluate(async () => {
-    const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
-    return typeof raw === 'string' ? JSON.parse(raw).state : {};
-  });
-}
-
-async function startTimerFromPage(session: ExtensionSession) {
-  const page = await openNewTab(session);
-  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
-  await page.getByTitle('Start timer').click();
-  await expect.poll(() => readSavedTimer(session.worker)).toMatchObject({ status: 'running' });
-  return page;
 }
 
 /** The first poll only records what is already there, so every scenario starts from it. */

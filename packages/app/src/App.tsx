@@ -1,7 +1,7 @@
 import { logger } from '@cuewise/shared';
 import { ToastContainer } from '@cuewise/ui';
 import { Coffee } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackgroundCredit } from './components/BackgroundCredit';
 import { ConceptsPage } from './components/ConceptsPage';
 import { CelebrationOverlay } from './components/celebration/CelebrationOverlay';
@@ -15,10 +15,12 @@ import type { SettingsSection } from './components/settings/SettingsSections';
 import { syncSettingsSection } from './components/settings/SyncSettingsSection';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { useDayChange } from './hooks/useDayChange';
+import { usePomodoroLeader } from './hooks/usePomodoroLeader';
 import type { NotionHost } from './notion/notion-host';
 import { ShortcutProvider } from './shortcuts/ShortcutProvider';
 import { useBackgroundStore } from './stores/background-store';
 import { useGoalStore } from './stores/goal-store';
+import { usePomodoroStorageSync } from './stores/pomodoro-store';
 import {
   selectBackgroundBlur,
   selectBackgroundDim,
@@ -64,12 +66,12 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
   // are claimed before the first await, so a newer id means asked for later, not landed later.
   const nextRequestRef = useRef(0);
   const appliedRequestRef = useRef(0);
-  const applyBackground = (requestId: number, url: string | null): void => {
+  const applyBackground = useCallback((requestId: number, url: string | null): void => {
     if (requestId > appliedRequestRef.current) {
       appliedRequestRef.current = requestId;
       setBackgroundImage(url);
     }
-  };
+  }, []);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [isRefreshingBackground, setIsRefreshingBackground] = useState(false);
   const customBackground = useBackgroundStore((s) => s.customBackground);
@@ -82,6 +84,9 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
 
   // Glass gates content on its background; bounded by BACKGROUND_REVEAL_DEADLINE_MS so it can't stick.
   const hideContent = showBackgroundImage && !imageLoaded;
+
+  usePomodoroStorageSync();
+  usePomodoroLeader();
 
   // Goals are day-scoped: refresh Today and roll newly due tasks at midnight.
   useDayChange(() => useGoalStore.getState().handleDayRollover());
@@ -198,6 +203,7 @@ function App({ extraSections, syncController, notionHost }: AppProps = {}) {
     settings.theme,
     customBackground,
     isCustomBackgroundLoaded,
+    applyBackground,
   ]);
 
   const handleRefreshBackground = async () => {

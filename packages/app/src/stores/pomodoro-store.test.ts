@@ -10,7 +10,7 @@ import { usePomodoroStore } from './pomodoro-store';
 // Mock storage functions
 vi.mock('@cuewise/storage', () => ({
   getPomodoroSessions: vi.fn(),
-  setPomodoroSessions: vi.fn(),
+  addPomodoroSession: vi.fn(),
   getSettings: vi.fn(),
   readSettings: vi.fn(),
 }));
@@ -135,7 +135,7 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
 
     // Default mock implementations
     vi.mocked(storage.getPomodoroSessions).mockResolvedValue([]);
-    vi.mocked(storage.setPomodoroSessions).mockResolvedValue({ success: true });
+    vi.mocked(storage.addPomodoroSession).mockResolvedValue({ success: true });
     vi.mocked(storage.getSettings).mockResolvedValue(defaultSettings);
     vi.mocked(storage.readSettings).mockResolvedValue(settingsRead(defaultSettings));
 
@@ -162,7 +162,7 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
 
       await expect(usePomodoroStore.getState().completeSession()).resolves.toBeUndefined();
 
-      expect(storage.setPomodoroSessions).toHaveBeenCalled();
+      expect(storage.addPomodoroSession).toHaveBeenCalled();
       expect(toastError).not.toHaveBeenCalled();
     });
 
@@ -176,7 +176,7 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
       await usePomodoroStore.getState().completeSession();
 
       expect(notifier.notify).not.toHaveBeenCalled();
-      expect(storage.setPomodoroSessions).toHaveBeenCalled();
+      expect(storage.addPomodoroSession).toHaveBeenCalled();
     });
   });
 
@@ -187,7 +187,7 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
 
       expectAutoStarted('break');
       expect(sounds.playCompletionSound).toHaveBeenCalledOnce();
-      expect(storage.setPomodoroSessions).toHaveBeenCalled();
+      expect(storage.addPomodoroSession).toHaveBeenCalled();
     });
 
     it('should auto-start long break when interval is reached', async () => {
@@ -361,8 +361,8 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
       setupWorkSession({ selectedGoalId: 'goal-123' });
       await usePomodoroStore.getState().completeSession();
 
-      const savedSessions = vi.mocked(storage.setPomodoroSessions).mock.calls[0][0];
-      expect(savedSessions[0]).toMatchObject({
+      const savedSession = vi.mocked(storage.addPomodoroSession).mock.calls[0][0];
+      expect(savedSession).toMatchObject({
         type: 'work',
         goalId: 'goal-123',
         interrupted: false,
@@ -373,9 +373,9 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
       setupBreakSession('break', { selectedGoalId: 'goal-123' });
       await usePomodoroStore.getState().completeSession();
 
-      const savedSessions = vi.mocked(storage.setPomodoroSessions).mock.calls[0][0];
-      expect(savedSessions[0]).toMatchObject({ type: 'break' });
-      expect(savedSessions[0]).not.toHaveProperty('goalId');
+      const savedSession = vi.mocked(storage.addPomodoroSession).mock.calls[0][0];
+      expect(savedSession).toMatchObject({ type: 'break' });
+      expect(savedSession).not.toHaveProperty('goalId');
     });
   });
 
@@ -464,8 +464,7 @@ describe('completeSession celebration trigger', () => {
     celebrateMock.mockClear();
     vi.mocked(storage.getSettings).mockResolvedValue(defaultSettings);
     vi.mocked(storage.readSettings).mockResolvedValue(settingsRead(defaultSettings));
-    // setPomodoroSessions returns Promise<StorageResult> = { success: boolean }.
-    vi.mocked(storage.setPomodoroSessions).mockResolvedValue({ success: true });
+    vi.mocked(storage.addPomodoroSession).mockResolvedValue({ success: true });
   });
 
   it('celebrates when a work session completes', async () => {
@@ -516,7 +515,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
     });
     vi.clearAllMocks();
     vi.mocked(storage.getPomodoroSessions).mockResolvedValue([]);
-    vi.mocked(storage.setPomodoroSessions).mockResolvedValue({ success: true });
+    vi.mocked(storage.addPomodoroSession).mockResolvedValue({ success: true });
     vi.mocked(storage.getSettings).mockResolvedValue(defaultSettings);
     vi.mocked(storage.readSettings).mockResolvedValue(settingsRead(defaultSettings));
     configurePlatform({ notifier });
@@ -614,7 +613,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
 
     await usePomodoroStore.getState().completeSession();
 
-    expect(storage.setPomodoroSessions).toHaveBeenCalled();
+    expect(storage.addPomodoroSession).toHaveBeenCalled();
     expect(toastError).not.toHaveBeenCalled();
   });
 
@@ -635,7 +634,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
     });
 
     usePomodoroStore.getState().tick();
-    await vi.waitFor(() => expect(storage.setPomodoroSessions).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(storage.addPomodoroSession).toHaveBeenCalledTimes(1));
     await flush();
 
     usePomodoroStore.getState().tick();
@@ -670,7 +669,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
 
   // A session kept in memory alone shows in the heatmap and is gone on the next reload.
   it('does not keep a session the save refused', async () => {
-    vi.mocked(storage.setPomodoroSessions).mockResolvedValue({
+    vi.mocked(storage.addPomodoroSession).mockResolvedValue({
       success: false,
       error: { type: 'unknown', message: 'write failed' },
     });
@@ -705,7 +704,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
     });
 
     usePomodoroStore.getState().tick();
-    await vi.waitFor(() => expect(storage.setPomodoroSessions).toHaveBeenCalled());
+    await vi.waitFor(() => expect(storage.addPomodoroSession).toHaveBeenCalled());
     await flush();
 
     expect(usePomodoroStore.getState().sessionType).toBe('break');

@@ -55,6 +55,11 @@ const body = [
   '## Blog',
   '',
   link(
+    '/blog/festive-backgrounds/',
+    'Festive backgrounds for your new tab',
+    'Cuewise 1.32: Festive and Drawn backgrounds, simpler Insights and inbox actions'
+  ),
+  link(
     '/blog/whats-new-autumn-2026/',
     "What's new in Cuewise this autumn",
     'Capture, spaced-repetition review on breaks, focus heatmap and inbox alerts'

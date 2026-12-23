@@ -17,20 +17,20 @@ export const StorageIndicator: React.FC<StorageIndicatorProps> = ({ mode = 'full
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadStorageUsage().catch((error: unknown) =>
-      logger.warn('Could not read storage usage', { error })
-    );
+    const loadStorageUsage = () => {
+      getStorageUsage()
+        .then((usageInfo) => {
+          setUsage(usageInfo);
+          setIsLoading(false);
+        })
+        .catch((error: unknown) => logger.warn('Could not read storage usage', { error }));
+    };
+    loadStorageUsage();
 
     // Refresh usage every 30 seconds
     const interval = setInterval(loadStorageUsage, 30000);
     return () => clearInterval(interval);
   }, []);
-
-  const loadStorageUsage = async () => {
-    const usageInfo = await getStorageUsage();
-    setUsage(usageInfo);
-    setIsLoading(false);
-  };
 
   if (isLoading || !usage) {
     return (

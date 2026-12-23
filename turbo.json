@@ -1,7 +1,13 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "agentGuidance": false,
-  "globalDependencies": ["**/.env.*local"],
+  "globalDependencies": [
+    "**/.env.*local",
+    "tsconfig.base.json",
+    "vitest.shared.ts",
+    "biome.json",
+    ".biome/**"
+  ],
   "//": "Pass telemetry opt-outs to tasks (Turbo runs strict env mode) so e.g. the Astro build honors them. Not in the cache hash.",
   "globalPassThroughEnv": ["DO_NOT_TRACK", "TURBO_TELEMETRY_DISABLED", "ASTRO_TELEMETRY_DISABLED"],
   "tasks": {
@@ -19,12 +25,18 @@
     "type-check": {
       "dependsOn": ["^type-check"]
     },
-    "test": {},
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "test": {
+      "dependsOn": ["transit"]
+    },
     "test:watch": {
       "cache": false,
       "persistent": true
     },
     "test:coverage": {
+      "dependsOn": ["transit"],
       "outputs": ["coverage/**"],
       "cache": true
     },
