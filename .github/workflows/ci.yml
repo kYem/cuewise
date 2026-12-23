@@ -118,9 +118,8 @@ jobs:
           fetch-depth: 0
       - name: Detect client changes
         id: filter
-        if: github.event_name == 'pull_request'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           CHANGED=$(git diff --name-only "$BASE_SHA"...HEAD)
           if grep -qE '^(apps/macos/src-tauri/|apps/macos/posture-sidecar/|apps/macos/scripts/build-sidecar\.sh|\.github/workflows/ci\.yml)' <<< "$CHANGED"; then
@@ -153,7 +152,7 @@ jobs:
     needs: changes
     # Fail OPEN: if the filter step itself errored, run rather than skip — a
     # skipped required check satisfies branch protection just like a passing one.
-    if: ${{ github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.native == 'true' }}
+    if: ${{ !cancelled() && (needs.changes.result == 'failure' || needs.changes.outputs.native == 'true') }}
     runs-on: macos-latest
     permissions:
       contents: read
@@ -211,7 +210,7 @@ jobs:
     name: E2E (macOS app)
     needs: changes
     # Fail OPEN: see the comment on the `rust` job's identical gate above.
-    if: ${{ github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.macos_app == 'true' }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.macos_app == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -281,7 +280,7 @@ jobs:
     name: E2E (extension)
     needs: changes
     # Fail OPEN: see the comment on the `rust` job's identical gate above.
-    if: ${{ github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.extension == 'true' }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result == 'failure' || needs.changes.outputs.extension == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
