@@ -47,6 +47,16 @@ describe('loopback OAuth', () => {
     ).rejects.toBeInstanceOf(OAuthCancelledError);
   });
 
+  it('reports a wait that timed out as cancelled', async () => {
+    loopbackCommands(async () => {
+      throw { kind: 'loopback_timed_out', message: 'sign-in did not come back' };
+    });
+
+    await expect(
+      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/')
+    ).rejects.toBeInstanceOf(OAuthCancelledError);
+  });
+
   it('never opens the browser when cancelled while the port binds', async () => {
     let bound: (port: number) => void = () => {};
     loopbackCommands(

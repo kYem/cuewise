@@ -132,7 +132,10 @@ export function createTauriGmailAuth(deps: TauriGmailAuthDeps): GmailAuth {
       throw new Error(`Google refused the sign-in code: ${result.error}`);
     }
     if (result.token.refresh_token !== undefined) {
-      await deps.keychain.set(REFRESH_TOKEN_KEY, result.token.refresh_token);
+      await deps.keychain.set(REFRESH_TOKEN_KEY, result.token.refresh_token).catch((cause) => {
+        cached = null;
+        throw new Error('Could not save the Gmail sign-in to the Keychain', { cause });
+      });
     }
     return result.token.access_token;
   }

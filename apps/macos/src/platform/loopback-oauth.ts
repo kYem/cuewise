@@ -35,7 +35,10 @@ export function createTauriLoopbackOAuth(): LoopbackOAuth {
       try {
         return new URLSearchParams(await waiting);
       } catch (error) {
-        if (isCommandError(error) && error.kind === 'loopback_cancelled') {
+        if (
+          isCommandError(error) &&
+          (error.kind === 'loopback_cancelled' || error.kind === 'loopback_timed_out')
+        ) {
           throw new OAuthCancelledError();
         }
         throw new Error('Google sign-in did not come back', { cause: error });

@@ -90,6 +90,10 @@ pub async fn oauth_loopback_listen(state: State<'_, LoopbackState>) -> Result<u1
 /// Resolves with the callback's query string, then closes the port.
 #[tauri::command]
 pub async fn oauth_loopback_wait(state: State<'_, LoopbackState>) -> Result<String, Error> {
+    // Registered before the listener leaves state, so a cancel in between still wakes this wait.
+    let cancelled = state.cancel.notified();
+    tokio::pin!(cancelled);
+    cancelled.as_mut().enable();
     let listener = state
         .listener
         .lock()
@@ -98,7 +102,7 @@ pub async fn oauth_loopback_wait(state: State<'_, LoopbackState>) -> Result<Stri
         .ok_or(Error::LoopbackCancelled)?;
     tokio::select! {
         query = accept_callback(&listener) => query,
-        () = state.cancel.notified() => Err(Error::LoopbackCancelled),
+        () = &mut cancelled => Err(Error::LoopbackCancelled),
         () = tokio::time::sleep(CALLBACK_TIMEOUT) => Err(Error::LoopbackTimedOut),
     }
 }
