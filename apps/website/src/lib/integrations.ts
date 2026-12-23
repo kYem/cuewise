@@ -138,8 +138,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     ],
     shotAlt: "Cuewise new tab with the Today's Focus card listing open tasks from a Notion table",
     clip: {
-      src: clips.notion,
-      poster: 'notion',
+      src: clips['notion-fuji'],
       label:
         'Tasks from a Notion table on the Cuewise new tab; ticking the first one moves it to completed',
     },
