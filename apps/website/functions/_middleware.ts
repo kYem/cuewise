@@ -126,6 +126,15 @@ export function applySecurityHeaders(
   });
 }
 
+const PAGES_PRODUCTION_HOST = 'cuewise.pages.dev';
+
+function canonicalHostFor(hostname: string): string {
+  if (hostname === PAGES_PRODUCTION_HOST) {
+    return 'cuewise.app';
+  }
+  return hostname.replace(/^www\./, '');
+}
+
 interface MiddlewareContext {
   request: Request;
   next: () => Promise<Response>;
@@ -134,10 +143,9 @@ interface MiddlewareContext {
 export async function onRequest(context: MiddlewareContext): Promise<Response> {
   const url = new URL(context.request.url);
 
-  // Any www.* host is a mirror of its bare host; 301 it away so search engines and
-  // users see one canonical host. Runs before next() — the mirror is never rendered.
-  if (url.hostname.startsWith('www.')) {
-    url.hostname = url.hostname.slice(4);
+  const canonicalHost = canonicalHostFor(url.hostname);
+  if (canonicalHost !== url.hostname) {
+    url.hostname = canonicalHost;
     const redirect = new Response(null, { status: 301, headers: { Location: url.toString() } });
     return applySecurityHeaders(url.pathname, redirect);
   }

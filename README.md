@@ -4,16 +4,24 @@
 
 [**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/cuewise/abjkbnhoepcnmbabflkedbapbldnpkbf) · [cuewise.app](https://cuewise.app) · [Releases](https://github.com/kYem/cuewise/releases)
 
+![A Cuewise new tab: three goals for today and a quote over a photo](apps/website/src/assets/demo/today.webp)
+
 ---
 
 ## Privacy first
 
 Cuewise is open source and local-first. Your goals, quotes, sessions, and settings live on your device.
 
-- **Nothing leaves your device by default.** Three features can send data, and each is off until you turn it on: end-to-end encrypted Cloud Sync, the Google Calendar agenda, and the Weather widget.
+- **Your data stays on your device by default.** Five features can send or fetch data, and each is off until you turn it on: end-to-end encrypted Cloud Sync, the Google Calendar agenda, Notion tasks, Resend inbox notifications, and the Weather widget.
+- **Background photos come from Unsplash.** The default Glass theme and Focus mode load them from its image CDN, which sees your IP address and browser, and nothing about your goals or quotes.
 - **Cloud Sync is end-to-end encrypted.** Your data is encrypted on your device before it is sent. The server stores ciphertext it cannot read.
 - **No analytics, no telemetry, no third-party trackers.** There is no tracking code in this repository.
-- **Six permissions at install:** `storage`, `notifications`, `alarms`, plus `contextMenus`, `activeTab` and `scripting` for saving a selection from any page: menu items, and reading the URL, title and selected text of the one tab you're on — only at the moment you click Save, never otherwise, and nothing is kept except the item you save. Nothing else. Google access (`identity`) is an *optional* permission requested at runtime only if you connect Calendar or sign in to Sync — install it and never touch those, and you grant nothing Google-related.
+- **Eight permissions at install:**
+  - `storage`, `notifications` and `alarms` for your data, reminders and the timer.
+  - `contextMenus`, `activeTab` and `scripting` for saving a selection. Cuewise reads the URL, title and selected text of the one tab you're on, only when you save, and keeps only the item you save.
+  - `idle` and `offscreen` for inbox notifications: checking less often while you're away, and playing the chime.
+- **Site access at install:** `images.unsplash.com` for photos and `cuewise.app` for weather, sync and the YouTube player.
+- **Google access is optional.** The `identity` permission is requested only if you connect Calendar or sign in, which Sync, Notion and Resend need.
 
 Full details in the [privacy policy](https://cuewise.app/privacy/).
 
@@ -33,7 +41,7 @@ Full details in the [privacy policy](https://cuewise.app/privacy/).
 
 **Reminders** — Scheduled and recurring, with browser notifications and snooze.
 
-**Also** — Weather widget, quick links, an optional Google Calendar agenda, and optional end-to-end encrypted sync across devices.
+**Also** — Weather widget, quick links, an optional Google Calendar agenda, tasks from a Notion table, Resend inbox notifications, and optional end-to-end encrypted sync across devices.
 
 **Make it yours** — Light/dark/auto, four colour themes (Purple, Forest, Rose, and the signature Glass), and three density modes.
 
@@ -41,8 +49,8 @@ Full details in the [privacy policy](https://cuewise.app/privacy/).
 
 | Platform | Status |
 |---|---|
-| Chrome / Edge extension | Live on the Chrome Web Store |
-| macOS (Tauri) | In this repo, builds from source — not yet distributed |
+| Chrome, Edge and Brave extension | Live on the Chrome Web Store |
+| macOS (Tauri) | Apple Silicon `.dmg` on the [Releases page](https://github.com/kYem/cuewise/releases/latest); not notarized by Apple yet, so macOS warns when you first open it |
 | Web, mobile | Planned |
 
 ## Getting started
