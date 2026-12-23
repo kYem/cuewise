@@ -31,7 +31,11 @@ export function buildExtension(
   env: NodeJS.ProcessEnv = {},
   { mode, outDir }: { mode?: 'development'; outDir?: string } = {}
 ): void {
-  const viteArgs = [...(mode ? ['--mode', mode] : []), ...(outDir ? ['--outDir', outDir] : [])];
+  const viteArgs = [
+    ...(mode ? ['--mode', mode] : []),
+    // Specs build in parallel, which Vite refuses per project even when the output folders differ.
+    ...(outDir ? ['--outDir', outDir, '--bypass-lock'] : []),
+  ];
   execFileSync('pnpm', ['--filter', '@cuewise/browser-extension', 'build', ...viteArgs], {
     cwd: EXTENSION_ROOT,
     stdio: 'inherit',
