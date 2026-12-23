@@ -6,7 +6,7 @@ import { createTauriLoopbackOAuth } from '../platform/loopback-oauth';
 import { createTauriGmailAuth } from './tauri-gmail-auth';
 
 /** plugin-http rejects with a string or a plain Error; the shared host reads a TypeError as offline. */
-const gmailFetch: typeof fetch = (input, init) =>
+export const gmailFetch: typeof fetch = (input, init) =>
   tauriFetch(input, init).catch((cause: unknown) => {
     throw new TypeError('Network request failed', { cause });
   });

@@ -57,6 +57,37 @@ describe('loopback OAuth', () => {
     ).rejects.toBeInstanceOf(OAuthCancelledError);
   });
 
+  it('closes the port and rethrows when the browser fails to open', async () => {
+    let release: (error: unknown) => void = () => {};
+    invokeMock.mockImplementation(async (command) => {
+      if (command === 'oauth_loopback_listen') {
+        return 52100;
+      }
+      if (command === 'oauth_loopback_cancel') {
+        release({ kind: 'loopback_cancelled', message: 'sign-in was cancelled' });
+        return undefined;
+      }
+      return new Promise((_, reject) => (release = reject));
+    });
+    openMock.mockRejectedValue(new Error('no browser'));
+
+    await expect(createTauriLoopbackOAuth().authorize(() => 'https://idp.test/')).rejects.toThrow(
+      'no browser'
+    );
+    expect(invokeMock).toHaveBeenCalledWith('oauth_loopback_cancel');
+  });
+
+  it('reports a listener failure as a failure, not a cancel', async () => {
+    loopbackCommands(async () => {
+      throw { kind: 'loopback', message: 'connection reset' };
+    });
+
+    const flow = createTauriLoopbackOAuth().authorize(() => 'https://idp.test/');
+
+    await expect(flow).rejects.toThrow('Google sign-in did not come back');
+    await expect(flow).rejects.not.toBeInstanceOf(OAuthCancelledError);
+  });
+
   it('never opens the browser when cancelled while the port binds', async () => {
     let bound: (port: number) => void = () => {};
     loopbackCommands(

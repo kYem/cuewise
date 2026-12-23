@@ -203,15 +203,19 @@ describe('Gmail auth the host stores itself', () => {
     expect(clear).toHaveBeenCalledOnce();
   });
 
-  it('offers cancel only when the auth can cancel a sign-in', async () => {
+  it('passes cancel through to an auth that can cancel a sign-in', async () => {
     const cancel = vi.fn();
-    const { host: cancellable } = await gmailHost([], { auth: fakeAuth({ cancel }) });
-    const { host: plain } = await gmailHost([]);
+    const { host } = await gmailHost([], { auth: fakeAuth({ cancel }) });
 
-    cancellable.cancel?.();
+    host.cancel?.();
 
     expect(cancel).toHaveBeenCalledOnce();
-    expect(plain.cancel).toBeUndefined();
+  });
+
+  it('offers no cancel when the auth cannot cancel a sign-in', async () => {
+    const { host } = await gmailHost([]);
+
+    expect(host.cancel).toBeUndefined();
   });
 });
 

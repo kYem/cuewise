@@ -42,6 +42,29 @@ describe('Gmail sign-in on the Mac', () => {
     expect(keychain.store.get(REFRESH_TOKEN_KEY)).toBe('refresh-new');
   });
 
+  it('keeps no token when the Keychain refuses to save the grant', async () => {
+    const { auth } = tauriGmailAuth({ keychain: fakeKeychain({}, { refuseSave: true }) });
+
+    await expect(auth.token(true)).rejects.toThrow('Keychain');
+    await expect(auth.token(false)).rejects.toBeInstanceOf(GmailAuthRequiredError);
+  });
+
+  it('reports a refused code exchange as a failure, not a decline', async () => {
+    const { auth } = tauriGmailAuth({
+      tokens: fakeTokenEndpoint({ status: 400, body: { error: 'invalid_request' } }),
+    });
+
+    await expect(auth.token(true)).rejects.toThrow(
+      'Google refused the sign-in code: invalid_request'
+    );
+  });
+
+  it('reports a Google error other than a "no" as a failure', async () => {
+    const { auth } = tauriGmailAuth({ loopback: fakeLoopback({ error: 'server_error' }) });
+
+    await expect(auth.token(true)).rejects.toThrow('Google sign-in failed: server_error');
+  });
+
   it('rejects a callback with another state', async () => {
     const { auth } = tauriGmailAuth({ loopback: fakeLoopback({ state: 'forged', code: 'c' }) });
 
@@ -137,6 +160,16 @@ describe('Gmail tokens on the Mac', () => {
 
     await expect(auth.token(false)).rejects.toThrow('503');
     expect(keychain.store.get(REFRESH_TOKEN_KEY)).toBe('refresh-old');
+  });
+
+  it('does not open the browser from a click during a Google outage', async () => {
+    const { auth, loopback } = tauriGmailAuth({
+      keychain: fakeKeychain({ [REFRESH_TOKEN_KEY]: 'refresh-old' }),
+      tokens: fakeTokenEndpoint({ status: 503, body: {} }),
+    });
+
+    await expect(auth.token(true)).rejects.toThrow('503');
+    expect(loopback.startUrls).toHaveLength(0);
   });
 
   it('mints a fresh token after forgetting the cached one', async () => {

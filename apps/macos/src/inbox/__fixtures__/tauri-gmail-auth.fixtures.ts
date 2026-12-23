@@ -7,12 +7,19 @@ import { createTauriGmailAuth } from '../tauri-gmail-auth';
 export const REDIRECT_URI = 'http://127.0.0.1:52100';
 export const REFRESH_TOKEN_KEY = 'gmail-refresh-token';
 
-export function fakeKeychain(entries: Record<string, string> = {}) {
+/** `refuseSave` stands in for a denied Keychain prompt or a locked keychain. */
+export function fakeKeychain(
+  entries: Record<string, string> = {},
+  { refuseSave = false }: { refuseSave?: boolean } = {}
+) {
   const store = new Map(Object.entries(entries));
   return {
     store,
     get: vi.fn<SecretStore['get']>(async (name) => store.get(name) ?? null),
     set: vi.fn<SecretStore['set']>(async (name, secret) => {
+      if (refuseSave) {
+        throw { kind: 'keychain', message: 'User interaction is not allowed.' };
+      }
       store.set(name, secret);
     }),
     delete: vi.fn<SecretStore['delete']>(async (name) => {
