@@ -1,5 +1,5 @@
 import { DAY_IN_MS } from '@cuewise/shared';
-import { z } from 'zod/mini';
+import * as z from 'zod/mini';
 import type { ValidationIssue } from './problem-details';
 import type { PushRecord } from './store';
 

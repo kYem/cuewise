@@ -1,4 +1,4 @@
-import { z } from 'zod/mini';
+import * as z from 'zod/mini';
 import type { Quote, QuoteCollection } from '../types';
 import { assertNoDrift } from './drift';
 
