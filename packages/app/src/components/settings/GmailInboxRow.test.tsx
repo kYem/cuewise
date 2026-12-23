@@ -143,6 +143,17 @@ describe('Gmail row in Settings › Inbox', () => {
     expect(host.cancel).toHaveBeenCalledOnce();
   });
 
+  it('cancels nothing when Settings closes after a connect finished', async () => {
+    const host = { ...fakeGmailHost(null), cancel: vi.fn() };
+    const { unmount } = renderGmailInboxSection(host);
+    await userEvent.click(await screen.findByRole('button', { name: 'Connect Gmail' }));
+    await screen.findByText(GMAIL_EMAIL);
+
+    unmount();
+
+    expect(host.cancel).not.toHaveBeenCalled();
+  });
+
   it('lets the user cancel a reconnect left waiting on the browser', async () => {
     const host = cancellableGmailHost({ email: GMAIL_EMAIL, needsReconnect: true });
     renderGmailInboxSection(host);

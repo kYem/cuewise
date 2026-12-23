@@ -113,8 +113,10 @@ describe('Gmail sign-in on the Mac', () => {
 
   it('finishes connecting when cancelled after Google sent the user back', async () => {
     const { auth, loopback } = tauriGmailAuth();
+    const onApproved = vi.fn(() => auth.cancel?.());
 
-    await expect(auth.token(true, () => auth.cancel?.())).resolves.toBe('access-1');
+    await expect(auth.token(true, onApproved)).resolves.toBe('access-1');
+    expect(onApproved).toHaveBeenCalledOnce();
     expect(loopback.loopback.cancel).not.toHaveBeenCalled();
   });
 

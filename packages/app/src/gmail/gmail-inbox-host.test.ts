@@ -2,7 +2,7 @@ import { configurePlatform } from '@cuewise/shared';
 import { LocalStorageKeyValueStore } from '@cuewise/storage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMAIL, fakeAuth, gmailHost, noGrant } from './__fixtures__/gmail.fixtures';
-import { GmailConsentDeclinedError } from './gmail-auth';
+import { type GmailAuth, GmailConsentDeclinedError } from './gmail-auth';
 import { isGmailConnected, senderName } from './gmail-inbox-host';
 
 beforeEach(() => {
@@ -203,6 +203,27 @@ describe('Gmail disconnect', () => {
 });
 
 describe('Gmail auth the host stores itself', () => {
+  it('deletes the stored grant on disconnect even when Google already dropped it', async () => {
+    const clear = vi.fn(async () => {});
+    const { host } = await gmailHost([], { auth: fakeAuth({ token: noGrant(), clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it('deletes the stored grant on disconnect while offline', async () => {
+    const clear = vi.fn(async () => {});
+    const token = vi.fn<GmailAuth['token']>(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const { host } = await gmailHost([], { auth: fakeAuth({ token, clear }) });
+
+    await host.disconnect();
+
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
   it('deletes the stored grant on disconnect', async () => {
     const clear = vi.fn(async () => {});
     const { host } = await gmailHost([], { auth: fakeAuth({ clear }) });

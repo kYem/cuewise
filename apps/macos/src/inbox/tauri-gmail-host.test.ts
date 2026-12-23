@@ -32,6 +32,24 @@ describe('Gmail host on the Mac', () => {
     expect(error).toHaveBeenCalledOnce();
   });
 
+  it('logs and offers no Gmail when the build has no Google client secret', () => {
+    vi.stubEnv('VITE_GMAIL_INBOX', 'true');
+    vi.stubEnv('VITE_GOOGLE_DESKTOP_CLIENT_ID', 'client-1.apps.googleusercontent.com');
+    vi.stubEnv('VITE_GOOGLE_DESKTOP_CLIENT_SECRET', '');
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+
+    expect(createTauriGmailHost()).toBeUndefined();
+    expect(error).toHaveBeenCalledOnce();
+  });
+
+  it('offers Gmail when the build has the flag and a Google client', () => {
+    vi.stubEnv('VITE_GMAIL_INBOX', 'true');
+    vi.stubEnv('VITE_GOOGLE_DESKTOP_CLIENT_ID', 'client-1.apps.googleusercontent.com');
+    vi.stubEnv('VITE_GOOGLE_DESKTOP_CLIENT_SECRET', 'desktop-secret');
+
+    expect(createTauriGmailHost()).toBeDefined();
+  });
+
   it('offers no Gmail, quietly, when the flag is off', () => {
     vi.stubEnv('VITE_GMAIL_INBOX', '');
     const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
