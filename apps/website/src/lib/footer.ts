@@ -16,6 +16,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     heading: 'Product',
     links: [
       { label: 'Features', href: '/features/' },
+      { label: 'To-do list', href: '/features/to-do-list/' },
       { label: 'Integrations', href: '/integrations/' },
       { label: 'Security', href: '/#private' },
       { label: 'Get the extension', href: SITE.storeUrl, external: true },

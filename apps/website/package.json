@@ -20,6 +20,7 @@
     "demo:shots": "node scripts/demo-shots.mts",
     "demo:capture-shot": "node scripts/capture-shot.mts",
     "demo:integration-shot": "node scripts/integration-shot.mts",
+    "demo:todo-shot": "node scripts/todo-shot.mts",
     "demo:resend-shot": "node scripts/resend-shot.mts",
     "demo:festive-shot": "node scripts/festive-shot.mts",
     "demo:integration-clips": "node scripts/integration-clips.mts",

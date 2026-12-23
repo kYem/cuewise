@@ -2,12 +2,16 @@
 import { getImage } from 'astro:assets';
 import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
+import MoreFeatures from '../../components/MoreFeatures.astro';
 import Base from '../../layouts/Base.astro';
 import { FEATURES, type Feature } from '../../lib/features';
 import { storeLink } from '../../lib/site';
 
 export function getStaticPaths() {
-  return FEATURES.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
+  return FEATURES.filter((feature) => !feature.ownPage).map((feature) => ({
+    params: { slug: feature.slug },
+    props: { feature },
+  }));
 }
 
 interface Props {
@@ -23,7 +27,6 @@ const shot =
   shotFile && feature.shotAlt
     ? await getImage({ src: shotFile.default, format: 'webp', width: 1440 })
     : null;
-const others = FEATURES.filter((other) => other.slug !== feature.slug);
 ---
 
 <Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`}>
@@ -62,17 +65,7 @@ const others = FEATURES.filter((other) => other.slug !== feature.slug);
 
     <FaqSection faqs={[...feature.faqs]} />
 
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <h2 class="section-title more-title">More in Cuewise</h2>
-        <ul class="more-list">
-          {others.map((other) => (
-            <li><a href={`/features/${other.slug}/`}>{other.name}</a></li>
-          ))}
-          <li><a href="/integrations/">Integrations</a></li>
-        </ul>
-      </div>
-    </section>
+    <MoreFeatures slug={feature.slug} />
 
     <FinalCta />
   </main>
@@ -98,25 +91,5 @@ const others = FEATURES.filter((other) => other.slug !== feature.slug);
   }
   .feature-points h2 {
     font-size: 20px;
-  }
-  .more-title {
-    font-size: 22px;
-    margin-bottom: 16px;
-  }
-  .more-list {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 28px;
-  }
-  .more-list a {
-    color: #c4b5fd;
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .more-list a:hover {
-    color: #fff;
-    text-decoration: underline;
   }
 </style>

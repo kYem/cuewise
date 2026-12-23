@@ -1,0 +1,45 @@
+---
+import { FEATURES } from '../lib/features';
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const others = FEATURES.filter((other) => other.slug !== slug);
+---
+
+<section class="section-pad" style="padding-top:0;">
+  <div class="wrap">
+    <h2 class="section-title more-title">More in Cuewise</h2>
+    <ul class="more-list">
+      {others.map((other) => (
+        <li><a href={`/features/${other.slug}/`}>{other.name}</a></li>
+      ))}
+      <li><a href="/integrations/">Integrations</a></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .more-title {
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+  .more-list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+  }
+  .more-list a {
+    color: #c4b5fd;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .more-list a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+</style>

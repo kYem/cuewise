@@ -17,7 +17,7 @@ const cards = await Promise.all(
 
 <Base
   title="Features — Cuewise"
-  description="What's inside Cuewise, the free and private new tab: a Pomodoro timer, spaced-repetition concept cards, Focus mode, and reminders with habit streaks."
+  description="What's inside Cuewise, the free and private new tab: a to-do list, a Pomodoro timer, spaced-repetition concept cards, Focus mode, and reminders with habit streaks."
 >
   <main>
     <section class="page-hero">
@@ -53,6 +53,7 @@ const cards = await Promise.all(
     padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    align-items: start;
     gap: 20px;
   }
   .feature-card {
