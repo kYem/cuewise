@@ -173,3 +173,20 @@ export async function waitForEvent(
   }).toPass({ timeout });
   return found as ReminderActivityEntry;
 }
+
+export async function readSavedTimer(
+  worker: Worker
+): Promise<{ status?: string; sessionType?: string; timeRemaining?: number }> {
+  return worker.evaluate(async () => {
+    const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
+    return typeof raw === 'string' ? JSON.parse(raw).state : {};
+  });
+}
+
+export async function startTimerFromPage(session: ExtensionSession): Promise<Page> {
+  const page = await openNewTab(session);
+  await page.goto(`chrome-extension://${session.extensionId}/index.html#pomodoro`);
+  await page.getByTitle('Start timer').click();
+  await expect.poll(() => readSavedTimer(session.worker)).toMatchObject({ status: 'running' });
+  return page;
+}

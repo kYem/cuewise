@@ -11,11 +11,7 @@ const logger = createLogger({
   includeTimestamp: false,
 });
 
-/**
- * Hook to handle Pomodoro timer ticking with leader election
- * Mounted once, in App, so the countdown runs on every page; only one tab runs the timer
- * Uses Web Locks API for automatic leader election and failover
- */
+/** Ticks the timer in one tab at a time. Mounted once, in App, so it runs on every page. */
 export function usePomodoroLeader() {
   const status = usePomodoroStore((state) => state.status);
   const tick = usePomodoroStore((state) => state.tick);

@@ -28,6 +28,7 @@ import {
   summarizePosture,
 } from '@cuewise/shared';
 import {
+  type CollectionLock,
   getGoals,
   getGoalsRaw,
   getHabitHistory,
@@ -38,6 +39,7 @@ import {
   getQuotesRaw,
   getReminders,
   isCustomQuote,
+  type StorageResult,
   setGoalsRaw,
   setPomodoroSessionsRaw,
   setQuotesRaw,
@@ -77,6 +79,22 @@ function mergeImport<T extends { id: string }>(
     importedCount: toImport.length,
     skippedCount: incoming.length - toImport.length,
   };
+}
+
+async function importCollection<T extends { id: string }>(
+  lock: CollectionLock,
+  readRaw: () => Promise<T[]>,
+  writeRaw: (items: T[]) => Promise<StorageResult>,
+  incoming: T[],
+  skipDuplicates: boolean
+): Promise<{ importedCount: number; skippedCount: number }> {
+  return withCollectionLock(lock, async () => {
+    const counts = mergeImport(await readRaw(), incoming, skipDuplicates);
+    if (counts.importedCount > 0) {
+      assertPersisted(await writeRaw(counts.merged));
+    }
+    return counts;
+  });
 }
 
 // Unreadable habit data must not blank the rest of the page.
@@ -403,20 +421,17 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
 
     try {
       const data = importValidation.data;
+      const skipDuplicates = options.skipDuplicates === true;
 
       // Import goals
       if (options.importGoals === true && data.goals.length > 0) {
-        const { importedCount, skippedCount } = await withCollectionLock('goals', async () => {
-          const counts = mergeImport(
-            await getGoalsRaw(),
-            data.goals,
-            options.skipDuplicates === true
-          );
-          if (counts.importedCount > 0) {
-            assertPersisted(await setGoalsRaw(counts.merged));
-          }
-          return counts;
-        });
+        const { importedCount, skippedCount } = await importCollection(
+          'goals',
+          getGoalsRaw,
+          setGoalsRaw,
+          data.goals,
+          skipDuplicates
+        );
         result.imported.goals = importedCount;
         result.skipped.goals = skippedCount;
       }
@@ -425,35 +440,24 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
       if (options.importQuotes === true && data.quotes.length > 0) {
         // Mark all imported quotes as custom to ensure they are included in future exports
         const quotesToProcess = data.quotes.map((q) => ({ ...q, isCustom: true }));
-        const { importedCount, skippedCount } = await withCollectionLock('quotes', async () => {
-          const counts = mergeImport(
-            await getQuotesRaw(),
-            quotesToProcess,
-            options.skipDuplicates === true
-          );
-          if (counts.importedCount > 0) {
-            assertPersisted(await setQuotesRaw(counts.merged));
-          }
-          return counts;
-        });
+        const { importedCount, skippedCount } = await importCollection(
+          'quotes',
+          getQuotesRaw,
+          setQuotesRaw,
+          quotesToProcess,
+          skipDuplicates
+        );
         result.imported.quotes = importedCount;
         result.skipped.quotes = skippedCount;
       }
 
       if (options.importPomodoroSessions === true && data.pomodoroSessions.length > 0) {
-        const { importedCount, skippedCount } = await withCollectionLock(
+        const { importedCount, skippedCount } = await importCollection(
           'pomodoroSessions',
-          async () => {
-            const counts = mergeImport(
-              await getPomodoroSessionsRaw(),
-              data.pomodoroSessions,
-              options.skipDuplicates === true
-            );
-            if (counts.importedCount > 0) {
-              assertPersisted(await setPomodoroSessionsRaw(counts.merged));
-            }
-            return counts;
-          }
+          getPomodoroSessionsRaw,
+          setPomodoroSessionsRaw,
+          data.pomodoroSessions,
+          skipDuplicates
         );
         result.imported.pomodoroSessions = importedCount;
         result.skipped.pomodoroSessions = skippedCount;

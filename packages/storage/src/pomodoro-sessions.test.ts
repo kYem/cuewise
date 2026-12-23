@@ -1,18 +1,17 @@
 import { configurePlatform, type KeyValueStore, STORAGE_KEYS } from '@cuewise/shared';
 import { pomodoroFactory } from '@cuewise/test-utils/factories';
-import { afterEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { recordingStore } from './__fixtures__/recording-store.fixtures';
 import { LocalStorageKeyValueStore } from './local-storage-key-value-store';
 import { addPomodoroSession, getPomodoroSessions } from './pomodoro-sessions';
 
 describe('addPomodoroSession', () => {
-  afterEach(() => {
+  beforeEach(() => {
     localStorage.clear();
     configurePlatform({ storage: new LocalStorageKeyValueStore() });
   });
 
   it('lets two concurrent sessions both land', async () => {
-    configurePlatform({ storage: new LocalStorageKeyValueStore() });
     const [first, second] = pomodoroFactory.buildList(2);
 
     await Promise.all([addPomodoroSession(first), addPomodoroSession(second)]);
@@ -21,7 +20,6 @@ describe('addPomodoroSession', () => {
   });
 
   it('stores a session once when two tabs both complete it', async () => {
-    configurePlatform({ storage: new LocalStorageKeyValueStore() });
     const session = pomodoroFactory.build();
 
     await addPomodoroSession(session);

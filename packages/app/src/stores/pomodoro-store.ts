@@ -501,7 +501,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
         // Both callers are fire-and-forget, so a throw past here would be an unhandled rejection
         // with no log — and one that skips the transition leaves the timer running with the time
-        // up, so the next tick re-enters and appends this same session id again, every second.
+        // up, so the next tick re-enters and completes this same session again, every second.
         try {
           // Auto-switch logic
           if (sessionType === 'work') {
