@@ -4,330 +4,308 @@ import today from '../assets/demo/today.webp';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
-import { SITE } from '../lib/site';
+import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import { storeLink } from '../lib/site';
 
-const cuewiseShot = await getImage({ src: today, format: 'webp', width: 1440 });
+const PLUS_URL = 'https://momentumdash.com/plus';
+
+const shot = await getImage({ src: today, format: 'webp', width: 1440 });
+
+const picks = [
+  {
+    want: 'The Plus features, free',
+    name: 'Cuewise',
+    ours: true,
+    why: 'Goals, a full Pomodoro timer, focus sounds and your own photos, with no paid plan. It also shows Notion tasks and Google Calendar.',
+    catch: 'Chrome, Edge and Brave only, and only in English.',
+    href: '/cuewise-vs-momentum/',
+    link: 'Cuewise vs Momentum',
+  },
+  {
+    want: 'Something calmer',
+    name: 'Bonjourr',
+    why: 'A clock, the weather, quick links and a background that follows the time of day, in more than 40 languages. It has a simple Pomodoro timer.',
+    catch: 'Tasks are checkboxes in a note, with no history.',
+    href: '/cuewise-vs-bonjourr/',
+    link: 'Cuewise vs Bonjourr',
+  },
+  {
+    want: 'The Momentum look',
+    name: 'Mue',
+    why: 'A photo, a greeting and a quote, much like Momentum, plus a marketplace of community photo and quote packs.',
+    catch: 'No focus timer, and it sends error reports unless you turn on offline mode.',
+    href: '/cuewise-vs-mue/',
+    link: 'Cuewise vs Mue',
+  },
+  {
+    want: 'Widgets you arrange yourself',
+    name: 'TablissNG',
+    why: 'The maintained fork of Tabliss, which has had no store update since 2022. It adds more widgets and backgrounds to the original.',
+    catch: 'No focus timer, and crash reports are on until you turn them off.',
+    href: '/tabliss-alternatives/',
+    link: 'Tabliss alternatives',
+  },
+  {
+    want: 'A grid of shortcuts',
+    name: 'Infinity New Tab',
+    why: 'Speed-dial tiles for your sites, with weather, notes, to-dos and wallpapers around them.',
+    catch: 'Not open source, and some built-in shortcuts are affiliate links.',
+    href: 'https://chromewebstore.google.com/detail/infinity-new-tab-pro/nnnkddnnlpamobajfibfdgfnbcnkgngh',
+    link: 'Infinity on the Chrome Web Store',
+  },
+  {
+    want: 'Developer news',
+    name: 'daily.dev',
+    why: 'A personalized feed of developer articles on every new tab. The code is open source.',
+    catch: 'It is a reading feed, with no goals or focus timer.',
+    href: 'https://chromewebstore.google.com/detail/dailydev-the-homepage-dev/jlmpjdjjbgclbocgajdjefcidcncaied',
+    link: 'daily.dev on the Chrome Web Store',
+  },
+];
+
+const paidFeatures = [
+  {
+    feature: 'Pomodoro timer',
+    momentum: 'Plus',
+    cuewise: 'Free, with history',
+    bonjourr: 'Free, simple',
+    mue: 'No',
+  },
+  {
+    feature: 'Unlimited focus time',
+    momentum: 'Plus',
+    cuewise: 'Free',
+    bonjourr: 'Free',
+    mue: 'No timer',
+  },
+  {
+    feature: 'Your own photos',
+    momentum: 'Plus',
+    cuewise: 'Free',
+    bonjourr: 'Free',
+    mue: 'Free',
+  },
+  {
+    feature: 'Your own quotes',
+    momentum: 'Plus',
+    cuewise: 'Free, with CSV import',
+    bonjourr: 'Free',
+    mue: 'Free',
+  },
+  {
+    feature: 'Focus sounds',
+    momentum: 'Plus',
+    cuewise: 'Free',
+    bonjourr: 'Timer alarm only',
+    mue: 'No',
+  },
+  {
+    feature: 'Task apps',
+    momentum: 'Plus: Todoist, Asana, Trello and more',
+    cuewise: 'Free: Notion only',
+    bonjourr: 'No',
+    mue: 'No',
+  },
+];
+
+const extensions = [
+  {
+    name: 'Momentum',
+    price: 'Free, or Plus at $39.95 a year',
+    browsers: 'Chrome, Edge, Firefox, Safari',
+    updated: 'December 2026',
+    license: 'Proprietary',
+  },
+  {
+    name: 'Cuewise (ours)',
+    price: 'Free',
+    browsers: 'Chrome, Edge, Brave',
+    updated: 'December 2026',
+    license: 'MIT',
+  },
+  {
+    name: 'Bonjourr',
+    price: 'Free',
+    browsers: 'Chrome, Edge, Firefox, web',
+    updated: 'July 2026',
+    license: 'GPL-3.0',
+  },
+  {
+    name: 'Mue',
+    price: 'Free',
+    browsers: 'Chrome, Firefox, Edge (older build)',
+    updated: 'January 2026',
+    license: 'BSD-3',
+  },
+  {
+    name: 'TablissNG',
+    price: 'Free',
+    browsers: 'Chrome, Edge, Firefox',
+    updated: 'September 2026',
+    license: 'GPL-3.0',
+  },
+  {
+    name: 'Infinity New Tab',
+    price: 'Free, or paid Pro',
+    browsers: 'Chrome, Edge, Firefox',
+    updated: 'August 2026',
+    license: 'Proprietary',
+  },
+  {
+    name: 'daily.dev',
+    price: 'Free, or paid Plus',
+    browsers: 'Chrome, Edge',
+    updated: 'December 2026',
+    license: 'AGPL-3.0',
+  },
+];
 
 const faqs = [
   {
-    q: 'What is the best free Momentum alternative?',
-    a: 'It depends on what you use Momentum for. For goals, a Pomodoro timer and productivity tracking, Cuewise is the most complete free option. For a beautiful minimalist start page, Bonjourr is hard to beat. If your new tab is mostly for reading developer news, daily.dev is built for exactly that. All three have fully usable free versions.',
+    q: 'What is the best free alternative to Momentum?',
+    a: 'It depends on what you use Momentum for. Cuewise, which we make, covers the most of what Momentum Plus charges for: a Pomodoro timer, focus sounds, your own photos and quotes. Bonjourr is the better pick for a simple, calm start page, and Mue looks the most like Momentum.',
   },
   {
-    q: 'Is Tabliss still maintained?',
-    a: "Not actively. The Chrome, Firefox and Edge store builds have not been updated since April 2022, and the last code change on GitHub was January 2024. It still installs and runs today, but parts have already broken; don't expect new features or fixes. TablissNG, a community fork, is maintained and runs on Chrome, Firefox and Edge.",
+    q: 'Is Momentum free?',
+    a: 'Partly. The free plan has the daily photo and quote, weather, a to-do list, your calendar and a limited amount of Focus Mode each day. The Pomodoro timer, unlimited focus time, soundscapes, your own photos and task app integrations need Momentum Plus, which costs $39.95 a year.',
   },
   {
-    q: 'Which alternatives work without creating an account?',
-    a: 'Cuewise, Tabliss, Bonjourr and Mue all work fully without any account. Cuewise only asks you to sign in for its optional encrypted sync, Notion or Resend. Infinity New Tab needs an account for sync, and daily.dev needs one for voting and commenting.',
+    q: 'Do these Momentum alternatives need an account?',
+    a: 'Bonjourr, Mue and TablissNG never ask for one. Cuewise asks only for Cloud Sync, Notion and Resend. Infinity New Tab needs one to sync, and daily.dev needs one to vote and comment.',
   },
   {
-    q: 'Which free Momentum alternative works with Notion or Google Calendar?',
-    a: "Cuewise does both for free. It shows the open tasks from one Notion table and ticks them off in Notion, and it shows today's events from your primary Google Calendar, read-only. For Todoist, Asana or Trello, Momentum Plus is the better fit.",
-  },
-  {
-    q: 'Do any Momentum alternatives work in Safari?',
-    a: "Momentum supports Safari. Bonjourr's Safari app was discontinued in May 2026, but Bonjourr's and Tabliss's web versions can be set as a Safari homepage. Cuewise, Mue, Infinity New Tab and daily.dev are Chromium and/or Firefox only today.",
+    q: 'Can I move my Momentum to-dos and links to another extension?',
+    a: 'Not automatically into Cuewise, which has no Momentum importer. Copy your to-dos and links before you remove Momentum, then add them again by hand.',
   },
 ];
 ---
 
 <Base
-  title="6 Best Momentum Alternatives in 2026 — Free & Open Source"
-  description="Honest roundup of the best Momentum alternatives: Cuewise, Bonjourr, Tabliss, Mue, Infinity New Tab and daily.dev — pricing, privacy, maintenance status and who each one is really for."
+  title="6 Free Momentum Alternatives for Chrome & Firefox (2026)"
+  description="Free alternatives to the Momentum new tab extension: Cuewise, Bonjourr, Mue, TablissNG, Infinity and daily.dev. See what each does best and which run on Firefox or Safari."
 >
   <main>
 
     <section class="page-hero">
       <div class="wrap">
-        <div class="eyebrow">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
-          </svg>
-          An honest roundup
+        <h1>6 free alternatives to the Momentum new tab extension</h1>
+        <p class="hero-sub">
+          For the features Momentum Plus charges for, pick <strong>Cuewise</strong>, which we make. For a calmer page, pick
+          <strong>Bonjourr</strong>. For the closest look, pick <strong>Mue</strong>. On Firefox, choose Bonjourr or Mue.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+          <a class="btn btn-ghost btn-lg" href="#compare">Compare all six</a>
         </div>
-        <h1>The 6 Best Momentum Alternatives in 2026</h1>
-        <p class="hero-sub">
-          Momentum's free tier gives you a daily photo, a quote, a simple to-do, your calendar and a focus timer limited
-          each day — but the Pomodoro, unlimited focus, task-app integrations, sounds and most customization sit behind
-          Plus at <a href="https://momentumdash.com/plus" target="_blank" rel="noopener noreferrer">$39.95 a year</a>. If that deal doesn't fit,
-          these six alternatives cover every reason people go looking.
-        </p>
-        <p class="hero-sub">
-          Full disclosure: <strong>Cuewise is our product.</strong> It's marked clearly below, every claim about
-          the others is verifiable, and we say plainly who each tool is best for — including when it isn't us.
-        </p>
+        <p class="vs-desktop-note">{DESKTOP_NOTE}</p>
+        <img
+          class="vs-hero-shot"
+          src={shot.src}
+          alt="The Cuewise new tab: three goals for today over a photo of El Capitan, with a quote, the weather and a focus timer"
+          width={shot.attributes.width}
+          height={shot.attributes.height}
+          fetchpriority="high"
+        />
       </div>
     </section>
 
-    <section class="section-pad">
+    <section class="section-pad" id="compare">
       <div class="wrap">
         <div class="section-head reveal">
-          <p class="kicker">TL;DR</p>
-          <h2 class="section-title">Quick picks</h2>
+          <h2 class="section-title">What do you want from your new tab?</h2>
         </div>
-        <div class="feat-grid">
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#8B5CF6,#6d28d9)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
-            </div>
-            <h3>Best free all-rounder</h3>
-            <p><strong>Cuewise</strong> (ours) — goals, a full Pomodoro, flashcards, and your Notion tasks and Google Calendar. Everything free, open source, local-first.</p>
-          </div>
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#10B981,#059669)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M3 12h18"/></svg>
-            </div>
-            <h3>Best minimalist design</h3>
-            <p><strong>Bonjourr</strong> — an iOS-inspired start page that's genuinely lovely, actively maintained, and available in 40+ languages.</p>
-          </div>
-
-          <div class="feat glass reveal">
-            <div class="feat-icon" style="background:linear-gradient(135deg,#06B6D4,#0891b2)">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            </div>
-            <h3>Best for developers</h3>
-            <p><strong>daily.dev</strong> — turns the new tab into a personalized developer-news feed. A different job than Momentum, done extremely well.</p>
-          </div>
-
-        </div>
+        <ul class="picks">
+          {picks.map((pick) => (
+            <li>
+              <p class="pick-want">{pick.want}</p>
+              <div>
+                <h3>
+                  {pick.name}
+                  {pick.ours && <span class="pick-ours">ours</span>}
+                </h3>
+                <p>{pick.why}</p>
+                <p class="pick-catch">{pick.catch}</p>
+              </div>
+              <a
+                href={pick.href}
+                target={pick.href.startsWith('https') ? '_blank' : undefined}
+                rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
+              >{pick.link}</a>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
 
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
-        <div class="content-card glass reveal">
-          <h2>At a glance</h2>
-          <div class="vs-table-wrap">
-            <table class="vs-table">
-              <thead>
-                <tr>
-                  <th>Extension</th>
-                  <th>Price</th>
-                  <th>Open source</th>
-                  <th>Account</th>
-                  <th>Browsers</th>
-                  <th>Maintained</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Cuewise (ours)</td>
-                  <td><span class="vs-win">Free — every feature</span></td>
-                  <td><span class="vs-win">MIT</span></td>
-                  <td>Only for sync, Notion and Resend</td>
-                  <td>Chrome, Edge, Brave</td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>Bonjourr</td>
-                  <td><span class="vs-win">Free (donations)</span></td>
-                  <td><span class="vs-win">GPL-3.0</span></td>
-                  <td><span class="vs-win">None</span></td>
-                  <td><span class="vs-win">Chrome, Firefox, Edge; Safari via web</span></td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>Tabliss</td>
-                  <td><span class="vs-win">Free</span></td>
-                  <td><span class="vs-win">GPL-3.0</span></td>
-                  <td><span class="vs-win">None</span></td>
-                  <td><span class="vs-win">Chrome, Firefox, Edge; Safari via web</span></td>
-                  <td>No store update since 2022</td>
-                </tr>
-                <tr>
-                  <td>TablissNG (Tabliss fork)</td>
-                  <td><span class="vs-win">Free</span></td>
-                  <td><span class="vs-win">GPL-3.0</span></td>
-                  <td><span class="vs-win">None</span></td>
-                  <td><span class="vs-win">Chrome, Firefox, Edge</span></td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>Mue</td>
-                  <td><span class="vs-win">Free</span></td>
-                  <td><span class="vs-win">BSD-3</span></td>
-                  <td><span class="vs-win">None</span></td>
-                  <td>Chrome, Edge, Firefox</td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>Infinity New Tab</td>
-                  <td>Free + Pro tier</td>
-                  <td>Proprietary</td>
-                  <td>Needed for sync</td>
-                  <td>Chrome, Edge, Firefox</td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>daily.dev</td>
-                  <td>Free + paid Plus</td>
-                  <td><span class="vs-win">AGPL-3.0</span></td>
-                  <td>For community features</td>
-                  <td>Chrome, Edge</td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-                <tr>
-                  <td>Momentum</td>
-                  <td>Free tier + Plus, $39.95/yr</td>
-                  <td>Proprietary</td>
-                  <td>For sync and Plus</td>
-                  <td><span class="vs-win">Chrome, Firefox, Edge, Safari</span></td>
-                  <td><span class="vs-win">Yes</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="section-head reveal">
+          <h2 class="section-title">What Momentum Plus charges for, and who gives it away</h2>
+          <p class="section-desc">
+            <a href={PLUS_URL} target="_blank" rel="noopener noreferrer">Momentum Plus</a> costs $39.95 a year. This is how three of the free options compare on its main features.
+          </p>
         </div>
+        <table class="vs-table roundup reveal">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Momentum</th>
+              <th>Cuewise (ours)</th>
+              <th>Bonjourr</th>
+              <th>Mue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {paidFeatures.map((row) => (
+              <tr>
+                <th scope="row">{row.feature}</th>
+                <td data-label="Momentum">{row.momentum}</td>
+                <td data-label="Cuewise (ours)">{row.cuewise}</td>
+                <td data-label="Bonjourr">{row.bonjourr}</td>
+                <td data-label="Mue">{row.mue}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="after-table">
+          <strong>Stay with Momentum</strong> if you want your Todoist, Asana or Trello tasks on the new tab, an Outlook calendar, or a Safari extension.
+          None of these three has them.
+        </p>
       </div>
     </section>
 
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
-
-        <div class="content-card glass reveal">
-          <h2>1. Cuewise — the free all-round replacement (ours)</h2>
-          <p>
-            Cuewise is the option on this list we make, so judge this entry accordingly — but the facts are easy to check.
-            Every feature is free with no premium tier: goals with objectives and subtasks, a full Pomodoro timer with
-            history and heatmaps, a quote library you curate across ten categories, ambient soundscapes and focus music,
-            backgrounds you can make your own, and productivity insights with streaks and charts. It's MIT-licensed with the
-            <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">code on GitHub</a>.
-          </p>
-          <img
-            class="alt-shot"
-            src={cuewiseShot.src}
-            alt="The Cuewise new tab with three goals for today and a quote over a photo"
-            width={cuewiseShot.attributes.width}
-            height={cuewiseShot.attributes.height}
-            loading="lazy"
-            decoding="async"
-          />
-          <p>
-            It also connects to tools you already use. <a href="/integrations/notion/">Notion</a> tasks can take the place of
-            your goals, and ticking one off marks it done in Notion. <a href="/integrations/google-calendar/">Google Calendar</a>
-            shows today's events, and a <a href="/integrations/resend/">Resend</a> inbox can notify you of new mail. And
-            <a href="/features/spaced-repetition/">flashcards</a> bring back what you read when it's time to review it.
-          </p>
-          <p>
-            It's local-first too: your data stays on your device by default, with no account and no tracking.
-            If you want your setup on multiple machines, the optional sync is end-to-end encrypted — the server
-            only ever stores ciphertext it cannot read.
-          </p>
-          <p>
-            <strong>Honest limitations:</strong> Chromium browsers only today (Chrome, Edge, Brave — Firefox is on the
-            roadmap), and English only. Notion is the only task app it connects to, so if your tasks live in Todoist, Asana or
-            Trello, Momentum Plus still serves that better. Notion and Resend need the optional Cuewise sign-in. For the full head-to-head, see
-            <a href="/cuewise-vs-momentum/">Cuewise vs Momentum</a>.
+        <div class="section-head reveal">
+          <h2 class="section-title">Momentum alternatives for Firefox and Safari</h2>
+          <p class="section-desc">
+            On Firefox, use Bonjourr, Mue, TablissNG or Infinity New Tab. On Safari, none of the six has an extension, but you can set
+            Bonjourr's web version as your homepage. Cuewise runs on neither yet.
           </p>
         </div>
-
-        <div class="content-card glass reveal">
-          <h2>2. Bonjourr — the beautiful minimalist</h2>
-          <p>
-            Bonjourr is an iOS-inspired start page made by two independent developers, and it shows in the design:
-            clean typography, dynamic backgrounds that follow the time of day, and just enough widgets — clock,
-            weather, quick links, a search bar, notes with checkboxes, a simple Pomodoro, even custom CSS. It's GPL-3.0
-            open source, donation-funded, needs no account, and runs on Chrome, Firefox and Edge in 40+ languages. Its
-            Safari app was discontinued in May 2026, but the web version still works as a Safari homepage. It's actively
-            maintained, with regular releases through 2026.
-          </p>
-          <p>
-            <strong>Honest limitations:</strong> minimalism is the point. There's no goal history, no analytics beyond Pomodoro counts,
-            no task integrations — if you want a productivity system rather than a calm start page, it will feel sparse.
-            See <a href="/cuewise-vs-bonjourr/">Cuewise vs Bonjourr</a>.
-          </p>
-        </div>
-
-        <div class="content-card glass reveal">
-          <h2>3. Tabliss — the classic, now carried on by TablissNG</h2>
-          <p>
-            Tabliss has been the default "free Momentum alternative" recommendation for years, and it earned it:
-            fully free, GPL-3.0, no account, and a single storage permission that installs without a warning.
-            Backgrounds from Unsplash, GIPHY or your own images, plus widgets for weather, quotes, to-dos and links.
-          </p>
-          <p>
-            <strong>The honest caveat:</strong> the original appears dormant. The Chrome, Firefox and Edge store builds haven't been
-            updated since April 2022 and the last code change was January 2024. It still installs and runs today — but you're
-            adopting software that isn't moving, and it's already showing: most of its quote categories stopped loading
-            when their API went paid. Release builds also send error reports to Sentry with no opt-out. See
-            <a href="/cuewise-vs-tabliss/">Cuewise vs Tabliss</a> or our <a href="/tabliss-alternatives/">Tabliss alternatives</a>.
-          </p>
-          <p>
-            <strong>Install the fork instead:</strong> <a href="https://github.com/BookCatKid/TablissNG" target="_blank" rel="noopener noreferrer">TablissNG</a> is a community continuation with
-            updates through 2026. It keeps the license and the look, and adds more widgets and backgrounds. It has its own
-            listing in the Chrome, Firefox and Edge stores, and it sends crash reports unless you turn them off in settings.
-          </p>
-        </div>
-
-        <div class="content-card glass reveal">
-          <h2>4. Mue — the open-source Momentum lookalike</h2>
-          <p>
-            Of the open-source options, Mue is the closest to Momentum's actual shape: a photo, a greeting,
-            a quote, and widgets — plus a community marketplace of photo packs, quote packs and presets. It's
-            BSD-licensed, fully free, needs no account, keeps your settings in the browser, and shipped new releases
-            in 2026. It runs on Chrome, Firefox and Edge, though the Edge build is still on a June 2024 version.
-          </p>
-          <p>
-            <strong>Honest limitations:</strong> no focus timer or goal history, and it reports errors to Sentry unless you turn
-            on offline mode. See <a href="/cuewise-vs-mue/">Cuewise vs Mue</a>.
-          </p>
-        </div>
-
-        <div class="content-card glass reveal">
-          <h2>5. Infinity New Tab — the widget grid</h2>
-          <p>
-            Infinity New Tab replaces the new tab with a speed-dial grid: bookmark tiles, weather, notes, to-dos,
-            wallpapers and search-engine switching, all in one place. It has around 400,000 users, is actively
-            updated, and its free tier is generous; a Pro tier and optional account-based sync sit on top.
-          </p>
-          <p>
-            <strong>Worth knowing before installing:</strong> it's proprietary, the developer is based in China with
-            the privacy policy hosted on a third-party extension-distribution platform, and its Pro listing discloses
-            that some built-in shortcut tiles are affiliate links that earn the developer commissions. None of that is
-            disqualifying — but it's a different privacy posture than the open-source options here, so read its policy
-            and decide with open eyes.
-          </p>
-        </div>
-
-        <div class="content-card glass reveal">
-          <h2>6. daily.dev — for developers, a different job entirely</h2>
-          <p>
-            daily.dev doesn't try to be a dashboard — it turns the new tab into a personalized feed of developer
-            news from over 2,000 sources, ranked by an active community. The core feed is free and the code is
-            AGPL-3.0 open source; a paid Plus tier adds AI summaries and filtering. You can browse without an
-            account, though voting and commenting require one.
-          </p>
-          <p>
-            <strong>Honest limitations:</strong> it replaces Momentum's calm with a stream. There's no clock, no goals,
-            no focus timer — and a feed on every new tab is the opposite of distraction-free. Brilliant if reading dev
-            news is what you actually do with new tabs; wrong tool if you're trying to focus.
-          </p>
-        </div>
-
-      </div>
-    </section>
-
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="content-card glass reveal">
-          <h2>How to choose</h2>
-          <p>
-            Start from why you're leaving. If it's the <strong>Plus paywall</strong> — you want the productivity
-            features Momentum charges for — Cuewise gives you the deepest free toolset, and Mue the closest free
-            recreation of Momentum's look. If it's <strong>simplicity</strong> you're after, Bonjourr is the most
-            polished minimal option and TablissNG the maintained way to get the classic one. If your new tab is really a
-            <strong>reading habit</strong>, daily.dev is the only one built for that. And if you want
-            <strong>maximum widgets</strong> in one grid, Infinity New Tab does the most — just read its privacy
-            policy first.
-          </p>
-          <p>
-            Every option here except Infinity New Tab and Momentum itself is open source, and four of the six
-            work with no account at all. Whatever you pick, you can try it in minutes and switch back just as fast.
-          </p>
-        </div>
+        <table class="vs-table roundup reveal">
+          <thead>
+            <tr>
+              <th>Extension</th>
+              <th>Browsers</th>
+              <th>Price</th>
+              <th>Last update</th>
+              <th>License</th>
+            </tr>
+          </thead>
+          <tbody>
+            {extensions.map((row) => (
+              <tr>
+                <th scope="row">{row.name}</th>
+                <td data-label="Browsers">{row.browsers}</td>
+                <td data-label="Price">{row.price}</td>
+                <td data-label="Last update">{row.updated}</td>
+                <td data-label="License">{row.license}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="after-table">Checked in December 2026 against store listings, source code and each maker's own pages.</p>
       </div>
     </section>
 
@@ -339,19 +317,74 @@ const faqs = [
 </Base>
 
 <style>
-  .hero-sub a {
+  .hero-sub strong,
+  .after-table strong {
+    color: #fff;
+  }
+  .picks {
+    list-style: none;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0;
+  }
+  .picks li {
+    display: grid;
+    grid-template-columns: 210px 1fr 210px;
+    gap: 8px 32px;
+    padding: 30px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .picks li > :not(div) {
+    margin-top: 12px;
+  }
+  .picks p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .picks .pick-want {
+    color: #ddd6fe;
+  }
+  .picks .pick-catch {
+    margin-top: 6px;
+    color: rgba(255, 255, 255, 0.62);
+  }
+  .picks h3 {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(32px, 4vw, 46px);
+    line-height: 1.1;
+    color: #fff;
+  }
+  .pick-ours {
+    margin-left: 6px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #c4b5fd;
+  }
+  .picks a,
+  .section-desc a {
     color: #c4b5fd;
     text-underline-offset: 3px;
   }
-  .content-card p + p {
-    margin-top: 12px;
+  .roundup thead th:not(:first-child) {
+    width: auto;
   }
-  .alt-shot {
-    display: block;
-    width: 100%;
-    height: auto;
-    margin: 20px 0;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+  .after-table {
+    max-width: 68ch;
+    margin: 24px auto 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  @media (max-width: 700px) {
+    .picks li {
+      grid-template-columns: 1fr;
+      padding: 24px 0;
+    }
+    .picks li > :not(div) {
+      margin-top: 0;
+    }
   }
 </style>

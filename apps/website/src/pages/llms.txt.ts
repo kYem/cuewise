@@ -50,7 +50,11 @@ const body = [
   ),
   link('/cuewise-vs-tabliss/', 'Cuewise vs Tabliss', 'A maintained alternative to Tabliss'),
   link('/cuewise-vs-mue/', 'Cuewise vs Mue', 'Goals and focus tools against a Momentum-style look'),
-  link('/momentum-alternatives/', 'Momentum alternatives', 'Roundup of free Momentum alternatives'),
+  link(
+    '/momentum-alternatives/',
+    'Momentum alternatives',
+    'Six free alternatives to the Momentum new tab extension, by need and browser'
+  ),
   link('/tabliss-alternatives/', 'Tabliss alternatives', 'Maintained replacements for Tabliss'),
   '',
   '## Blog',
