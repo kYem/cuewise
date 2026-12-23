@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { configurePlatform, resetPlatform } from '@cuewise/shared';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { DAY_IN_MS, logger } from '@cuewise/shared';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

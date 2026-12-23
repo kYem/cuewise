@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decidePlayerErrorAction, isAllowedMessageOrigin, youtubePlayer } from './youtube-player';
 

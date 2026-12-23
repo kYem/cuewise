@@ -13,13 +13,28 @@ export default mergeConfig(
       __APP_NAME__: JSON.stringify('Cuewise'),
     },
     test: {
-      environment: 'jsdom',
-      pool: 'threads',
-      include: ['src/**/*.test.{ts,tsx}'],
-      setupFiles: ['./vitest.setup.ts'],
       // A spy restored after its assertions is skipped when one fails, and the next test in the
       // file then fails for a reason that is not its own.
       restoreMocks: true,
+      projects: [
+        {
+          extends: true,
+          test: {
+            name: 'node',
+            include: ['src/**/*.test.ts'],
+            setupFiles: ['./vitest.setup.ts'],
+          },
+        },
+        {
+          extends: true,
+          test: {
+            name: 'dom',
+            environment: 'jsdom',
+            include: ['src/**/*.test.tsx'],
+            setupFiles: ['./vitest.setup.ts', './vitest.setup.dom.ts'],
+          },
+        },
+      ],
     },
   })
 );

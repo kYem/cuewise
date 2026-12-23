@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { configurePlatform, type KeyValueStore } from '@cuewise/shared';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 

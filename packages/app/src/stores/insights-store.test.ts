@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import type { Goal, PostureDailyStat, Quote } from '@cuewise/shared';
 import * as shared from '@cuewise/shared';
 import * as storage from '@cuewise/storage';

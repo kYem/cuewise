@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { configurePlatform, getStorage, type KeyValueStore, logger } from '@cuewise/shared';
 import { ChromeKeyValueStore } from '@cuewise/storage';
 import { reminderFactory } from '@cuewise/test-utils/factories';
