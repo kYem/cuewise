@@ -48,10 +48,10 @@ export function fakeGmailHost(
 }
 
 /** A host whose connect() waits on the browser until cancel() ends it as declined. */
-export function cancellableGmailHost() {
+export function cancellableGmailHost(account: GmailAccount | null = null) {
   let finish: (result: 'declined') => void = () => {};
   return {
-    ...fakeGmailHost(null),
+    ...fakeGmailHost(account),
     connect: vi.fn<GmailInboxHost['connect']>(
       () =>
         new Promise((resolve) => {

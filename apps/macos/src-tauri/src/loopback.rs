@@ -130,6 +130,37 @@ fn cancel(state: &LoopbackState) -> Result<(), Error> {
 mod tests {
     use super::{callback_query, cancel, listen, wait, LoopbackState};
     use crate::error::Error;
+    use std::net::Ipv4Addr;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpStream;
+
+    async fn request(port: u16, head: &str) -> String {
+        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))
+            .await
+            .unwrap();
+        stream.write_all(head.as_bytes()).await.unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        response
+    }
+
+    #[test]
+    fn answers_a_stray_request_with_404_then_serves_the_callback() {
+        tauri::async_runtime::block_on(async {
+            let state = LoopbackState::default();
+            let port = listen(&state).await.unwrap();
+
+            let (waited, (stray, callback)) = tokio::join!(wait(&state), async {
+                let stray = request(port, "GET /favicon.ico HTTP/1.1\r\n\r\n").await;
+                let callback = request(port, "GET /?state=s&code=c HTTP/1.1\r\n\r\n").await;
+                (stray, callback)
+            });
+
+            assert!(stray.starts_with("HTTP/1.1 404"));
+            assert!(callback.starts_with("HTTP/1.1 200"));
+            assert_eq!(waited.unwrap(), "state=s&code=c");
+        });
+    }
 
     #[test]
     fn a_cancel_before_the_wait_ends_it_as_cancelled() {

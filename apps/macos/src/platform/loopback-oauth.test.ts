@@ -16,7 +16,10 @@ describe('loopback OAuth', () => {
   it('opens the start URL for the bound port and resolves the callback query', async () => {
     loopbackCommands(async () => 'state=s1&code=c1');
 
-    const query = await createTauriLoopbackOAuth().authorize((uri) => `https://idp.test/?r=${uri}`);
+    const query = await createTauriLoopbackOAuth().authorize(
+      (uri) => `https://idp.test/?r=${uri}`,
+      new AbortController().signal
+    );
 
     expect(openMock).toHaveBeenCalledWith('https://idp.test/?r=http://127.0.0.1:52100');
     expect(query.get('code')).toBe('c1');
@@ -28,7 +31,7 @@ describe('loopback OAuth', () => {
     });
 
     await expect(
-      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/')
+      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/', new AbortController().signal)
     ).rejects.toBeInstanceOf(OAuthCancelledError);
   });
 
@@ -38,7 +41,7 @@ describe('loopback OAuth', () => {
     });
 
     await expect(
-      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/')
+      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/', new AbortController().signal)
     ).rejects.toBeInstanceOf(OAuthCancelledError);
   });
 
@@ -56,9 +59,9 @@ describe('loopback OAuth', () => {
     });
     openMock.mockRejectedValue(new Error('no browser'));
 
-    await expect(createTauriLoopbackOAuth().authorize(() => 'https://idp.test/')).rejects.toThrow(
-      'no browser'
-    );
+    await expect(
+      createTauriLoopbackOAuth().authorize(() => 'https://idp.test/', new AbortController().signal)
+    ).rejects.toThrow('no browser');
     expect(invokeMock).toHaveBeenCalledWith('oauth_loopback_cancel');
   });
 
@@ -67,7 +70,10 @@ describe('loopback OAuth', () => {
       throw { kind: 'loopback', message: 'connection reset' };
     });
 
-    const flow = createTauriLoopbackOAuth().authorize(() => 'https://idp.test/');
+    const flow = createTauriLoopbackOAuth().authorize(
+      () => 'https://idp.test/',
+      new AbortController().signal
+    );
 
     await expect(flow).rejects.toThrow('Google sign-in did not come back');
     await expect(flow).rejects.not.toBeInstanceOf(OAuthCancelledError);
@@ -87,5 +93,6 @@ describe('loopback OAuth', () => {
 
     await expect(flow).rejects.toBeInstanceOf(OAuthCancelledError);
     expect(openMock).not.toHaveBeenCalled();
+    expect(invokeMock).toHaveBeenCalledWith('oauth_loopback_cancel');
   });
 });

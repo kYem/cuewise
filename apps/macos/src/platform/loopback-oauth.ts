@@ -13,7 +13,7 @@ export interface LoopbackOAuth {
    */
   authorize(
     buildStartUrl: (redirectUri: string) => string,
-    signal?: AbortSignal
+    signal: AbortSignal
   ): Promise<URLSearchParams>;
   cancel(): void;
 }
@@ -21,12 +21,12 @@ export interface LoopbackOAuth {
 export function createTauriLoopbackOAuth(): LoopbackOAuth {
   return {
     async authorize(buildStartUrl, signal) {
-      if (signal?.aborted) {
+      if (signal.aborted) {
         throw new OAuthCancelledError();
       }
       const port = await invoke<number>('oauth_loopback_listen');
       // A cancel while the port was binding found no listener to drop.
-      if (signal?.aborted) {
+      if (signal.aborted) {
         await invoke('oauth_loopback_cancel');
         throw new OAuthCancelledError();
       }
