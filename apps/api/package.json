@@ -8,7 +8,7 @@
     "dev": "wrangler dev",
     "deploy:prod": "wrangler deploy --var PUBLIC_BASE_URL:https://api.cuewise.app",
     "cf-typegen": "wrangler types",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsrs --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",

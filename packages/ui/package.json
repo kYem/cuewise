@@ -8,7 +8,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "type-check": "tsc --noEmit",
+    "type-check": "tsrs --noEmit",
     "clean": "rm -rf dist"
   },
   "dependencies": {

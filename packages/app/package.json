@@ -17,7 +17,7 @@
     "./styles.css": "./src/index.css"
   },
   "scripts": {
-    "type-check": "tsc --noEmit",
+    "type-check": "tsrs --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest"

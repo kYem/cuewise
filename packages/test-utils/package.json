@@ -12,7 +12,7 @@
     "./jest-dom": "./src/jest-dom.d.ts"
   },
   "scripts": {
-    "type-check": "tsc --noEmit"
+    "type-check": "tsrs --noEmit"
   },
   "dependencies": {
     "@cuewise/shared": "workspace:*",

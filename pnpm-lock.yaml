@@ -6,33 +6,144 @@ settings:
 
 catalogs:
   default:
+    '@astrojs/sitemap':
+      specifier: ^3.7.7
+      version: 3.7.7
     '@biomejs/biome':
       specifier: ^2.6.10
       version: 2.6.10
     '@changesets/cli':
       specifier: ^3.1.0
       version: 3.1.0
+    '@cloudflare/vitest-plugin':
+      specifier: ^1.11.1
+      version: 1.11.1
+    '@cloudflare/workers-types':
+      specifier: ^5.20261207.1
+      version: 5.20261207.1
     '@commitlint/cli':
       specifier: ^21.3.0
       version: 21.3.0
     '@commitlint/config-conventional':
       specifier: ^21.3.0
       version: 21.3.0
+    '@crxjs/vite-plugin':
+      specifier: ^3.0.0
+      version: 3.0.0
+    '@playwright/test':
+      specifier: ^1.65.2
+      version: 1.65.2
+    '@tailwindcss/postcss':
+      specifier: ^4.3.5
+      version: 4.3.5
+    '@testing-library/jest-dom':
+      specifier: ^8.0.0
+      version: 8.0.0
+    '@testing-library/react':
+      specifier: ^16.3.3
+      version: 16.3.3
+    '@testing-library/user-event':
+      specifier: ^14.6.14
+      version: 14.6.14
+    '@types/chrome':
+      specifier: ^0.3.10
+      version: 0.3.10
     '@types/node':
       specifier: ^26.6.11
       version: 26.6.11
+    '@types/react':
+      specifier: ^19.3.3
+      version: 19.3.3
+    '@types/react-dom':
+      specifier: ^19.3.0
+      version: 19.3.0
+    '@vitejs/plugin-react':
+      specifier: ^6.3.1
+      version: 6.3.1
+    '@vitest/coverage-istanbul':
+      specifier: 5.1.2
+      version: 5.1.2
     '@vitest/coverage-v8':
       specifier: 5.1.2
       version: 5.1.2
+    '@vitest/ui':
+      specifier: 5.1.2
+      version: 5.1.2
+    astro:
+      specifier: 7.4.14
+      version: 7.4.14
+    autoprefixer:
+      specifier: ^10.7.1
+      version: 10.7.1
+    clsx:
+      specifier: ^2.1.1
+      version: 2.1.1
+    country-flag-icons:
+      specifier: ^1.6.20
+      version: 1.6.20
+    date-fns:
+      specifier: ^4.4.0
+      version: 4.4.0
+    fishery:
+      specifier: ^2.4.0
+      version: 2.4.0
+    hono:
+      specifier: ^4.13.20
+      version: 4.13.20
+    jose:
+      specifier: ^6.3.1
+      version: 6.3.1
+    jsdom:
+      specifier: ^31.0.1
+      version: 31.0.1
+    lucide-react:
+      specifier: ^1.89.0
+      version: 1.89.0
+    postcss:
+      specifier: ^8.5.34
+      version: 8.5.34
+    react:
+      specifier: ^19.3.1
+      version: 19.3.1
+    react-dom:
+      specifier: ^19.3.1
+      version: 19.3.1
+    recharts:
+      specifier: 3.11.3
+      version: 3.11.3
     sharp:
       specifier: ^0.35.6
       version: 0.35.6
+    tailwind-merge:
+      specifier: ^3.7.3
+      version: 3.7.3
+    tailwindcss:
+      specifier: ^4.3.5
+      version: 4.3.5
+    tsrs:
+      specifier: 7.1.0
+      version: 7.1.0
     turbo:
       specifier: ^2.11.14
       version: 2.11.14
     typescript:
       specifier: ^7.1.2
       version: 7.1.2
+    vite:
+      specifier: ^8.4.2
+      version: 8.4.2
+    vitest:
+      specifier: 5.1.2
+      version: 5.1.2
+    wrangler:
+      specifier: ^4.172.1
+      version: 4.172.1
+    zod:
+      specifier: ^4.6.7
+      version: 4.6.7
+    zustand:
+      specifier: 5.1.0
+      version: 5.1.0
 
 overrides:
   yaml@2: 2.9.0
@@ -80,6 +191,9 @@ importers:
       sharp:
         specifier: 'catalog:'
         version: 0.35.6(@types/node@26.6.11)
+      tsrs:
+        specifier: 'catalog:'
+        version: 7.1.0
       turbo:
         specifier: 'catalog:'
         version: 2.11.14
@@ -2507,6 +2621,58 @@ packages:
       vue:
         optional: true
 
+  '@tsrs/darwin-arm64@7.1.0':
+    resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tsrs/darwin-x64@7.1.0':
+    resolution: {integrity: sha512-wN2Rc18yxrbfIg6GEultdmr7pGNlQYFUElk/5vpqJ0lhfjgb0oUhKHlucjLkDlhP85KoNuU6ZhSBTAyi5qQB4g==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tsrs/linux-arm64-gnu@7.1.0':
+    resolution: {integrity: sha512-/Ej76GLto1RIHJsQIKnkCqis0aIVi6BK0Y5WE+ZOAXCTlHiOOZFoQJP4BelIF5hM3wcO430xw/SkemjiuILPJw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-arm64-musl@7.1.0':
+    resolution: {integrity: sha512-ZK48+7ARSUJUQyEXZIPZb0lEYJa8sBkKOMzQybIxZg64yjFTvGomKb66n8dOJ+lywCm74J7SpJ3YxeZ5JTdqxA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/linux-x64-gnu@7.1.0':
+    resolution: {integrity: sha512-V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-x64-musl@7.1.0':
+    resolution: {integrity: sha512-dWMDccdQ+/IRiwZ11dveCcTPSxAD+p97y8cYwa8gzolhITRUonSZeiHSZV5mTaCZ80yimL3BWWPjnAyMctFTrA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/win32-arm64@7.1.0':
+    resolution: {integrity: sha512-FNWE/8OiAMT/319tn12G2hPGETL9oVcJcK7E6KZg2JcQIntRaqrlhWgcSB3TRlYNN2WVqcTZPzKT3LCF/qfYPg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@tsrs/win32-x64@7.1.0':
+    resolution: {integrity: sha512-t8CVwCVu05ytGwcYdUv488VlPK/bOIiyO/6M/HCXVrW6vB/g8Yu2V82tpiqDzrOwb3C3BcCkEHTcIUFJfvgnKQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
+
   '@turbo/darwin-64@2.11.14':
     resolution: {integrity: sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==}
     cpu: [x64]
@@ -4348,6 +4514,11 @@ packages:
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
+
+  tsrs@7.1.0:
+    resolution: {integrity: sha512-6jCusprYTL125HEU/mbIkbNgGSz7WUCS5Hc6hWdRMffyNhJLOp/C0g83wl6To6woL+zIc7PKpHbMWSkQU+1DFA==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
 
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
@@ -6287,6 +6458,30 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
+  '@tsrs/darwin-arm64@7.1.0':
+    optional: true
+
+  '@tsrs/darwin-x64@7.1.0':
+    optional: true
+
+  '@tsrs/linux-arm64-gnu@7.1.0':
+    optional: true
+
+  '@tsrs/linux-arm64-musl@7.1.0':
+    optional: true
+
+  '@tsrs/linux-x64-gnu@7.1.0':
+    optional: true
+
+  '@tsrs/linux-x64-musl@7.1.0':
+    optional: true
+
+  '@tsrs/win32-arm64@7.1.0':
+    optional: true
+
+  '@tsrs/win32-x64@7.1.0':
+    optional: true
+
   '@turbo/darwin-64@2.11.14':
     optional: true
 
@@ -8128,6 +8323,17 @@ snapshots:
   trough@2.2.0: {}
 
   tslib@2.9.1: {}
+
+  tsrs@7.1.0:
+    optionalDependencies:
+      '@tsrs/darwin-arm64': 7.1.0
+      '@tsrs/darwin-x64': 7.1.0
+      '@tsrs/linux-arm64-gnu': 7.1.0
+      '@tsrs/linux-arm64-musl': 7.1.0
+      '@tsrs/linux-x64-gnu': 7.1.0
+      '@tsrs/linux-x64-musl': 7.1.0
+      '@tsrs/win32-arm64': 7.1.0
+      '@tsrs/win32-x64': 7.1.0
 
   tsx@4.23.15:
     dependencies:
