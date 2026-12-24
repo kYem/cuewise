@@ -1,10 +1,10 @@
 ---
-import { getImage } from 'astro:assets';
 import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
 import MoreFeatures from '../../components/MoreFeatures.astro';
 import Base from '../../layouts/Base.astro';
 import { FEATURES, type Feature } from '../../lib/features';
+import { shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 
 export function getStaticPaths() {
@@ -19,14 +19,7 @@ interface Props {
 }
 
 const { feature } = Astro.props;
-const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/demo/*.webp', {
-  eager: true,
-});
-const shotFile = feature.shot ? shots[`../../assets/demo/${feature.shot}.webp`] : undefined;
-const shot =
-  shotFile && feature.shotAlt
-    ? await getImage({ src: shotFile.default, format: 'webp', width: 1440 })
-    : null;
+const shot = feature.shot ? await shotImage(feature.shot, 1440) : null;
 ---
 
 <Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`}>

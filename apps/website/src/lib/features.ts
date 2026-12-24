@@ -1,4 +1,4 @@
-import shots from './shots.json' with { type: 'json' };
+import type { ShotName } from './shot-image';
 
 export interface FeaturePoint {
   title: string;
@@ -11,11 +11,9 @@ export interface Feature {
   title: string;
   summary: string;
   intro: string;
-  /** File name in src/assets/demo/, without the extension; absent when there is no real screenshot. */
-  shot?: string;
+  /** Absent when there is no real screenshot. */
+  shot?: ShotName;
   shotAlt?: string;
-  /** The features page's card image, when it is on the assets bucket instead of in src/assets/demo/. */
-  cardShot?: { src: string; width: number; height: number };
   /** True when src/pages/features/<slug>.astro lays the page out instead of the shared template. */
   ownPage?: boolean;
   points: readonly FeaturePoint[];
@@ -30,7 +28,9 @@ export const FEATURES: readonly Feature[] = [
     summary: "Today's tasks and their subtasks, in front of you every time you open a tab.",
     intro:
       'Cuewise puts a to-do list on your new tab. Write down what matters today, and see it every time you open one.',
-    cardShot: shots['todo-card'],
+    shot: 'todo',
+    shotAlt:
+      "Cuewise new tab with Today's Focus: three tasks, one of them open to show three subtasks and due tomorrow",
     ownPage: true,
     points: [
       {
@@ -80,7 +80,7 @@ export const FEATURES: readonly Feature[] = [
     summary: 'A Pomodoro timer with soundscapes that lives on every new tab.',
     intro:
       'Start a 25-minute session from any new tab, then take a 5-minute break. Every fourth break is a longer one. Pick a soundscape, and pop the timer out so it floats over the tab you are working in.',
-    shot: 'pomodoro',
+    shot: 'demo/pomodoro',
     shotAlt: 'Cuewise Pomodoro timer paused at 24:16 beside a quote',
     points: [
       {
@@ -126,7 +126,7 @@ export const FEATURES: readonly Feature[] = [
     summary: 'Concept cards that come back on a spaced-repetition schedule, right on your new tab.',
     intro:
       "Save an idea as a concept card and Cuewise brings it back on your new tab when it's due. Bring the answer to mind, reveal it, and grade yourself. Each grade sets when you see the card next.",
-    shot: 'recall',
+    shot: 'demo/recall',
     shotAlt: 'Cuewise new tab showing a concept card to recall',
     points: [
       {
@@ -168,7 +168,7 @@ export const FEATURES: readonly Feature[] = [
     summary: 'One goal, one timer and a quiet photo, with nothing else on screen.',
     intro:
       'Press F on your new tab and everything else steps aside: the goal you are working on, the timer and a calm background photo. Press Escape to come back.',
-    shot: 'focus',
+    shot: 'demo/focus',
     shotAlt: 'Cuewise Focus mode with one goal and a full-screen timer',
     points: [
       {

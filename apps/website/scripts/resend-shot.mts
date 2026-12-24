@@ -18,11 +18,10 @@ import { buildDemoSeed, dailyBackgroundFor } from '../public/scripts/demo-seed.j
 import { homeCrop, homeFrame, publishClip, startClip } from './lib/clip.mts';
 import { downloadRelease, sha256Hex, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
+import { publishShot } from './lib/shots.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'src', 'assets', 'blog', 'resend');
-const homeFile = path.join(root, 'src', 'assets', 'demo', 'inbox.webp');
 const INBOX = 'hi@acme.dev';
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 4000;
@@ -71,14 +70,8 @@ function unpackRelease(zip: Uint8Array): string {
   return dir;
 }
 
-async function writeWebp(png: Buffer, file: string) {
-  const out = await sharp(png).webp({ quality: 82 }).toBuffer();
-  writeFileSync(file, out);
-  console.log(`${path.relative(root, file)} ${(out.length / 1024).toFixed(0)} KB`);
-}
-
-function webp(png: Buffer, file: string) {
-  return writeWebp(png, path.join(outDir, file));
+async function publishPng(name: string, png: Buffer) {
+  await publishShot(name, await sharp(png).webp({ quality: 82 }).toBuffer());
 }
 
 async function main() {
@@ -91,7 +84,6 @@ async function main() {
     console.log(`${version} sha256 ${sha256Hex(zip)}`);
   }
   const extensionDir = unpackRelease(zip);
-  mkdirSync(outDir, { recursive: true });
 
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -136,15 +128,11 @@ async function main() {
     await page.mouse.move(1400, 780);
     await page.waitForTimeout(SETTLE_MS);
     const newTab = await page.screenshot({ type: 'png' });
-    await webp(newTab, 'new-tab-inbox.webp');
-    await writeWebp(newTab, path.join(root, 'src', 'assets', 'integrations', 'resend.webp'));
+    await publishPng('integrations/resend', newTab);
     // The homepage shows the right part of the tab, where the goal and the mail list sit.
-    await writeWebp(
-      await sharp(newTab)
-        .extract({ left: 900, top: 0, width: 1980, height: 1300 })
-        .png()
-        .toBuffer(),
-      homeFile
+    await publishPng(
+      'demo/inbox',
+      await sharp(newTab).extract({ left: 900, top: 0, width: 1980, height: 1300 }).png().toBuffer()
     );
 
     const popup = await context.newPage();
@@ -154,7 +142,8 @@ async function main() {
     await popup.waitForTimeout(1000);
     // The unpacked release shows a "Reload extension" footer that store installs hide.
     const list = await popup.getByRole('list').first().boundingBox();
-    await webp(
+    await publishPng(
+      'blog/resend/popup',
       await popup.screenshot({
         type: 'png',
         clip: {
@@ -163,8 +152,7 @@ async function main() {
           width: 380,
           height: Math.ceil((list?.y ?? 0) + (list?.height ?? 240) + 8),
         },
-      }),
-      'popup.webp'
+      })
     );
     await popup.close();
     await page.close();

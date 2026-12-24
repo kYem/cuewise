@@ -7,6 +7,7 @@ import type { Locator, Page } from '@playwright/test';
 import sharp from 'sharp';
 import clips from '../../src/lib/clips.json' with { type: 'json' };
 import { uploadAsset } from './assets.mts';
+import { publishShot } from './shots.mts';
 
 /** The homepage crop of a 1440×810 @2x frame, matching the homepage stills. */
 export const HOME_CROP = { width: 1980, height: 1300 };
@@ -270,10 +271,10 @@ export function publishClip(files: string[], outputs: [filter: string, name: Cli
 }
 
 /** The clip's last frame, cropped like its homepage clip, as the still shown before it plays. */
-export async function writeHomePoster(
+export async function publishHomePoster(
   files: string[],
   { left, top = 0 }: { left: number; top?: number },
-  file: string
+  name: string
 ): Promise<void> {
   const last = files.at(-1);
   if (last === undefined) {
@@ -283,8 +284,7 @@ export async function writeHomePoster(
     .extract({ left, top, ...HOME_CROP })
     .webp({ quality: 82 })
     .toBuffer();
-  writeFileSync(file, webp);
-  console.log(`${path.basename(file)} ${(webp.length / 1024).toFixed(0)} KB`);
+  await publishShot(name, webp);
 }
 
 /** The ffmpeg filter for a homepage clip whose crop starts at `left`, `top` (device pixels). */

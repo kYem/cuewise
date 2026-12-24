@@ -1,20 +1,13 @@
 ---
-import { getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { INTEGRATIONS } from '../../lib/integrations';
+import { shotImage } from '../../lib/shot-image';
 
-const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/integrations/*.webp', {
-  eager: true,
-});
 const cards = await Promise.all(
-  INTEGRATIONS.map(async (integration) => {
-    const file = shots[`../../assets/integrations/${integration.slug}.webp`];
-    const shot =
-      file && integration.shotAlt
-        ? await getImage({ src: file.default, format: 'webp', width: 720 })
-        : null;
-    return { integration, shot };
-  })
+  INTEGRATIONS.map(async (integration) => ({
+    integration,
+    shot: integration.shot ? await shotImage(integration.shot, 720) : null,
+  }))
 );
 ---
 

@@ -7,8 +7,6 @@
  *   pnpm demo:todo-shot
  */
 
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -27,7 +25,6 @@ const SETTLE_MS = 2500;
 const SIZES = {
   todo: { width: 1800, height: 1012 },
   'todo-phone': { width: 675, height: 1012 },
-  'todo-card': { width: 720, height: 450 },
 };
 
 function sampleGoals(now: Date) {
@@ -57,10 +54,9 @@ function sampleGoals(now: Date) {
 }
 
 async function main() {
-  const { version } = await fetchPinnedDemo(root);
+  await fetchPinnedDemo(root);
   const server = await startPlainSite(path.join(root, 'public'), PORT);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  const outDir = mkdtempSync(path.join(tmpdir(), 'cuewise-todo-shot-'));
   try {
     const context = await browser.newContext({
       viewport: { width: 1200, height: 675 },
@@ -93,13 +89,9 @@ async function main() {
 
     const png = await page.screenshot({ type: 'png' });
     for (const [name, size] of Object.entries(SIZES)) {
-      const file = path.join(outDir, `${name}.webp`);
-      const { size: bytes } = await sharp(png).resize(size).webp({ quality: 80 }).toFile(file);
-      const src = await publishShot(name, file);
-      console.log(`${name} ${version} ${(bytes / 1024).toFixed(0)} KB -> ${src}`);
+      await publishShot(name, await sharp(png).resize(size).webp({ quality: 80 }).toBuffer());
     }
   } finally {
-    rmSync(outDir, { recursive: true, force: true });
     await browser.close();
     server.closeAllConnections();
     server.close();

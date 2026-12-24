@@ -1,23 +1,13 @@
 ---
-import { getImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { FEATURES } from '../../lib/features';
+import { shotImage } from '../../lib/shot-image';
 
-const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/demo/*.webp', {
-  eager: true,
-});
 const cards = await Promise.all(
-  FEATURES.map(async (feature) => {
-    if (feature.cardShot) {
-      return { feature, shot: feature.cardShot };
-    }
-    const file = feature.shot ? shots[`../../assets/demo/${feature.shot}.webp`] : undefined;
-    if (!file) {
-      return { feature, shot: null };
-    }
-    const { src, attributes } = await getImage({ src: file.default, format: 'webp', width: 720 });
-    return { feature, shot: { src, width: attributes.width, height: attributes.height } };
-  })
+  FEATURES.map(async (feature) => ({
+    feature,
+    shot: feature.shot ? await shotImage(feature.shot, 720) : null,
+  }))
 );
 ---
 
@@ -39,7 +29,7 @@ const cards = await Promise.all(
           {cards.map(({ feature, shot }) => (
             <li class="feature-card glass reveal">
               {shot && (
-                <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
+                <img src={shot.src} alt="" width={shot.attributes.width} height={shot.attributes.height} loading="lazy" decoding="async" />
               )}
               <div class="feature-body">
                 <h2><a href={`/features/${feature.slug}/`}>{feature.name}</a></h2>

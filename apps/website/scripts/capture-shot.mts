@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node
 /**
- * Screenshots the capture popup of the pinned release into src/assets/demo/capture.webp. The
- * popup needs chrome.storage.session, so the release is loaded as a real extension, not as a page.
+ * Screenshots the capture popup of the pinned release to the assets bucket. The popup needs
+ * chrome.storage.session, so the release is loaded as a real extension, not as a page.
  *
  * Usage (from apps/website):
  *   pnpm demo:capture-shot
@@ -15,10 +15,10 @@ import { chromium } from '@playwright/test';
 import sharp from 'sharp';
 import { downloadRelease, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
+import { publishShot } from './lib/shots.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outFile = path.join(root, 'src', 'assets', 'demo', 'capture.webp');
 
 // What "Save as concept" leaves behind for a selection; the term is the demo seed's first card.
 const DRAFT = {
@@ -65,8 +65,7 @@ async function main() {
     const webp = await sharp(await form.screenshot({ type: 'png' }))
       .webp({ quality: 90 })
       .toBuffer();
-    writeFileSync(outFile, webp);
-    console.log(`capture.webp ${lock.version} ${(webp.length / 1024).toFixed(0)} KB`);
+    await publishShot('demo/capture', webp);
   } finally {
     await context.close();
     rmSync(extensionDir, { recursive: true, force: true });

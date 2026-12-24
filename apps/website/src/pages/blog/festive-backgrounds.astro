@@ -1,14 +1,11 @@
 ---
-import { getImage } from 'astro:assets';
-import drawnShot from '../../assets/blog/festive/drawn.webp';
-import festiveShot from '../../assets/blog/festive/festive.webp';
-import insightsShot from '../../assets/blog/festive/insights.webp';
 import Base from '../../layouts/Base.astro';
+import { shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 
-const drawn = await getImage({ src: drawnShot, format: 'webp', width: 1440 });
-const festive = await getImage({ src: festiveShot, format: 'webp', width: 1440 });
-const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440 });
+const drawn = await shotImage('blog/festive/drawn', 1440);
+const festive = await shotImage('blog/festive/festive', 1440);
+const insights = await shotImage('blog/festive/insights', 1440);
 ---
 
 <Base

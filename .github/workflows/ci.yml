@@ -33,6 +33,7 @@ jobs:
           allowed-endpoints: >
             github.com:443
             registry.npmjs.org:443
+            assets.cuewise.app:443
             results-receiver.actions.githubusercontent.com:443
             *.blob.core.windows.net:443
 
@@ -295,6 +296,7 @@ jobs:
           allowed-endpoints: >
             github.com:443
             registry.npmjs.org:443
+            assets.cuewise.app:443
             cdn.playwright.dev:443
             storage.googleapis.com:443
             playwright.download.prss.microsoft.com:443

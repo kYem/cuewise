@@ -1,13 +1,11 @@
 ---
-import { getImage } from 'astro:assets';
-import newTabShot from '../../assets/blog/resend/new-tab-inbox.webp';
-import popupShot from '../../assets/blog/resend/popup.webp';
 import Base from '../../layouts/Base.astro';
 import clips from '../../lib/clips.json';
+import { shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 
-const newTab = await getImage({ src: newTabShot, format: 'webp', width: 1440 });
-const popup = await getImage({ src: popupShot, format: 'webp', width: 380 });
+const newTab = await shotImage('integrations/resend', 1440);
+const popup = await shotImage('blog/resend/popup', 380);
 
 const sources = {
   androidAuthority:

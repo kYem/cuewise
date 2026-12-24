@@ -14,7 +14,6 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { type BrowserContext, chromium, type Worker } from '@playwright/test';
 import { buildDemoSeed, dayKey } from '../public/scripts/demo-seed.js';
 import {
@@ -23,12 +22,10 @@ import {
   homeFrame,
   type Point,
   publishClip,
+  publishHomePoster,
   startClip,
-  writeHomePoster,
 } from './lib/clip.mts';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const posterDir = path.join(root, 'src', 'assets', 'demo');
 // Below the toolbar, so no button shows cut in half at the crop's edge.
 const CROP = { left: 450, top: 160 };
 // The goals card with Mount Fuji below it.
@@ -271,7 +268,7 @@ async function calendarClip(extensionDir: string) {
     await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
     await clip.hold(0.6);
     publishClip(clip.files, [[homeCrop(CROP.left, CROP.top), 'calendar']]);
-    await writeHomePoster(clip.files, CROP, path.join(posterDir, 'calendar.webp'));
+    await publishHomePoster(clip.files, CROP, 'demo/calendar');
   } finally {
     clip.cleanup();
     await context.close();
@@ -330,7 +327,7 @@ async function recordNotion(extensionDir: string, { name, crop, poster, seed, vi
     await clip.to({ point: from, zoom: 1, focus: clip.home, seconds: 1.2 });
     await clip.hold(0.6);
     publishClip(clip.files, [[homeCrop(crop.left, crop.top), name]]);
-    await writeHomePoster(clip.files, crop, poster);
+    await publishHomePoster(clip.files, crop, poster);
   } finally {
     clip.cleanup();
     await context.close();
@@ -341,7 +338,7 @@ async function notionClip(extensionDir: string) {
   await recordNotion(extensionDir, {
     name: 'notion',
     crop: CROP,
-    poster: path.join(posterDir, 'notion.webp'),
+    poster: 'demo/notion',
   });
 }
 
@@ -350,7 +347,7 @@ async function notionFujiClip(extensionDir: string) {
   await recordNotion(extensionDir, {
     name: 'notion-fuji',
     crop: FUJI_CROP,
-    poster: path.join(root, 'src', 'assets', 'integrations', 'notion.webp'),
+    poster: 'integrations/notion',
     seed: {
       dailyBackground: { url: FUJI_PHOTO, category: 'japan', date: dayKey(CLOCK) },
       'settings.focusModeImageCategory': 'japan',

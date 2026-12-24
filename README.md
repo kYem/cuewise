@@ -4,7 +4,7 @@
 
 [**Install from the Chrome Web Store**](https://chromewebstore.google.com/detail/cuewise/abjkbnhoepcnmbabflkedbapbldnpkbf) · [cuewise.app](https://cuewise.app) · [Releases](https://github.com/kYem/cuewise/releases)
 
-![A Cuewise new tab: three goals for today and a quote over a photo](apps/website/src/assets/demo/today.webp)
+![A Cuewise new tab: three goals for today and a quote over a photo](https://assets.cuewise.app/website/shots/demo/today-8cba8424b3.webp)
 
 ---
 

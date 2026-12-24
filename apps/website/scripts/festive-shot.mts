@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node
 /**
- * Captures the festive blog post's images from the 1.32 release, loaded as a real extension: the
- * new tab on a Festive photo and on a Drawn landscape, and Insights.
+ * Publishes the festive blog post's images to the assets bucket, taken from the 1.32 release loaded
+ * as a real extension: the new tab on a Festive photo and on a Drawn landscape, and Insights.
  * The Festive photo comes from images.unsplash.com, so that shot needs network access to it.
  *
  * Usage (from apps/website):
@@ -11,11 +11,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { type BrowserContext, chromium, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { buildDemoSeed, dayKey } from '../public/scripts/demo-seed.js';
 import { downloadRelease, verifySha256 } from './lib/demo-artifact.mts';
+import { publishShot } from './lib/shots.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const RELEASE = {
@@ -29,9 +29,6 @@ const VIEWPORT = { width: 1440, height: 810 };
 const SETTLE_MS = 4000;
 // Ends the Insights shot below the heatmap, before sections the sample data leaves empty.
 const INSIGHTS_HEIGHT = 650;
-
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'src', 'assets', 'blog', 'festive');
 
 type Seed = Record<string, unknown>;
 
@@ -109,8 +106,7 @@ async function capture(context: BrowserContext, name: string, shot: Shot) {
   )
     .webp({ quality: 82 })
     .toBuffer();
-  writeFileSync(path.join(outDir, `${name}.webp`), webp);
-  console.log(`${name}.webp ${RELEASE.version} ${(webp.length / 1024).toFixed(0)} KB`);
+  await publishShot(`blog/festive/${name}`, webp);
   await page.close();
 }
 
@@ -119,7 +115,6 @@ async function main() {
   const zip = await downloadRelease(RELEASE.version);
   verifySha256(zip, RELEASE.sha256);
   const extensionDir = unpackRelease(zip);
-  mkdirSync(outDir, { recursive: true });
 
   const context = await chromium.launchPersistentContext('', {
     ...(process.env.CHROMIUM_PATH
