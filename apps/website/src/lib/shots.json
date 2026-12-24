@@ -8,5 +8,20 @@
     "src": "https://assets.cuewise.app/website/shots/compare-recall-b230da105f.webp",
     "width": 1440,
     "height": 810
+  },
+  "todo": {
+    "src": "https://assets.cuewise.app/website/shots/todo-2a08bcd719.webp",
+    "width": 1800,
+    "height": 1012
+  },
+  "todo-phone": {
+    "src": "https://assets.cuewise.app/website/shots/todo-phone-a20b39d64a.webp",
+    "width": 675,
+    "height": 1012
+  },
+  "todo-card": {
+    "src": "https://assets.cuewise.app/website/shots/todo-card-e7f4edf274.webp",
+    "width": 720,
+    "height": 450
   }
 }

@@ -1,0 +1,109 @@
+---
+import FaqSection from '../../components/FaqSection.astro';
+import FinalCta from '../../components/FinalCta.astro';
+import MoreFeatures from '../../components/MoreFeatures.astro';
+import Base from '../../layouts/Base.astro';
+import { FEATURES } from '../../lib/features';
+import { DESKTOP_NOTE, HERO } from '../../lib/home-content';
+import shots from '../../lib/shots.json';
+import { storeLink } from '../../lib/site';
+
+const feature = FEATURES.find((candidate) => candidate.slug === 'to-do-list');
+if (!feature) {
+  throw new Error('features.ts has no to-do-list entry');
+}
+const shot = shots.todo;
+const phoneShot = shots['todo-phone'];
+---
+
+<Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`}>
+  <main>
+    <section class="page-hero">
+      <div class="wrap">
+        <h1>{feature.name}</h1>
+        <p class="hero-sub">{feature.intro}</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+        </div>
+        <p class="desktop-note">{DESKTOP_NOTE}</p>
+        <picture>
+          <source media="(max-width: 720px)" srcset={phoneShot.src} width={phoneShot.width} height={phoneShot.height} />
+          <img
+            class="todo-shot"
+            src={shot.src}
+            alt="Cuewise new tab with Today's Focus: three tasks, one of them open to show three subtasks and due tomorrow"
+            width={shot.width}
+            height={shot.height}
+            fetchpriority="high"
+          />
+        </picture>
+      </div>
+    </section>
+
+    <section class="section-pad">
+      <div class="wrap">
+        <ul class="todo-points">
+          {feature.points.map((point) => (
+            <li class="reveal">
+              <h2>{point.title}</h2>
+              <p>{point.text}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <FaqSection faqs={[...feature.faqs]} />
+    <MoreFeatures slug={feature.slug} />
+    <FinalCta />
+  </main>
+</Base>
+
+<style>
+  .desktop-note {
+    margin-top: 14px;
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .todo-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 44px;
+    border-radius: 20px;
+  }
+  .todo-points {
+    list-style: none;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0;
+  }
+  .todo-points li {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: baseline;
+    gap: 8px 48px;
+    padding: 30px 0;
+  }
+  .todo-points li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .todo-points h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(30px, 3.6vw, 42px);
+    line-height: 1.12;
+    color: #fff;
+  }
+  .todo-points p {
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  @media (max-width: 720px) {
+    .todo-points li {
+      grid-template-columns: 1fr;
+      padding: 24px 0;
+    }
+  }
+</style>

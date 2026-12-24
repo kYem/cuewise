@@ -1,3 +1,5 @@
+import shots from './shots.json' with { type: 'json' };
+
 export interface FeaturePoint {
   title: string;
   text: string;
@@ -12,11 +14,65 @@ export interface Feature {
   /** File name in src/assets/demo/, without the extension; absent when there is no real screenshot. */
   shot?: string;
   shotAlt?: string;
+  /** The features page's card image, when it is on the assets bucket instead of in src/assets/demo/. */
+  cardShot?: { src: string; width: number; height: number };
+  /** True when src/pages/features/<slug>.astro lays the page out instead of the shared template. */
+  ownPage?: boolean;
   points: readonly FeaturePoint[];
   faqs: readonly { q: string; a: string }[];
 }
 
 export const FEATURES: readonly Feature[] = [
+  {
+    slug: 'to-do-list',
+    name: 'New tab to-do list',
+    title: 'To-do list on your new tab — Cuewise',
+    summary: "Today's tasks and their subtasks, in front of you every time you open a tab.",
+    intro:
+      'Cuewise puts a to-do list on your new tab. Write down what matters today, and see it every time you open one.',
+    cardShot: shots['todo-card'],
+    ownPage: true,
+    points: [
+      {
+        title: 'Type it, press Enter',
+        text: 'Your task is on the list. Tick it off, reorder it or click the text to change it, all without leaving the new tab.',
+      },
+      {
+        title: 'Break big tasks down',
+        text: 'Add subtasks and see how many are done. Tick the last one and the whole task is ticked too.',
+      },
+      {
+        title: 'Plan for later',
+        text: "Give a task a due date and it moves into today's list when that day comes.",
+      },
+      {
+        title: 'Work towards something',
+        text: 'Link tasks to a bigger goal with its own deadline, and watch its progress grow.',
+      },
+    ],
+    faqs: [
+      {
+        q: 'Is the to-do list free?',
+        a: 'Yes. Every Cuewise feature is free, and the to-do list works without an account.',
+      },
+      {
+        q: 'What happens to tasks I did not finish?',
+        a: 'A task with a due date moves to today when that day comes, unless you turn that off. Other tasks stay on the day you added them. Choose “Show unfinished” to see the last 14 days and move any of them to today.',
+      },
+      {
+        q: 'Where are my tasks stored?',
+        a: 'In your browser, on your device. Sync between devices is optional and encrypted.',
+      },
+      {
+        q: 'Can I use my Notion tasks instead?',
+        a: 'Yes. Sign in, connect Notion and choose a table, and your tasks from it appear on the new tab.',
+      },
+      {
+        q: 'What can it not do?',
+        a: 'Tasks do not repeat, though reminders do. There is no Todoist or Google Tasks import, and Cuewise is for Chrome, Edge and Brave on a computer, not Firefox or phones.',
+      },
+    ],
+  },
   {
     slug: 'pomodoro',
     name: 'Pomodoro timer',
