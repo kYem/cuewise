@@ -1,44 +1,23 @@
-import type { ComparisonRow } from '../comparison';
-import type { ShotName } from '../shot-image';
+import { CHECKED, CROPS, STILL_FREE, US_PERMISSIONS } from './shared';
+import type { Versus } from './types';
 
-export interface Crop {
-  x: number;
-  y: number;
-  width: number;
-}
-
-export interface Gain {
-  title: string;
-  text: string;
-  them: string;
-  shot: ShotName;
-  alt: string;
-  crop: Crop;
-}
-
-export interface Loss {
-  name: string;
-  text: string;
-}
-
-export interface Moment {
-  when: string;
-  us: string;
-  them: string;
-  shot: ShotName;
-  alt: string;
-}
-
-export const TABLISS = {
+export const TABLISS: Versus = {
+  slug: 'tabliss',
   name: 'Tabliss',
-  path: '/cuewise-vs-tabliss/',
-  checked: 'December 2026',
+  title: 'Cuewise vs Tabliss: a maintained Tabliss alternative (2026)',
+  description:
+    "Tabliss's store builds date from 2022. Compare it with Cuewise: goals, Pomodoro, reminders, insights and working quotes, free and open source.",
+  checked: CHECKED,
   verdict: { them: 'Tabliss gives you a view.', us: 'Cuewise gives you a plan.' },
   sub: 'Both are free and open source. Tabliss is lighter and runs on Firefox. Cuewise adds goals, a focus timer and review cards, and it still ships updates.',
+  stage: {
+    shot: 'demo/backgrounds-mountains',
+    alt: "The Cuewise new tab: today's goals and a quote over a photo of snowy mountains",
+  },
   trade: {
     keep: {
       line: 'You keep the photo, the clock, the weather and your links.',
-      more: 'Still free, still open source, still no account.',
+      more: STILL_FREE,
     },
     gain: {
       line: 'You gain goals that carry over, a focus timer and review cards.',
@@ -56,7 +35,7 @@ export const TABLISS = {
       them: 'Tabliss has a simple to-do list.',
       shot: 'demo/today',
       alt: "Today's Focus on the Cuewise new tab: one goal done and two to go, above a quote",
-      crop: { x: 380, y: 120, width: 680 },
+      crop: CROPS.today,
     },
     {
       title: 'A focus timer that keeps count.',
@@ -64,7 +43,7 @@ export const TABLISS = {
       them: 'Tabliss counts down to the end of your work hours.',
       shot: 'demo/pomodoro',
       alt: 'The Cuewise Pomodoro timer paused at 24:16, beside a quote',
-      crop: { x: 300, y: 110, width: 760 },
+      crop: CROPS.pomodoro,
     },
     {
       title: 'What you read comes back.',
@@ -72,14 +51,14 @@ export const TABLISS = {
       them: 'Tabliss has nothing like it.',
       shot: 'demo/recall',
       alt: 'A Cuewise concept card asking you to recall confirmation bias',
-      crop: { x: 420, y: 375, width: 580 },
+      crop: CROPS.recall,
     },
-  ] satisfies Gain[],
-  also: 'Also new to you: reminders with active hours, quotes that depend on no one else\u2019s service, optional end-to-end encrypted sync, and no crash reports sent.',
+  ],
+  also: 'Also new to you: reminders with active hours, quotes that ship with the extension and depend on no one else’s service, optional end-to-end encrypted sync, and no crash reports sent.',
   losses: [
     {
       name: 'Firefox',
-      text: 'Tabliss runs on Firefox, Chrome, Edge and the web. Cuewise runs on Chrome, Edge and Brave.',
+      text: "Tabliss runs on Firefox, where it's still a Recommended extension, and on Chrome, Edge and the web. Cuewise runs on Chrome, Edge and Brave.",
     },
     {
       name: '40 languages',
@@ -91,57 +70,19 @@ export const TABLISS = {
     },
     {
       name: 'A one-permission install',
-      text: 'Tabliss asks for storage only. Cuewise also asks for notifications, alarms and a right-click menu, for reminders, the timer and saving text.',
+      text: 'Tabliss asks for storage only, which Chrome installs without a warning. Cuewise also asks for notifications, alarms and a right-click menu, for reminders, the timer and saving text.',
     },
-  ] satisfies Loss[],
-  fork: {
+  ],
+  stay: {
     lead: 'Want Tabliss as it was, only maintained?',
     text: 'TablissNG is a community fork for Chrome, Firefox and Edge that kept shipping updates in 2026.',
-    href: 'https://github.com/BookCatKid/TablissNG',
-    label: 'TablissNG on GitHub',
+    links: [
+      { href: 'https://github.com/BookCatKid/TablissNG', label: 'TablissNG on GitHub' },
+      { href: '/tabliss-alternatives/', label: 'More Tabliss alternatives' },
+      { href: '/cuewise-vs-bonjourr/', label: 'Cuewise vs Bonjourr' },
+      { href: '/cuewise-vs-mue/', label: 'Cuewise vs Mue' },
+    ],
   },
-  moments: [
-    {
-      when: 'You open a new tab.',
-      us: "Today's goals are already there, with whatever you didn't finish yesterday.",
-      them: 'A to-do list, if you add the widget. No history.',
-      shot: 'demo/today',
-      alt: "The Cuewise new tab with today's three goals over a photo of El Capitan",
-    },
-    {
-      when: 'You sit down to work.',
-      us: 'Focus mode clears the page to one goal and one timer.',
-      them: 'A countdown to the end of your work hours.',
-      shot: 'demo/focus',
-      alt: 'Cuewise Focus mode: a 24:16 timer and the current goal',
-    },
-    {
-      when: 'You read something worth keeping.',
-      us: "Save the line. It comes back as a card when it's due.",
-      them: 'Nothing like it.',
-      shot: 'demo/recall',
-      alt: 'A Cuewise concept card asking you to recall confirmation bias',
-    },
-    {
-      when: 'The week ends.',
-      us: 'Insights shows your streak and the hours you focused best.',
-      them: 'No stats.',
-      shot: 'demo/insights',
-      alt: 'Cuewise Insights: a 17-day streak and a focus heatmap',
-    },
-  ] satisfies Moment[],
-  stayIf: [
-    'You use Firefox.',
-    'You need another language. Tabliss has over 40.',
-    'You love the literature clock, GIPHY or custom CSS.',
-    'You want an install that asks for one permission.',
-  ],
-  switchIf: [
-    'You want goals that carry over to tomorrow.',
-    'You want a real focus timer, with history.',
-    'You want what you read to come back as review cards.',
-    'You want an extension that still ships updates.',
-  ],
   rows: [
     { aspect: 'Price', them: 'Free', us: 'Free, every feature' },
     { aspect: 'Open source', them: 'GPL-3.0', us: 'MIT' },
@@ -217,7 +158,7 @@ export const TABLISS = {
     {
       aspect: 'Permissions at install',
       them: 'Storage only, with no install warning',
-      us: 'Storage, notifications, alarms, context menu, active-tab, scripting, idle and offscreen access, plus Unsplash and cuewise.app',
+      us: US_PERMISSIONS,
       winner: 'them',
     },
     {
@@ -226,11 +167,11 @@ export const TABLISS = {
       us: 'None sent',
       winner: 'us',
     },
-  ] satisfies ComparisonRow[],
+  ],
   faqs: [
     {
       q: 'Is Tabliss still maintained?',
-      a: "Not actively. The Chrome, Firefox and Edge builds were last updated in April 2022, and the last code change on GitHub was January 2024. It still installs and runs today, but don't expect fixes when something it depends on breaks. TablissNG, a separate community fork, is maintained.",
+      a: "Not actively. The Chrome, Firefox and Edge builds were last updated in April 2022, and the last code change on GitHub was January 2024. Issues are still being filed, but none have been fixed since. It still installs and runs today, and its Chrome build already uses Manifest V3, but don't expect fixes when something it depends on breaks. TablissNG, a separate community fork, is maintained.",
     },
     {
       q: 'What is TablissNG?',
@@ -238,7 +179,7 @@ export const TABLISS = {
     },
     {
       q: "Why don't Tabliss quotes load anymore?",
-      a: 'Most of its quote categories came from the They Said So API, which went paid. Users reported the breakage in 2025 and it has not been fixed. Cuewise ships its own quote library, so nothing depends on a third-party quote service.',
+      a: 'Most of its quote categories came from the They Said So API, which went paid. Users reported the breakage in 2025 and it has not been fixed. Some Unsplash topics it offered were retired too, so those backgrounds come back random. Cuewise ships its own quote library, so nothing depends on a third-party quote service.',
     },
     {
       q: 'Does Tabliss collect any data?',

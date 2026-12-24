@@ -1,30 +1,31 @@
 ---
-import Closing from '../../components/home/Closing.astro';
-import Crop from '../../components/versus/Crop.astro';
-import Details from '../../components/versus/Details.astro';
-import Faq from '../../components/versus/Faq.astro';
-import Hero from '../../components/versus/Hero.astro';
-import Losses from '../../components/versus/Losses.astro';
-import Sign from '../../components/versus/Sign.astro';
 import Base from '../../layouts/Base.astro';
 import { shotImage } from '../../lib/shot-image';
-import { TABLISS as vs } from '../../lib/versus/tabliss';
+import type { TradeKind, Versus } from '../../lib/versus/types';
+import Closing from '../home/Closing.astro';
+import Crop from './Crop.astro';
+import Details from './Details.astro';
+import Faq from './Faq.astro';
+import Hero from './Hero.astro';
+import Losses from './Losses.astro';
+import Sign from './Sign.astro';
 import '../../styles/day.css';
 import '../../styles/versus.css';
 
-const stage = await shotImage('demo/backgrounds-mountains', 1440);
-const TRADE = [
-  { kind: 'keep', href: undefined },
+interface Props {
+  vs: Versus;
+}
+
+const { vs } = Astro.props;
+const stage = await shotImage(vs.stage.shot, 1440);
+const TRADE: { kind: TradeKind; href?: string }[] = [
+  { kind: 'keep' },
   { kind: 'gain', href: '#gains' },
   { kind: 'lose', href: '#losses' },
-] as const;
+];
 ---
 
-<Base
-  title="Cuewise vs Tabliss: what you keep, gain and give up (2026)"
-  description="Tabliss's store builds date from 2022. See what switching to Cuewise keeps, what it adds and what it costs you. Both are free and open source."
-  world="day"
->
+<Base title={vs.title} description={vs.description} world="day">
   <main>
     <Hero them={vs.verdict.them} us={vs.verdict.us} sub={vs.sub} facts={`Cuewise vs ${vs.name}, checked ${vs.checked}`}>
       <div class="stage vs-stage">
@@ -34,7 +35,7 @@ const TRADE = [
               <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
               <div class="url">New Tab</div>
             </div>
-            <img src={stage.src} alt="The Cuewise new tab: today's goals and a quote over a photo of snowy mountains" width={stage.attributes.width} height={stage.attributes.height} />
+            <img src={stage.src} alt={vs.stage.alt} width={stage.attributes.width} height={stage.attributes.height} />
           </div>
         </div>
       </div>
@@ -42,7 +43,7 @@ const TRADE = [
 
     <section class="trade" aria-labelledby="trade-title">
       <div class="home-wrap">
-        <h2 id="trade-title" class="vs-sr">The switch at a glance</h2>
+        <h2 id="trade-title" class="vs-sr">Switching from {vs.name} at a glance</h2>
         <ul class="trade-lines">
           {TRADE.map(({ kind, href }) => (
             <li class={`is-${kind}`}>
@@ -75,10 +76,10 @@ const TRADE = [
       </div>
     </section>
 
-    <Losses competitor={vs.name} title="What you give up" sign losses={vs.losses} fork={vs.fork} />
-
-    <Details competitor={vs.name} rows={vs.rows} checked={vs.checked} />
+    <Losses competitor={vs.name} losses={vs.losses} stay={vs.stay} />
+    <Details competitor={vs.name} rows={vs.rows} checked={vs.checked} paidLabel={vs.paidLabel} />
     <Faq title={`Questions about ${vs.name}`} faqs={vs.faqs} />
     <Closing />
   </main>
+  <script src="/scripts/versus.js" is:inline></script>
 </Base>
