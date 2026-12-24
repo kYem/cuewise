@@ -1,0 +1,38 @@
+---
+import type { Loss } from '../../lib/versus/tabliss';
+import Sign from './Sign.astro';
+
+interface Props {
+  competitor: string;
+  title: string;
+  sign?: boolean;
+  losses: Loss[];
+  fork: { lead: string; text: string; href: string; label: string };
+}
+
+const { competitor, title, sign = false, losses, fork } = Astro.props;
+---
+
+<section class="losses" id="losses" aria-labelledby="losses-title">
+  <div class="home-wrap losses-grid">
+    <div>
+      <h2 id="losses-title" class="act-title">{sign && <Sign kind="lose" />} {title}</h2>
+      <p class="losses-lead">{competitor} does these better. If one of them matters to you, stay.</p>
+    </div>
+    <div>
+      <ul class="loss-rows">
+        {losses.map((loss) => (
+          <li>
+            <h3>{loss.name}</h3>
+            <p>{loss.text}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="fork">
+        <strong>{fork.lead}</strong> {fork.text}
+        <a class="text-link" href={fork.href} target="_blank" rel="noopener noreferrer">{fork.label}</a>
+        <a class="text-link" href="/tabliss-alternatives/">More Tabliss alternatives</a>
+      </p>
+    </div>
+  </div>
+</section>

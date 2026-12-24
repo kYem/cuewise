@@ -1,0 +1,41 @@
+---
+import type { ComparisonRow } from '../../lib/comparison';
+
+interface Props {
+  competitor: string;
+  rows: ComparisonRow[];
+  checked: string;
+}
+
+const { competitor, rows, checked } = Astro.props;
+---
+
+<section class="vs-every" id="every-row" aria-labelledby="every-row-title">
+  <div class="home-wrap">
+    <details>
+      <summary>
+        <h2 id="every-row-title">Every row, side by side</h2>
+        <span class="vs-every-count">{rows.length} rows</span>
+      </summary>
+      <table class="vs-rows">
+        <thead>
+          <tr>
+            <th scope="col"><span class="vs-sr">Aspect</span></th>
+            <th scope="col">{competitor}</th>
+            <th scope="col">Cuewise</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row" set:html={row.aspect} />
+              <td class:list={{ 'is-ahead': row.winner === 'them' }} data-label={competitor} set:html={row.them} />
+              <td class:list={{ 'is-ahead': row.winner === 'us' }} data-label="Cuewise" set:html={row.us} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="vs-every-note">Checked in {checked} against store listings, source code and each maker's own pages. Darker text marks the stronger side.</p>
+    </details>
+  </div>
+</section>

@@ -1,0 +1,43 @@
+---
+import { getImage } from 'astro:assets';
+import mountains from '../../assets/photos/kluane-mountains.jpg';
+import { blurPreview } from '../../lib/blur-preview';
+import { DESKTOP_NOTE, HERO, HERO_PHOTO } from '../../lib/home-content';
+import { storeLink } from '../../lib/site';
+import ChromeIcon from './ChromeIcon.astro';
+
+interface Props {
+  them: string;
+  us: string;
+  sub: string;
+  facts: string;
+}
+
+const { them, us, sub, facts } = Astro.props;
+const photo = await getImage({ src: mountains, format: 'webp', width: 2400, quality: 78 });
+const photoSmall = await getImage({ src: mountains, format: 'webp', width: 1100, quality: 74 });
+const photoPreview = await blurPreview('photos/kluane-mountains.jpg');
+---
+
+<header class="hero vs-hero">
+  <picture class="hero-photo" style={{ backgroundImage: photoPreview }}>
+    <source media="(max-width: 700px)" srcset={photoSmall.src} />
+    <img src={photo.src} alt={HERO_PHOTO.alt} width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
+  </picture>
+  <div class="hero-copy">
+    <h1 class="hero-title vs-verdict">
+      <span class="vs-verdict-them">{them}</span>
+      <span>{us}</span>
+    </h1>
+    <p class="hero-sub">{sub}</p>
+    <div class="hero-cta">
+      <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
+        <ChromeIcon />
+        {HERO.primaryCta}
+      </a>
+    </div>
+    <p class="hero-facts">{facts} · <a href="#every-row">See every row</a></p>
+    <p class="desktop-note">{DESKTOP_NOTE}</p>
+  </div>
+  <slot />
+</header>

@@ -1,0 +1,30 @@
+---
+import { type ShotName, shotImage } from '../../lib/shot-image';
+import shots from '../../lib/shots.json';
+import type { Crop } from '../../lib/versus/tabliss';
+
+interface Props {
+  shot: ShotName;
+  alt: string;
+  crop: Crop;
+}
+
+const { shot, alt, crop } = Astro.props;
+const source = shots[shot];
+const image = await shotImage(shot, source.width);
+const scale = (source.width / crop.width) * 100;
+const shiftX = (crop.x / source.width) * -100;
+const shiftY = (crop.y / source.height) * -100;
+---
+
+<div class="vs-crop">
+  <img
+    src={image.src}
+    alt={alt}
+    width={image.attributes.width}
+    height={image.attributes.height}
+    style={`width:${scale}%;transform:translate(${shiftX}%,${shiftY}%)`}
+    loading="lazy"
+    decoding="async"
+  />
+</div>
