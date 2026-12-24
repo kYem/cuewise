@@ -8,9 +8,15 @@ const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/demo/*.
 });
 const cards = await Promise.all(
   FEATURES.map(async (feature) => {
+    if (feature.cardShot) {
+      return { feature, shot: feature.cardShot };
+    }
     const file = feature.shot ? shots[`../../assets/demo/${feature.shot}.webp`] : undefined;
-    const shot = file ? await getImage({ src: file.default, format: 'webp', width: 720 }) : null;
-    return { feature, shot };
+    if (!file) {
+      return { feature, shot: null };
+    }
+    const { src, attributes } = await getImage({ src: file.default, format: 'webp', width: 720 });
+    return { feature, shot: { src, width: attributes.width, height: attributes.height } };
   })
 );
 ---
@@ -33,7 +39,7 @@ const cards = await Promise.all(
           {cards.map(({ feature, shot }) => (
             <li class="feature-card glass reveal">
               {shot && (
-                <img src={shot.src} alt="" width={shot.attributes.width} height={shot.attributes.height} loading="lazy" decoding="async" />
+                <img src={shot.src} alt="" width={shot.width} height={shot.height} loading="lazy" decoding="async" />
               )}
               <div class="feature-body">
                 <h2><a href={`/features/${feature.slug}/`}>{feature.name}</a></h2>

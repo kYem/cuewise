@@ -1,3 +1,5 @@
+import shots from './shots.json' with { type: 'json' };
+
 export interface FeaturePoint {
   title: string;
   text: string;
@@ -12,6 +14,8 @@ export interface Feature {
   /** File name in src/assets/demo/, without the extension; absent when there is no real screenshot. */
   shot?: string;
   shotAlt?: string;
+  /** The features page's card image, when it is on the assets bucket instead of in src/assets/demo/. */
+  cardShot?: { src: string; width: number; height: number };
   /** True when src/pages/features/<slug>.astro lays the page out instead of the shared template. */
   ownPage?: boolean;
   points: readonly FeaturePoint[];
@@ -26,9 +30,7 @@ export const FEATURES: readonly Feature[] = [
     summary: "Today's tasks and their subtasks, in front of you every time you open a tab.",
     intro:
       'Cuewise puts a to-do list on your new tab. Write down what matters today, and see it every time you open one.',
-    shot: 'todo',
-    shotAlt:
-      "Cuewise new tab with Today's Focus: three tasks, one of them open to show three subtasks and due tomorrow",
+    cardShot: shots['todo-card'],
     ownPage: true,
     points: [
       {

@@ -1,19 +1,19 @@
 ---
-import { getImage } from 'astro:assets';
-import todoShot from '../../assets/demo/todo.webp';
 import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
 import MoreFeatures from '../../components/MoreFeatures.astro';
 import Base from '../../layouts/Base.astro';
 import { FEATURES } from '../../lib/features';
 import { DESKTOP_NOTE, HERO } from '../../lib/home-content';
+import shots from '../../lib/shots.json';
 import { storeLink } from '../../lib/site';
 
 const feature = FEATURES.find((candidate) => candidate.slug === 'to-do-list');
 if (!feature) {
   throw new Error('features.ts has no to-do-list entry');
 }
-const shot = await getImage({ src: todoShot, format: 'webp', width: 1800 });
+const shot = shots.todo;
+const phoneShot = shots['todo-phone'];
 ---
 
 <Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`}>
@@ -26,7 +26,17 @@ const shot = await getImage({ src: todoShot, format: 'webp', width: 1800 });
           <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
         </div>
         <p class="desktop-note">{DESKTOP_NOTE}</p>
-        <img class="todo-shot" src={shot.src} alt={feature.shotAlt} width={shot.attributes.width} height={shot.attributes.height} fetchpriority="high" />
+        <picture>
+          <source media="(max-width: 720px)" srcset={phoneShot.src} width={phoneShot.width} height={phoneShot.height} />
+          <img
+            class="todo-shot"
+            src={shot.src}
+            alt="Cuewise new tab with Today's Focus: three tasks, one of them open to show three subtasks and due tomorrow"
+            width={shot.width}
+            height={shot.height}
+            fetchpriority="high"
+          />
+        </picture>
       </div>
     </section>
 
@@ -91,10 +101,6 @@ const shot = await getImage({ src: todoShot, format: 'webp', width: 1800 });
     color: rgba(255, 255, 255, 0.78);
   }
   @media (max-width: 720px) {
-    .todo-shot {
-      aspect-ratio: 2 / 3;
-      object-fit: cover;
-    }
     .todo-points li {
       grid-template-columns: 1fr;
       padding: 24px 0;
