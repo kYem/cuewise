@@ -166,7 +166,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     steps: [
       {
         title: 'Check your table',
-        text: 'It needs a Status property with a Complete group, which Notion adds by default, or a checkbox named Done.',
+        text: 'It needs a Status property with a Complete group, which Notion adds by default. If it has no Status property, a checkbox named Done works too.',
       },
       {
         title: 'Sign in to Cuewise',
@@ -189,7 +189,7 @@ export const INTEGRATIONS: readonly Integration[] = [
       shows: [
         'Open tasks from one table, with finished ones a click away',
         'A tick that marks the task done in Notion, and unticking that reopens it',
-        'The next open task on its own in Focus mode',
+        "The next open task on its own, in the goals card's Focus view",
         'Changes made in Notion, usually within five minutes',
       ],
       limits: [
@@ -208,7 +208,7 @@ export const INTEGRATIONS: readonly Integration[] = [
       },
       {
         q: 'Which tables work?',
-        a: 'A Notion database with a Complete status or a Done checkbox, so Cuewise knows which tasks are finished.',
+        a: 'A Notion database whose Status property has a Complete group, so Cuewise knows which tasks are finished. If the database has no Status property, a checkbox named Done works too.',
       },
       {
         q: 'Why is my table not in the list?',
