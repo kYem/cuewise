@@ -1,28 +1,23 @@
 ---
-import { getImage } from 'astro:assets';
-import calendar from '../../assets/demo/calendar.webp';
-import capture from '../../assets/demo/capture.webp';
-import inbox from '../../assets/demo/inbox.webp';
-import notion from '../../assets/demo/notion.webp';
-import recall from '../../assets/demo/recall.webp';
 import { ALSO_INSIDE, CAPTURE, CONNECTIONS, HERO } from '../../lib/home-content';
+import { type ShotName, shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 import Icon from './Icon.astro';
 
-const recallShot = await getImage({ src: recall, format: 'webp', width: 1440 });
-const captureShot = await getImage({ src: capture, format: 'webp', width: 720 });
-const posterFiles: Record<string, ImageMetadata> = {
-  resend: inbox,
-  'google-calendar': calendar,
-  notion,
+const recallShot = await shotImage('demo/recall', 1440);
+const captureShot = await shotImage('demo/capture', 720);
+const posters: Record<string, ShotName> = {
+  resend: 'demo/inbox',
+  'google-calendar': 'demo/calendar',
+  notion: 'demo/notion',
 };
 const connections = await Promise.all(
   CONNECTIONS.map(async (connection) => {
-    const file = posterFiles[connection.id];
-    if (file === undefined) {
+    const poster = posters[connection.id];
+    if (poster === undefined) {
       throw new Error(`No poster for ${connection.id}`);
     }
-    return { ...connection, poster: await getImage({ src: file, format: 'webp', width: 1320 }) };
+    return { ...connection, poster: await shotImage(poster, 1320) };
   })
 );
 ---

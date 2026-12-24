@@ -1,9 +1,9 @@
 ---
-import { getImage } from 'astro:assets';
 import FaqSection from '../../components/FaqSection.astro';
 import FinalCta from '../../components/FinalCta.astro';
 import Base from '../../layouts/Base.astro';
 import { INTEGRATIONS, type Integration } from '../../lib/integrations';
+import { shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 
 export function getStaticPaths() {
@@ -19,23 +19,8 @@ interface Props {
 
 const { integration } = Astro.props;
 const live = integration.status === 'live';
-const shots = import.meta.glob<{ default: ImageMetadata }>('../../assets/integrations/*.webp', {
-  eager: true,
-});
-const posters = import.meta.glob<{ default: ImageMetadata }>('../../assets/demo/*.webp', {
-  eager: true,
-});
-const posterName = integration.clip?.poster;
-const shotFile = posterName
-  ? posters[`../../assets/demo/${posterName}.webp`]
-  : shots[`../../assets/integrations/${integration.slug}.webp`];
-if (posterName && shotFile === undefined) {
-  throw new Error(`No poster named ${posterName} for ${integration.slug}`);
-}
-const shot =
-  shotFile && integration.shotAlt
-    ? await getImage({ src: shotFile.default, format: 'webp', width: 1440 })
-    : null;
+const shotName = integration.clip?.poster ?? integration.shot;
+const shot = shotName ? await shotImage(shotName, 1440) : null;
 ---
 
 <Base

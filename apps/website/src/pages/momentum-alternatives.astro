@@ -1,15 +1,14 @@
 ---
-import { getImage } from 'astro:assets';
-import today from '../assets/demo/today.webp';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import { shotImage } from '../lib/shot-image';
 import { storeLink } from '../lib/site';
 
 const PLUS_URL = 'https://momentumdash.com/plus';
 
-const shot = await getImage({ src: today, format: 'webp', width: 1440 });
+const shot = await shotImage('demo/today', 1440);
 
 const picks = [
   {

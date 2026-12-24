@@ -1,7 +1,4 @@
 ---
-import { getImage } from 'astro:assets';
-import todayShot from '../assets/demo/backgrounds-forest.webp';
-import focusShot from '../assets/demo/focus.webp';
 import ComparisonScore from '../components/ComparisonScore.astro';
 import ComparisonTable from '../components/ComparisonTable.astro';
 import FaqSection from '../components/FaqSection.astro';
@@ -10,6 +7,7 @@ import StatusIcon from '../components/StatusIcon.astro';
 import Base from '../layouts/Base.astro';
 import { type ComparisonRow, statusPhrase } from '../lib/comparison';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import { shotImage } from '../lib/shot-image';
 import shots from '../lib/shots.json';
 import { SITE, storeLink } from '../lib/site';
 
@@ -163,9 +161,9 @@ const rows: ComparisonRow[] = [
   },
 ];
 
-const hero = await getImage({ src: todayShot, format: 'webp', width: 1440 });
+const hero = await shotImage('demo/backgrounds-forest', 1440);
 
-const focus = await getImage({ src: focusShot, format: 'webp', width: 960 });
+const focus = await shotImage('demo/focus', 960);
 
 const showcase = [
   {

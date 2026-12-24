@@ -1,14 +1,14 @@
 ---
 import { getImage } from 'astro:assets';
-import mountainsShot from '../assets/demo/backgrounds-mountains.webp';
 import mountains from '../assets/photos/kluane-mountains.jpg';
 import FaqSection from '../components/FaqSection.astro';
 import FinalCta from '../components/FinalCta.astro';
 import Base from '../layouts/Base.astro';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
+import { shotImage } from '../lib/shot-image';
 import { storeLink } from '../lib/site';
 
-const shot = await getImage({ src: mountainsShot, format: 'webp', width: 1440 });
+const shot = await shotImage('demo/backgrounds-mountains', 1440);
 const photo = await getImage({ src: mountains, format: 'webp', width: 1920, quality: 70 });
 
 const picks = [

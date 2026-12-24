@@ -1,4 +1,5 @@
 import clips from './clips.json' with { type: 'json' };
+import type { ShotName } from './shot-image';
 
 export interface Integration {
   slug: string;
@@ -10,13 +11,11 @@ export interface Integration {
   steps: string[];
   privacy: string;
   faqs: { q: string; a: string }[];
-  /** Alt text for src/assets/integrations/<slug>.webp; absent when there is no real screenshot. */
+  /** Absent when there is no real screenshot. */
+  shot?: ShotName;
   shotAlt?: string;
-  /**
-   * Plays in place of the screenshot, which becomes its poster unless `poster` names a file in
-   * src/assets/demo/ framed like the clip.
-   */
-  clip?: { src: string; label: string; poster?: string };
+  /** Plays in place of the screenshot, which is its poster unless `poster` names another. */
+  clip?: { src: string; label: string; poster?: ShotName };
 }
 
 export const INTEGRATIONS: readonly Integration[] = [
@@ -53,11 +52,12 @@ export const INTEGRATIONS: readonly Integration[] = [
         a: 'Open the menu on the calendar card and choose Disconnect. Cuewise revokes its access and gives back the permission it asked for.',
       },
     ],
+    shot: 'integrations/google-calendar',
     shotAlt:
       "Cuewise new tab with today's goals and a Google Calendar card listing the day's events",
     clip: {
       src: clips.calendar,
-      poster: 'calendar',
+      poster: 'demo/calendar',
       label:
         "Today's events under the goals on the Cuewise new tab, then beside the timer after clicking Pomodoro",
     },
@@ -95,6 +95,7 @@ export const INTEGRATIONS: readonly Integration[] = [
         a: 'Open Settings, then Inbox, and click Disconnect next to Resend.',
       },
     ],
+    shot: 'integrations/resend',
     shotAlt:
       'Cuewise new tab in focus view with the Inbox list open, showing three emails from a Resend inbox',
     clip: {
@@ -136,6 +137,7 @@ export const INTEGRATIONS: readonly Integration[] = [
         a: 'Open Settings, then Integrations, and click Disconnect next to Notion.',
       },
     ],
+    shot: 'integrations/notion',
     shotAlt: "Cuewise new tab with the Today's Focus card listing open tasks from a Notion table",
     clip: {
       src: clips['notion-fuji'],

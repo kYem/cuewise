@@ -19,9 +19,99 @@
     "width": 675,
     "height": 1012
   },
-  "todo-card": {
-    "src": "https://assets.cuewise.app/website/shots/todo-card-e7f4edf274.webp",
+  "blog/festive/drawn": {
+    "src": "https://assets.cuewise.app/website/shots/blog/festive/drawn-7064f9845e.webp",
+    "width": 2880,
+    "height": 1620
+  },
+  "blog/festive/festive": {
+    "src": "https://assets.cuewise.app/website/shots/blog/festive/festive-764b7b8a8e.webp",
+    "width": 2880,
+    "height": 1620
+  },
+  "blog/festive/insights": {
+    "src": "https://assets.cuewise.app/website/shots/blog/festive/insights-8546032b16.webp",
+    "width": 2880,
+    "height": 1300
+  },
+  "blog/resend/popup": {
+    "src": "https://assets.cuewise.app/website/shots/blog/resend/popup-2f5ff7ffc5.webp",
+    "width": 760,
+    "height": 466
+  },
+  "demo/backgrounds-forest": {
+    "src": "https://assets.cuewise.app/website/shots/demo/backgrounds-forest-6700527054.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/backgrounds-mountains": {
+    "src": "https://assets.cuewise.app/website/shots/demo/backgrounds-mountains-1547d16fab.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/backgrounds-ocean": {
+    "src": "https://assets.cuewise.app/website/shots/demo/backgrounds-ocean-cd6c138bfd.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/calendar": {
+    "src": "https://assets.cuewise.app/website/shots/demo/calendar-f655ae4a37.webp",
+    "width": 1980,
+    "height": 1300
+  },
+  "demo/capture": {
+    "src": "https://assets.cuewise.app/website/shots/demo/capture-d1db379239.webp",
     "width": 720,
-    "height": 450
+    "height": 642
+  },
+  "demo/focus": {
+    "src": "https://assets.cuewise.app/website/shots/demo/focus-f73edaa90d.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/inbox": {
+    "src": "https://assets.cuewise.app/website/shots/demo/inbox-7d0f7ccc1a.webp",
+    "width": 1980,
+    "height": 1300
+  },
+  "demo/insights": {
+    "src": "https://assets.cuewise.app/website/shots/demo/insights-ba290f4ceb.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/notion": {
+    "src": "https://assets.cuewise.app/website/shots/demo/notion-709adeecf9.webp",
+    "width": 1980,
+    "height": 1300
+  },
+  "demo/pomodoro": {
+    "src": "https://assets.cuewise.app/website/shots/demo/pomodoro-5dde34a54b.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/recall": {
+    "src": "https://assets.cuewise.app/website/shots/demo/recall-b2177b4f55.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "demo/today": {
+    "src": "https://assets.cuewise.app/website/shots/demo/today-8cba8424b3.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "integrations/google-calendar": {
+    "src": "https://assets.cuewise.app/website/shots/integrations/google-calendar-885db8bba8.webp",
+    "width": 1440,
+    "height": 810
+  },
+  "integrations/notion": {
+    "src": "https://assets.cuewise.app/website/shots/integrations/notion-1107a88fb6.webp",
+    "width": 1980,
+    "height": 1300
+  },
+  "integrations/resend": {
+    "src": "https://assets.cuewise.app/website/shots/integrations/resend-e3b42aaa28.webp",
+    "width": 2880,
+    "height": 1620
   }
 }

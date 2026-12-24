@@ -1,14 +1,13 @@
 #!/usr/bin/env -S node
 /**
- * Screenshots the pinned demo (public/demo) into src/assets/demo/<step>.webp, one per demo step, and
- * backgrounds-<category>.webp, one per category the backgrounds step cycles through.
+ * Screenshots the pinned demo (public/demo) to the assets bucket as demo/<step>, one per demo step,
+ * and demo/backgrounds-<category>, one per category the backgrounds step cycles through.
  * Fetches the pinned release first, so it needs network access for that and its background photo.
  *
  * Usage (from apps/website):
  *   pnpm demo:shots
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -22,10 +21,10 @@ import {
 } from '../public/scripts/demo-remote.js';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
 import { fetchPinnedDemo } from './lib/demo-install.mts';
+import { publishShot } from './lib/shots.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
-const outDir = path.join(root, 'src', 'assets', 'demo');
 const PORT = 4610;
 const DEMO_URL = `http://localhost:${PORT}/demo/index.html`;
 const SETTLE_MS = 1200;
@@ -43,7 +42,6 @@ const SHOTS = DEMO_STEPS.flatMap((step) =>
 async function main() {
   const { version, files } = await fetchPinnedDemo(root);
   console.log(`demo ${version}: ${files} files`);
-  mkdirSync(outDir, { recursive: true });
 
   const server = await startPlainSite(publicDir, PORT);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -104,8 +102,7 @@ async function main() {
       const webp = await sharp(await page.screenshot({ type: 'png' }))
         .webp({ quality: 80 })
         .toBuffer();
-      writeFileSync(path.join(outDir, `${name}.webp`), webp);
-      console.log(`${name}.webp ${(webp.length / 1024).toFixed(0)} KB`);
+      await publishShot(`demo/${name}`, webp);
     }
   } finally {
     await browser.close();

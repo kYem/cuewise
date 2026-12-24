@@ -1,9 +1,8 @@
 #!/usr/bin/env -S node
 /**
- * Screenshots the pinned release's new tab with a connected Google Calendar into
- * src/assets/integrations/google-calendar.webp. The calendar shows only in a build with an OAuth
- * client, so the release is loaded as a real extension and given sample events, like the demo's
- * sample goals.
+ * Screenshots the pinned release's new tab with a connected Google Calendar to the assets bucket.
+ * The calendar shows only in a build with an OAuth client, so the release is loaded as a real
+ * extension and given sample events, like the demo's sample goals.
  *
  * Usage (from apps/website):
  *   pnpm demo:integration-shot
@@ -18,10 +17,10 @@ import sharp from 'sharp';
 import { buildDemoSeed } from '../public/scripts/demo-seed.js';
 import { downloadRelease, verifySha256 } from './lib/demo-artifact.mts';
 import { readLock } from './lib/demo-install.mts';
+import { publishShot } from './lib/shots.mts';
 import { extractZip } from './lib/unzip.mts';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outFile = path.join(root, 'src', 'assets', 'integrations', 'google-calendar.webp');
 const HOUR_MS = 60 * 60 * 1000;
 const SETTLE_MS = 5000;
 
@@ -78,12 +77,10 @@ async function main() {
     await page.getByText('Call with Sam').waitFor();
     await page.waitForTimeout(SETTLE_MS);
 
-    mkdirSync(path.dirname(outFile), { recursive: true });
     const webp = await sharp(await page.screenshot({ type: 'png' }))
       .webp({ quality: 80 })
       .toBuffer();
-    writeFileSync(outFile, webp);
-    console.log(`google-calendar.webp ${lock.version} ${(webp.length / 1024).toFixed(0)} KB`);
+    await publishShot('integrations/google-calendar', webp);
   } finally {
     await context.close();
     rmSync(extensionDir, { recursive: true, force: true });

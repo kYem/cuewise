@@ -1,14 +1,11 @@
 ---
-import { getImage } from 'astro:assets';
-import captureShot from '../../assets/demo/capture.webp';
-import insightsShot from '../../assets/demo/insights.webp';
-import recallShot from '../../assets/demo/recall.webp';
 import Base from '../../layouts/Base.astro';
+import { shotImage } from '../../lib/shot-image';
 import { storeLink } from '../../lib/site';
 
-const recall = await getImage({ src: recallShot, format: 'webp', width: 1440 });
-const capture = await getImage({ src: captureShot, format: 'webp', width: 720 });
-const insights = await getImage({ src: insightsShot, format: 'webp', width: 1440 });
+const recall = await shotImage('demo/recall', 1440);
+const capture = await shotImage('demo/capture', 720);
+const insights = await shotImage('demo/insights', 1440);
 ---
 
 <Base
