@@ -24,7 +24,7 @@ for (const integration of INTEGRATIONS) {
     const response = await page.goto(`${BASE}/integrations/${integration.slug}/`);
 
     expect(response?.status()).toBe(200);
-    await expect(page.locator('h1')).toHaveText(`${integration.name} + Cuewise`);
+    await expect(page.locator('h1')).toHaveText(integration.title.replace(' — Cuewise', ''));
   });
 }
 

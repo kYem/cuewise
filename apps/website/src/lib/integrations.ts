@@ -1,6 +1,11 @@
 import clips from './clips.json' with { type: 'json' };
 import type { ShotName } from './shot-image';
 
+export interface IntegrationStep {
+  title: string;
+  text: string;
+}
+
 export interface Integration {
   slug: string;
   name: string;
@@ -8,7 +13,9 @@ export interface Integration {
   status: 'live' | 'soon';
   summary: string;
   intro: string;
-  steps: string[];
+  steps: readonly IntegrationStep[];
+  /** What the connected view shows, and what it leaves out. Both or neither. */
+  scope?: { shows: readonly string[]; limits: readonly string[] };
   privacy: string;
   faqs: { q: string; a: string }[];
   /** Absent when there is no real screenshot. */
@@ -28,10 +35,37 @@ export const INTEGRATIONS: readonly Integration[] = [
     intro:
       "Connect Google Calendar and your new tab shows today's events, with a line marking the time now. On the Pomodoro page it can sit beside the timer, so you know what's next before you start a session.",
     steps: [
-      'Open the widgets menu on your new tab and turn on Calendar.',
-      "Click Connect Google Calendar and allow read-only access in Google's window.",
-      "Today's events appear under your goals. To see them beside the timer, set Companion to Calendar or Both in the Pomodoro settings.",
+      {
+        title: 'Turn on Calendar',
+        text: 'Open the widgets menu on your new tab and switch Calendar on. A card appears with your goals.',
+      },
+      {
+        title: 'Connect Google',
+        text: "Click Connect Google Calendar. Chrome asks for the permission first, then Google asks you to allow read-only access. You don't need a Cuewise account.",
+      },
+      {
+        title: 'Put it where you want it',
+        text: 'The view menu on your goals card moves the calendar above or below your goals.',
+      },
+      {
+        title: 'Add it to the timer',
+        text: "In the Pomodoro settings, set Companion to Calendar or Both to see what's next beside the timer.",
+      },
     ],
+    scope: {
+      shows: [
+        "Today's events from your primary calendar, all-day events included",
+        'A line at the time now, with finished events crossed out',
+        'A link from each event to Google Calendar',
+        'Fresh events when you come back to the tab',
+      ],
+      limits: [
+        'Show a week or month, only today',
+        'Show shared or secondary calendars',
+        'Add, edit or reply to events',
+        'Connect in Microsoft Edge, which lacks the Google sign-in it uses',
+      ],
+    },
     privacy:
       'Cuewise asks for read-only access, and only when you click Connect. The extension talks to Google directly, so your events never pass through a Cuewise server, and they are kept only on this device. Disconnecting revokes the access.',
     faqs: [
@@ -41,7 +75,15 @@ export const INTEGRATIONS: readonly Integration[] = [
       },
       {
         q: 'Which calendar does it show?',
-        a: 'Your primary Google Calendar, for today.',
+        a: 'Your primary Google Calendar, for today. Meetings you declined are left out.',
+      },
+      {
+        q: 'Does it work in Edge or Brave?',
+        a: "Use Google Chrome for the calendar. Microsoft Edge doesn't support the Google sign-in it uses. Brave needs “Allow Google login for extensions” turned on in its extension settings, and may still block the sign-in. The rest of Cuewise works in both.",
+      },
+      {
+        q: 'Why is an event missing?',
+        a: 'Check that it is on your primary calendar, is today, and is not one you declined. If the dot on the card is red, the last sync failed: open the card menu and choose Reconnect.',
       },
       {
         q: 'Does it work with Outlook or Apple Calendar?',
@@ -71,9 +113,18 @@ export const INTEGRATIONS: readonly Integration[] = [
     intro:
       'Connect your Resend account, and Cuewise checks your inboxes every minute while you are at your computer. New mail shows in the Inbox list on your new tab and in the toolbar popup, and each new email gets a notification with its sender and subject.',
     steps: [
-      'Create a free Resend account and turn on receiving.',
-      'In Cuewise, turn on Cloud Sync, open Settings, then Inbox, and click Connect next to Resend.',
-      "On Resend's screen, pick the team and keep Full access. Resend has no read-only access.",
+      {
+        title: 'Set up Resend',
+        text: 'Create a free Resend account and turn on receiving.',
+      },
+      {
+        title: 'Connect it',
+        text: 'In Cuewise, turn on Cloud Sync, open Settings, then Inbox, and click Connect next to Resend.',
+      },
+      {
+        title: 'Allow access',
+        text: "On Resend's screen, pick the team and keep Full access. Resend has no read-only access.",
+      },
     ],
     privacy:
       "Resend connects through Cuewise's server, which keeps the access Resend grants encrypted and asks Resend for your newest emails. Cuewise keeps only the sender and subject, never the email itself. Disconnecting, or deleting your Cuewise account, ends the access at Resend and deletes it.",
@@ -113,10 +164,41 @@ export const INTEGRATIONS: readonly Integration[] = [
     intro:
       "Connect a Notion table and its open tasks show where your goals are, so the list you already keep in Notion is the first thing you see. Tick a task off and it's marked done in Notion too.",
     steps: [
-      'Turn on Cloud Sync in Settings. Notion needs the optional Cuewise sign-in.',
-      "Click Connect Notion and share one table with Cuewise in Notion's window.",
-      'Pick that table, then switch your goals card from My goals to Notion. Its open tasks appear on your new tab.',
+      {
+        title: 'Check your table',
+        text: 'It needs a Status property with a Complete group, which Notion adds by default, or a checkbox named Done.',
+      },
+      {
+        title: 'Sign in to Cuewise',
+        text: 'Open Settings, then Account & Sync, and sign in. Notion is one of the few parts of Cuewise that needs an account.',
+      },
+      {
+        title: 'Connect Notion',
+        text: "In Settings, open Integrations and click Connect Notion. In Notion's window, tick the table you want to share.",
+      },
+      {
+        title: 'Choose the table',
+        text: 'Back in Settings, pick it from the list and click Use this table.',
+      },
+      {
+        title: 'Switch your goals card',
+        text: 'Click the icon on your goals card and change it from My goals to Notion. Your open tasks appear.',
+      },
     ],
+    scope: {
+      shows: [
+        'Open tasks from one table, with finished ones a click away',
+        'A tick that marks the task done in Notion, and unticking that reopens it',
+        'The next open task on its own in Focus mode',
+        'Changes made in Notion, usually within five minutes',
+      ],
+      limits: [
+        'Show due dates, assignees or anything but the task name',
+        "Follow your Notion views' filters and sorting, or read past 500 rows",
+        'Add or rename tasks',
+        'Show whole Notion pages, or more than one table at a time',
+      ],
+    },
     privacy:
       "Notion connects through Cuewise's server, which keeps your Notion access token encrypted and calls Notion for you. Cuewise can see only what you share with it in Notion, and reads tasks only from the table you pick. Disconnecting, or deleting your Cuewise account, removes the connection.",
     faqs: [
@@ -127,6 +209,14 @@ export const INTEGRATIONS: readonly Integration[] = [
       {
         q: 'Which tables work?',
         a: 'A Notion database with a Complete status or a Done checkbox, so Cuewise knows which tasks are finished.',
+      },
+      {
+        q: 'Why is my table not in the list?',
+        a: "Cuewise only sees tables you ticked in Notion's window. In Settings, then Integrations, disconnect Notion, connect it again and tick the table.",
+      },
+      {
+        q: 'Can I keep my Cuewise goals too?',
+        a: 'Yes. The goals card shows one source at a time, and you can switch between My goals and Notion whenever you like. Neither list is changed.',
       },
       {
         q: 'Do I need an account?',
