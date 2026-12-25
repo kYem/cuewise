@@ -1,4 +1,4 @@
-import { CHECKED, CROPS, STILL_FREE, US_PERMISSIONS } from './shared';
+import { CHECKED, US_PERMISSIONS } from './shared';
 import type { Versus } from './types';
 
 export const MUE: Versus = {
@@ -8,53 +8,39 @@ export const MUE: Versus = {
   description:
     "Compare Cuewise vs Mue: Mue's Momentum-style look and marketplace against Cuewise's goals, Pomodoro, reminders and insights. Both free and open source.",
   checked: CHECKED,
-  verdict: { them: 'Mue dresses the new tab.', us: 'Cuewise puts it to work.' },
-  sub: 'Both are free, open-source answers to Momentum. Mue recreates its look, with a marketplace of photo and quote packs. Cuewise rebuilds its productivity side.',
-  stage: {
-    shot: 'demo/backgrounds-ocean',
-    alt: "The Cuewise new tab: today's three goals and a quote over a photo of waves on a beach",
-  },
-  trade: {
-    keep: {
-      line: 'You keep a daily photo, a quote, your tasks and your notes.',
-      more: STILL_FREE,
+  beats: {
+    newTab: { side: 'both', us: 'Both open on a photo and a quote.' },
+    today: {
+      side: 'us',
+      them: 'Mue keeps a simple to-do list.',
+      us: 'Cuewise moves what you didn’t finish into today.',
     },
-    gain: {
-      line: 'You gain a focus timer, goals with history and reminders.',
-      more: 'Plus insights, review cards, focus sounds, a calendar agenda and encrypted sync.',
+    quotes: {
+      side: 'us',
+      them: 'Mue’s quotes come from marketplace packs or your own list.',
+      us: 'Cuewise has ten categories built in.',
     },
-    lose: {
-      line: 'You give up the marketplace, video backgrounds and Firefox.',
-      more: 'And 30 languages, and an install that asks for one permission.',
-    },
-  },
-  gains: [
-    {
-      title: 'A focus timer that keeps count.',
-      text: 'A full Pomodoro with session history, ambient sounds and focus music.',
+    focus: {
+      side: 'only',
       them: 'Mue has no focus timer.',
-      shot: 'demo/pomodoro',
-      alt: 'The Cuewise Pomodoro timer paused at 24:16, beside a quote',
-      crop: CROPS.pomodoro,
+      us: 'Cuewise runs a full Pomodoro and keeps the history.',
     },
-    {
-      title: 'See when you focus best.',
-      text: 'Insights turns your sessions into focus trends and a heatmap of the hours and weekdays you focus most.',
-      them: 'Mue has a tab counter and achievements.',
-      shot: 'demo/insights',
-      alt: 'Cuewise Insights: a 17-day streak, 4 Pomodoros and 1h 40m of focus today, above the focus heatmap',
-      crop: CROPS.insights,
+    backgrounds: {
+      side: 'them',
+      them: 'Mue has more: photo packs, Unsplash, Pexels and video.',
+      us: 'Cuewise picks a photo a day.',
     },
-    {
-      title: 'Unfinished goals carry forward.',
-      text: "Today's Focus keeps subtasks and history, and what you didn't finish is there tomorrow instead of disappearing.",
-      them: 'Mue has a simple to-do list.',
-      shot: 'demo/today',
-      alt: "Today's Focus on the Cuewise new tab: one goal done and two to go, above a quote",
-      crop: CROPS.today,
+    recall: {
+      side: 'only',
+      them: 'Mue has nothing like it.',
+      us: 'Cuewise brings back what you saved, when it’s due.',
     },
-  ],
-  also: 'Also new to you: reminders that repeat on your schedule, spaced-repetition cards for what you are learning, a read-only Google Calendar agenda, and end-to-end encrypted sync where Mue has a settings file you export and import by hand.',
+    reminders: {
+      side: 'only',
+      them: 'Mue has no reminders.',
+      us: 'Cuewise repeats them, inside your active hours.',
+    },
+  },
   losses: [
     {
       name: 'Backgrounds and the marketplace',

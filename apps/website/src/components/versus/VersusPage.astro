@@ -1,14 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { shotImage } from '../../lib/shot-image';
-import type { TradeKind, Versus } from '../../lib/versus/types';
+import type { Versus } from '../../lib/versus/types';
 import Closing from '../home/Closing.astro';
-import Crop from './Crop.astro';
 import Details from './Details.astro';
 import Faq from './Faq.astro';
-import Hero from './Hero.astro';
-import Losses from './Losses.astro';
-import Sign from './Sign.astro';
+import Film from './Film.astro';
+import Stay from './Stay.astro';
 import '../../styles/day.css';
 import '../../styles/versus.css';
 
@@ -17,66 +14,12 @@ interface Props {
 }
 
 const { vs } = Astro.props;
-const stage = await shotImage(vs.stage.shot, 1440);
-const TRADE: { kind: TradeKind; href?: string }[] = [
-  { kind: 'keep' },
-  { kind: 'gain', href: '#gains' },
-  { kind: 'lose', href: '#losses' },
-];
 ---
 
 <Base title={vs.title} description={vs.description} world="day">
   <main>
-    <Hero them={vs.verdict.them} us={vs.verdict.us} sub={vs.sub} facts={`Cuewise vs ${vs.name}, checked ${vs.checked}`}>
-      <div class="stage vs-stage">
-        <div class="stage-rim">
-          <div class="browser">
-            <div class="browser-bar">
-              <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
-              <div class="url">New Tab</div>
-            </div>
-            <img src={stage.src} alt={vs.stage.alt} width={stage.attributes.width} height={stage.attributes.height} />
-          </div>
-        </div>
-      </div>
-    </Hero>
-
-    <section class="trade" aria-labelledby="trade-title">
-      <div class="home-wrap">
-        <h2 id="trade-title" class="vs-sr">Switching from {vs.name} at a glance</h2>
-        <ul class="trade-lines">
-          {TRADE.map(({ kind, href }) => (
-            <li class={`is-${kind}`}>
-              <Sign kind={kind} />
-              <p>{vs.trade[kind].line}</p>
-              <span>
-                {vs.trade[kind].more}
-                {href && <a class="text-link" href={href}>See them</a>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-
-    <section class="gains" id="gains" aria-labelledby="gains-title">
-      <div class="home-wrap">
-        <h2 id="gains-title" class="act-title"><Sign kind="gain" /> What you gain</h2>
-        {vs.gains.map((gain) => (
-          <div class="gain">
-            <Crop shot={gain.shot} alt={gain.alt} crop={gain.crop} />
-            <div class="gain-text">
-              <h3>{gain.title}</h3>
-              <p>{gain.text}</p>
-              <p class="gain-them">{gain.them}</p>
-            </div>
-          </div>
-        ))}
-        <p class="gains-also">{vs.also}</p>
-      </div>
-    </section>
-
-    <Losses competitor={vs.name} losses={vs.losses} stay={vs.stay} />
+    <Film vs={vs} />
+    <Stay competitor={vs.name} losses={vs.losses} stay={vs.stay} />
     <Details competitor={vs.name} rows={vs.rows} checked={vs.checked} paidLabel={vs.paidLabel} />
     <Faq title={`Questions about ${vs.name}`} faqs={vs.faqs} />
     <Closing />

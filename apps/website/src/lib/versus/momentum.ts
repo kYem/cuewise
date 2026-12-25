@@ -1,6 +1,5 @@
 import { SITE } from '../site';
-import { freeScore } from './rows';
-import { CHECKED, CROPS } from './shared';
+import { CHECKED } from './shared';
 import type { Versus } from './types';
 
 const rows: Versus['rows'] = [
@@ -113,8 +112,6 @@ const rows: Versus['rows'] = [
   },
 ];
 
-const score = freeScore(rows);
-
 export const MOMENTUM: Versus = {
   slug: 'momentum',
   name: 'Momentum',
@@ -122,53 +119,39 @@ export const MOMENTUM: Versus = {
   description:
     'Looking for a free Momentum alternative? Compare Cuewise vs Momentum: goals, Pomodoro, spaced repetition, integrations, themes and privacy. Free and open source.',
   checked: CHECKED,
-  verdict: { them: 'Momentum charges for focus.', us: "Cuewise doesn't." },
-  sub: 'Momentum Plus costs $39.95 a year. Cuewise has no paid tier, and it helps you remember what you read. Momentum has the better photos and connects more apps.',
-  stage: {
-    shot: 'demo/backgrounds-forest',
-    alt: "The Cuewise new tab: today's three goals over a misty forest photo, with a quote, the weather and a focus timer",
-  },
-  trade: {
-    keep: {
-      line: 'You keep the daily photo, the quote, a to-do list and Google Calendar.',
-      more: 'The basics you open a new tab for, with no account needed.',
+  beats: {
+    newTab: { side: 'both', us: 'Both open on a daily photo and a quote.' },
+    today: {
+      side: 'us',
+      them: 'Momentum has a to-do list, with more lists on Plus.',
+      us: 'Cuewise moves what you didn’t finish into today.',
     },
-    gain: {
-      line: 'You gain what Plus charges for: Pomodoro, focus sounds and widgets.',
-      more: `And review cards, which Momentum doesn't have. Of the ${score.total} features compared below, Momentum's free plan includes ${score.them} in full. Cuewise includes ${score.us}.`,
+    quotes: {
+      side: 'free',
+      them: 'Momentum shows a daily quote. Your own quotes need Plus.',
+      us: 'In Cuewise they’re free.',
     },
-    lose: {
-      line: 'You give up Todoist and Trello, Outlook, Firefox and the iPhone app.',
-      more: 'And Safari, and photo curation that is the best there is.',
+    focus: {
+      side: 'free',
+      them: 'Momentum caps Focus Mode on Free and keeps Pomodoro for Plus.',
+      us: 'Cuewise has no cap.',
     },
-  },
-  gains: [
-    {
-      title: 'Pomodoro and Focus Mode, with no daily cap.',
-      text: 'Custom intervals, soundscapes and YouTube focus music.',
-      them: 'Momentum limits Focus Mode time on Free and keeps Pomodoro for Plus.',
-      shot: 'demo/focus',
-      alt: 'Cuewise Focus Mode: a 24:16 focus timer and the current goal over a photo of El Capitan',
-      crop: CROPS.focus,
+    backgrounds: {
+      side: 'them',
+      them: 'Momentum’s photo curation is the best there is.',
+      us: 'Cuewise shows a daily photo from 14 themes.',
     },
-    {
-      title: 'What you read comes back.',
-      text: 'Save any selection with Alt+Shift+C. It returns for review on a spaced-repetition schedule.',
+    recall: {
+      side: 'only',
       them: 'Momentum has no flashcards or review.',
-      shot: 'demo/recall',
-      alt: 'A Cuewise concept card asking you to recall confirmation bias',
-      crop: CROPS.recall,
+      us: 'Cuewise brings back what you saved, when it’s due.',
     },
-    {
-      title: 'See when you focus best.',
-      text: 'Focus time, Pomodoros, goals and streaks, plus a weekly heatmap.',
-      them: 'Momentum has Focus Stats, with connected metrics on Plus.',
-      shot: 'demo/insights',
-      alt: 'Cuewise Insights: a 17-day streak, 4 Pomodoros and 1h 40m of focus today, above the focus heatmap',
-      crop: CROPS.insights,
+    reminders: {
+      side: 'us',
+      them: 'Momentum counts down to a date, on Plus.',
+      us: 'Cuewise repeats reminders, inside your active hours.',
     },
-  ],
-  also: 'Also free in Cuewise, and on Plus in Momentum: your own background photos, your own quotes, a world clock and notes. Sync is optional and end-to-end encrypted, and the code is open on GitHub.',
+  },
   losses: [
     {
       name: 'The best daily photo',

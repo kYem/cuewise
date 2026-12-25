@@ -5,6 +5,7 @@
     return;
   }
   const caption = stage.querySelector('[data-promo-caption]');
+  const lines = [...stage.querySelectorAll('[data-promo-line]')];
   const buttons = [...stage.querySelectorAll('button[data-at]')];
   const starts = buttons.map((button) => Number(button.dataset.at));
 
@@ -37,7 +38,7 @@
     });
     const chapter = buttons[active].dataset;
     const text = t >= Number(chapter.followAt) ? chapter.followCaption : chapter.caption;
-    if (caption.textContent !== text) {
+    if (caption && caption.textContent !== text) {
       caption.textContent = text;
     }
     const end = starts[active + 1] ?? duration;
@@ -51,6 +52,9 @@
       if (i !== active) {
         button.style.setProperty('--progress', i < active ? '1' : '0');
       }
+    }
+    for (const [i, line] of lines.entries()) {
+      line.toggleAttribute('data-on', i === active);
     }
   };
 

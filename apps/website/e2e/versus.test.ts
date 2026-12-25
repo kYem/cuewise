@@ -1,9 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import shots from '../src/lib/shots.json';
+import { PROMO_SECONDS } from '../src/lib/promo-chapters';
 import { VERSUS } from '../src/lib/versus';
-import { freeScore, strongerSide } from '../src/lib/versus/rows';
-
-const CROP_RATIO = 3 / 4;
+import { strongerSide } from '../src/lib/versus/rows';
 
 describe('strongerSide', () => {
   it('follows a row that names its winner', () => {
@@ -37,24 +36,6 @@ describe('strongerSide', () => {
   });
 });
 
-describe('freeScore', () => {
-  it('counts only rows that track availability', () => {
-    const rows = [
-      { aspect: 'Timer', them: '', us: '', themHas: 'paid' as const, usHas: 'included' as const },
-      {
-        aspect: 'Calendar',
-        them: '',
-        us: '',
-        themHas: 'included' as const,
-        usHas: 'limited' as const,
-      },
-      { aspect: 'Price', them: '', us: '' },
-    ];
-
-    expect(freeScore(rows)).toEqual({ total: 2, them: 1, us: 1 });
-  });
-});
-
 describe('comparison pages', () => {
   it('has unique kebab-case slugs', () => {
     const slugs = VERSUS.map((vs) => vs.slug);
@@ -65,18 +46,20 @@ describe('comparison pages', () => {
     }
   });
 
-  it('keeps every crop inside its screenshot', () => {
+  it('names the competitor in every line that compares the two', () => {
     for (const vs of VERSUS) {
-      for (const gain of vs.gains) {
-        const shot = shots[gain.shot];
-        const { x, y, width } = gain.crop;
-
-        expect(x + width, `${vs.slug}: ${gain.title}`).toBeLessThanOrEqual(shot.width);
-        expect(y + width * CROP_RATIO, `${vs.slug}: ${gain.title}`).toBeLessThanOrEqual(
-          shot.height
-        );
+      for (const [part, beat] of Object.entries(vs.beats)) {
+        if (beat.side !== 'both') {
+          expect(beat.them, `${vs.slug}: ${part}`).toContain(vs.name);
+        }
       }
     }
+  });
+
+  it('promises a film as long as the one that plays', () => {
+    const player = readFileSync(new URL('../public/promo/promo.js', import.meta.url), 'utf8');
+
+    expect(player).toContain(`const duration = ${PROMO_SECONDS};`);
   });
 
   it('links only to comparison pages that exist', () => {

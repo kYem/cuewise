@@ -1,21 +1,14 @@
 import type { ComparisonRow } from '../comparison';
-import type { ShotName } from '../shot-image';
+import type { PromoChapterKey } from '../promo-chapters';
 
-export type TradeKind = 'keep' | 'gain' | 'lose';
+/** Who a part of the walkthrough favours. `free` is for what the competitor charges for. */
+export type BeatSide = 'both' | 'us' | 'free' | 'only' | 'them';
 
-export interface Crop {
-  x: number;
-  y: number;
-  width: number;
-}
-
-export interface Gain {
-  title: string;
-  text: string;
-  them: string;
-  shot: ShotName;
-  alt: string;
-  crop: Crop;
+export interface Beat {
+  side: BeatSide;
+  /** What the competitor does here. Left out when both do the same. */
+  them?: string;
+  us: string;
 }
 
 export interface Loss {
@@ -34,12 +27,8 @@ export interface Versus {
   title: string;
   description: string;
   checked: string;
-  verdict: { them: string; us: string };
-  sub: string;
-  stage: { shot: ShotName; alt: string };
-  trade: Record<TradeKind, { line: string; more: string }>;
-  gains: Gain[];
-  also: string;
+  /** One line per part of the walkthrough film, shown while that part plays. */
+  beats: Record<PromoChapterKey, Beat>;
   losses: Loss[];
   stay: { lead: string; text: string; links: VersusLink[] };
   /** The competitor's paid tier, when it has one. */

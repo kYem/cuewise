@@ -1,4 +1,4 @@
-import { CHECKED, CROPS, STILL_FREE, US_PERMISSIONS } from './shared';
+import { CHECKED, US_PERMISSIONS } from './shared';
 import type { Versus } from './types';
 
 export const BONJOURR: Versus = {
@@ -8,53 +8,39 @@ export const BONJOURR: Versus = {
   description:
     "Cuewise vs Bonjourr: goals, Pomodoro history, reminders and insights against Bonjourr's minimalist design, browser support and customization.",
   checked: CHECKED,
-  verdict: { them: 'Bonjourr greets the day.', us: 'Cuewise helps you plan it.' },
-  sub: 'Both are free, open source and need no account. Bonjourr is one of the best-looking new tabs there is, and far more customizable. Cuewise adds goals with history, insights and reminders.',
-  stage: {
-    shot: 'demo/today',
-    alt: "The Cuewise new tab: today's three goals and a quote over a photo of El Capitan",
-  },
-  trade: {
-    keep: {
-      line: 'You keep a photo, a Pomodoro, quotes, links and the weather.',
-      more: STILL_FREE,
+  beats: {
+    newTab: { side: 'both', us: 'Both open on a calm photo, with the weather and your links.' },
+    today: {
+      side: 'us',
+      them: 'Bonjourr has checkboxes inside a single note.',
+      us: 'Cuewise moves what you didn’t finish into today.',
     },
-    gain: {
-      line: 'You gain goals that carry over, focus history and reminders.',
-      more: 'Plus review cards, soundscapes, a calendar agenda and encrypted sync.',
+    quotes: {
+      side: 'us',
+      them: 'Bonjourr has six quote sources, or your own list.',
+      us: 'Cuewise adds favorites and collections.',
     },
-    lose: {
-      line: 'You give up the clock faces, custom CSS, Firefox and 40 languages.',
-      more: 'And the search bar, and an install that asks for one permission.',
+    focus: {
+      side: 'us',
+      them: 'Bonjourr’s Pomodoro counts your sessions.',
+      us: 'Cuewise keeps each one and shows when you focus best.',
     },
-  },
-  gains: [
-    {
-      title: "Yesterday's unfinished goals are waiting.",
-      text: "Today's Focus holds goals with subtasks. What you didn't finish shows up the next day, with one click to move it all to today.",
-      them: "Bonjourr's to-do is a set of checkboxes inside a single note.",
-      shot: 'demo/today',
-      alt: "Today's Focus on the Cuewise new tab: one goal done and two to go, above a quote",
-      crop: CROPS.today,
+    backgrounds: {
+      side: 'them',
+      them: 'Bonjourr has video backgrounds that follow the time of day.',
+      us: 'Cuewise picks a photo a day.',
     },
-    {
-      title: 'A Pomodoro that remembers.',
-      text: 'Every session is kept, so Insights can show your focus trends and the hours and weekdays you focus most.',
-      them: "Bonjourr's Pomodoro counts your sessions today, this week and this month.",
-      shot: 'demo/insights',
-      alt: 'Cuewise Insights: a 17-day streak, 4 Pomodoros and 1h 40m of focus today, above the focus heatmap',
-      crop: CROPS.insights,
-    },
-    {
-      title: 'What you read comes back.',
-      text: "Concept cards resurface what you're learning when it's due for review.",
+    recall: {
+      side: 'only',
       them: 'Bonjourr has nothing like it.',
-      shot: 'demo/recall',
-      alt: 'A Cuewise concept card asking you to recall confirmation bias',
-      crop: CROPS.recall,
+      us: 'Cuewise brings back what you saved, when it’s due.',
     },
-  ],
-  also: "Also new to you: reminders on a schedule, ambient soundscapes and focus music, a read-only Google Calendar agenda, and sync that is end-to-end encrypted where Bonjourr uses your browser's sync or a GitHub Gist.",
+    reminders: {
+      side: 'only',
+      them: 'Bonjourr has no reminders.',
+      us: 'Cuewise repeats them, inside your active hours.',
+    },
+  },
   losses: [
     {
       name: 'Design and customization',

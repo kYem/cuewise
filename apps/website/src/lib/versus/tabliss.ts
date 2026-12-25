@@ -1,4 +1,4 @@
-import { CHECKED, CROPS, STILL_FREE, US_PERMISSIONS } from './shared';
+import { CHECKED, US_PERMISSIONS } from './shared';
 import type { Versus } from './types';
 
 export const TABLISS: Versus = {
@@ -8,53 +8,39 @@ export const TABLISS: Versus = {
   description:
     "Tabliss's store builds date from 2022. Compare it with Cuewise: goals, Pomodoro, reminders, insights and working quotes, free and open source.",
   checked: CHECKED,
-  verdict: { them: 'Tabliss gives you a view.', us: 'Cuewise gives you a plan.' },
-  sub: 'Both are free and open source. Tabliss is lighter and runs on Firefox. Cuewise adds goals, a focus timer and review cards, and it still ships updates.',
-  stage: {
-    shot: 'demo/backgrounds-mountains',
-    alt: "The Cuewise new tab: today's goals and a quote over a photo of snowy mountains",
-  },
-  trade: {
-    keep: {
-      line: 'You keep the photo, the clock, the weather and your links.',
-      more: STILL_FREE,
+  beats: {
+    newTab: { side: 'both', us: 'Both open on a calm photo, with the weather and your links.' },
+    today: {
+      side: 'us',
+      them: 'Tabliss keeps a simple to-do list.',
+      us: 'Cuewise moves what you didn’t finish into today.',
     },
-    gain: {
-      line: 'You gain goals that carry over, a focus timer and review cards.',
-      more: 'Plus reminders, quotes that still load, and regular updates.',
+    quotes: {
+      side: 'us',
+      them: 'Most of Tabliss’s quote sources stopped loading.',
+      us: 'Cuewise ships its own.',
     },
-    lose: {
-      line: 'You give up Firefox, 40 languages and the literature clock.',
-      more: 'And an install that asks for one permission.',
-    },
-  },
-  gains: [
-    {
-      title: "Yesterday's unfinished goals are waiting.",
-      text: "Today's Focus keeps subtasks and history, and moves what you didn't finish to today.",
-      them: 'Tabliss has a simple to-do list.',
-      shot: 'demo/today',
-      alt: "Today's Focus on the Cuewise new tab: one goal done and two to go, above a quote",
-      crop: CROPS.today,
-    },
-    {
-      title: 'A focus timer that keeps count.',
-      text: 'A full Pomodoro with soundscapes, and a heatmap of the hours you focus best.',
+    focus: {
+      side: 'us',
       them: 'Tabliss counts down to the end of your work hours.',
-      shot: 'demo/pomodoro',
-      alt: 'The Cuewise Pomodoro timer paused at 24:16, beside a quote',
-      crop: CROPS.pomodoro,
+      us: 'Cuewise runs a full Pomodoro.',
     },
-    {
-      title: 'What you read comes back.',
-      text: "Save a line from any page. It returns as a card when it's due for review.",
+    backgrounds: {
+      side: 'them',
+      them: 'Tabliss has more: Unsplash, GIPHY, colors and gradients.',
+      us: 'Cuewise picks a photo a day.',
+    },
+    recall: {
+      side: 'only',
       them: 'Tabliss has nothing like it.',
-      shot: 'demo/recall',
-      alt: 'A Cuewise concept card asking you to recall confirmation bias',
-      crop: CROPS.recall,
+      us: 'Cuewise brings back what you saved, when it’s due.',
     },
-  ],
-  also: 'Also new to you: reminders with active hours, quotes that ship with the extension and depend on no one else’s service, optional end-to-end encrypted sync, and no crash reports sent.',
+    reminders: {
+      side: 'only',
+      them: 'Tabliss has no reminders.',
+      us: 'Cuewise repeats them, inside your active hours.',
+    },
+  },
   losses: [
     {
       name: 'Firefox',
