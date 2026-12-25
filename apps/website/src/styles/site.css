@@ -1623,9 +1623,9 @@ h1.hero-title-wide {
   font-size: 17px;
   line-height: 1.75;
 }
-.article .content-card p + p,
-.article .content-card ul + p,
-.article .content-card p + ul {
+.content-card p + p,
+.content-card ul + p,
+.content-card p + ul {
   margin-top: 14px;
 }
 .plain-cols.two > div + div svg {
