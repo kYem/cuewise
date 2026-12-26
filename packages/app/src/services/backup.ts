@@ -192,22 +192,25 @@ async function restoreQuickLinks(
     return { importedCount: 0, skippedCount: 0 };
   }
   const existing = await getQuickLinksRaw();
-  const { merged, importedCount, skippedCount } = mergeImport(
-    existing,
-    data.quickLinks,
-    skipDuplicates
-  );
-  const overflow = Math.min(importedCount, Math.max(0, merged.length - QUICK_LINKS_MAX));
-  const kept = importedCount - overflow;
-  if (kept > 0) {
-    assertPersisted(await setQuickLinksRaw(merged.slice(0, merged.length - overflow)));
+  const existingIds = new Set(existing.map((link) => link.id));
+  const backedUp = new Map(data.quickLinks.map((link) => [link.id, link]));
+  const unpinned = data.quickLinks.filter((link) => !existingIds.has(link.id));
+  const added = unpinned.slice(0, Math.max(0, QUICK_LINKS_MAX - existing.length));
+  const overflow = unpinned.length - added.length;
+  const updatedCount = skipDuplicates ? 0 : data.quickLinks.length - unpinned.length;
+  const importedCount = updatedCount + added.length;
+  if (importedCount > 0) {
+    const pinned = skipDuplicates
+      ? existing
+      : existing.map((link) => backedUp.get(link.id) ?? link);
+    assertPersisted(await setQuickLinksRaw([...pinned, ...added]));
   }
   if (overflow > 0) {
     useToastStore
       .getState()
       .warning(`You can pin up to ${QUICK_LINKS_MAX} quick links, so ${overflow} were left out.`);
   }
-  return { importedCount: kept, skippedCount: skippedCount + overflow };
+  return { importedCount, skippedCount: data.quickLinks.length - importedCount };
 }
 
 async function restoreSettings(data: ExportData): Promise<RestoreCounts> {

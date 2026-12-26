@@ -147,6 +147,21 @@ describe('restoreSection', () => {
       expect(stored.slice(0, 10)).toEqual(mine);
       expect(counts).toEqual({ importedCount: 2, skippedCount: 3 });
     });
+
+    it('updates matching links without dropping any when the backup does not fit', async () => {
+      const mine = quickLinks(12, 'mine');
+      await setQuickLinksRaw(mine);
+      const renamed = mine.slice(0, 6).map((link) => ({ ...link, title: 'From the backup' }));
+
+      const counts = await restoreSection(
+        'quickLinks',
+        { ...EMPTY_BACKUP, quickLinks: [...quickLinks(6, 'backup'), ...renamed] },
+        false
+      );
+
+      expect(await getQuickLinksRaw()).toEqual([...renamed, ...mine.slice(6)]);
+      expect(counts).toEqual({ importedCount: 6, skippedCount: 6 });
+    });
   });
 
   describe('settings', () => {
