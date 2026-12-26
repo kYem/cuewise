@@ -12,10 +12,10 @@ import {
   Keyboard,
   Lightbulb,
   type LucideIcon,
+  Megaphone,
   MessageCircle,
   PanelRight,
   Settings,
-  Sparkles,
 } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
@@ -128,7 +128,7 @@ export const HomeMenu: React.FC<HomeMenuProps> = ({
             <span className="text-sm font-medium">Help</span>
           </button>
           <MenuLink
-            icon={Sparkles}
+            icon={Megaphone}
             label="What's new"
             href={APP_LINKS.whatsNew}
             onClick={readRelease}
@@ -169,7 +169,7 @@ export const HomeMenu: React.FC<HomeMenuProps> = ({
               onClick={readRelease}
               className={cn(ROW_CLASS, 'bg-primary-50')}
             >
-              <Sparkles className="w-5 h-5 flex-none text-primary-600" />
+              <Megaphone className="w-5 h-5 flex-none text-primary-600" />
               <span className="min-w-0">
                 <span className="block text-sm font-medium">What's new</span>
                 <span className="block text-xs text-secondary">{unreadRelease.headline}</span>

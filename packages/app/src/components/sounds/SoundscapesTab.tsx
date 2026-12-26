@@ -54,7 +54,7 @@ export const SoundscapesTab: React.FC = () => {
                 />
               )}
               <span className="text-sm font-medium">{tile.name}</span>
-              {isSelected && <span className="text-xs text-accent animate-pulse">Playing</span>}
+              {isSelected && <span className="text-xs text-accent">Playing</span>}
             </button>
           );
         })}

@@ -8,6 +8,7 @@ import {
 } from '@cuewise/shared';
 import {
   Activity,
+  Bell,
   BookOpen,
   Briefcase,
   Coffee,
@@ -16,7 +17,6 @@ import {
   Heart,
   ListChecks,
   Pill,
-  Sparkles,
 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
@@ -94,7 +94,7 @@ export const ReminderTemplateGrid: React.FC<ReminderTemplateGridProps> = ({ onSe
         {filteredTemplates.map((template) => {
           let Icon = TEMPLATE_ICONS[template.id];
           if (!Icon) {
-            Icon = Sparkles;
+            Icon = Bell;
           }
           return (
             <button

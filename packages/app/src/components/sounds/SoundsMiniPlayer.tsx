@@ -207,12 +207,10 @@ export const SoundsMiniPlayer: React.FC<SoundsMiniPlayerProps> = ({ variant = 'o
         )}
 
         {isPlaying && (
-          <span className="absolute top-0 left-0 flex h-2.5 w-2.5" data-testid="playing-indicator">
-            <span
-              className={`animate-ping absolute inline-flex h-full w-full rounded-full ${c.dot} opacity-75`}
-            />
-            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${c.dot}`} />
-          </span>
+          <span
+            className={`absolute top-0 left-0 h-2.5 w-2.5 rounded-full ${c.dot}`}
+            data-testid="playing-indicator"
+          />
         )}
       </div>
 

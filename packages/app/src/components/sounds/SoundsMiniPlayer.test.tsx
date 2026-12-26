@@ -93,9 +93,9 @@ describe('SoundsMiniPlayer chrome variant', () => {
 
     render(<SoundsMiniPlayer />);
 
-    const indicator = renderedClasses(screen.getByTestId('playing-indicator'));
-    expect(indicator).toContain('bg-white');
-    expect(indicator).not.toContain('bg-primary-fill');
+    const indicator = screen.getByTestId('playing-indicator');
+    expect(indicator).toHaveClass('bg-white');
+    expect(indicator).not.toHaveClass('bg-primary-fill');
   });
 
   it('marks the play button as playing without the fill the glass theme flattens', () => {
@@ -120,7 +120,7 @@ describe('SoundsMiniPlayer chrome variant', () => {
 
     render(<SoundsMiniPlayer variant="surface" />);
 
-    expect(renderedClasses(screen.getByTestId('playing-indicator'))).toContain('bg-primary-fill');
+    expect(screen.getByTestId('playing-indicator')).toHaveClass('bg-primary-fill');
   });
 
   it.each([undefined, 'surface'] as const)(

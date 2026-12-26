@@ -84,9 +84,7 @@ export const NowPlayingTab: React.FC = () => {
         <h3 className="text-sm font-medium text-primary truncate">
           {selectedPlaylist?.name || 'Now Playing'}
         </h3>
-        {isYoutubePlaying && (
-          <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse flex-shrink-0" />
-        )}
+        {isYoutubePlaying && <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />}
       </div>
 
       <div ref={videoAreaRef} className="aspect-video bg-black rounded-lg overflow-hidden relative">
