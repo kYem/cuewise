@@ -2,22 +2,39 @@ import { STORAGE_KEYS } from '@cuewise/shared';
 import { chromeLocalStorage } from '../adapters/zustand-chrome-adapter';
 import type { PomodoroStore } from './pomodoro-store';
 
+type Countdown = Pick<PomodoroStore, 'status' | 'timeRemaining' | 'lastTickTime'>;
+
 export type SavedTimer = Partial<
-  Pick<PomodoroStore, 'status' | 'sessionType' | 'timeRemaining' | 'lastTickTime'>
+  Countdown & Pick<PomodoroStore, 'sessionType' | 'currentSessionId' | 'totalTime'>
 >;
 
-/** The timer ticks only in an open page, so a saved 'running' state can be stale; derive the end from the last tick. */
-export function workSessionEnd(saved: SavedTimer | undefined, now: number): number | null {
+/** When the running block ends, or null when nothing is counting down. */
+export function timerEndsAt(timer: Partial<Countdown>): number | null {
   if (
-    saved?.status !== 'running' ||
-    saved.sessionType !== 'work' ||
-    typeof saved.timeRemaining !== 'number' ||
-    typeof saved.lastTickTime !== 'number'
+    timer.status !== 'running' ||
+    typeof timer.timeRemaining !== 'number' ||
+    typeof timer.lastTickTime !== 'number'
   ) {
     return null;
   }
-  const endsAt = saved.lastTickTime + saved.timeRemaining * 1000;
-  return endsAt > now ? endsAt : null;
+  return timer.lastTickTime + timer.timeRemaining * 1000;
+}
+
+export function secondsLeft(timer: Countdown, now: number): number {
+  const endsAt = timerEndsAt(timer);
+  if (endsAt === null) {
+    return timer.timeRemaining;
+  }
+  return Math.min(timer.timeRemaining, Math.max(0, Math.ceil((endsAt - now) / 1000)));
+}
+
+/** A saved 'running' state outlives its page, so an end already past means no session. */
+export function workSessionEnd(saved: SavedTimer | undefined, now: number): number | null {
+  if (saved?.sessionType !== 'work') {
+    return null;
+  }
+  const endsAt = timerEndsAt(saved);
+  return endsAt !== null && endsAt > now ? endsAt : null;
 }
 
 /** Reads the persisted timer, so a host without the live store (the extension's service worker) still sees it. */

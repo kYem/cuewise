@@ -57,10 +57,6 @@ vi.mock('./celebration-store', () => ({
 // The Notifier is injected; assert against it instead of the global Notification.
 const notifier = fakeNotifier();
 
-// completeSession awaits readSettings() before it writes, so a fire-and-forget tick has not
-// reached the write when the caller's next statement runs.
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 // Test utilities
 const setupWorkSession = (overrides = {}) => {
   usePomodoroStore.setState({
@@ -380,53 +376,13 @@ describe('Pomodoro Store - Auto-Start Breaks', () => {
   });
 
   describe('initialize - active timer handling', () => {
-    it('should NOT modify lastTickTime when timer is actively ticking', async () => {
-      // Simulate: timer is running and was just ticked (lastTickTime is recent)
-      const now = Date.now();
-      const originalLastTickTime = now - 500; // Ticked 500ms ago
-      const currentTimeRemaining = 280; // 4:40 remaining
-
-      usePomodoroStore.setState({
-        status: 'running',
-        sessionType: 'break',
-        currentSessionId: 'break-123',
-        timeRemaining: currentTimeRemaining,
-        totalTime: 5 * 60,
-        lastTickTime: originalLastTickTime,
-        consecutiveWorkSessions: 1,
-      });
-
-      // Call initialize (simulates navigating to Pomodoro page)
-      await usePomodoroStore.getState().initialize();
-
-      // lastTickTime should NOT be updated - let the active ticker manage it
-      const state = usePomodoroStore.getState();
-      expect(state.timeRemaining).toBe(currentTimeRemaining);
-      expect(state.lastTickTime).toBe(originalLastTickTime); // Should NOT change
-      expect(state.status).toBe('running');
-      expect(state.sessionType).toBe('break');
-    });
-
-    it('should STILL apply recovery when timer was running but tabs were closed', async () => {
-      // Simulate: timer was running but all tabs closed 10 seconds ago
-      const now = Date.now();
-      const originalTimeRemaining = 280; // 4:40 remaining
-
-      usePomodoroStore.setState({
-        status: 'running',
-        sessionType: 'break',
-        currentSessionId: 'break-123',
-        timeRemaining: originalTimeRemaining,
-        totalTime: 5 * 60,
-        lastTickTime: now - 10000, // Ticked 10 seconds ago (tabs were closed)
-        consecutiveWorkSessions: 1,
-      });
+    it('leaves a running timer as it was saved', async () => {
+      const running = { timeRemaining: 280, lastTickTime: Date.now() - 10_000 };
+      setupBreakSession('break', running);
 
       await usePomodoroStore.getState().initialize();
 
-      // timeRemaining SHOULD be adjusted (recovery logic)
-      const state = usePomodoroStore.getState();
-      expect(state.timeRemaining).toBe(originalTimeRemaining - 10); // Adjusted by ~10 seconds
+      expect(usePomodoroStore.getState()).toMatchObject({ status: 'running', ...running });
     });
 
     it('shows the full work length on a timer that has never run', async () => {
@@ -492,7 +448,7 @@ describe('completeSession celebration trigger', () => {
   });
 });
 
-describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
+describe('completeSession when something gets in the way', () => {
   beforeEach(() => {
     usePomodoroStore.setState({
       status: 'idle',
@@ -521,80 +477,88 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
     configurePlatform({ notifier });
   });
 
-  it('decrements by one second on a normal ~1s tick', () => {
-    usePomodoroStore.setState({
-      status: 'running',
-      currentSessionId: 'sess-1',
-      timeRemaining: 100,
-      lastTickTime: Date.now() - 1000,
-    });
+  it('does nothing when another tab paused it', async () => {
+    setupWorkSession({ status: 'paused' });
 
-    usePomodoroStore.getState().tick();
+    await usePomodoroStore.getState().completeSession();
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(99);
+    expect(storage.addPomodoroSession).not.toHaveBeenCalled();
   });
 
-  it('catches up by the real elapsed time when the tab was throttled (drift fix)', () => {
-    // A backgrounded tab throttles setInterval, so tick() fires late. It must
-    // decrement by the seconds that actually elapsed, not a flat -1.
-    usePomodoroStore.setState({
-      status: 'running',
-      currentSessionId: 'sess-1',
-      timeRemaining: 100,
-      lastTickTime: Date.now() - 5000, // five real seconds since the last tick
-    });
+  it('does nothing when another tab gave it more time', async () => {
+    setupWorkSession({ timeRemaining: 60, lastTickTime: Date.now() });
 
-    usePomodoroStore.getState().tick();
+    await usePomodoroStore.getState().completeSession();
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(95);
+    expect(storage.addPomodoroSession).not.toHaveBeenCalled();
   });
 
-  it('is a no-op when less than a second has elapsed', () => {
-    usePomodoroStore.setState({
-      status: 'running',
-      currentSessionId: 'sess-1',
-      timeRemaining: 100,
-      lastTickTime: Date.now() - 400,
-    });
+  it('keeps to the sounds in settings when the page has not loaded them yet', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({ ...defaultSettings, pomodoroCompletionSound: 'none' })
+    );
+    setupWorkSession({ completionSound: 'gentle' });
 
-    usePomodoroStore.getState().tick();
+    await usePomodoroStore.getState().completeSession();
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(100);
+    expect(sounds.playCompletionSound).toHaveBeenCalledWith('none');
   });
 
-  it('does nothing when the timer is not running', () => {
-    usePomodoroStore.setState({
-      status: 'paused',
-      timeRemaining: 100,
-      lastTickTime: Date.now() - 5000,
-    });
+  it('keeps to the start sound in settings when the page has not loaded it yet', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({
+        ...defaultSettings,
+        pomodoroAutoStartBreaks: true,
+        pomodoroStartSound: 'none',
+      })
+    );
+    setupWorkSession({ startSound: 'gentle' });
 
-    usePomodoroStore.getState().tick();
+    await usePomodoroStore.getState().completeSession();
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(100);
+    expect(sounds.playStartSound).toHaveBeenCalledWith('none');
   });
 
-  // tick() completes the session whenever the time is up, so a failure that leaves the timer
-  // running re-enters it a second later — one toast per second, forever, session never saved.
-  it('stops the timer when completing the session fails, instead of retrying every tick', async () => {
+  it('says so when saving throws', async () => {
     vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
-    usePomodoroStore.setState({
-      status: 'running',
-      sessionType: 'work',
-      currentSessionId: 'sess-1',
-      timeRemaining: 3,
-      totalTime: 25 * 60,
-      lastTickTime: Date.now() - 5000,
-    });
+    setupWorkSession();
 
-    usePomodoroStore.getState().tick();
-    await vi.waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
-
-    expect(usePomodoroStore.getState().status).not.toBe('running');
-
-    usePomodoroStore.getState().tick();
+    await usePomodoroStore.getState().completeSession();
 
     expect(toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses at zero when saving throws', async () => {
+    vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
+    setupWorkSession({ timeRemaining: 3, lastTickTime: Date.now() - 5000 });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState()).toMatchObject({ status: 'paused', timeRemaining: 0 });
+  });
+
+  it('leaves the timer reset when it is reset during the save', async () => {
+    setupWorkSession();
+    vi.mocked(storage.addPomodoroSession).mockImplementationOnce(async () => {
+      usePomodoroStore.getState().reset();
+      return { success: true };
+    });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState()).toMatchObject({ status: 'idle', sessionType: 'work' });
+  });
+
+  it('leaves the next block stopped when it is paused during the save', async () => {
+    setupWorkSession();
+    vi.mocked(storage.addPomodoroSession).mockImplementationOnce(async () => {
+      usePomodoroStore.getState().pause();
+      return { success: true };
+    });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState()).toMatchObject({ status: 'idle', sessionType: 'break' });
   });
 
   // The session did save; only the confetti threw. Reporting that as "failed to save" is a lie.
@@ -606,7 +570,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
       status: 'running',
       sessionType: 'work',
       currentSessionId: 'sess-1',
-      timeRemaining: 1,
+      timeRemaining: 0,
       totalTime: 25 * 60,
       lastTickTime: Date.now(),
     });
@@ -617,35 +581,19 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
-  // The transition is what stops the tick loop. A throw before it leaves the timer running with
-  // the time up, so every later tick completes the same session id and appends it again.
   it('does not append the completed session again when the transition throws', async () => {
     celebrateMock.mockImplementationOnce(() => {
       throw new Error('confetti failed');
     });
-    usePomodoroStore.setState({
-      status: 'running',
-      sessionType: 'work',
-      currentSessionId: 'sess-1',
-      sessions: [],
-      timeRemaining: 3,
-      totalTime: 25 * 60,
-      lastTickTime: Date.now() - 5000,
-    });
+    setupWorkSession({ currentSessionId: 'sess-1', sessions: [] });
 
-    usePomodoroStore.getState().tick();
-    await vi.waitFor(() => expect(storage.addPomodoroSession).toHaveBeenCalledTimes(1));
-    await flush();
-
-    usePomodoroStore.getState().tick();
-    usePomodoroStore.getState().tick();
-    await flush();
+    await usePomodoroStore.getState().completeSession();
+    await usePomodoroStore.getState().completeSession();
 
     expect(usePomodoroStore.getState().sessions.map((session) => session.id)).toEqual(['sess-1']);
     expect(usePomodoroStore.getState().status).not.toBe('running');
   });
 
-  // Both callers are fire-and-forget, so without this the throw is an unhandled rejection.
   it('logs a throw that lands past the save', async () => {
     celebrateMock.mockImplementationOnce(() => {
       throw new Error('confetti failed');
@@ -654,7 +602,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
       status: 'running',
       sessionType: 'work',
       currentSessionId: 'sess-1',
-      timeRemaining: 1,
+      timeRemaining: 0,
       totalTime: 25 * 60,
       lastTickTime: Date.now(),
     });
@@ -678,7 +626,7 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
       sessionType: 'work',
       currentSessionId: 'sess-1',
       sessions: [],
-      timeRemaining: 1,
+      timeRemaining: 0,
       totalTime: 25 * 60,
       lastTickTime: Date.now(),
     });
@@ -691,23 +639,5 @@ describe('Pomodoro Store - tick wall-clock reconciliation (#159)', () => {
       type: 'unknown',
       message: 'write failed',
     });
-  });
-
-  it('completes the session (never negative) when elapsed meets or exceeds what remains', async () => {
-    usePomodoroStore.setState({
-      status: 'running',
-      sessionType: 'work',
-      currentSessionId: 'sess-1',
-      timeRemaining: 3,
-      totalTime: 25 * 60,
-      lastTickTime: Date.now() - 5000, // more elapsed than remains
-    });
-
-    usePomodoroStore.getState().tick();
-    await vi.waitFor(() => expect(storage.addPomodoroSession).toHaveBeenCalled());
-    await flush();
-
-    expect(usePomodoroStore.getState().sessionType).toBe('break');
-    expect(usePomodoroStore.getState().timeRemaining).toBe(5 * 60);
   });
 });

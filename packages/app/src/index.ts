@@ -29,6 +29,7 @@ export {
 } from './gmail/gmail-auth';
 export { createGmailInboxHost, type GmailInboxHost } from './gmail/gmail-inbox-host';
 export { createGmailInboxSource } from './gmail/gmail-inbox-source';
+export { useSecondsLeft } from './hooks/useSecondsLeft';
 export { inboxHoldUntil } from './inbox/focus-hold';
 export {
   INBOX_WAKE_ID,

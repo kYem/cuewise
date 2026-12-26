@@ -2,7 +2,7 @@ import { configurePlatform, getStorage, type KeyValueStore } from '@cuewise/shar
 import { getPomodoroSessionsRaw, setPomodoroSessionsRaw } from '@cuewise/storage';
 import { pomodoroFactory } from '@cuewise/test-utils/factories';
 import { installLockManagerMock } from '@cuewise/test-utils/mocks';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
@@ -45,16 +45,81 @@ describe('App pomodoro countdown', () => {
     window.location.hash = '';
   });
 
-  it.each(PAGES)('counts down on page "%s"', async (page) => {
+  it.each(PAGES)('finishes the timer on page "%s"', async (page) => {
     window.location.hash = page;
     render(<App />);
     await act(() => vi.advanceTimersByTimeAsync(0));
     act(() => usePomodoroStore.getState().start());
     const { totalTime } = usePomodoroStore.getState();
 
+    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 500));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it('finishes the moment the time is up, not at the next check', async () => {
+    usePomodoroStore.setState({
+      status: 'running',
+      currentSessionId: 'session-1',
+      timeRemaining: 10,
+      totalTime: 25 * 60,
+      lastTickTime: Date.now() - 500,
+    });
+    render(<App />);
+
+    await act(() => vi.advanceTimersByTimeAsync(9_600));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it('finishes a timer that ran out while the computer slept', async () => {
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+    await act(() => vi.advanceTimersByTimeAsync(1_100));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it.each(['', 'pomodoro'])('shows the time counting down on page "%s"', async (page) => {
+    window.location.hash = page;
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+
     await act(() => vi.advanceTimersByTimeAsync(5000));
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(totalTime - 5);
+    expect(screen.getAllByText('24:55').length).toBeGreaterThan(0);
+  });
+
+  it('celebrates a work session that ends while the page is open', async () => {
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    const { totalTime } = usePomodoroStore.getState();
+
+    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 100));
+
+    expect(useCelebrationStore.getState().active).not.toBeNull();
+  });
+
+  it('saves nothing while the timer counts down', async () => {
+    window.location.hash = 'pomodoro';
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const save = vi.mocked(chrome.storage.local.set);
+    save.mockClear();
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(save).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pomodoroState: expect.anything() })
+    );
   });
 
   it.each(PAGES)('picks up another tab\'s timer change on page "%s"', async (page) => {

@@ -2,17 +2,18 @@ import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Pause, Play } from 'lucide-react';
 import type React from 'react';
+import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { getSessionLabel } from '../utils/pomodoro-styles';
 
 /**
  * Compact timer rendered inside the Document Picture-in-Picture window. It shares
- * the global pomodoro store with the main app, which runs the countdown.
+ * the global pomodoro store with the main app.
  */
-export const PomodoroPipWidget: React.FC = () => {
+export const PomodoroPipWidget: React.FC<{ pipWindow?: Window }> = ({ pipWindow }) => {
   const status = usePomodoroStore((state) => state.status);
   const sessionType = usePomodoroStore((state) => state.sessionType);
-  const timeRemaining = usePomodoroStore((state) => state.timeRemaining);
+  const timeRemaining = useSecondsLeft(pipWindow);
   const pause = usePomodoroStore((state) => state.pause);
   const resume = usePomodoroStore((state) => state.resume);
 

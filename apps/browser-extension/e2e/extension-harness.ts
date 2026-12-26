@@ -174,13 +174,30 @@ export async function waitForEvent(
   return found as ReminderActivityEntry;
 }
 
-export async function readSavedTimer(
-  worker: Worker
-): Promise<{ status?: string; sessionType?: string; timeRemaining?: number }> {
+export async function readSavedTimer(worker: Worker): Promise<{
+  status?: string;
+  sessionType?: string;
+  timeRemaining?: number;
+  currentSessionId?: string;
+}> {
   return worker.evaluate(async () => {
     const raw = (await chrome.storage.local.get('pomodoroState')).pomodoroState;
     return typeof raw === 'string' ? JSON.parse(raw).state : {};
   });
+}
+
+/** Rewrites the running timer as if it had started long enough ago to have `seconds` left. */
+export async function leaveSecondsOnTimer(worker: Worker, seconds: number): Promise<void> {
+  await worker.evaluate(
+    (left) =>
+      navigator.locks.request('cuewise:persist:pomodoroState', async () => {
+        const saved = JSON.parse((await chrome.storage.local.get('pomodoroState')).pomodoroState);
+        saved.state.lastTickTime = Date.now() - (saved.state.timeRemaining - left) * 1000;
+        saved.state.revision += 1;
+        await chrome.storage.local.set({ pomodoroState: JSON.stringify(saved) });
+      }),
+    seconds
+  );
 }
 
 export async function startTimerFromPage(session: ExtensionSession): Promise<Page> {
