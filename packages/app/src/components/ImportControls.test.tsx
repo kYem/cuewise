@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createDefaultProps,
   createInvalidImportValidation,
+  createSettingsOnlyValidation,
   createValidationWithWarnings,
   createValidImportValidation,
   DEFAULT_IMPORT_OPTIONS,
@@ -48,30 +49,35 @@ describe('ImportControls', () => {
     expect(screen.getByText('This is a warning')).toBeInTheDocument();
   });
 
-  it('should display data counts in preview', () => {
+  it('offers each section the file holds with its count', () => {
     const props = createDefaultProps();
     props.importValidation = createValidImportValidation();
 
     render(<ImportControls {...props} />);
 
     expect(screen.getByText('Data to import:')).toBeInTheDocument();
-    expect(screen.getByText('Goals')).toBeInTheDocument();
-    expect(screen.getByText('Quotes')).toBeInTheDocument();
-    expect(screen.getByText('Sessions')).toBeInTheDocument();
-    expect(screen.getAllByText('1')).toHaveLength(3);
+    expect(screen.getByRole('checkbox', { name: 'Import goals (1)' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Import custom quotes (1)' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Import pomodoro sessions (1)' })).toBeChecked();
   });
 
-  it('should show import options when validation is successful', () => {
+  it('leaves out sections the file does not hold', () => {
     const props = createDefaultProps();
     props.importValidation = createValidImportValidation();
 
     render(<ImportControls {...props} />);
 
-    expect(screen.getByText('Import options:')).toBeInTheDocument();
-    expect(screen.getByText(/Import goals/)).toBeInTheDocument();
-    expect(screen.getByText(/Import custom quotes/)).toBeInTheDocument();
-    expect(screen.getByText(/Import pomodoro sessions/)).toBeInTheDocument();
-    expect(screen.getByText('Skip duplicates (recommended)')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Import reminders/ })).not.toBeInTheDocument();
+  });
+
+  it('says that importing settings replaces the current ones', () => {
+    const props = createDefaultProps();
+    props.importValidation = createSettingsOnlyValidation();
+
+    render(<ImportControls {...props} />);
+
+    expect(screen.getByRole('checkbox', { name: 'Import settings' })).toBeChecked();
+    expect(screen.getByText(/Replaces your current settings/)).toBeInTheDocument();
   });
 
   it('should call onClearValidation when Cancel is clicked', async () => {
@@ -134,6 +140,6 @@ describe('ImportControls', () => {
   it('should show tip text', () => {
     render(<ImportControls {...createDefaultProps()} />);
 
-    expect(screen.getByText(/Import data from previous exports/)).toBeInTheDocument();
+    expect(screen.getByText(/Import a complete export/)).toBeInTheDocument();
   });
 });

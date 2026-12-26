@@ -1,17 +1,31 @@
 import { getTodayDateString } from './date-utils';
+import { normalizeQuickLinkUrl } from './quick-links';
 import {
+  conceptCardSchema,
   goalSchema,
+  habitDaySchema,
   pomodoroSessionSchema,
+  quickLinkSchema,
   quoteCategorySchema,
+  quoteCollectionSchema,
   quoteSchema,
+  reminderSchema,
+  settingsSchema,
   subtaskSchema,
 } from './schemas';
+import { DEVICE_LOCAL_SETTINGS_KEYS } from './sync-scope';
 import type {
+  ConceptCard,
   ExportData,
   Goal,
+  HabitDay,
   ImportValidationError,
   PomodoroSession,
+  QuickLink,
   Quote,
+  QuoteCollection,
+  Reminder,
+  Settings,
   Subtask,
 } from './types';
 import { EXPORT_FORMAT_VERSION } from './types';
@@ -119,6 +133,38 @@ export function parseImportData(jsonString: string): ImportValidation {
     goals: validateGoals(exportData.goals as unknown[], warnings),
     quotes: validateQuotes(exportData.quotes as unknown[], warnings),
     pomodoroSessions: validatePomodoroSessions(exportData.pomodoroSessions as unknown[], warnings),
+    collections: validateItems<QuoteCollection>(
+      exportData.collections,
+      quoteCollectionSchema,
+      'collections',
+      warnings
+    ),
+    reminders: validateItems<Reminder>(
+      exportData.reminders,
+      reminderSchema,
+      'reminders',
+      warnings
+    ).filter((reminder) => {
+      const hasDate = !Number.isNaN(Date.parse(reminder.dueDate));
+      if (!hasDate) {
+        warnings.push('A reminder has no usable date and was skipped');
+      }
+      return hasDate;
+    }),
+    habitHistory: validateItems<HabitDay>(
+      exportData.habitHistory,
+      habitDaySchema,
+      'habitHistory',
+      warnings
+    ),
+    conceptCards: validateItems<ConceptCard>(
+      exportData.conceptCards,
+      conceptCardSchema,
+      'conceptCards',
+      warnings
+    ).map(withSafeSourceUrl),
+    quickLinks: validateQuickLinks(exportData.quickLinks, warnings),
+    settings: validateSettings(exportData.settings, warnings),
   };
 
   return {
@@ -128,10 +174,6 @@ export function parseImportData(jsonString: string): ImportValidation {
     data: validatedData,
   };
 }
-
-/**
- * Validate goals array
- */
 
 /**
  * The last gate before an imported item reaches storage: the very schema the read path
@@ -167,6 +209,75 @@ function nonEmptyString(value: unknown): string | undefined {
     return undefined;
   }
   return value;
+}
+
+/** Absent is normal: exports made before a section existed do not carry it. */
+function validateItems<T>(
+  raw: unknown,
+  schema: { safeParse: (value: unknown) => { success: boolean } },
+  field: string,
+  warnings: string[]
+): T[] {
+  if (raw === undefined) {
+    return [];
+  }
+  if (!Array.isArray(raw)) {
+    warnings.push(`${field} is not a list and was skipped`);
+    return [];
+  }
+  return raw.filter((item, i) => accepts(schema, item, `${field}[${i}]`, warnings)) as T[];
+}
+
+/** These are rendered as links, and the file may not be one we wrote. */
+function withSafeSourceUrl<T extends { sourceUrl?: string }>(item: T): T {
+  if (item.sourceUrl === undefined || /^https?:\/\//i.test(item.sourceUrl)) {
+    return item;
+  }
+  const { sourceUrl: _unsafe, ...rest } = item;
+  return rest as T;
+}
+
+function validateQuickLinks(raw: unknown, warnings: string[]): QuickLink[] {
+  return validateItems<QuickLink>(raw, quickLinkSchema, 'quickLinks', warnings).flatMap((link) => {
+    const url = normalizeQuickLinkUrl(link.url);
+    if (url === null) {
+      warnings.push('A quick link has no usable web address and was skipped');
+      return [];
+    }
+    return [{ ...link, url }];
+  });
+}
+
+/** Field by field, so one value this build cannot use does not cost the others. */
+function validateSettings(raw: unknown, warnings: string[]): Partial<Settings> {
+  if (raw === undefined) {
+    return {};
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    warnings.push('settings could not be read and were skipped');
+    return {};
+  }
+  const kept: Record<string, unknown> = {};
+  let skipped = 0;
+  for (const [key, value] of Object.entries(raw)) {
+    if (DEVICE_LOCAL_SETTINGS_KEYS.includes(key)) {
+      continue;
+    }
+    const known = Object.hasOwn(settingsSchema.def.shape, key);
+    if (known && settingsSchema.def.shape[key as keyof Settings].safeParse(value).success) {
+      kept[key] = value;
+    } else {
+      skipped += 1;
+    }
+  }
+  if (skipped > 0) {
+    warnings.push(
+      skipped === 1
+        ? '1 setting was not recognised and was skipped'
+        : `${skipped} settings were not recognised and were skipped`
+    );
+  }
+  return kept as Partial<Settings>;
 }
 
 function validateGoals(goals: unknown[], warnings: string[]): Goal[] {
@@ -252,7 +363,7 @@ function validateQuotes(quotes: unknown[], warnings: string[]): Quote[] {
       refiled += 1;
     }
 
-    const candidate: Quote = {
+    const candidate: Quote = withSafeSourceUrl({
       id: quote.id,
       text: quote.text,
       author: nonEmptyString(quote.author) ?? 'Unknown',
@@ -265,13 +376,14 @@ function validateQuotes(quotes: unknown[], warnings: string[]): Quote[] {
       viewCount: typeof quote.viewCount === 'number' ? quote.viewCount : 0,
       ...(typeof quote.lastViewed === 'string' ? { lastViewed: quote.lastViewed } : {}),
       ...(typeof quote.source === 'string' ? { source: quote.source } : {}),
+      ...(typeof quote.sourceUrl === 'string' ? { sourceUrl: quote.sourceUrl } : {}),
       ...(typeof quote.notes === 'string' ? { notes: quote.notes } : {}),
       // The twelfth field, and the only one this literal used to omit — so re-importing a
       // backup silently stripped every quote's collection membership.
       ...(Array.isArray(quote.collectionIds)
         ? { collectionIds: quote.collectionIds.filter((id) => typeof id === 'string') }
         : {}),
-    };
+    });
 
     if (!accepts(quoteSchema, candidate, `quotes[${i}]`, warnings)) {
       continue;

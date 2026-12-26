@@ -43,7 +43,9 @@ export const ExportControls: React.FC<ExportControlsProps> = ({
           <FileJson className="w-6 h-6 text-primary-600" />
           <div className="text-left">
             <div className="font-semibold text-primary">Complete Export</div>
-            <div className="text-xs text-secondary">All data including quotes</div>
+            <div className="text-xs text-secondary">
+              Goals, quotes, reminders, concepts, quick links and settings
+            </div>
           </div>
         </button>
 
