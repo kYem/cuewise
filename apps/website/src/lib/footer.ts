@@ -18,6 +18,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
       { label: 'Features', href: '/features/' },
       { label: 'To-do list', href: '/features/to-do-list/' },
       { label: 'Integrations', href: '/integrations/' },
+      { label: 'For students', href: '/for-students/' },
       { label: 'Security', href: '/#private' },
       { label: 'Get the extension', href: SITE.storeUrl, external: true },
     ],
@@ -36,6 +37,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     heading: 'Resources',
     links: [
+      { label: "What's new", href: '/whats-new/' },
       { label: 'Blog', href: '/blog/' },
       { label: 'Support & FAQ', href: '/support/' },
       { label: 'Request a feature', href: '/feedback/' },

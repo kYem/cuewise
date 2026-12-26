@@ -1,0 +1,98 @@
+---
+import Closing from '../components/home/Closing.astro';
+import HeroPhoto from '../components/home/HeroPhoto.astro';
+import ChromeIcon from '../components/versus/ChromeIcon.astro';
+import Faq from '../components/versus/Faq.astro';
+import Base from '../layouts/Base.astro';
+import clips from '../lib/clips.json';
+import { DESKTOP_NOTE, HERO, HERO_FACTS } from '../lib/home-content';
+import { shotImage } from '../lib/shot-image';
+import { storeLink } from '../lib/site';
+import { STUDENTS, STUDY_MOMENTS } from '../lib/students';
+import '../styles/day.css';
+import '../styles/versus.css';
+
+const poster = await shotImage('students/session', 1600);
+---
+
+<Base title={STUDENTS.title} description={STUDENTS.summary} world="day">
+  <main>
+    <header class="hero vs-film">
+      <HeroPhoto />
+      <div class="vs-film-wrap">
+        <h1 class="vs-film-title">{STUDENTS.headline}</h1>
+        <div class="vs-film-stage" data-session>
+          <div class="vs-film-frame session-frame">
+            <video src={clips['student-session']} poster={poster.src} autoplay muted loop playsinline preload="auto" width="1600" height="900" aria-label={STUDENTS.clipLabel}></video>
+            <button type="button" class="vs-film-playback" aria-label="Pause clip" data-playback>
+              <svg class="pause" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="6" width="3.4" height="12" rx="1"/><rect x="13.6" y="6" width="3.4" height="12" rx="1"/></svg>
+              <svg class="play" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7z"/></svg>
+            </button>
+          </div>
+          <div class="vs-film-side">
+            <div class="vs-film-say">
+              {STUDY_MOMENTS.map((moment, index) => (
+                <p data-line data-on={index === 0 ? '' : undefined}>{moment.line}</p>
+              ))}
+            </div>
+            <div class="vs-film-beats" role="group" aria-label="Jump to a part of the session">
+              {STUDY_MOMENTS.map((moment, index) => (
+                <button type="button" data-at={moment.at} data-still={moment.still} aria-pressed={index === 0 ? 'true' : 'false'}>
+                  <span>{moment.label}</span>
+                  <small>{moment.part}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="vs-film-foot">
+          <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
+            <ChromeIcon />
+            {HERO.primaryCta}
+          </a>
+          <p class="vs-film-facts">{HERO_FACTS} · <a href="#setup">Set it up like this</a></p>
+          <p class="desktop-note">{DESKTOP_NOTE}</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="vs-stay" id="setup" aria-labelledby="setup-title">
+      <div class="home-wrap">
+        <h2 id="setup-title">Set it up like this.</h2>
+        <ol class="vs-stay-rows">
+          {STUDENTS.setup.map((step) => (
+            <li>
+              <strong>{step.title}</strong>
+              <span>{step.text}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="vs-stay-note">
+          <span>
+            <a class="text-link" href="/features/pomodoro/">Pomodoro timer</a>
+            <a class="text-link" href="/features/spaced-repetition/">Flashcards</a>
+            <a class="text-link" href="/integrations/google-calendar/">Google Calendar</a>
+          </span>
+        </p>
+      </div>
+    </section>
+
+    <Faq title="Before you install" faqs={[...STUDENTS.faqs]} />
+    <Closing />
+  </main>
+  <script src="/scripts/student-session.js" is:inline></script>
+</Base>
+
+<style>
+  .session-frame {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    background: #2a1d55;
+  }
+  .session-frame video {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

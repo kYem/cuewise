@@ -8,14 +8,13 @@
  *   pnpm demo:integration-clips [calendar|notion|notion-fuji|gmail]
  */
 
-import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { type BrowserContext, chromium, type Worker } from '@playwright/test';
-import { buildDemoSeed, dayKey } from '../public/scripts/demo-seed.js';
+import type { BrowserContext, Worker } from '@playwright/test';
+import { dayKey } from '../public/scripts/demo-seed.js';
 import {
   encodeClip,
   homeCrop,
@@ -25,6 +24,7 @@ import {
   publishHomePoster,
   startClip,
 } from './lib/clip.mts';
+import { buildExtension, CLOCK, launchExtension } from './lib/extension.mts';
 
 // Below the toolbar, so no button shows cut in half at the crop's edge.
 const CROP = { left: 450, top: 160 };
@@ -34,8 +34,6 @@ const FUJI_CROP = { left: 260, top: 160 };
 const FUJI_VIEW = { zoom: 1.15, focus: { x: 600, y: 400 } };
 const FUJI_PHOTO =
   'https://images.unsplash.com/photo-1525635569544-610f9540664a?w=1920&h=1080&fit=crop&auto=format';
-// A fixed morning, so the sample day reads like a working day whenever this runs.
-const CLOCK = new Date('2026-12-08T10:20:00');
 const HOUR_MS = 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const GMAIL_ADDRESS = 'you@gmail.com';
@@ -203,40 +201,8 @@ async function routeGmail(context: BrowserContext, mail: () => GmailMail[]) {
   });
 }
 
-async function launch(
-  extensionDir: string,
-  seed: Record<string, unknown>,
-  route = '',
-  prepare?: (context: BrowserContext, worker: Worker) => Promise<void>
-) {
-  const context = await chromium.launchPersistentContext('', {
-    channel: 'chromium',
-    headless: true,
-    viewport: { width: 1440, height: 810 },
-    deviceScaleFactor: 2,
-    args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
-  });
-  await context.clock.install({ time: CLOCK });
-  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-  await prepare?.(context, worker);
-  await worker.evaluate((entries) => chrome.storage.local.set(entries), {
-    ...buildDemoSeed(CLOCK),
-    // The extension keeps the timer as a JSON string, unlike the web demo the seed is built for.
-    pomodoroState: JSON.stringify({
-      state: { status: 'idle', sessionType: 'work', timeRemaining: 1500, totalTime: 1500 },
-      version: 0,
-    }),
-    // Frames are captured slower than real time, so an auto-rotating quote would flicker.
-    'settings.quoteChangeInterval': 0,
-    ...seed,
-  });
-  const page = await context.newPage();
-  await page.goto(`chrome-extension://${new URL(worker.url()).host}/index.html${route}`);
-  return { context, page, worker };
-}
-
 async function calendarClip(extensionDir: string) {
-  const { context, page } = await launch(
+  const { context, page } = await launchExtension(
     extensionDir,
     {
       calendar: { connected: true, events: sampleEvents(CLOCK), lastSync: CLOCK.toISOString() },
@@ -286,7 +252,7 @@ interface NotionShot {
 
 async function recordNotion(extensionDir: string, { name, crop, poster, seed, view }: NotionShot) {
   notionItems = sampleNotionItems();
-  const { context, page } = await launch(extensionDir, {
+  const { context, page } = await launchExtension(extensionDir, {
     syncSession: 'demo',
     // The page reads the sign-in from the status the worker's engine would have written.
     'cuewise.sync.status': 'active',
@@ -359,7 +325,7 @@ async function notionFujiClip(extensionDir: string) {
 
 async function gmailClip(extensionDir: string) {
   let mail = sampleGmail();
-  const { context, page, worker } = await launch(
+  const { context, page, worker } = await launchExtension(
     extensionDir,
     {
       gmailInbox: { email: GMAIL_ADDRESS, needsReconnect: false },
@@ -418,22 +384,6 @@ async function gmailClip(extensionDir: string) {
     clip.cleanup();
     await context.close();
   }
-}
-
-function buildExtension(outDir: string, env: Record<string, string>) {
-  execFileSync(
-    'pnpm',
-    [
-      '--filter',
-      '@cuewise/browser-extension',
-      'build',
-      '--mode',
-      'development',
-      '--outDir',
-      outDir,
-    ],
-    { stdio: 'inherit', env: { ...process.env, ...env } }
-  );
 }
 
 const CLIPS = {
