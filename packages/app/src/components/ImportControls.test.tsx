@@ -44,7 +44,7 @@ describe('ImportControls', () => {
 
     render(<ImportControls {...props} />);
 
-    expect(screen.getByRole('heading', { name: /^Backup from / })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Backup from .*2026/ })).toBeInTheDocument();
     expect(screen.getByText(/Made with Cuewise 1\.0\.0/)).toBeInTheDocument();
   });
 
@@ -170,6 +170,16 @@ describe('ImportControls', () => {
     render(<ImportControls {...props} />);
 
     expect(screen.getByText('Importing...')).toBeInTheDocument();
+  });
+
+  it('locks the section choices while importing', () => {
+    const props = createDefaultProps();
+    props.importValidation = createValidImportValidation();
+    props.isImporting = true;
+
+    render(<ImportControls {...props} />);
+
+    expect(screen.getByRole('checkbox', { name: 'Goals 1' })).toBeDisabled();
   });
 
   it('should not show Import button when validation failed', () => {

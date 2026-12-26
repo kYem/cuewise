@@ -25,7 +25,7 @@ export function createValidImportValidation(
     data: {
       version: '1.0.0',
       formatVersion: 1,
-      exportDate: new Date().toISOString(),
+      exportDate: '2026-03-14T12:00:00.000Z',
       insights: null,
       analytics: null,
       goals: [

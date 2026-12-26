@@ -176,7 +176,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
             <div>
               <h3 className="text-lg font-semibold text-primary">Nothing to Restore</h3>
               <p className="mt-1 text-sm text-secondary">
-                This file is a Cuewise export, but it holds nothing to bring in.
+                We found nothing to bring in. Check that you chose a Cuewise complete export.
               </p>
             </div>
           )}
