@@ -504,6 +504,21 @@ describe('completeSession when something gets in the way', () => {
     expect(sounds.playCompletionSound).toHaveBeenCalledWith('none');
   });
 
+  it('keeps to the start sound in settings when the page has not loaded it yet', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({
+        ...defaultSettings,
+        pomodoroAutoStartBreaks: true,
+        pomodoroStartSound: 'none',
+      })
+    );
+    setupWorkSession({ startSound: 'gentle' });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(sounds.playStartSound).toHaveBeenCalledWith('none');
+  });
+
   it('says so when saving throws', async () => {
     vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
     setupWorkSession();

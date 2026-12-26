@@ -6,9 +6,8 @@ export interface Revisioned {
 }
 
 /**
- * JSON storage for a slice that several tabs write: a write based on an older revision than the
- * stored one is dropped. The lock spans tabs, so nothing lands between the check and the write, and
- * a read waits for the writes queued before it.
+ * JSON storage for a slice several tabs write: a write based on an older revision is dropped.
+ * One lock spans the tabs, so a read waits for the writes queued before it.
  */
 export function createRevisionedStorage<S extends Revisioned>(
   getStorage: () => StateStorage

@@ -188,12 +188,16 @@ export async function readSavedTimer(worker: Worker): Promise<{
 
 /** Rewrites the running timer as if it had started long enough ago to have `seconds` left. */
 export async function leaveSecondsOnTimer(worker: Worker, seconds: number): Promise<void> {
-  await worker.evaluate(async (left) => {
-    const saved = JSON.parse((await chrome.storage.local.get('pomodoroState')).pomodoroState);
-    saved.state.lastTickTime = Date.now() - (saved.state.timeRemaining - left) * 1000;
-    saved.state.revision += 1;
-    await chrome.storage.local.set({ pomodoroState: JSON.stringify(saved) });
-  }, seconds);
+  await worker.evaluate(
+    (left) =>
+      navigator.locks.request('cuewise:persist:pomodoroState', async () => {
+        const saved = JSON.parse((await chrome.storage.local.get('pomodoroState')).pomodoroState);
+        saved.state.lastTickTime = Date.now() - (saved.state.timeRemaining - left) * 1000;
+        saved.state.revision += 1;
+        await chrome.storage.local.set({ pomodoroState: JSON.stringify(saved) });
+      }),
+    seconds
+  );
 }
 
 export async function startTimerFromPage(session: ExtensionSession): Promise<Page> {
