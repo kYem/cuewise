@@ -321,12 +321,16 @@ export const InsightsPage: React.FC = () => {
           <div className="glass-panel grid gap-8 rounded-xl bg-surface p-6 shadow-lg sm:p-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
             <section aria-labelledby="backup-heading">
               <h2 id="backup-heading" className="text-2xl font-bold text-primary sm:text-3xl">
-                Back Up Everything
+                Back Up Your Cuewise
               </h2>
               <p className="mt-3 max-w-prose text-base text-secondary">
                 One file holds your goals, quotes, reminders, concept cards, quick links, focus
                 sessions and settings. Keep it somewhere safe, then restore it here or on a new
                 device.
+              </p>
+              <p className="mt-2 max-w-prose text-sm text-secondary">
+                Not included: an uploaded background, custom playlists, weather location and posture
+                history.
               </p>
               <ImportControls
                 importValidation={importValidation}
