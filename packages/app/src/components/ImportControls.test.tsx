@@ -28,14 +28,13 @@ describe('ImportControls', () => {
     expect(screen.getByLabelText('Choose a Different File')).toHaveAttribute('type', 'file');
   });
 
-  it('shows the action it is given beside the file picker', () => {
-    render(
-      <ImportControls {...createDefaultProps()}>
-        <button type="button">Complete Export</button>
-      </ImportControls>
-    );
+  it('exports everything when Complete Export is clicked', async () => {
+    const props = createDefaultProps();
+    render(<ImportControls {...props} />);
 
-    expect(screen.getByRole('button', { name: 'Complete Export' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Complete Export' }));
+
+    expect(props.onExportAll).toHaveBeenCalledTimes(1);
   });
 
   it('should show validation success when valid file is selected', () => {

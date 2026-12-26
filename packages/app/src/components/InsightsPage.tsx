@@ -11,7 +11,6 @@ import {
   Award,
   Calendar,
   Clock,
-  Download,
   Flag,
   Flame,
   PersonStanding,
@@ -23,7 +22,6 @@ import { useEffect, useState } from 'react';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useInsightsStore } from '../stores/insights-store';
 import { useSettingsStore } from '../stores/settings-store';
-import { primaryActionClass, secondaryActionClass } from './action-button-class';
 import { ConceptInsights } from './ConceptInsights';
 import { ExportControls } from './ExportControls';
 import { FocusHeatmap } from './FocusHeatmap';
@@ -338,16 +336,8 @@ export const InsightsPage: React.FC = () => {
                 onValidateFile={validateImportFile}
                 onExecuteImport={executeImport}
                 onClearValidation={clearImportValidation}
-              >
-                <button
-                  type="button"
-                  onClick={exportAllAsJSON}
-                  className={importValidation ? secondaryActionClass : primaryActionClass}
-                >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                  Complete Export
-                </button>
-              </ImportControls>
+                onExportAll={exportAllAsJSON}
+              />
             </section>
             <div className="border-t border-divider pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
               <ExportControls onExportJSON={exportAsJSON} onExportCSV={exportAsCSV} />

@@ -123,5 +123,6 @@ export function createDefaultProps() {
     onValidateFile: vi.fn(),
     onExecuteImport: vi.fn().mockResolvedValue(createSuccessfulImportResult()),
     onClearValidation: vi.fn(),
+    onExportAll: vi.fn(),
   };
 }

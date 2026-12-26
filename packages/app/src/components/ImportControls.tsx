@@ -7,10 +7,9 @@ import {
   type ImportValidation,
   logger,
 } from '@cuewise/shared';
-import { AlertCircle, AlertTriangle, Upload } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Download, Upload } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
-import { primaryActionClass, secondaryActionClass } from './action-button-class';
 
 // Per-item warnings survive aggregation (a skipped row names its index), so an unbounded list
 // would push the Import button off the bottom of the page on a large file.
@@ -37,14 +36,41 @@ interface ImportControlsProps {
   onValidateFile: (file: File) => Promise<ImportValidation>;
   onExecuteImport: (options: ImportOptions) => Promise<ImportResult>;
   onClearValidation: () => void;
-  children?: React.ReactNode;
+  onExportAll: () => void;
 }
 
-const checkboxClass = 'focus-ring mt-0.5 h-4 w-4 flex-shrink-0 rounded accent-primary-600';
+const actionBase =
+  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold transition-colors sm:w-auto';
+const primaryActionClass = `${actionBase} focus-ring bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50`;
+const secondaryActionClass = `${actionBase} focus-ring border border-border text-primary hover:bg-surface-variant`;
 
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
+const CheckRow: React.FC<{
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  count?: number;
+  hint?: string;
+  className?: string;
+}> = ({ label, checked, onChange, count, hint, className = '' }) => (
+  <label className={`flex cursor-pointer items-start gap-3 ${className}`}>
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="focus-ring mt-0.5 h-4 w-4 flex-shrink-0 rounded accent-primary-600"
+    />
+    <span className="text-sm text-primary">
+      {label}
+      {count !== undefined && (
+        <>
+          {' '}
+          <span className="ml-1 text-secondary tabular-nums">{count}</span>
+        </>
+      )}
+      {hint && <span className="mt-0.5 block text-xs text-secondary">{hint}</span>}
+    </span>
+  </label>
+);
 
 const FileNotice: React.FC<{
   tone: 'error' | 'warning';
@@ -76,7 +102,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
   onValidateFile,
   onExecuteImport,
   onClearValidation,
-  children,
+  onExportAll,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<ImportOptions>({
@@ -128,7 +154,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
 
   const data = importValidation?.data;
   const offered = data ? IMPORT_SECTIONS.filter((section) => countIn(data, section) > 0) : [];
-  const canImport = importValidation?.isValid === true && offered.length > 0;
+  const restorable = importValidation?.isValid && offered.length > 0 ? data : null;
   const warnings = importValidation?.warnings ?? [];
   const shownWarnings = warnings.slice(0, WARNING_PREVIEW_LIMIT);
   if (warnings.length > WARNING_PREVIEW_LIMIT) {
@@ -138,7 +164,14 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
   return (
     <div>
       <div className="mt-6 flex flex-wrap gap-3">
-        {children}
+        <button
+          type="button"
+          onClick={onExportAll}
+          className={importValidation ? secondaryActionClass : primaryActionClass}
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Complete Export
+        </button>
         <label
           className={`${secondaryActionClass} cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500`}
         >
@@ -156,23 +189,23 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
 
       {importValidation && (
         <div className="mt-8 space-y-6 border-t border-divider pt-6">
-          {canImport && data && (
+          {restorable && (
             <div>
               <h3 className="text-lg font-semibold text-primary">
                 Backup from{' '}
-                {new Date(data.exportDate).toLocaleDateString(undefined, {
+                {new Date(restorable.exportDate).toLocaleDateString(undefined, {
                   day: 'numeric',
                   month: 'long',
                   year: 'numeric',
                 })}
               </h3>
               <p className="mt-1 text-sm text-secondary">
-                Made with Cuewise {data.version}. Choose what to bring in.
+                Made with Cuewise {restorable.version}. Choose what to bring in.
               </p>
             </div>
           )}
 
-          {importValidation.isValid && !canImport && (
+          {importValidation.isValid && !restorable && (
             <div>
               <h3 className="text-lg font-semibold text-primary">Nothing to Restore</h3>
               <p className="mt-1 text-sm text-secondary">
@@ -192,66 +225,44 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
           {warnings.length > 0 && (
             <FileNotice
               tone="warning"
-              title={plural(warnings.length, 'warning')}
+              title={`${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'}`}
               lines={shownWarnings}
             />
           )}
 
-          {canImport && data && (
+          {restorable && (
             <fieldset disabled={isImporting}>
               <legend className="sr-only">What to restore</legend>
               <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
                 {offered.map((section) => (
-                  <label key={section} className="flex cursor-pointer items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={options.sections[section]}
-                      onChange={(e) =>
-                        setOptions({
-                          ...options,
-                          sections: { ...options.sections, [section]: e.target.checked },
-                        })
-                      }
-                      className={checkboxClass}
-                    />
-                    <span className="text-sm text-primary">
-                      {SECTION_LABELS[section]}
-                      {section !== 'settings' && (
-                        <>
-                          {' '}
-                          <span className="ml-1 text-secondary tabular-nums">
-                            {countIn(data, section)}
-                          </span>
-                        </>
-                      )}
-                      {section === 'settings' && (
-                        <span className="mt-0.5 block text-xs text-secondary">
-                          Replaces your current settings. A note you already have is kept.
-                        </span>
-                      )}
-                    </span>
-                  </label>
+                  <CheckRow
+                    key={section}
+                    label={SECTION_LABELS[section]}
+                    checked={options.sections[section]}
+                    onChange={(checked) =>
+                      setOptions({
+                        ...options,
+                        sections: { ...options.sections, [section]: checked },
+                      })
+                    }
+                    {...(section === 'settings'
+                      ? { hint: 'Replaces your current settings. A note you already have is kept.' }
+                      : { count: countIn(restorable, section) })}
+                  />
                 ))}
               </div>
-              <label className="mt-5 flex cursor-pointer items-start gap-3 border-t border-divider pt-5">
-                <input
-                  type="checkbox"
-                  checked={options.skipDuplicates}
-                  onChange={(e) => setOptions({ ...options, skipDuplicates: e.target.checked })}
-                  className={checkboxClass}
-                />
-                <span className="text-sm text-primary">
-                  Skip duplicates (recommended)
-                  <span className="mt-0.5 block text-xs text-secondary">
-                    Items you already have are left as they are.
-                  </span>
-                </span>
-              </label>
+              <CheckRow
+                label="Skip duplicates (recommended)"
+                checked={options.skipDuplicates}
+                onChange={(skipDuplicates) => setOptions({ ...options, skipDuplicates })}
+                hint="Items you already have are left as they are."
+                className="mt-5 border-t border-divider pt-5"
+              />
             </fieldset>
           )}
 
           <div className="flex flex-wrap gap-3">
-            {canImport && (
+            {restorable && (
               <button
                 type="button"
                 onClick={handleImport}
