@@ -2,7 +2,7 @@ import { configurePlatform, getStorage, type KeyValueStore } from '@cuewise/shar
 import { getPomodoroSessionsRaw, setPomodoroSessionsRaw } from '@cuewise/storage';
 import { pomodoroFactory } from '@cuewise/test-utils/factories';
 import { installLockManagerMock } from '@cuewise/test-utils/mocks';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock(
@@ -55,6 +55,28 @@ describe('App pomodoro countdown', () => {
     await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 500));
 
     expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it.each(['', 'pomodoro'])('shows the time counting down on page "%s"', async (page) => {
+    window.location.hash = page;
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+
+    expect(screen.getAllByText('24:55').length).toBeGreaterThan(0);
+  });
+
+  it('celebrates a work session that ends while the page is open', async () => {
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    const { totalTime } = usePomodoroStore.getState();
+
+    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 100));
+
+    expect(useCelebrationStore.getState().active).not.toBeNull();
   });
 
   it('saves nothing while the timer counts down', async () => {

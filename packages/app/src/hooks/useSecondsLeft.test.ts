@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { savedTimer, TICKED_AT } from '../stores/__fixtures__/pomodoro-timer.fixtures';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSecondsLeft } from './useSecondsLeft';
@@ -35,6 +35,16 @@ describe('useSecondsLeft', () => {
     });
 
     expect(result.current).toBe(99);
+  });
+
+  it('counts on the window it is shown in', () => {
+    usePomodoroStore.setState(savedTimer({ timeRemaining: 100 }));
+    const shownIn = { setTimeout: vi.fn(() => 1), clearTimeout: vi.fn() } as never;
+    const { setTimeout } = shownIn as { setTimeout: Mock };
+
+    renderHook(() => useSecondsLeft(shownIn));
+
+    expect(setTimeout).toHaveBeenCalledWith(expect.any(Function), 1000);
   });
 
   it('holds a paused timer still', () => {

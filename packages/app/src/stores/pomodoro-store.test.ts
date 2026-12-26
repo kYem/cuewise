@@ -493,7 +493,16 @@ describe('completeSession when something gets in the way', () => {
     expect(storage.addPomodoroSession).not.toHaveBeenCalled();
   });
 
-  it('pauses at zero when saving throws, so resuming tries again', async () => {
+  it('says so when saving throws', async () => {
+    vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
+    setupWorkSession();
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses at zero when saving throws', async () => {
     vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
     setupWorkSession({ timeRemaining: 3, lastTickTime: Date.now() - 5000 });
 

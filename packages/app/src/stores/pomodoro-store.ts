@@ -640,8 +640,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
  * Rehydrates on a storage change reported through the KeyValueStore port, which `chromeLocalStorage`
  * only reaches on the extension backend — see the note there.
  *
- * Mounted once, in App, alongside usePomodoroLeader: a tab that counts down has to hear a pause
- * made in another tab, or it writes its running state back over it.
+ * Mounted once, in App, alongside usePomodoroLeader, so every page shows a pause made in another tab.
  */
 export function usePomodoroStorageSync() {
   useEffect(() => {
