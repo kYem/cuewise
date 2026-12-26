@@ -109,6 +109,14 @@ function revised(changes: Partial<PomodoroStore>) {
   return (state: PomodoroStore) => ({ ...changes, revision: state.revision + 1 });
 }
 
+/** A storage change that arrives mid-read starts a newer read, and zustand then drops this one. */
+async function catchUpWithOtherTabs(): Promise<void> {
+  await usePomodoroStore.persist.rehydrate();
+  if (!usePomodoroStore.persist.hasHydrated()) {
+    await usePomodoroStore.persist.rehydrate();
+  }
+}
+
 export const usePomodoroStore = create<PomodoroStore>()(
   persist(
     (set, get) => ({
@@ -325,7 +333,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
       completeSession: async (options) => {
         const isRecovery = options?.isRecovery === true;
-        await usePomodoroStore.persist.rehydrate();
+        await catchUpWithOtherTabs();
         const {
           status,
           currentSessionId,
@@ -408,7 +416,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           return;
         }
 
-        await usePomodoroStore.persist.rehydrate();
+        await catchUpWithOtherTabs();
 
         // Only on a save that landed: a session held in memory alone shows in the heatmap and is
         // gone on the next reload, which reads the history back from storage.
@@ -596,6 +604,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
     {
       name: STORAGE_KEYS.POMODORO_STATE,
       storage: createRevisionedStorage(() => chromeLocalStorage),
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<PomodoroStore> | undefined;
+        const outdated = saved?.revision !== undefined && saved.revision < current.revision;
+        return outdated ? current : { ...current, ...saved };
+      },
       partialize: (state) => ({
         // Only persist state data, not functions or loading/error states
         status: state.status,
