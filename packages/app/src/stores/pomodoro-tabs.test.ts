@@ -2,7 +2,7 @@ import { getPomodoroSessions } from '@cuewise/storage';
 import { installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPomodoroTab, type PomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
-import { persistTimer, savedTimer, TICKED_AT } from './__fixtures__/pomodoro-timer.fixtures';
+import { persistTimer, STARTED_AT, savedTimer } from './__fixtures__/pomodoro-timer.fixtures';
 
 const SESSION_MS = 25 * 60 * 1000;
 
@@ -12,12 +12,12 @@ describe('a tab that has not heard about a change in another tab', () => {
   let removeLockManager: () => void;
 
   beforeEach(async () => {
-    vi.useFakeTimers({ now: TICKED_AT });
+    vi.useFakeTimers({ now: STARTED_AT });
     removeLockManager = installLockManagerMock();
     await persistTimer(savedTimer({ currentSessionId: 'session-1', totalTime: 25 * 60 }));
     outdated = await openPomodoroTab();
     other = await openPomodoroTab();
-    vi.setSystemTime(TICKED_AT + 1_000);
+    vi.setSystemTime(STARTED_AT + 1_000);
   });
 
   afterEach(() => {
@@ -62,7 +62,7 @@ describe('a tab that has not heard about a change in another tab', () => {
 
   describe('when the time is up', () => {
     beforeEach(() => {
-      vi.setSystemTime(TICKED_AT + SESSION_MS);
+      vi.setSystemTime(STARTED_AT + SESSION_MS);
     });
 
     it('leaves the timer paused', async () => {
@@ -124,8 +124,18 @@ describe('a tab that has not heard about a change in another tab', () => {
     expect(await getPomodoroSessions()).toHaveLength(1);
   });
 
+  it('takes no time off for a pause', async () => {
+    other.getState().pause();
+    vi.setSystemTime(STARTED_AT + 600_000);
+    other.getState().resume();
+    vi.setSystemTime(STARTED_AT + 610_000);
+    other.getState().pause();
+
+    expect((await readSavedState()).timeRemaining).toBe(25 * 60 - 11);
+  });
+
   it('pauses with the time that is really left', async () => {
-    vi.setSystemTime(TICKED_AT + 90_000);
+    vi.setSystemTime(STARTED_AT + 90_000);
     other.getState().pause();
 
     expect((await readSavedState()).timeRemaining).toBe(25 * 60 - 90);

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
-import { savedTimer, TICKED_AT } from '../stores/__fixtures__/pomodoro-timer.fixtures';
+import { STARTED_AT, savedTimer } from '../stores/__fixtures__/pomodoro-timer.fixtures';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { useSecondsLeft } from './useSecondsLeft';
 
 describe('useSecondsLeft', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ now: TICKED_AT });
+    vi.useFakeTimers({ now: STARTED_AT });
   });
 
   afterEach(() => {
@@ -25,9 +25,23 @@ describe('useSecondsLeft', () => {
     expect(result.current).toBe(97);
   });
 
+  it('keeps counting after the first second', () => {
+    usePomodoroStore.setState(savedTimer({ timeRemaining: 100 }));
+    const { result } = renderHook(() => useSecondsLeft());
+
+    const shown = [1, 2, 3].map(() => {
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      return result.current;
+    });
+
+    expect(shown).toEqual([99, 98, 97]);
+  });
+
   it('turns over with the timer, not with the moment the page opened', () => {
     usePomodoroStore.setState(savedTimer({ timeRemaining: 100 }));
-    vi.setSystemTime(TICKED_AT + 700);
+    vi.setSystemTime(STARTED_AT + 700);
     const { result } = renderHook(() => useSecondsLeft());
 
     act(() => {

@@ -649,7 +649,7 @@ export function usePomodoroStorageSync() {
     if (store === null) {
       return;
     }
-    // Rehydrate only: completeSession() here double-completes with the leader and skips breaks.
+    // Rehydrate only: completeSession() here would run outside the leader's lock and could finish twice.
     const unsubscribe = safeSubscribe(store, 'the pomodoro timer', (keys, area) => {
       if (area !== 'local' || !keys.includes(STORAGE_KEYS.POMODORO_STATE)) {
         return;

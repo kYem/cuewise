@@ -57,6 +57,33 @@ describe('App pomodoro countdown', () => {
     expect(usePomodoroStore.getState().sessionType).toBe('break');
   });
 
+  it('finishes the moment the time is up, not at the next check', async () => {
+    usePomodoroStore.setState({
+      status: 'running',
+      currentSessionId: 'session-1',
+      timeRemaining: 10,
+      totalTime: 25 * 60,
+      lastTickTime: Date.now() - 500,
+    });
+    render(<App />);
+
+    await act(() => vi.advanceTimersByTimeAsync(9_600));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it('finishes a timer that ran out while the computer slept', async () => {
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+    await act(() => vi.advanceTimersByTimeAsync(1_100));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
   it.each(['', 'pomodoro'])('shows the time counting down on page "%s"', async (page) => {
     window.location.hash = page;
     render(<App />);
