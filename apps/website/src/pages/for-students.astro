@@ -1,0 +1,383 @@
+---
+import Closing from '../components/home/Closing.astro';
+import HeroPhoto from '../components/home/HeroPhoto.astro';
+import ChromeIcon from '../components/versus/ChromeIcon.astro';
+import Faq from '../components/versus/Faq.astro';
+import Base from '../layouts/Base.astro';
+import { DESKTOP_NOTE, HERO, HERO_FACTS } from '../lib/home-content';
+import { shotImage } from '../lib/shot-image';
+import { storeLink } from '../lib/site';
+import { PLACES, SCENES, STUDENTS } from '../lib/students';
+import '../styles/day.css';
+import '../styles/versus.css';
+
+const photos = await Promise.all(
+  (['forest', 'ocean'] as const).map(async (key) => ({
+    key,
+    wide: await shotImage(`students/${key}`, 2400),
+    small: await shotImage(`students/${key}`, 1100),
+  }))
+);
+const timer = await shotImage('students/timer', 1280);
+const scenes = await Promise.all(
+  SCENES.map(async (scene) => ({
+    ...scene,
+    wide: await shotImage(scene.shot, 2880),
+    laptop: await shotImage(scene.shot, 1600),
+    phone: await shotImage(scene.phoneShot, 1040),
+  }))
+);
+---
+
+<Base title={STUDENTS.title} description={STUDENTS.summary} world="day">
+  <main>
+    <header class="hero place" data-study-place>
+      <HeroPhoto />
+      {photos.map(({ key, wide, small }) => (
+        <img class="place-photo" alt="" data-photo={key} data-src={wide.src} data-srcset={`${small.src} 1100w, ${wide.src} 2400w`} sizes="100vw" />
+      ))}
+      <div class="place-say">
+        <h1>{STUDENTS.headline}</h1>
+        <p>{STUDENTS.lede}</p>
+      </div>
+      <div class="place-stage" data-stage>
+        <img src={timer.src} alt={STUDENTS.timerAlt} width="640" height="360" />
+      </div>
+      <div class="place-dock">
+        <div class="place-controls">
+          <div class="place-chips" role="group" aria-label="Choose a view">
+            {PLACES.map((place, index) => (
+              <button type="button" data-place={place.key} data-place-sound={place.sound} data-place-sound-label={place.soundLabel} aria-pressed={index === 0 ? 'true' : 'false'}>{place.label}</button>
+            ))}
+          </div>
+          <button type="button" class="place-toggle" data-sound aria-pressed="false" aria-label="Ambient sound">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="wave" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="mute" d="m16 9.5 5 5m0-5-5 5"/></svg>
+            <span>{PLACES[0].soundLabel}</span>
+          </button>
+          <button type="button" class="place-toggle" data-timer aria-pressed="false" hidden><span>Start timer</span></button>
+        </div>
+        <div class="place-get">
+          <p class="place-facts">{HERO_FACTS}</p>
+          <p class="desktop-note">{DESKTOP_NOTE}</p>
+          <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
+            <ChromeIcon />
+            {HERO.primaryCta}
+          </a>
+          <button type="button" class="btn btn-light btn-lg" data-copy>Copy the link for your laptop</button>
+        </div>
+      </div>
+    </header>
+
+    <p class="place-statement">{STUDENTS.statement}</p>
+
+    {scenes.map((scene) => (
+      <section class="scene">
+        <picture>
+          <source media="(max-width: 760px)" srcset={scene.phone.src} />
+          <img src={scene.laptop.src} srcset={`${scene.laptop.src} 1600w, ${scene.wide.src} 2880w`} sizes="100vw" alt={scene.alt} width="2880" height="1620" loading="lazy" decoding="async" />
+        </picture>
+        <div class="scene-say">
+          <h2>{scene.title}</h2>
+          <div class="scene-text">
+            <p>{scene.text} <a href={scene.link.href}>{scene.link.label}</a></p>
+            <a class="scene-credit" href={scene.credit.href} target="_blank" rel="noopener noreferrer">Photo by {scene.credit.by} on Unsplash</a>
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <Faq title="Before you sit down" faqs={[...STUDENTS.faqs]} />
+    <Closing title={STUDENTS.closing} />
+  </main>
+  <script>
+    import '../client/study-place';
+  </script>
+</Base>
+
+<style>
+  :global([data-world="day"]) .place {
+    height: 100svh;
+    min-height: 640px;
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .place :global(.hero-photo),
+  .place-photo,
+  .place-stage {
+    position: absolute;
+    inset: 0;
+  }
+  .place :global(.hero-photo::after) {
+    content: none;
+  }
+  .place-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 900ms ease;
+  }
+  .place-photo[data-on] {
+    opacity: 1;
+  }
+  .place-stage {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(
+      180deg,
+      rgba(var(--scrim), 0.72) 0%,
+      rgba(var(--scrim), 0.5) 30%,
+      rgba(0, 0, 0, 0.38) 60%,
+      rgba(var(--scrim), 0.84) 100%
+    );
+  }
+  .place-stage img {
+    max-width: 100%;
+    height: auto;
+  }
+  .place-stage :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    visibility: hidden;
+  }
+  .place-stage[data-live] :global(iframe) {
+    visibility: visible;
+  }
+  .place-stage[data-live] img {
+    visibility: hidden;
+  }
+  .place-say {
+    position: relative;
+    z-index: 1;
+    padding: clamp(92px, 12.5svh, 124px) 24px 0;
+    text-shadow: 0 2px 24px rgba(0, 20, 50, 0.3);
+  }
+  .place-say h1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(34px, min(4.6vw, 7.4svh), 70px);
+    line-height: 1.05;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .place-say p {
+    max-width: 56ch;
+    margin: 16px auto 0;
+    font-size: 17px;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .place-dock {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px 24px;
+    padding: 0 clamp(20px, 4vw, 56px) 28px;
+  }
+  .place-controls,
+  .place-chips,
+  .place-get {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .place-chips {
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(8, 16, 32, 0.42);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .place-dock button:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: 500 15px/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background 180ms,
+      color 180ms;
+  }
+  .place-dock button.place-toggle {
+    min-height: 52px;
+    background: rgba(8, 16, 32, 0.42);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .place-dock button:not(.btn):hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .place-dock .place-chips button[aria-pressed="true"],
+  .place-dock button[data-sound][aria-pressed="true"] {
+    background: #fff;
+    color: var(--ink);
+  }
+  .place-dock button[hidden],
+  .place-toggle[aria-pressed="false"] .wave,
+  .place-toggle[aria-pressed="true"] .mute {
+    display: none;
+  }
+  .place-toggle svg {
+    width: 19px;
+  }
+  .place-get {
+    gap: 18px;
+  }
+  .place-facts {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  [data-copy] {
+    display: none;
+  }
+
+  .place-statement {
+    margin: 0 auto;
+    padding: clamp(80px, 11vw, 160px) 24px;
+    max-width: min(1000px, 100%);
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(28px, 3.9vw, 54px);
+    line-height: 1.14;
+    letter-spacing: -0.012em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .scene {
+    position: relative;
+    color: #fff;
+    background: #0b1424;
+  }
+  .scene img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .scene-say {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-content: space-between;
+    align-items: end;
+    column-gap: 30%;
+    padding: 160px clamp(20px, 4vw, 56px) clamp(24px, 3.4vw, 52px);
+    background: linear-gradient(
+      180deg,
+      rgba(var(--scrim), 0),
+      rgba(var(--scrim), 0.56) 45%,
+      rgba(var(--scrim), 0.92)
+    );
+  }
+  :global([data-world="day"]) .scene h2 {
+    max-width: 13ch;
+    font-size: clamp(34px, 4.2vw, 62px);
+    line-height: 1.03;
+    color: #fff;
+  }
+  .scene-text {
+    justify-self: end;
+  }
+  .scene p {
+    max-width: 36ch;
+    font-size: clamp(16px, 1.25vw, 19px);
+    line-height: 1.5;
+  }
+  .scene a {
+    color: #fff;
+    white-space: nowrap;
+    text-underline-offset: 4px;
+  }
+  .scene .scene-credit {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .scene .scene-credit:hover {
+    text-decoration: underline;
+  }
+  .scene :focus-visible {
+    outline-color: #fff;
+  }
+
+  @media (max-width: 1180px) {
+    .place-facts {
+      display: none;
+    }
+  }
+  @media (max-width: 900px) {
+    .place-dock {
+      flex-direction: column;
+      align-items: stretch;
+      padding-bottom: 22px;
+    }
+    .place-controls {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .place-get {
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+  @media (max-width: 1000px) {
+    .scene-say {
+      position: static;
+      display: block;
+      padding: 28px 24px 56px;
+      background: none;
+    }
+    .scene p {
+      margin-top: 14px;
+    }
+  }
+  @media (max-width: 760px) {
+    :global([data-world="day"]) .place {
+      min-height: 700px;
+    }
+    .place-say p {
+      font-size: 16px;
+    }
+    .place-stage img {
+      width: 100%;
+      height: 360px;
+      object-fit: cover;
+    }
+    .place-controls {
+      gap: 6px;
+    }
+    .place-dock button:not(.btn) {
+      padding: 0 11px;
+    }
+  }
+  @media (pointer: coarse) and (max-width: 1000px) {
+    .place-get a {
+      display: none;
+    }
+    [data-copy] {
+      display: inline-flex;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .place-photo {
+      transition: none;
+    }
+  }
+</style>

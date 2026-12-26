@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { FEATURES } from '../lib/features';
 import { INTEGRATIONS } from '../lib/integrations';
 import { SITE } from '../lib/site';
+import { STUDENTS } from '../lib/students';
 
 const link = (path: string, name: string, note: string) =>
   `- [${name}](${SITE.url}${path}): ${note}`;
@@ -16,6 +17,8 @@ const body = [
   '## Product',
   '',
   link('/', 'Home', 'Features and a live demo of the released extension'),
+  link('/for-students/', 'For students', STUDENTS.summary),
+  link('/whats-new/', "What's new", 'Every release, in plain language'),
   link(
     '/support/',
     'Support & FAQ',

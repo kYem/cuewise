@@ -1,0 +1,24 @@
+---
+import { getImage } from 'astro:assets';
+import mountains from '../../assets/photos/kluane-mountains.jpg';
+import { blurPreview } from '../../lib/blur-preview';
+import { HERO_PHOTO } from '../../lib/home-content';
+
+const photo = await getImage({ src: mountains, format: 'webp', width: 2400, quality: 78 });
+const photoWide = await getImage({
+  src: mountains,
+  format: 'avif',
+  widths: [1600, 2400],
+  quality: 50,
+});
+const photoSmall = await getImage({ src: mountains, format: 'webp', width: 1100, quality: 74 });
+const photoSmallAvif = await getImage({ src: mountains, format: 'avif', width: 1100, quality: 50 });
+const photoPreview = await blurPreview('photos/kluane-mountains.jpg');
+---
+
+<picture class="hero-photo" style={{ backgroundImage: photoPreview }}>
+  <source media="(max-width: 700px)" type="image/avif" srcset={photoSmallAvif.src} />
+  <source media="(max-width: 700px)" srcset={photoSmall.src} />
+  <source type="image/avif" srcset={photoWide.srcSet.attribute} sizes="100vw" />
+  <img src={photo.src} alt={HERO_PHOTO.alt} width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
+</picture>

@@ -2,6 +2,7 @@ import { DEMO_PHOTOS } from '../public/scripts/demo-seed.js';
 import type { StepKey } from '../src/lib/home-content';
 import { STAGE_NOTES } from '../src/lib/home-content';
 import { SITE } from '../src/lib/site';
+import { STUDENTS } from '../src/lib/students';
 import {
   collectDemoWarnings,
   type DemoSites,
@@ -212,4 +213,36 @@ test('stays on screenshots when storage is blocked', async ({ page }) => {
   await expect
     .poll(() => warnings)
     .toContainEqual(expect.stringContaining('could not write the sample data'));
+});
+
+test('the students page counts down in the released extension', async ({ page }) => {
+  const requested = new Set<string>();
+  page.on('request', (request) => requested.add(new URL(request.url()).hostname));
+  await page.goto(`${WITH_DEMO}${STUDENTS.path}`);
+
+  const timer = page.locator('[data-stage] iframe').contentFrame().locator('[role="dialog"]');
+
+  await expect(timer).toContainText(/24:5\d/, STEP_TIMEOUT);
+  expect(requested).not.toContain('images.unsplash.com');
+});
+
+test('the students page can pause its timer', async ({ page }) => {
+  await page.goto(`${WITH_DEMO}${STUDENTS.path}`);
+
+  await page.getByRole('button', { name: 'Pause timer' }).click(STEP_TIMEOUT);
+
+  await expect(page.getByRole('button', { name: 'Start timer' })).toBeVisible();
+});
+
+test('the students page waits for visitors who prefer less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`${WITH_DEMO}${STUDENTS.path}`);
+
+  await expect(page.getByRole('button', { name: 'Start timer' })).toBeVisible(STEP_TIMEOUT);
+});
+
+test('the students page keeps its picture of the timer without the demo', async ({ page }) => {
+  await page.goto(`${WITHOUT_DEMO}${STUDENTS.path}`);
+
+  await expect(page.getByRole('img', { name: STUDENTS.timerAlt })).toBeVisible();
 });
