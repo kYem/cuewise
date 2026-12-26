@@ -25,7 +25,7 @@ export function createValidImportValidation(
     data: {
       version: '1.0.0',
       formatVersion: 1,
-      exportDate: new Date().toISOString(),
+      exportDate: '2026-03-14T12:00:00.000Z',
       insights: null,
       analytics: null,
       goals: [
@@ -74,6 +74,10 @@ export function createSettingsOnlyValidation(): ImportValidation {
   return createStoreImportValidation({ settings: { theme: 'dark' } });
 }
 
+export function createEmptyImportValidation(): ImportValidation {
+  return createStoreImportValidation();
+}
+
 /**
  * Creates an invalid ImportValidation object for testing
  */
@@ -119,5 +123,6 @@ export function createDefaultProps() {
     onValidateFile: vi.fn(),
     onExecuteImport: vi.fn().mockResolvedValue(createSuccessfulImportResult()),
     onClearValidation: vi.fn(),
+    onExportAll: vi.fn(),
   };
 }

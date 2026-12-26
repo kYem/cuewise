@@ -52,6 +52,7 @@ function setup({
   postureSummary = null,
   habitReminders = [],
 }: SetupOptions = {}) {
+  const exportActions = { exportAsJSON: vi.fn(), exportAsCSV: vi.fn(), exportAllAsJSON: vi.fn() };
   vi.mocked(useInsightsStore).mockReturnValue({
     insights: makeInsights(),
     analytics: null,
@@ -60,9 +61,7 @@ function setup({
     habitHistory: [],
     isLoading: false,
     initialize: vi.fn(),
-    exportAsJSON: vi.fn(),
-    exportAsCSV: vi.fn(),
-    exportAllAsJSON: vi.fn(),
+    ...exportActions,
     importValidation: null,
     isImporting: false,
     validateImportFile: vi.fn(),
@@ -75,6 +74,7 @@ function setup({
   vi.mocked(useSettingsStore).mockImplementation(
     createSelectorMock({ settings: { conceptCardsEnabled: enabled, syncEnabled: false } })
   );
+  return exportActions;
 }
 
 function conceptsTab() {
@@ -194,5 +194,28 @@ describe('InsightsPage — habits', () => {
     render(<InsightsPage />);
 
     expect(screen.getByRole('heading', { name: 'Habits' })).toBeInTheDocument();
+  });
+});
+
+describe('InsightsPage — Exports tab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    [/^Complete Export/, 'exportAllAsJSON'],
+    [/^Analytics/, 'exportAsJSON'],
+    [/^Goals,/, 'exportAsCSV'],
+  ] as const)('runs only its own export for %s', (name, action) => {
+    const exportActions = setup();
+    render(<InsightsPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Exports' }));
+
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    const called = Object.entries(exportActions)
+      .filter(([, run]) => run.mock.calls.length > 0)
+      .map(([key]) => key);
+    expect(called).toEqual([action]);
   });
 });
