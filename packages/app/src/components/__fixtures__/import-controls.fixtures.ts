@@ -74,7 +74,6 @@ export function createSettingsOnlyValidation(): ImportValidation {
   return createStoreImportValidation({ settings: { theme: 'dark' } });
 }
 
-/** A valid export that holds no data. */
 export function createEmptyImportValidation(): ImportValidation {
   return createStoreImportValidation();
 }

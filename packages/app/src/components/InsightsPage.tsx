@@ -329,8 +329,8 @@ export const InsightsPage: React.FC = () => {
                 device.
               </p>
               <p className="mt-2 max-w-prose text-sm text-secondary">
-                Not included: an uploaded background, custom playlists, weather location and posture
-                history.
+                Not included: connected accounts, an uploaded background, custom playlists, weather
+                location and posture history.
               </p>
               <ImportControls
                 importValidation={importValidation}
