@@ -572,6 +572,10 @@ html.dark[data-theme="rose"] {
     text-shadow: none;
   }
 
+  [data-theme="glass"] .glass-panel {
+    --color-surface: rgba(12, 10, 20, 0.62);
+  }
+
   /* A fired reminder must read over a bright photo, so it sits on darker glass with lighter reds. */
   [data-theme="glass"] .reminder-alert {
     --color-surface-elevated: rgba(12, 10, 20, 0.62);

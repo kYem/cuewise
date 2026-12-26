@@ -316,7 +316,7 @@ export const InsightsPage: React.FC = () => {
         {activeTab === 'concepts' && showConcepts ? <ConceptInsights /> : null}
 
         {activeTab === 'exports' && (
-          <div className="glass-panel grid gap-8 rounded-xl bg-surface p-6 shadow-lg sm:p-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
+          <div className="glass-panel grid gap-8 rounded-xl bg-surface p-6 shadow-lg backdrop-blur-md sm:p-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
             <section aria-labelledby="backup-heading">
               <h2 id="backup-heading" className="text-2xl font-bold text-primary sm:text-3xl">
                 Back Up Your Cuewise
