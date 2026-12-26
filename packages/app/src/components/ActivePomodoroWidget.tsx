@@ -1,13 +1,40 @@
 import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { Pause, Play, Timer } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import type React from 'react';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { getSessionLabel } from '../utils/pomodoro-styles';
 import { PomodoroPipButton } from './PomodoroPipButton';
 
+const RING_RADIUS = 6.5;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+function RemainingRing({ fraction }: { fraction: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      className="h-4 w-4 -rotate-90 text-primary-600"
+    >
+      <circle cx={8} cy={8} r={RING_RADIUS} className="opacity-25" />
+      <circle
+        data-testid="remaining-ring"
+        cx={8}
+        cy={8}
+        r={RING_RADIUS}
+        strokeDasharray={RING_LENGTH}
+        strokeDashoffset={RING_LENGTH * (1 - fraction)}
+        className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+      />
+    </svg>
+  );
+}
+
 export const ActivePomodoroWidget: React.FC = () => {
-  const { status, sessionType, timeRemaining, pause, resume } = usePomodoroStore();
+  const { status, sessionType, timeRemaining, totalTime, pause, resume } = usePomodoroStore();
 
   // Only show when there's an active session
   if (status === 'idle') {
@@ -49,7 +76,7 @@ export const ActivePomodoroWidget: React.FC = () => {
       )}
       title={`${sessionLabel} session in progress - Click to view`}
     >
-      <Timer className="w-4 h-4 text-primary-600" />
+      <RemainingRing fraction={totalTime > 0 ? timeRemaining / totalTime : 0} />
 
       <span className="text-base font-bold text-primary tabular-nums">
         {formatTimeRemaining(timeRemaining)}
@@ -74,13 +101,6 @@ export const ActivePomodoroWidget: React.FC = () => {
         className="p-1 rounded-full text-primary-600 transition-all hover:scale-110 hover:bg-primary-600/10"
         iconClassName="w-3.5 h-3.5"
       />
-
-      {status === 'running' && (
-        <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-fill"></span>
-        </span>
-      )}
     </div>
   );
 };

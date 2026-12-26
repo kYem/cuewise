@@ -3,6 +3,7 @@ import {
   Binary,
   Brain,
   BrainCog,
+  Check,
   Cpu,
   Dna,
   Globe,
@@ -10,7 +11,7 @@ import {
   Landmark,
   Pencil,
   PiggyBank,
-  Sparkles,
+  Plus,
   Type as TypeIcon,
 } from 'lucide-react';
 import type React from 'react';
@@ -115,7 +116,11 @@ export const ConceptTemplateGrid: React.FC<ConceptTemplateGridProps> = ({ onAdde
                   disabled={fullyAdded}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary-fill px-3 py-1.5 text-sm font-medium text-on-primary-fill shadow-sm transition-all hover:bg-primary-fill-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  {fullyAdded ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
                   {fullyAdded
                     ? 'Added'
                     : remaining < template.cards.length

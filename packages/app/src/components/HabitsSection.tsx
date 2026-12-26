@@ -57,7 +57,7 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
             label: 'Kept Today',
             value: dueToday === 0 ? '—' : `${keptToday}/${dueToday}`,
             icon: CheckCircle2,
-            detail: dueToday === 0 ? 'No habits due today' : 'Habits whose day is already done',
+            detail: dueToday === 0 ? 'No habits due today' : undefined,
             testId: 'habit-kept-tile',
           },
           {
@@ -74,7 +74,6 @@ export function HabitsSection({ habits, habitHistory, chromeSyncOn }: HabitsSect
             label: '30-Day Consistency',
             value: consistency === null ? '—' : `${consistency}%`,
             icon: TrendingUp,
-            detail: 'Average across your habits',
           },
         ]}
       />

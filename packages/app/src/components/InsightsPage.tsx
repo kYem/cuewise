@@ -1,22 +1,6 @@
-import {
-  CATEGORY_COLORS,
-  formatFocusTime,
-  getMostViewedCategory,
-  type InsightsData,
-  type PostureSummary,
-  QUOTE_CATEGORIES,
-} from '@cuewise/shared';
+import { formatFocusTime, type InsightsData, type PostureSummary } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import {
-  Award,
-  Calendar,
-  Clock,
-  Flag,
-  Flame,
-  PersonStanding,
-  Target,
-  TrendingUp,
-} from 'lucide-react';
+import { Calendar, Clock, Flag, Flame, PersonStanding, Target } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
@@ -54,7 +38,6 @@ function buildTodayFigures(
       label: 'Pomodoros Today',
       value: insights.pomodorosCompletedToday,
       icon: Calendar,
-      detail: 'Focus sessions completed',
     },
     {
       label: 'Goals Today',
@@ -90,12 +73,6 @@ function buildTodayFigures(
       } · ${postureSummary.trackedHoursToday}h tracked`,
     });
   }
-  figures.push({
-    label: 'Quotes Viewed',
-    value: insights.totalQuotesViewed,
-    icon: TrendingUp,
-    detail: `${insights.quotesViewedThisWeek} this week`,
-  });
   return figures;
 }
 
@@ -157,7 +134,6 @@ export const InsightsPage: React.FC = () => {
     );
   }
 
-  const mostViewedCategory = getMostViewedCategory(insights.categoryViewCounts);
   const todayFigures = buildTodayFigures(insights, postureSummary);
   const tabs: { id: InsightsTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
@@ -165,9 +141,6 @@ export const InsightsPage: React.FC = () => {
     ...(showConcepts ? [{ id: 'concepts' as const, label: 'Concepts' }] : []),
     { id: 'exports', label: 'Exports' },
   ];
-
-  // Calculate max count for category heatmap scaling
-  const maxCategoryCount = Math.max(...Object.values(insights.categoryViewCounts));
 
   return (
     <div className="min-h-screen w-full bg-background">
@@ -215,53 +188,6 @@ export const InsightsPage: React.FC = () => {
               habitHistory={habitHistory}
               chromeSyncOn={chromeSyncOn}
             />
-
-            <div className="bg-surface rounded-xl shadow-lg p-8 mb-8">
-              <div className="flex items-center gap-3 mb-6">
-                <Award className="w-6 h-6 text-primary-600" />
-                <h2 className="text-2xl font-bold text-primary">Category Insights</h2>
-              </div>
-
-              {mostViewedCategory && (
-                <div className="mb-6 p-4 bg-primary-50 rounded-lg">
-                  <p className="text-sm text-secondary">
-                    Your most viewed category is{' '}
-                    <span className="font-bold text-primary-700">
-                      {QUOTE_CATEGORIES[mostViewedCategory.category]}
-                    </span>{' '}
-                    with {mostViewedCategory.count}{' '}
-                    {mostViewedCategory.count === 1 ? 'view' : 'views'}
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.entries(insights.categoryViewCounts).map(([category, count]) => {
-                  const categoryKey = category as keyof typeof QUOTE_CATEGORIES;
-                  const percentage = maxCategoryCount > 0 ? (count / maxCategoryCount) * 100 : 0;
-
-                  return (
-                    <div key={category} className="flex items-center gap-3">
-                      <div className="w-32 text-sm font-medium text-primary">
-                        {QUOTE_CATEGORIES[categoryKey]}
-                      </div>
-                      <div className="flex-1 h-8 bg-divider rounded-lg overflow-hidden relative">
-                        <div
-                          className="h-full rounded-lg transition-all duration-500"
-                          style={{
-                            width: `${percentage}%`,
-                            backgroundColor: CATEGORY_COLORS[categoryKey],
-                          }}
-                        />
-                        <div className="absolute inset-0 flex items-center justify-end pr-3">
-                          <span className="text-xs font-semibold text-primary">{count}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
 
             <div className="bg-surface rounded-xl shadow-lg p-8">
               <StorageIndicator mode="full" />

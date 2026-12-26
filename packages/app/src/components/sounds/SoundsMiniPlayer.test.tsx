@@ -88,14 +88,20 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  it('keeps the playing indicator visible over a photo rather than on theme fill', () => {
+  it('keeps the playing bars white over a photo', () => {
     mockStores({ isPlaying: true });
 
     render(<SoundsMiniPlayer />);
 
-    const indicator = renderedClasses(screen.getByTestId('playing-indicator'));
-    expect(indicator).toContain('bg-white');
-    expect(indicator).not.toContain('bg-primary-fill');
+    expect(screen.getByTestId('playing-bars')).toHaveClass('text-white');
+  });
+
+  it('shows the sound icon instead of the bars while paused', () => {
+    mockStores();
+
+    render(<SoundsMiniPlayer />);
+
+    expect(screen.queryByTestId('playing-bars')).not.toBeInTheDocument();
   });
 
   it('marks the play button as playing without the fill the glass theme flattens', () => {
@@ -115,12 +121,12 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Pause')).toHaveClass('bg-primary-fill');
   });
 
-  it('tints the playing indicator with the theme on the surface variant', () => {
+  it('tints the playing bars with the theme on the surface variant', () => {
     mockStores({ isPlaying: true });
 
     render(<SoundsMiniPlayer variant="surface" />);
 
-    expect(renderedClasses(screen.getByTestId('playing-indicator'))).toContain('bg-primary-fill');
+    expect(screen.getByTestId('playing-bars')).toHaveClass('text-primary-600');
   });
 
   it.each([undefined, 'surface'] as const)(

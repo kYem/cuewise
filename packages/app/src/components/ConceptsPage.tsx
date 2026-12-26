@@ -4,7 +4,7 @@ import {
   matchesSearchQuery,
   uniqueSorted,
 } from '@cuewise/shared';
-import { ArrowLeft, Brain, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, Brain, Package, Plus } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
@@ -87,7 +87,7 @@ export const ConceptsPage: React.FC = () => {
               onClick={() => setIsBrowsingTemplates(true)}
               className="inline-flex items-center gap-2 px-3 py-2 border-2 border-border text-secondary rounded-lg hover:border-primary-500 hover:text-primary transition-all font-medium"
             >
-              <Sparkles className="w-4 h-4" /> Starter packs
+              <Package className="w-4 h-4" /> Starter packs
             </button>
             <button
               type="button"
@@ -122,7 +122,7 @@ export const ConceptsPage: React.FC = () => {
                 onClick={() => setIsBrowsingTemplates(true)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 border-2 border-border text-secondary rounded-lg hover:border-primary-500 hover:text-primary font-medium"
               >
-                <Sparkles className="w-4 h-4" /> Browse starter packs
+                <Package className="w-4 h-4" /> Browse starter packs
               </button>
             </div>
           </div>
