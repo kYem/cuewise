@@ -31,7 +31,7 @@ const shot = shotName ? await shotImage(shotName, 1440) : null;
     <section class="page-hero">
       <div class="wrap">
         <div class="eyebrow">{live ? 'Integration' : 'Integration · Coming soon'}</div>
-        <h1>{integration.name} + Cuewise</h1>
+        <h1>{integration.title.replace(' — Cuewise', '')}</h1>
         <p class="hero-sub">{integration.intro}</p>
         {live && (
           <div class="hero-cta">
@@ -56,20 +56,32 @@ const shot = shotName ? await shotImage(shotName, 1440) : null;
 
     <section class="section-pad" style={shot ? 'padding-top:0;' : undefined}>
       <div class="wrap">
-        <div class="section-head reveal">
-          <p class="kicker">Setup</p>
-          <h2 class="section-title">{live ? 'Connect it in a minute' : 'How it will work'}</h2>
-        </div>
-        <ol class="steps">
-          {integration.steps.map((step, index) => (
-            <li class="step glass reveal">
-              <span class="step-num">{index + 1}</span>
-              <p>{step}</p>
+        <h2 class="setup-title reveal">{live ? `How to connect ${integration.name}` : 'How it will work'}</h2>
+        <ol class="setup">
+          {integration.steps.map((step) => (
+            <li class="reveal">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
             </li>
           ))}
         </ol>
       </div>
     </section>
+
+    {integration.scope && (
+      <section class="section-pad" style="padding-top:0;">
+        <div class="wrap scope">
+          <div class="reveal">
+            <h2>What you'll see</h2>
+            <ul>{integration.scope.shows.map((item) => <li>{item}</li>)}</ul>
+          </div>
+          <div class="reveal">
+            <h2>What it can't do</h2>
+            <ul class="limits">{integration.scope.limits.map((item) => <li>{item}</li>)}</ul>
+          </div>
+        </div>
+      </section>
+    )}
 
     <section class="section-pad" style="padding-top:0;">
       <div class="wrap">
@@ -86,9 +98,95 @@ const shot = shotName ? await shotImage(shotName, 1440) : null;
 </Base>
 
 <style>
-  .steps {
-    list-style: none;
+  .setup-title,
+  .scope h2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.12;
+    color: #fff;
+  }
+  .setup-title {
+    margin-bottom: 28px;
+    text-align: center;
+    font-size: clamp(32px, 4vw, 48px);
+  }
+  .setup {
+    max-width: 980px;
+    margin: 0 auto;
     padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+  .setup li {
+    display: grid;
+    grid-template-columns: 56px 1fr 1.3fr;
+    align-items: baseline;
+    gap: 8px 24px;
+    padding: 26px 0;
+    counter-increment: step;
+  }
+  .setup li + li {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .setup li::before {
+    content: counter(step);
+    font-family: var(--font-display);
+    font-size: 30px;
+    color: #a78bfa;
+  }
+  .setup h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(24px, 2.6vw, 30px);
+    line-height: 1.2;
+    color: #fff;
+  }
+  .setup p,
+  .scope li {
+    font-size: 17px;
+    line-height: 1.6;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .scope {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px 64px;
+    max-width: 1028px;
+  }
+  .scope h2 {
+    margin-bottom: 18px;
+    font-size: clamp(26px, 3vw, 34px);
+  }
+  .scope ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .scope li {
+    position: relative;
+    padding: 8px 0 8px 30px;
+  }
+  .scope li::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    color: #a78bfa;
+  }
+  .scope .limits li::before {
+    content: '–';
+    color: rgba(255, 255, 255, 0.5);
+  }
+  @media (max-width: 720px) {
+    .setup li {
+      grid-template-columns: 36px 1fr;
+      padding: 22px 0;
+    }
+    .setup p {
+      grid-column: 2;
+    }
+    .scope {
+      grid-template-columns: 1fr;
+    }
   }
   .shot-section {
     padding-top: 64px;
