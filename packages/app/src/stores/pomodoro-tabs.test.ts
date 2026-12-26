@@ -76,7 +76,23 @@ describe('a tab that has not heard about a change in another tab', () => {
       other.getState().reset();
       await outdated.getState().completeSession();
 
-      expect((await readSavedState()).sessionType).toBe('work');
+      expect((await readSavedState()).status).toBe('idle');
+      expect(await getPomodoroSessions()).toHaveLength(0);
+    });
+
+    it('leaves the break stopped when the pause lands during the save', async () => {
+      const set = vi.mocked(chrome.storage.local.set);
+      const save = set.getMockImplementation() as (items: object) => Promise<void>;
+      set.mockImplementation(async (items) => {
+        if ('pomodoroSessions' in items) {
+          other.getState().pause();
+        }
+        return save(items);
+      });
+      await outdated.getState().completeSession();
+      set.mockImplementation(save);
+
+      expect(await readSavedState()).toMatchObject({ status: 'idle', sessionType: 'break' });
     });
 
     it('leaves the timer paused when it hears about the pause mid-check', async () => {
@@ -90,10 +106,10 @@ describe('a tab that has not heard about a change in another tab', () => {
 
     it('does not finish the session a second time', async () => {
       await other.getState().completeSession();
+      const { currentSessionId } = other.getState();
       await outdated.getState().completeSession();
 
-      expect(await getPomodoroSessions()).toHaveLength(1);
-      expect((await readSavedState()).sessionType).toBe('break');
+      expect((await readSavedState()).currentSessionId).toBe(currentSessionId);
     });
   });
 
