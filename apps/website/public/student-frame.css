@@ -1,0 +1,10 @@
+/* Leaves only focus mode's timer and task, so the students page can show its own photo behind them. */
+html,
+body {
+  background: transparent !important;
+}
+#root,
+[role="dialog"][aria-label="Focus mode"] > .absolute.inset-0,
+[role="dialog"][aria-label="Focus mode"] .absolute.bottom-8 {
+  visibility: hidden !important;
+}

@@ -25,12 +25,13 @@
     "demo:festive-shot": "node scripts/festive-shot.mts",
     "demo:integration-clips": "node scripts/integration-clips.mts",
     "demo:resend-zoom-clip": "node scripts/resend-zoom-clip.mts",
-    "demo:student-clip": "node scripts/student-clip.mts",
+    "demo:student-shots": "node scripts/student-shots.mts",
     "shot:publish": "node scripts/publish-shot.mts",
     "assets:check": "node scripts/check-assets.mts"
   },
   "dependencies": {
     "@astrojs/sitemap": "catalog:",
+    "@cuewise/app": "workspace:*",
     "astro": "catalog:"
   },
   "devDependencies": {

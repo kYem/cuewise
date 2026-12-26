@@ -1,51 +1,46 @@
-import chapters from './student-chapters.json' with { type: 'json' };
+import type { ShotName } from './shot-image';
 
-export type StudyMomentKey = 'plan' | 'classes' | 'focus' | 'recall';
+export type PlaceKey = 'mountains' | 'forest' | 'ocean';
 
-export interface StudyMoment {
-  key: StudyMomentKey;
+export interface Place {
+  key: PlaceKey;
   label: string;
-  /** The part of Cuewise the clip shows here. */
-  part: string;
-  line: string;
-  /** Seconds into the clip where this moment starts. */
-  at: number;
-  /** Seconds from its start to a frame that reads on its own when the clip is paused. */
-  still: number;
+  /** The app's ambient sound for this place, and what its button calls it. */
+  sound: 'rain' | 'forest' | 'ocean';
+  soundLabel: string;
 }
 
-export const STUDY_MOMENTS: readonly StudyMoment[] = [
+export const PLACES: readonly Place[] = [
+  { key: 'mountains', label: 'Mountains', sound: 'rain', soundLabel: 'Rain' },
+  { key: 'forest', label: 'Forest', sound: 'forest', soundLabel: 'Wind' },
+  { key: 'ocean', label: 'Ocean', sound: 'ocean', soundLabel: 'Waves' },
+];
+
+export interface Scene {
+  shot: ShotName;
+  phoneShot: ShotName;
+  alt: string;
+  title: string;
+  text: string;
+  link: { href: string; label: string };
+}
+
+export const SCENES: readonly Scene[] = [
   {
-    key: 'plan',
-    label: 'Plan',
-    part: "Today's list",
-    line: 'Break the lab report into steps, and tick them off.',
-    at: chapters.plan,
-    still: 4.4,
+    shot: 'students/desk',
+    phoneShot: 'students/desk-phone',
+    alt: "A Cuewise new tab over a forest: a history essay due Friday, split into three steps, above today's classes",
+    title: 'Sit down to one small step.',
+    text: "Split the essay into pieces you could start now. In Google Chrome, today's classes from Google Calendar sit right below.",
+    link: { href: '/features/to-do-list/', label: 'How tasks work' },
   },
   {
-    key: 'classes',
-    label: 'Check your classes',
-    part: 'Google Calendar',
-    line: 'See how long you have before the next one.',
-    at: chapters.classes,
-    still: 2,
-  },
-  {
-    key: 'focus',
-    label: 'Study',
-    part: 'Pomodoro',
-    line: 'Work for 25 minutes, with your day beside the timer.',
-    at: chapters.focus,
-    still: 4,
-  },
-  {
-    key: 'recall',
-    label: 'Take a break',
-    part: 'Flashcards',
-    line: 'Go over a card or two, or just rest.',
-    at: chapters.recall,
-    still: 3.4,
+    shot: 'students/break',
+    phoneShot: 'students/break-phone',
+    alt: 'A Cuewise break by the ocean: a five-minute timer beside an answered flashcard on active recall',
+    title: 'Get up knowing one more thing.',
+    text: 'Breaks bring back a flashcard or two, or you can just rest. Make a card from anything you read: select it, right-click, save.',
+    link: { href: '/features/spaced-repetition/', label: 'How flashcards work' },
   },
 ];
 
@@ -53,36 +48,21 @@ export const STUDENTS = {
   path: '/for-students/',
   title: 'Study dashboard for students on your new tab — Cuewise',
   summary:
-    "A study dashboard on your new tab: today's tasks, your next class, a Pomodoro timer and flashcards on your breaks.",
-  headline: 'Your next study session starts in a new tab.',
-  clipLabel:
-    "A study session in Cuewise: ticking off a step of a lab report, checking today's classes, starting a 25-minute timer, then answering a flashcard on the break",
-  setup: [
-    {
-      title: "Add this week's work",
-      text: "Type a task and press Enter. Give it subtasks and a due date, and it moves into today's list when that day comes.",
-    },
-    {
-      title: 'Show your classes',
-      text: 'Turn on Calendar in the widgets menu and connect Google. In the Pomodoro settings, set Companion to Calendar to see it beside the timer.',
-    },
-    {
-      title: 'Pick a sound',
-      text: 'On the Pomodoro page, open the sounds panel and choose rain, ocean, forest, cafe, white noise or brown noise.',
-    },
-    {
-      title: 'Start a deck',
-      text: 'Choose Concepts in the menu and add the Study Skills pack, or write your own cards. Due cards show up on your breaks.',
-    },
-  ],
+    "A free browser extension that turns your new tab into a quiet place to study, with today's tasks, a timer, ambient sound and flashcards.",
+  headline: "A quiet place to study. It's your new tab.",
+  lede: 'Cuewise is a free browser extension that replaces your new tab page with your next small step, a timer and the sound of rain.',
+  timerAlt: 'Cuewise focus mode: 25:00 on the timer, focusing on "Write the first paragraph"',
+  statement:
+    'You open new tabs all day anyway, so there is no study app to remember. Every one of them brings you back here.',
+  closing: 'Pull up a chair.',
   faqs: [
     {
       q: 'Is it free for students?',
       a: "It's free for everyone, with every feature included and no student plan to apply for. Tasks, the timer, flashcards and Google Calendar all work without a Cuewise account.",
     },
     {
-      q: 'Can I make flashcards from my reading?',
-      a: 'Yes. Select text on a web page, right-click and save it as a concept. It comes back as a card when it is due.',
+      q: 'Can I choose the view and the sound?',
+      a: 'Yes. Pick nature, forest, ocean or mountain photos, a drawn scene, or a picture of your own. The sounds are rain, ocean, forest, cafe, white noise and brown noise.',
     },
     {
       q: 'Can I import my Anki decks?',
