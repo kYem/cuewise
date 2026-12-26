@@ -27,8 +27,7 @@ describe('a tab that has not heard about a change in another tab', () => {
 
   async function readSavedState() {
     await vi.advanceTimersByTimeAsync(0);
-    await other.persist.rehydrate();
-    return other.getState();
+    return (await openPomodoroTab()).getState();
   }
 
   describe('when it loads its settings', () => {
@@ -80,6 +79,15 @@ describe('a tab that has not heard about a change in another tab', () => {
       expect((await readSavedState()).sessionType).toBe('work');
     });
 
+    it('leaves the timer paused when it hears about the pause mid-check', async () => {
+      other.getState().pause();
+      const finishing = outdated.getState().completeSession();
+      await outdated.persist.rehydrate();
+      await finishing;
+
+      expect((await readSavedState()).status).toBe('paused');
+    });
+
     it('does not finish the session a second time', async () => {
       await other.getState().completeSession();
       await outdated.getState().completeSession();
@@ -87,6 +95,17 @@ describe('a tab that has not heard about a change in another tab', () => {
       expect(await getPomodoroSessions()).toHaveLength(1);
       expect((await readSavedState()).sessionType).toBe('break');
     });
+  });
+
+  it('finishes a session whose start could not be saved', async () => {
+    other.getState().reset();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('disk full'));
+    other.getState().start();
+    await vi.advanceTimersByTimeAsync(SESSION_MS);
+    await other.getState().completeSession();
+
+    expect(await getPomodoroSessions()).toHaveLength(1);
   });
 
   it('pauses with the time that is really left', async () => {
