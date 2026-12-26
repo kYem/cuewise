@@ -23,11 +23,25 @@ function mockPomodoro(status: 'idle' | 'running' | 'paused' = 'running') {
   (usePomodoroStore as unknown as Mock).mockReturnValue({
     status,
     sessionType: 'work',
-    timeRemaining: 1500,
+    timeRemaining: 375,
+    totalTime: 1500,
     pause: vi.fn(),
     resume: vi.fn(),
   });
 }
+
+describe('ActivePomodoroWidget remaining ring', () => {
+  it('fills only the share of the session that is left', () => {
+    mockPomodoro('running');
+    mockPip();
+
+    render(<ActivePomodoroWidget />);
+
+    const ring = screen.getByTestId('remaining-ring');
+    const length = Number(ring.getAttribute('stroke-dasharray'));
+    expect(Number(ring.getAttribute('stroke-dashoffset'))).toBeCloseTo(length * 0.75);
+  });
+});
 
 describe('ActivePomodoroWidget pop-out button', () => {
   beforeEach(() => {

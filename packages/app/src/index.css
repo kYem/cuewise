@@ -107,6 +107,13 @@ html.dark[data-theme="rose"] {
   /* Glass theme loading animations */
   --animate-float: float 2s ease-in-out infinite;
   --animate-bounce-dots: bounceDots 1.4s ease-in-out infinite;
+  --animate-playing-bar: playingBar 2.4s ease-in-out infinite;
+
+  @keyframes playingBar {
+    50% {
+      transform: scaleY(0.45);
+    }
+  }
 
   @keyframes float {
     0%, 100% {

@@ -24,7 +24,7 @@ Copy before inventing: popover and list → `packages/app/src/components/InboxWi
 
 - Anything that loads or syncs gets words for each state it can be in before it ships: first check, empty, failed, offline, signed out and access refused. "Not checked yet" is not "No new mail".
 - An action with a delay or an undo still finishes when its tab closes, and a second open tab shows the result.
-- Pulse only while something is loading. Running, playing and due get a still mark.
+- Pulse only while something is loading. Running and playing marks move only to inform (the timer chip's draining ring, the playing bars); due gets a still mark.
 
 ## Text over a photo
 

@@ -4,6 +4,7 @@ import { Check, Music, Plus, Trash2, Volume2 } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { useSoundsStore } from '../../stores/sounds-store';
+import { PlayingBars } from './PlayingBars';
 
 export const YouTubeTab: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -134,19 +135,9 @@ export const YouTubeTab: React.FC = () => {
                       : 'opacity-0 group-hover:opacity-100'
                   )}
                 >
-                  {isCurrentlyPlaying && (
-                    <div className="flex items-center gap-1">
-                      <span className="w-1 h-4 bg-white rounded-full" />
-                      <span className="w-1 h-6 bg-white rounded-full" />
-                      <span className="w-1 h-4 bg-white rounded-full" />
-                    </div>
-                  )}
+                  {isCurrentlyPlaying && <PlayingBars className="h-6 text-white" />}
                   {isSelected && !isCurrentlyPlaying && <Check className="w-6 h-6 text-white" />}
                 </div>
-
-                {isCurrentlyPlaying && (
-                  <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full bg-accent" />
-                )}
               </button>
 
               <div className="flex items-center gap-2 p-2 bg-surface">
