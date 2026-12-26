@@ -1,0 +1,84 @@
+---
+import { getImage } from 'astro:assets';
+import mountains from '../../assets/photos/kluane-mountains.jpg';
+import { blurPreview } from '../../lib/blur-preview';
+import { DESKTOP_NOTE, HERO, HERO_FACTS, HERO_PHOTO } from '../../lib/home-content';
+import { PROMO_CHAPTERS, PROMO_SECONDS } from '../../lib/promo-chapters';
+import { storeLink } from '../../lib/site';
+import type { BeatSide, Versus } from '../../lib/versus/types';
+import PromoFrame from '../home/PromoFrame.astro';
+import ChromeIcon from './ChromeIcon.astro';
+
+interface Props {
+  vs: Versus;
+}
+
+const { vs } = Astro.props;
+const OUTCOME: Record<BeatSide, string> = {
+  both: 'Both',
+  us: 'Cuewise does more',
+  free: 'Free in Cuewise',
+  only: 'Only Cuewise',
+  them: `${vs.name} does more`,
+};
+const beats = PROMO_CHAPTERS.map((chapter) => ({ ...chapter, ...vs.beats[chapter.key] }));
+const POSTER_SIZES = '(max-width: 1080px) calc(100vw - 64px), 1120px';
+const photo = await getImage({ src: mountains, format: 'webp', width: 2400, quality: 78 });
+const photoWide = await getImage({
+  src: mountains,
+  format: 'avif',
+  widths: [1600, 2400],
+  quality: 50,
+});
+const photoSmall = await getImage({ src: mountains, format: 'webp', width: 1100, quality: 74 });
+const photoSmallAvif = await getImage({ src: mountains, format: 'avif', width: 1100, quality: 50 });
+const photoPreview = await blurPreview('photos/kluane-mountains.jpg');
+---
+
+<header class="hero vs-film">
+  <picture class="hero-photo" style={{ backgroundImage: photoPreview }}>
+    <source media="(max-width: 700px)" type="image/avif" srcset={photoSmallAvif.src} />
+    <source media="(max-width: 700px)" srcset={photoSmall.src} />
+    <source type="image/avif" srcset={photoWide.srcSet.attribute} sizes="100vw" />
+    <img src={photo.src} alt={HERO_PHOTO.alt} width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
+  </picture>
+  <div class="vs-film-wrap">
+    <h1 class="vs-film-title">Cuewise vs {vs.name}, in {PROMO_SECONDS}&nbsp;seconds.</h1>
+    <div class="vs-film-stage" data-promo>
+      <PromoFrame class="vs-film-frame" sizes={POSTER_SIZES}>
+        <button type="button" class="vs-film-playback" aria-label="Pause walkthrough" data-playback>
+          <svg class="pause" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="6" width="3.4" height="12" rx="1"/><rect x="13.6" y="6" width="3.4" height="12" rx="1"/></svg>
+          <svg class="play" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.4-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7z"/></svg>
+        </button>
+      </PromoFrame>
+      <div class="vs-film-side">
+        <div class="vs-film-say">
+          {beats.map((beat, index) => (
+            <p class={`is-${beat.side}`} data-promo-line data-on={index === 0 ? '' : undefined}>
+              {beat.them && <span class="them">{beat.them}</span>}
+              <span class="us">{beat.us}</span>
+            </p>
+          ))}
+        </div>
+        <div class="vs-film-beats" role="group" aria-label="Jump to a part of the walkthrough">
+          {beats.map((beat, index) => (
+            <button type="button" data-at={beat.at} data-still={beat.still} aria-pressed={index === 0 ? 'true' : 'false'}>
+              <span>{beat.label}</span>
+              <small>{OUTCOME[beat.side]}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+    <div class="vs-film-foot">
+      <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
+        <ChromeIcon />
+        {HERO.primaryCta}
+      </a>
+      <p class="vs-film-facts">{HERO_FACTS} · Checked {vs.checked} · <a href="#every-row">See every row</a></p>
+      <p class="desktop-note">{DESKTOP_NOTE}</p>
+    </div>
+  </div>
+</header>
+
+<script src="/scripts/home-promo.js" is:inline></script>

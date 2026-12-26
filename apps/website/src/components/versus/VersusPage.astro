@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import type { Versus } from '../../lib/versus/types';
+import Closing from '../home/Closing.astro';
+import Details from './Details.astro';
+import Faq from './Faq.astro';
+import Film from './Film.astro';
+import Stay from './Stay.astro';
+import '../../styles/day.css';
+import '../../styles/versus.css';
+
+interface Props {
+  vs: Versus;
+}
+
+const { vs } = Astro.props;
+---
+
+<Base title={vs.title} description={vs.description} world="day">
+  <main>
+    <Film vs={vs} />
+    <Stay competitor={vs.name} losses={vs.losses} stay={vs.stay} />
+    <Details competitor={vs.name} rows={vs.rows} checked={vs.checked} paidLabel={vs.paidLabel} />
+    <Faq title={`Questions about ${vs.name}`} faqs={vs.faqs} />
+    <Closing />
+  </main>
+  <script src="/scripts/versus.js" is:inline></script>
+</Base>

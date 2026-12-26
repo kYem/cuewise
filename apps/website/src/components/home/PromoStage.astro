@@ -1,88 +1,13 @@
 ---
-import { getImage } from 'astro:assets';
-import opening from '../../assets/promo/opening.webp';
-import reducedMotion from '../../assets/promo/reduced-motion.webp';
-import { blurPreview } from '../../lib/blur-preview';
-import type { IconName } from '../../lib/home-content';
+import { PROMO_CHAPTERS } from '../../lib/promo-chapters';
 import Icon from './Icon.astro';
+import PromoFrame from './PromoFrame.astro';
 
-// Each chapter also has a legible still for paused and reduced-motion playback.
-const CHAPTERS: readonly {
-  label: string;
-  icon: IconName;
-  at: number;
-  still: number;
-  caption: string;
-  followUp?: { at: number; caption: string };
-}[] = [
-  {
-    label: 'New tab',
-    icon: 'max',
-    at: 0,
-    still: 4,
-    caption: 'Open a new tab and see what’s still on your list.',
-  },
-  {
-    label: 'Today',
-    icon: 'target',
-    at: 5,
-    still: 6.5,
-    caption: 'Bring yesterday’s unfinished tasks into today.',
-  },
-  {
-    label: 'Quotes',
-    icon: 'quote',
-    at: 9.1,
-    still: 15.1,
-    caption: 'Save the words that keep you going.',
-  },
-  {
-    label: 'Focus',
-    icon: 'timer',
-    at: 16,
-    still: 16.5,
-    caption: 'Start a 25-minute timer for one task.',
-  },
-  {
-    label: 'Backgrounds',
-    icon: 'image',
-    at: 17.95,
-    still: 20,
-    caption: 'Change the view while your timer runs.',
-    followUp: { at: 21.9, caption: 'Check off the proposal right from Focus mode.' },
-  },
-  {
-    label: 'Break recall',
-    icon: 'brain',
-    at: 26.6,
-    still: 29.5,
-    caption: 'Review a flashcard on your break, or just rest.',
-  },
-  {
-    label: 'Reminders',
-    icon: 'bell',
-    at: 31.6,
-    still: 33.2,
-    caption: 'Snooze a reminder or mark it done.',
-    followUp: { at: 35.5, caption: '' },
-  },
-];
-
-const POSTER = { format: 'webp', widths: [800, 1080, 1920], quality: 75 };
 const POSTER_SIZES = '(max-width: 960px) calc(100vw - 32px), 1080px';
-const poster = await getImage({ ...POSTER, src: opening });
-const reducedMotionPoster = await getImage({ ...POSTER, src: reducedMotion });
-const preview = await blurPreview('promo/opening.webp');
 ---
 
 <div class="stage promo-stage" id="showcase" data-promo>
-  <div class="promo-frame" style={{ backgroundImage: preview }}>
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset={reducedMotionPoster.srcSet.attribute} sizes={POSTER_SIZES} />
-      <img src={poster.src} srcset={poster.srcSet.attribute} sizes={POSTER_SIZES} alt="" width="1920" height="1080" fetchpriority="high" data-promo-poster />
-    </picture>
-    <iframe src="/promo/index.html" title="A walkthrough of the Cuewise new tab" loading="eager" tabindex="-1" aria-hidden="true"></iframe>
-  </div>
+  <PromoFrame class="home-frame" sizes={POSTER_SIZES} />
   <div class="stage-meta">
     <div class="controls">
       <button type="button" class="playback" aria-label="Pause walkthrough" data-playback>
@@ -93,7 +18,7 @@ const preview = await blurPreview('promo/opening.webp');
       </button>
       <div class="chapters" role="group" aria-label="Jump to a part of the walkthrough">
         {
-          CHAPTERS.map((chapter, index) => (
+          PROMO_CHAPTERS.map((chapter, index) => (
             <button
               type="button"
               aria-label={chapter.label}
@@ -113,38 +38,18 @@ const preview = await blurPreview('promo/opening.webp');
       </div>
       <button type="button" class="try-live" data-try-live hidden>Try it right here</button>
     </div>
-    <p class="stage-caption" data-promo-caption>{CHAPTERS[0].caption}</p>
+    <p class="stage-caption" data-promo-caption>{PROMO_CHAPTERS[0].caption}</p>
   </div>
 </div>
 
 <style>
-  .promo-frame {
-    position: relative;
+  .home-frame {
     max-width: clamp(900px, (100svh - 250px) * 16 / 9, 1080px);
     margin: 0 auto;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
     border-radius: 18px;
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.14),
       0 24px 62px -28px rgba(4, 12, 34, 0.45);
-    background: #0d0819 center / cover;
-  }
-  .promo-frame :is(img, iframe) {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    pointer-events: none;
-  }
-  .promo-frame iframe {
-    opacity: 0;
-    transition: opacity 200ms ease-out;
-  }
-  .promo-frame iframe[data-started] {
-    opacity: 1;
   }
   .stage-meta {
     padding-top: 12px;
@@ -259,7 +164,7 @@ const preview = await blurPreview('promo/opening.webp');
     }
   }
   @media (max-width: 960px) {
-    .promo-frame {
+    .home-frame {
       max-width: calc(100vw - 32px);
     }
   }

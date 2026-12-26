@@ -1,0 +1,17 @@
+---
+import VersusPage from '../components/versus/VersusPage.astro';
+import { VERSUS } from '../lib/versus';
+import type { Versus } from '../lib/versus/types';
+
+export function getStaticPaths() {
+  return VERSUS.map((vs) => ({ params: { slug: vs.slug }, props: { vs } }));
+}
+
+interface Props {
+  vs: Versus;
+}
+
+const { vs } = Astro.props;
+---
+
+<VersusPage vs={vs} />

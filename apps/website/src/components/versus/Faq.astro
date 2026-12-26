@@ -1,0 +1,33 @@
+---
+interface Props {
+  title: string;
+  faqs: { q: string; a: string }[];
+}
+
+const { title, faqs } = Astro.props;
+
+const faqJsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map(({ q, a }) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+}).replace(/</g, '\\u003c');
+---
+
+<script type="application/ld+json" set:html={faqJsonLd} />
+<section class="vs-faq" id="faq" aria-labelledby="faq-title">
+  <div class="home-wrap vs-faq-grid">
+    <h2 id="faq-title">{title}</h2>
+    <div>
+      {faqs.map(({ q, a }) => (
+        <details>
+          <summary>{q}</summary>
+          <p>{a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
