@@ -15,10 +15,12 @@ import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { dayKey } from '../public/scripts/demo-seed.js';
+import shots from '../src/lib/shots.json' with { type: 'json' };
 import { buildExtension, CLOCK, launchExtension } from './lib/extension.mts';
 import { publishShot } from './lib/shots.mts';
 
-const PHOTOS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/assets/photos');
+const WEBSITE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MOUNTAINS = path.join(WEBSITE, 'src/assets/photos/kluane-mountains.jpg');
 const MINUTE_MS = 60 * 1000;
 const SETTLE_MS = 2500;
 const TIMER = { width: 640, height: 360 };
@@ -26,8 +28,17 @@ const ESSAY = 'History essay';
 
 type Save = (name: string, webp: Buffer) => Promise<void>;
 
-async function photoUrl(name: string) {
-  const jpeg = await sharp(path.join(PHOTOS, name)).resize(2400).jpeg({ quality: 80 }).toBuffer();
+async function bucketPhoto(name: 'students/forest' | 'students/ocean') {
+  const { src } = shots[name];
+  const response = await fetch(src);
+  if (!response.ok) {
+    throw new Error(`${src} answered ${response.status}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function photoUrl(photo: string | Buffer) {
+  const jpeg = await sharp(photo).resize(2400).jpeg({ quality: 80 }).toBuffer();
   return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
 }
 
@@ -134,7 +145,7 @@ async function saveScene(
 
 async function shootDesk(extensionDir: string, save: Save) {
   const { context, page } = await launchExtension(extensionDir, {
-    ...seedFor(await photoUrl('forest.jpg')),
+    ...seedFor(await photoUrl(await bucketPhoto('students/forest'))),
     calendar: { connected: true, events: sampleEvents(), lastSync: CLOCK.toISOString() },
     'settings.newTabShowCalendar': true,
   });
@@ -148,7 +159,7 @@ async function shootDesk(extensionDir: string, save: Save) {
 async function shootBreak(extensionDir: string, save: Save) {
   const { context, page } = await launchExtension(
     extensionDir,
-    seedFor(await photoUrl('ocean.jpg')),
+    seedFor(await photoUrl(await bucketPhoto('students/ocean'))),
     '#pomodoro'
   );
   await page.getByTitle('Start timer').click();
@@ -164,12 +175,12 @@ async function shootTimer(extensionDir: string, save: Save) {
   const goals = [{ ...sampleGoals()[0], text: 'Write the first paragraph', subtasks: undefined }];
   const { context, page } = await launchExtension(
     extensionDir,
-    { ...seedFor(await photoUrl('kluane-mountains.jpg')), goals },
+    { ...seedFor(await photoUrl(MOUNTAINS)), goals },
     '#pomodoro'
   );
   await page.getByRole('button', { name: 'Enter focus mode' }).click();
   await page.getByRole('dialog', { name: 'Focus mode' }).waitFor();
-  await page.addStyleTag({ path: path.join(PHOTOS, '../../../public/student-frame.css') });
+  await page.addStyleTag({ path: path.join(WEBSITE, 'public/student-frame.css') });
   await page.waitForTimeout(SETTLE_MS);
   const png = await page.screenshot({ type: 'png', omitBackground: true });
   const { width = 0, height = 0 } = await sharp(png).metadata();

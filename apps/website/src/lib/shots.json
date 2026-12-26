@@ -128,5 +128,15 @@
     "src": "https://assets.cuewise.app/website/shots/students/timer-fc5ef93d7a.webp",
     "width": 1280,
     "height": 720
+  },
+  "students/forest": {
+    "src": "https://assets.cuewise.app/website/shots/students/forest-a62dba9e90.webp",
+    "width": 2400,
+    "height": 1600
+  },
+  "students/ocean": {
+    "src": "https://assets.cuewise.app/website/shots/students/ocean-30c2ebbf60.webp",
+    "width": 2760,
+    "height": 1840
   }
 }

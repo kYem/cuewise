@@ -1,7 +1,4 @@
 ---
-import { getImage } from 'astro:assets';
-import forest from '../assets/photos/forest.jpg';
-import ocean from '../assets/photos/ocean.jpg';
 import Closing from '../components/home/Closing.astro';
 import HeroPhoto from '../components/home/HeroPhoto.astro';
 import ChromeIcon from '../components/versus/ChromeIcon.astro';
@@ -14,12 +11,13 @@ import { PLACES, SCENES, STUDENTS } from '../lib/students';
 import '../styles/day.css';
 import '../styles/versus.css';
 
-const otherPhoto = (src: ImageMetadata) =>
-  getImage({ src, format: 'webp', widths: [1100, 2400], quality: 74 });
-const photos = [
-  { key: 'forest', image: await otherPhoto(forest) },
-  { key: 'ocean', image: await otherPhoto(ocean) },
-];
+const photos = await Promise.all(
+  (['forest', 'ocean'] as const).map(async (key) => ({
+    key,
+    wide: await shotImage(`students/${key}`, 2400),
+    small: await shotImage(`students/${key}`, 1100),
+  }))
+);
 const timer = await shotImage('students/timer', 1280);
 const scenes = await Promise.all(
   SCENES.map(async (scene) => ({
@@ -35,8 +33,8 @@ const scenes = await Promise.all(
   <main>
     <header class="hero place" data-study-place>
       <HeroPhoto />
-      {photos.map(({ key, image }) => (
-        <img class="place-photo" alt="" data-photo={key} data-src={image.src} data-srcset={image.srcSet.attribute} sizes="100vw" />
+      {photos.map(({ key, wide, small }) => (
+        <img class="place-photo" alt="" data-photo={key} data-src={wide.src} data-srcset={`${small.src} 1100w, ${wide.src} 2400w`} sizes="100vw" />
       ))}
       <div class="place-say">
         <h1>{STUDENTS.headline}</h1>
