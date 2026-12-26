@@ -346,9 +346,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           consecutiveWorkSessions,
           longBreakInterval,
           selectedGoalId,
-          startSound,
-          completionSound,
         } = get();
+        let { startSound, completionSound } = get();
 
         if (!currentSessionId || status !== 'running' || secondsLeft(get(), Date.now()) > 0) {
           return;
@@ -375,6 +374,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const read = await readSettings();
           if (read.ok) {
             autoStartBreaks = read.settings.pomodoroAutoStartBreaks;
+            startSound = read.settings.pomodoroStartSound;
+            completionSound = read.settings.pomodoroCompletionSound;
           } else {
             logger.error('Could not read pomodoroAutoStartBreaks; leaving the next block stopped');
             autoStartBreaks = false;

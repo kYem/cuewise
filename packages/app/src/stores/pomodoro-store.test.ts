@@ -493,6 +493,17 @@ describe('completeSession when something gets in the way', () => {
     expect(storage.addPomodoroSession).not.toHaveBeenCalled();
   });
 
+  it('keeps to the sounds in settings when the page has not loaded them yet', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({ ...defaultSettings, pomodoroCompletionSound: 'none' })
+    );
+    setupWorkSession({ completionSound: 'gentle' });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(sounds.playCompletionSound).toHaveBeenCalledWith('none');
+  });
+
   it('says so when saving throws', async () => {
     vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
     setupWorkSession();

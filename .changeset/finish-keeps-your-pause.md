@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Pausing or resetting the focus timer just as a session ends is no longer undone.
+The focus timer finishes on time in a background tab and no longer undoes a pause or reset made as the session ends.
