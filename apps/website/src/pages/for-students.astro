@@ -80,7 +80,10 @@ const scenes = await Promise.all(
         </picture>
         <div class="scene-say">
           <h2>{scene.title}</h2>
-          <p>{scene.text} <a href={scene.link.href}>{scene.link.label}</a></p>
+          <div class="scene-text">
+            <p>{scene.text} <a href={scene.link.href}>{scene.link.label}</a></p>
+            <a class="scene-credit" href={scene.credit.href} target="_blank" rel="noopener noreferrer">Photo by {scene.credit.by} on Unsplash</a>
+          </div>
         </div>
       </section>
     ))}
@@ -128,7 +131,7 @@ const scenes = await Promise.all(
       rgba(var(--scrim), 0.72) 0%,
       rgba(var(--scrim), 0.5) 30%,
       rgba(0, 0, 0, 0.38) 60%,
-      rgba(var(--scrim), 0.62) 100%
+      rgba(var(--scrim), 0.84) 100%
     );
   }
   .place-stage img {
@@ -277,7 +280,12 @@ const scenes = await Promise.all(
     align-items: end;
     column-gap: 30%;
     padding: 160px clamp(20px, 4vw, 56px) clamp(24px, 3.4vw, 52px);
-    background: linear-gradient(180deg, rgba(var(--scrim), 0), rgba(var(--scrim), 0.78));
+    background: linear-gradient(
+      180deg,
+      rgba(var(--scrim), 0),
+      rgba(var(--scrim), 0.56) 45%,
+      rgba(var(--scrim), 0.92)
+    );
   }
   :global([data-world="day"]) .scene h2 {
     max-width: 13ch;
@@ -285,9 +293,11 @@ const scenes = await Promise.all(
     line-height: 1.03;
     color: #fff;
   }
+  .scene-text {
+    justify-self: end;
+  }
   .scene p {
     max-width: 36ch;
-    justify-self: end;
     font-size: clamp(16px, 1.25vw, 19px);
     line-height: 1.5;
   }
@@ -295,6 +305,15 @@ const scenes = await Promise.all(
     color: #fff;
     white-space: nowrap;
     text-underline-offset: 4px;
+  }
+  .scene .scene-credit {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .scene .scene-credit:hover {
+    text-decoration: underline;
   }
   .scene :focus-visible {
     outline-color: #fff;

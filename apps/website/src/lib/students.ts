@@ -20,6 +20,7 @@ export interface Scene {
   shot: ShotName;
   phoneShot: ShotName;
   alt: string;
+  credit: { by: string; href: string };
   title: string;
   text: string;
   link: { href: string; label: string };
@@ -30,6 +31,7 @@ export const SCENES: readonly Scene[] = [
     shot: 'students/desk',
     phoneShot: 'students/desk-phone',
     alt: "A Cuewise new tab over a forest: a history essay due Friday, split into three steps, above today's classes",
+    credit: { by: 'Sebastian Unrau', href: 'https://unsplash.com/@sebastian_unrau' },
     title: 'Sit down to one small step.',
     text: "Split the essay into pieces you could start now. In Google Chrome, today's classes from Google Calendar sit right below.",
     link: { href: '/features/to-do-list/', label: 'How tasks work' },
@@ -38,6 +40,7 @@ export const SCENES: readonly Scene[] = [
     shot: 'students/break',
     phoneShot: 'students/break-phone',
     alt: 'A Cuewise break by the ocean: a five-minute timer beside an answered flashcard on active recall',
+    credit: { by: 'Shifaaz Shamoon', href: 'https://unsplash.com/@sotti' },
     title: 'Get up knowing one more thing.',
     text: 'Breaks bring back a flashcard or two, or you can just rest. Make a card from anything you read: select it, right-click, save.',
     link: { href: '/features/spaced-repetition/', label: 'How flashcards work' },
