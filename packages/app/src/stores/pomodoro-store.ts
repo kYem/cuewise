@@ -16,7 +16,8 @@ import {
 } from '@cuewise/storage';
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { createRevisionedStorage } from '../adapters/revisioned-storage';
 import { chromeLocalStorage } from '../adapters/zustand-chrome-adapter';
 import { playCompletionSound, playStartSound } from '../utils/sounds';
 import { useCelebrationStore } from './celebration-store';
@@ -76,6 +77,7 @@ export interface PomodoroStore {
   consecutiveWorkSessions: number; // track work sessions for long break
   selectedGoalId: string | null; // goal to work on during session
   lastTickTime: number | null; // timestamp of last tick (for resuming after all tabs closed)
+  revision: number; // raised by every change except a tick, so a tick can't undo another tab's change
 
   // Settings
   workDuration: number; // in minutes
@@ -103,6 +105,10 @@ export interface PomodoroStore {
   switchToWork: () => void;
 }
 
+function revised(changes: Partial<PomodoroStore>) {
+  return (state: PomodoroStore) => ({ ...changes, revision: state.revision + 1 });
+}
+
 export const usePomodoroStore = create<PomodoroStore>()(
   persist(
     (set, get) => ({
@@ -118,6 +124,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       consecutiveWorkSessions: 0,
       selectedGoalId: null,
       lastTickTime: null,
+      revision: 0,
       workDuration: 25,
       breakDuration: 5,
       longBreakDuration: 15,
@@ -275,30 +282,34 @@ export const usePomodoroStore = create<PomodoroStore>()(
               longBreakDuration
             );
 
-            set({
-              workDuration,
-              breakDuration,
-              longBreakDuration,
-              longBreakInterval,
-              ambientSound,
-              ambientVolume,
-              startSound,
-              completionSound,
-              timeRemaining: minutesToSeconds(duration),
-              totalTime: minutesToSeconds(duration),
-            });
+            set(
+              revised({
+                workDuration,
+                breakDuration,
+                longBreakDuration,
+                longBreakInterval,
+                ambientSound,
+                ambientVolume,
+                startSound,
+                completionSound,
+                timeRemaining: minutesToSeconds(duration),
+                totalTime: minutesToSeconds(duration),
+              })
+            );
           } else {
             // Timer is running/paused, just update the stored settings for next session
-            set({
-              workDuration,
-              breakDuration,
-              longBreakDuration,
-              longBreakInterval,
-              ambientSound,
-              ambientVolume,
-              startSound,
-              completionSound,
-            });
+            set(
+              revised({
+                workDuration,
+                breakDuration,
+                longBreakDuration,
+                longBreakInterval,
+                ambientSound,
+                ambientVolume,
+                startSound,
+                completionSound,
+              })
+            );
           }
         } catch (error) {
           logger.error('Error reloading settings', error);
@@ -309,7 +320,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       setSelectedGoal: (goalId: string | null) => {
-        set({ selectedGoalId: goalId });
+        set(revised({ selectedGoalId: goalId }));
       },
 
       start: () => {
@@ -326,13 +337,15 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // Play start sound
         playStartSound(startSound as NotificationSoundType);
 
-        set({
-          status: 'running',
-          currentSessionId,
-          timeRemaining: minutesToSeconds(duration),
-          totalTime: minutesToSeconds(duration),
-          lastTickTime: Date.now(),
-        });
+        set(
+          revised({
+            status: 'running',
+            currentSessionId,
+            timeRemaining: minutesToSeconds(duration),
+            totalTime: minutesToSeconds(duration),
+            lastTickTime: Date.now(),
+          })
+        );
 
         // Auto-enter focus mode if enabled and starting a work session
         const { settings } = useSettingsStore.getState();
@@ -342,14 +355,16 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       pause: () => {
-        set({ status: 'paused' });
+        set(revised({ status: 'paused' }));
       },
 
       resume: () => {
-        set({
-          status: 'running',
-          lastTickTime: Date.now(),
-        });
+        set(
+          revised({
+            status: 'running',
+            lastTickTime: Date.now(),
+          })
+        );
       },
 
       reset: () => {
@@ -361,13 +376,15 @@ export const usePomodoroStore = create<PomodoroStore>()(
           longBreakDuration
         );
 
-        set({
-          status: 'idle',
-          currentSessionId: null,
-          timeRemaining: minutesToSeconds(duration),
-          totalTime: minutesToSeconds(duration),
-          lastTickTime: null,
-        });
+        set(
+          revised({
+            status: 'idle',
+            currentSessionId: null,
+            timeRemaining: minutesToSeconds(duration),
+            totalTime: minutesToSeconds(duration),
+            lastTickTime: null,
+          })
+        );
       },
 
       skip: () => {
@@ -488,7 +505,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const errorMessage = 'Failed to save session. Please try again.';
           // Paused, not left running: `tick` calls this whenever the time is up, so a running
           // timer re-enters it every second — one toast a second, and the session never lands.
-          set({ error: errorMessage, status: 'paused', lastTickTime: null });
+          set(revised({ error: errorMessage, status: 'paused', lastTickTime: null }));
           useToastStore.getState().error(errorMessage);
           return;
         }
@@ -521,30 +538,34 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
             // Check if it's time for long break
             if (newConsecutiveCount >= longBreakInterval) {
-              set({
-                sessionType: 'longBreak',
-                status: nextStatus,
-                currentSessionId: nextSessionId,
-                timeRemaining: minutesToSeconds(longBreakDuration),
-                totalTime: minutesToSeconds(longBreakDuration),
-                consecutiveWorkSessions: newConsecutiveCount,
-                selectedGoalId: null, // Clear selected goal
-                lastTickTime: autoStartBreaks ? Date.now() : null,
-              });
+              set(
+                revised({
+                  sessionType: 'longBreak',
+                  status: nextStatus,
+                  currentSessionId: nextSessionId,
+                  timeRemaining: minutesToSeconds(longBreakDuration),
+                  totalTime: minutesToSeconds(longBreakDuration),
+                  consecutiveWorkSessions: newConsecutiveCount,
+                  selectedGoalId: null, // Clear selected goal
+                  lastTickTime: autoStartBreaks ? Date.now() : null,
+                })
+              );
               if (autoStartBreaks) {
                 playStartSound(startSound as NotificationSoundType);
               }
             } else {
-              set({
-                sessionType: 'break',
-                status: nextStatus,
-                currentSessionId: nextSessionId,
-                timeRemaining: minutesToSeconds(breakDuration),
-                totalTime: minutesToSeconds(breakDuration),
-                consecutiveWorkSessions: newConsecutiveCount,
-                selectedGoalId: null, // Clear selected goal
-                lastTickTime: autoStartBreaks ? Date.now() : null,
-              });
+              set(
+                revised({
+                  sessionType: 'break',
+                  status: nextStatus,
+                  currentSessionId: nextSessionId,
+                  timeRemaining: minutesToSeconds(breakDuration),
+                  totalTime: minutesToSeconds(breakDuration),
+                  consecutiveWorkSessions: newConsecutiveCount,
+                  selectedGoalId: null, // Clear selected goal
+                  lastTickTime: autoStartBreaks ? Date.now() : null,
+                })
+              );
               if (autoStartBreaks) {
                 playStartSound(startSound as NotificationSoundType);
               }
@@ -557,15 +578,17 @@ export const usePomodoroStore = create<PomodoroStore>()(
             const nextStatus = autoStartBreaks ? 'running' : 'idle';
             const nextSessionId = autoStartBreaks ? generateId() : null;
 
-            set({
-              sessionType: 'work',
-              status: nextStatus,
-              currentSessionId: nextSessionId,
-              timeRemaining: minutesToSeconds(workDuration),
-              totalTime: minutesToSeconds(workDuration),
-              consecutiveWorkSessions: resetConsecutive,
-              lastTickTime: autoStartBreaks ? Date.now() : null,
-            });
+            set(
+              revised({
+                sessionType: 'work',
+                status: nextStatus,
+                currentSessionId: nextSessionId,
+                timeRemaining: minutesToSeconds(workDuration),
+                totalTime: minutesToSeconds(workDuration),
+                consecutiveWorkSessions: resetConsecutive,
+                lastTickTime: autoStartBreaks ? Date.now() : null,
+              })
+            );
 
             if (autoStartBreaks) {
               playStartSound(startSound as NotificationSoundType);
@@ -613,52 +636,60 @@ export const usePomodoroStore = create<PomodoroStore>()(
             )
           );
           // Idle with no session id: the tick loop stops here and the re-entry guard holds.
-          set({
-            status: 'idle',
-            currentSessionId: null,
-            lastTickTime: null,
-            timeRemaining: duration,
-            totalTime: duration,
-          });
+          set(
+            revised({
+              status: 'idle',
+              currentSessionId: null,
+              lastTickTime: null,
+              timeRemaining: duration,
+              totalTime: duration,
+            })
+          );
         }
       },
 
       switchToBreak: () => {
         const { breakDuration } = get();
-        set({
-          sessionType: 'break',
-          status: 'idle',
-          currentSessionId: null,
-          timeRemaining: minutesToSeconds(breakDuration),
-          totalTime: minutesToSeconds(breakDuration),
-        });
+        set(
+          revised({
+            sessionType: 'break',
+            status: 'idle',
+            currentSessionId: null,
+            timeRemaining: minutesToSeconds(breakDuration),
+            totalTime: minutesToSeconds(breakDuration),
+          })
+        );
       },
 
       switchToLongBreak: () => {
         const { longBreakDuration } = get();
-        set({
-          sessionType: 'longBreak',
-          status: 'idle',
-          currentSessionId: null,
-          timeRemaining: minutesToSeconds(longBreakDuration),
-          totalTime: minutesToSeconds(longBreakDuration),
-        });
+        set(
+          revised({
+            sessionType: 'longBreak',
+            status: 'idle',
+            currentSessionId: null,
+            timeRemaining: minutesToSeconds(longBreakDuration),
+            totalTime: minutesToSeconds(longBreakDuration),
+          })
+        );
       },
 
       switchToWork: () => {
         const { workDuration } = get();
-        set({
-          sessionType: 'work',
-          status: 'idle',
-          currentSessionId: null,
-          timeRemaining: minutesToSeconds(workDuration),
-          totalTime: minutesToSeconds(workDuration),
-        });
+        set(
+          revised({
+            sessionType: 'work',
+            status: 'idle',
+            currentSessionId: null,
+            timeRemaining: minutesToSeconds(workDuration),
+            totalTime: minutesToSeconds(workDuration),
+          })
+        );
       },
     }),
     {
       name: STORAGE_KEYS.POMODORO_STATE,
-      storage: createJSONStorage(() => chromeLocalStorage),
+      storage: createRevisionedStorage(() => chromeLocalStorage),
       partialize: (state) => ({
         // Only persist state data, not functions or loading/error states
         status: state.status,
@@ -669,6 +700,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
         consecutiveWorkSessions: state.consecutiveWorkSessions,
         selectedGoalId: state.selectedGoalId,
         lastTickTime: state.lastTickTime, // For resuming after tabs close
+        revision: state.revision,
         sessions: state.sessions,
         // Persist settings for timer configuration
         workDuration: state.workDuration,
