@@ -1,6 +1,9 @@
 import {
+  type ExportData,
+  IMPORT_SECTIONS,
   type ImportOptions,
   type ImportResult,
+  type ImportSection,
   type ImportValidation,
   logger,
 } from '@cuewise/shared';
@@ -11,6 +14,21 @@ import { useRef, useState } from 'react';
 // Per-item warnings survive aggregation (a skipped row names its index), so an unbounded list
 // would push the Import button off the bottom of the page on a large file.
 const WARNING_PREVIEW_LIMIT = 5;
+
+const SECTION_LABELS: Record<ImportSection, string> = {
+  goals: 'goals',
+  quotes: 'custom quotes',
+  collections: 'quote collections',
+  pomodoroSessions: 'pomodoro sessions',
+  reminders: 'reminders',
+  conceptCards: 'concept cards',
+  quickLinks: 'quick links',
+  settings: 'settings',
+};
+
+function countIn(data: ExportData, section: ImportSection): number {
+  return section === 'settings' ? Object.keys(data.settings).length : data[section].length;
+}
 
 interface ImportControlsProps {
   importValidation: ImportValidation | null;
@@ -29,9 +47,16 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<ImportOptions>({
-    importGoals: true,
-    importQuotes: true,
-    importPomodoroSessions: true,
+    sections: {
+      goals: true,
+      quotes: true,
+      collections: true,
+      pomodoroSessions: true,
+      reminders: true,
+      conceptCards: true,
+      quickLinks: true,
+      settings: true,
+    },
     skipDuplicates: true,
   });
 
@@ -69,8 +94,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
   };
 
   const data = importValidation?.data;
-  const hasData =
-    data && (data.goals.length > 0 || data.quotes.length > 0 || data.pomodoroSessions.length > 0);
+  const offered = data ? IMPORT_SECTIONS.filter((section) => countIn(data, section) > 0) : [];
 
   return (
     <div className="bg-surface rounded-xl shadow-lg p-6">
@@ -154,76 +178,36 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
             </div>
           )}
 
-          {hasData && (
-            <div className="p-4 bg-surface-variant rounded-lg">
-              <div className="font-semibold text-primary mb-3">Data to import:</div>
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div>
-                  <div className="text-2xl font-bold text-primary-600">{data.goals.length}</div>
-                  <div className="text-xs text-secondary">Goals</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-primary-600">{data.quotes.length}</div>
-                  <div className="text-xs text-secondary">Quotes</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-primary-600">
-                    {data.pomodoroSessions.length}
-                  </div>
-                  <div className="text-xs text-secondary">Sessions</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {importValidation.isValid && hasData && (
+          {importValidation.isValid && data && offered.length > 0 && (
             <div className="p-4 border border-border rounded-lg">
-              <div className="font-semibold text-primary mb-3">Import options:</div>
+              <div className="font-semibold text-primary mb-3">Data to import:</div>
               <div className="space-y-3">
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={options.importGoals}
-                    onChange={(e) => setOptions({ ...options, importGoals: e.target.checked })}
-                    disabled={data.goals.length === 0}
-                    className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
-                  />
-                  <span
-                    className={`text-sm ${data.goals.length === 0 ? 'text-tertiary' : 'text-primary'}`}
-                  >
-                    Import goals ({data.goals.length})
-                  </span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={options.importQuotes}
-                    onChange={(e) => setOptions({ ...options, importQuotes: e.target.checked })}
-                    disabled={data.quotes.length === 0}
-                    className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
-                  />
-                  <span
-                    className={`text-sm ${data.quotes.length === 0 ? 'text-tertiary' : 'text-primary'}`}
-                  >
-                    Import custom quotes ({data.quotes.length})
-                  </span>
-                </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={options.importPomodoroSessions}
-                    onChange={(e) =>
-                      setOptions({ ...options, importPomodoroSessions: e.target.checked })
-                    }
-                    disabled={data.pomodoroSessions.length === 0}
-                    className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
-                  />
-                  <span
-                    className={`text-sm ${data.pomodoroSessions.length === 0 ? 'text-tertiary' : 'text-primary'}`}
-                  >
-                    Import pomodoro sessions ({data.pomodoroSessions.length})
-                  </span>
-                </label>
+                {offered.map((section) => (
+                  <div key={section}>
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={options.sections[section]}
+                        onChange={(e) =>
+                          setOptions({
+                            ...options,
+                            sections: { ...options.sections, [section]: e.target.checked },
+                          })
+                        }
+                        className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
+                      />
+                      <span className="text-sm text-primary">
+                        Import {SECTION_LABELS[section]}
+                        {section !== 'settings' && ` (${countIn(data, section)})`}
+                      </span>
+                    </label>
+                    {section === 'settings' && (
+                      <p className="text-xs text-secondary mt-1 ml-7">
+                        Replaces your current settings. A note you already have is kept.
+                      </p>
+                    )}
+                  </div>
+                ))}
                 <div className="border-t border-divider pt-3 mt-3">
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input
@@ -250,14 +234,11 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
             >
               Cancel
             </button>
-            {importValidation.isValid && hasData && (
+            {importValidation.isValid && offered.length > 0 && (
               <button
                 type="button"
                 onClick={handleImport}
-                disabled={
-                  isImporting ||
-                  (!options.importGoals && !options.importQuotes && !options.importPomodoroSessions)
-                }
+                disabled={isImporting || !offered.some((section) => options.sections[section])}
                 className="flex-1 py-3 px-4 bg-primary-fill hover:bg-primary-fill-hover disabled:bg-primary-fill/50 text-on-primary-fill font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
               >
                 {isImporting ? 'Importing...' : 'Import Selected'}
@@ -269,8 +250,8 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
 
       <div className="mt-4 p-3 bg-primary-600/10 border border-border rounded-lg">
         <p className="text-xs text-primary">
-          <span className="font-semibold">Tip:</span> Import data from previous exports to restore
-          your goals, custom quotes, and pomodoro history when moving to a new device.
+          <span className="font-semibold">Tip:</span> Import a complete export to restore your
+          goals, quotes, reminders, concepts, quick links and settings on a new device.
         </p>
       </div>
     </div>

@@ -728,7 +728,27 @@ export interface ExportData extends ExportMetadata {
   goals: Goal[];
   pomodoroSessions: PomodoroSession[];
   quotes: Quote[];
+  collections: QuoteCollection[];
+  reminders: Reminder[];
+  habitHistory: HabitDay[];
+  conceptCards: ConceptCard[];
+  quickLinks: QuickLink[];
+  settings: Partial<Settings>; // Only what the user chose; an absent key follows the default
 }
+
+/** What an import can restore. Habit history has no entry: it travels with its reminders. */
+export const IMPORT_SECTIONS = [
+  'goals',
+  'quotes',
+  'collections',
+  'pomodoroSessions',
+  'reminders',
+  'conceptCards',
+  'quickLinks',
+  'settings',
+] as const;
+export type ImportSection = (typeof IMPORT_SECTIONS)[number];
+export type ImportCounts = Record<ImportSection, number>;
 
 // Import result types
 export interface ImportValidationError {
@@ -738,24 +758,14 @@ export interface ImportValidationError {
 
 export interface ImportResult {
   success: boolean;
-  imported: {
-    goals: number;
-    quotes: number;
-    pomodoroSessions: number;
-  };
-  skipped: {
-    goals: number;
-    quotes: number;
-    pomodoroSessions: number;
-  };
+  imported: ImportCounts;
+  skipped: ImportCounts;
   errors: ImportValidationError[];
 }
 
 // Import options
 export interface ImportOptions {
-  importGoals: boolean;
-  importQuotes: boolean;
-  importPomodoroSessions: boolean;
+  sections: Record<ImportSection, boolean>;
   skipDuplicates: boolean; // Skip items with matching IDs
 }
 
