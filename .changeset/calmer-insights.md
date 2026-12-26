@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Insights drops the figures you couldn't act on, and playing, running and due marks no longer pulse.
+Insights drops the figures you couldn't act on, and pulsing dots give way to a draining timer ring and gentle playing bars.
