@@ -561,14 +561,14 @@ html.dark[data-theme="rose"] {
     background: #0f172a;
   }
 
-  /* Inside a glass dialog the dark chip sinks into the dark panel, so the primary action goes light. */
-  [data-theme="glass"] [role="dialog"] {
+  /* On a glass dialog or panel the dark chip sinks into the dark surface, so the primary action goes light. */
+  [data-theme="glass"] :is([role="dialog"], .glass-panel) {
     --color-primary-fill: rgba(255, 255, 255, 0.92);
     --color-primary-fill-hover: #ffffff;
     --color-on-primary-fill: #0f172a;
   }
 
-  [data-theme="glass"] [role="dialog"] .bg-primary-fill {
+  [data-theme="glass"] :is([role="dialog"], .glass-panel) .bg-primary-fill {
     text-shadow: none;
   }
 

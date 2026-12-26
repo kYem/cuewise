@@ -11,6 +11,7 @@ import {
   Award,
   Calendar,
   Clock,
+  Download,
   Flag,
   Flame,
   PersonStanding,
@@ -22,6 +23,7 @@ import { useEffect, useState } from 'react';
 import { useConceptCardsStore } from '../stores/concept-cards-store';
 import { useInsightsStore } from '../stores/insights-store';
 import { useSettingsStore } from '../stores/settings-store';
+import { primaryActionClass, secondaryActionClass } from './action-button-class';
 import { ConceptInsights } from './ConceptInsights';
 import { ExportControls } from './ExportControls';
 import { FocusHeatmap } from './FocusHeatmap';
@@ -316,19 +318,36 @@ export const InsightsPage: React.FC = () => {
         {activeTab === 'concepts' && showConcepts ? <ConceptInsights /> : null}
 
         {activeTab === 'exports' && (
-          <div className="space-y-8">
-            <ExportControls
-              onExportJSON={exportAsJSON}
-              onExportCSV={exportAsCSV}
-              onExportAllJSON={exportAllAsJSON}
-            />
-            <ImportControls
-              importValidation={importValidation}
-              isImporting={isImporting}
-              onValidateFile={validateImportFile}
-              onExecuteImport={executeImport}
-              onClearValidation={clearImportValidation}
-            />
+          <div className="glass-panel grid gap-8 rounded-xl bg-surface p-6 shadow-lg sm:p-8 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-12">
+            <section aria-labelledby="backup-heading">
+              <h2 id="backup-heading" className="text-2xl font-bold text-primary sm:text-3xl">
+                Back Up Everything
+              </h2>
+              <p className="mt-3 max-w-prose text-base text-secondary">
+                One file holds your goals, quotes, reminders, concept cards, quick links, focus
+                sessions and settings. Keep it somewhere safe, then restore it here or on a new
+                device.
+              </p>
+              <ImportControls
+                importValidation={importValidation}
+                isImporting={isImporting}
+                onValidateFile={validateImportFile}
+                onExecuteImport={executeImport}
+                onClearValidation={clearImportValidation}
+              >
+                <button
+                  type="button"
+                  onClick={exportAllAsJSON}
+                  className={importValidation ? secondaryActionClass : primaryActionClass}
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Complete Export
+                </button>
+              </ImportControls>
+            </section>
+            <div className="border-t border-divider pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
+              <ExportControls onExportJSON={exportAsJSON} onExportCSV={exportAsCSV} />
+            </div>
           </div>
         )}
       </div>

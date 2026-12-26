@@ -7,23 +7,24 @@ import {
   type ImportValidation,
   logger,
 } from '@cuewise/shared';
-import { AlertCircle, AlertTriangle, CheckCircle2, FileUp, Upload } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Upload } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
+import { primaryActionClass, secondaryActionClass } from './action-button-class';
 
 // Per-item warnings survive aggregation (a skipped row names its index), so an unbounded list
 // would push the Import button off the bottom of the page on a large file.
 const WARNING_PREVIEW_LIMIT = 5;
 
 const SECTION_LABELS: Record<ImportSection, string> = {
-  goals: 'goals',
-  quotes: 'custom quotes',
-  collections: 'quote collections',
-  pomodoroSessions: 'pomodoro sessions',
-  reminders: 'reminders',
-  conceptCards: 'concept cards',
-  quickLinks: 'quick links',
-  settings: 'settings',
+  goals: 'Goals',
+  quotes: 'Custom quotes',
+  collections: 'Quote collections',
+  pomodoroSessions: 'Pomodoro sessions',
+  reminders: 'Reminders',
+  conceptCards: 'Concept cards',
+  quickLinks: 'Quick links',
+  settings: 'Settings',
 };
 
 function countIn(data: ExportData, section: ImportSection): number {
@@ -36,7 +37,38 @@ interface ImportControlsProps {
   onValidateFile: (file: File) => Promise<ImportValidation>;
   onExecuteImport: (options: ImportOptions) => Promise<ImportResult>;
   onClearValidation: () => void;
+  children?: React.ReactNode;
 }
+
+const checkboxClass = 'focus-ring mt-0.5 h-4 w-4 flex-shrink-0 rounded accent-primary-600';
+
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+const FileNotice: React.FC<{
+  tone: 'error' | 'warning';
+  title: string;
+  lines: string[];
+}> = ({ tone, title, lines }) => {
+  const Icon = tone === 'error' ? AlertCircle : AlertTriangle;
+  return (
+    <div className="flex gap-3">
+      <Icon
+        className={`mt-0.5 h-5 w-5 flex-shrink-0 ${tone === 'error' ? 'text-error' : 'text-warning'}`}
+        aria-hidden="true"
+      />
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-primary">{title}</p>
+        <ul className="mt-1 space-y-0.5 break-words text-sm text-secondary">
+          {lines.map((line, i) => (
+            <li key={`${i}-${line}`}>{line}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+};
 
 export const ImportControls: React.FC<ImportControlsProps> = ({
   importValidation,
@@ -44,6 +76,7 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
   onValidateFile,
   onExecuteImport,
   onClearValidation,
+  children,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [options, setOptions] = useState<ImportOptions>({
@@ -95,29 +128,24 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
 
   const data = importValidation?.data;
   const offered = data ? IMPORT_SECTIONS.filter((section) => countIn(data, section) > 0) : [];
+  const canImport = importValidation?.isValid === true && offered.length > 0;
+  const warnings = importValidation?.warnings ?? [];
+  const shownWarnings = warnings.slice(0, WARNING_PREVIEW_LIMIT);
+  if (warnings.length > WARNING_PREVIEW_LIMIT) {
+    shownWarnings.push(`+ ${warnings.length - WARNING_PREVIEW_LIMIT} more`);
+  }
 
   return (
-    <div className="bg-surface rounded-xl shadow-lg p-6">
-      <h2 className="text-xl font-bold text-primary mb-4 flex items-center gap-2">
-        <Upload className="w-5 h-5 text-primary-600" />
-        Import Data
-      </h2>
-
-      <div className="mb-6">
+    <div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        {children}
         <label
-          htmlFor="import-file"
-          className="flex items-center gap-3 p-4 border-2 border-dashed border-border rounded-lg hover:border-primary-400 hover:bg-primary-600/10 transition-all cursor-pointer"
+          className={`${secondaryActionClass} cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500`}
         >
-          <FileUp className="w-6 h-6 text-primary-600" />
-          <div className="flex-1">
-            <div className="font-semibold text-primary">
-              {importValidation ? 'Select a different file' : 'Select JSON file to import'}
-            </div>
-            <div className="text-xs text-secondary">Import from a previous Cuewise export</div>
-          </div>
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          {importValidation ? 'Choose a Different File' : 'Restore from Backup'}
           <input
             ref={fileInputRef}
-            id="import-file"
             type="file"
             accept=".json"
             onChange={handleFileSelect}
@@ -127,133 +155,118 @@ export const ImportControls: React.FC<ImportControlsProps> = ({
       </div>
 
       {importValidation && (
-        <div className="space-y-4">
-          {importValidation.isValid ? (
-            <div className="flex items-center gap-3 p-4 bg-green-600/10 border border-green-600/30 rounded-lg">
-              <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
-              <div>
-                <div className="font-semibold text-green-700 dark:text-green-400">
-                  File validated successfully
-                </div>
-                {data && (
-                  <div className="text-xs text-green-600 dark:text-green-500">
-                    Version {data.version} (format v{data.formatVersion}) - Exported{' '}
-                    {new Date(data.exportDate).toLocaleDateString()}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-start gap-3 p-4 bg-red-600/10 border border-red-600/30 rounded-lg">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <div className="font-semibold text-red-700 dark:text-red-400">
-                  Validation failed
-                </div>
-                <ul className="text-xs text-red-600 dark:text-red-500 mt-1 space-y-1">
-                  {importValidation.errors.map((error, i) => (
-                    <li key={`${error.field}-${i}`}>
-                      {error.field}: {error.message}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        <div className="mt-8 space-y-6 border-t border-divider pt-6">
+          {canImport && data && (
+            <div>
+              <h3 className="text-lg font-semibold text-primary">
+                Backup from{' '}
+                {new Date(data.exportDate).toLocaleDateString(undefined, {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
+              </h3>
+              <p className="mt-1 text-sm text-secondary">
+                Made with Cuewise {data.version}. Choose what to bring in.
+              </p>
             </div>
           )}
 
-          {importValidation.warnings.length > 0 && (
-            <div className="flex items-start gap-3 p-4 bg-yellow-600/10 border border-yellow-600/30 rounded-lg">
-              <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <div className="font-semibold text-yellow-700 dark:text-yellow-400">Warnings</div>
-                <ul className="text-xs text-yellow-600 dark:text-yellow-500 mt-1 space-y-1">
-                  {importValidation.warnings.slice(0, WARNING_PREVIEW_LIMIT).map((warning, i) => (
-                    <li key={`warning-${i}`}>{warning}</li>
-                  ))}
-                  {importValidation.warnings.length > WARNING_PREVIEW_LIMIT && (
-                    <li>+ {importValidation.warnings.length - WARNING_PREVIEW_LIMIT} more</li>
-                  )}
-                </ul>
-              </div>
+          {importValidation.isValid && !canImport && (
+            <div>
+              <h3 className="text-lg font-semibold text-primary">Nothing to Restore</h3>
+              <p className="mt-1 text-sm text-secondary">
+                This file is a Cuewise export, but it holds nothing to bring in.
+              </p>
             </div>
           )}
 
-          {importValidation.isValid && data && offered.length > 0 && (
-            <div className="p-4 border border-border rounded-lg">
-              <div className="font-semibold text-primary mb-3">Data to import:</div>
-              <div className="space-y-3">
+          {!importValidation.isValid && (
+            <FileNotice
+              tone="error"
+              title="This file can't be restored"
+              lines={importValidation.errors.map((error) => `${error.field}: ${error.message}`)}
+            />
+          )}
+
+          {warnings.length > 0 && (
+            <FileNotice
+              tone="warning"
+              title={plural(warnings.length, 'warning')}
+              lines={shownWarnings}
+            />
+          )}
+
+          {canImport && data && (
+            <fieldset disabled={isImporting}>
+              <legend className="sr-only">What to restore</legend>
+              <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
                 {offered.map((section) => (
-                  <div key={section}>
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={options.sections[section]}
-                        onChange={(e) =>
-                          setOptions({
-                            ...options,
-                            sections: { ...options.sections, [section]: e.target.checked },
-                          })
-                        }
-                        className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="text-sm text-primary">
-                        Import {SECTION_LABELS[section]}
-                        {section !== 'settings' && ` (${countIn(data, section)})`}
-                      </span>
-                    </label>
-                    {section === 'settings' && (
-                      <p className="text-xs text-secondary mt-1 ml-7">
-                        Replaces your current settings. A note you already have is kept.
-                      </p>
-                    )}
-                  </div>
-                ))}
-                <div className="border-t border-divider pt-3 mt-3">
-                  <label className="flex items-center gap-3 cursor-pointer">
+                  <label key={section} className="flex cursor-pointer items-start gap-3">
                     <input
                       type="checkbox"
-                      checked={options.skipDuplicates}
-                      onChange={(e) => setOptions({ ...options, skipDuplicates: e.target.checked })}
-                      className="w-4 h-4 rounded border-border text-primary-600 focus:ring-primary-500"
+                      checked={options.sections[section]}
+                      onChange={(e) =>
+                        setOptions({
+                          ...options,
+                          sections: { ...options.sections, [section]: e.target.checked },
+                        })
+                      }
+                      className={checkboxClass}
                     />
-                    <span className="text-sm text-primary">Skip duplicates (recommended)</span>
+                    <span className="text-sm text-primary">
+                      {SECTION_LABELS[section]}
+                      {section !== 'settings' && (
+                        <>
+                          {' '}
+                          <span className="ml-1 text-secondary tabular-nums">
+                            {countIn(data, section)}
+                          </span>
+                        </>
+                      )}
+                      {section === 'settings' && (
+                        <span className="mt-0.5 block text-xs text-secondary">
+                          Replaces your current settings. A note you already have is kept.
+                        </span>
+                      )}
+                    </span>
                   </label>
-                  <p className="text-xs text-secondary mt-1 ml-7">
-                    Skip items with IDs that already exist in your data
-                  </p>
-                </div>
+                ))}
               </div>
-            </div>
+              <label className="mt-5 flex cursor-pointer items-start gap-3 border-t border-divider pt-5">
+                <input
+                  type="checkbox"
+                  checked={options.skipDuplicates}
+                  onChange={(e) => setOptions({ ...options, skipDuplicates: e.target.checked })}
+                  className={checkboxClass}
+                />
+                <span className="text-sm text-primary">
+                  Skip duplicates (recommended)
+                  <span className="mt-0.5 block text-xs text-secondary">
+                    Items you already have are left as they are.
+                  </span>
+                </span>
+              </label>
+            </fieldset>
           )}
 
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={handleClear}
-              className="flex-1 py-3 px-4 border-2 border-border text-secondary font-medium rounded-lg hover:bg-surface-variant transition-colors"
-            >
-              Cancel
-            </button>
-            {importValidation.isValid && offered.length > 0 && (
+          <div className="flex flex-wrap gap-3">
+            {canImport && (
               <button
                 type="button"
                 onClick={handleImport}
                 disabled={isImporting || !offered.some((section) => options.sections[section])}
-                className="flex-1 py-3 px-4 bg-primary-fill hover:bg-primary-fill-hover disabled:bg-primary-fill/50 text-on-primary-fill font-medium rounded-lg transition-colors disabled:cursor-not-allowed"
+                className={primaryActionClass}
               >
                 {isImporting ? 'Importing...' : 'Import Selected'}
               </button>
             )}
+            <button type="button" onClick={handleClear} className={secondaryActionClass}>
+              Cancel
+            </button>
           </div>
         </div>
       )}
-
-      <div className="mt-4 p-3 bg-primary-600/10 border border-border rounded-lg">
-        <p className="text-xs text-primary">
-          <span className="font-semibold">Tip:</span> Import a complete export to restore your
-          goals, quotes, reminders, concepts, quick links and settings on a new device.
-        </p>
-      </div>
     </div>
   );
 };
