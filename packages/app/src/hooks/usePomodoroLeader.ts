@@ -1,5 +1,6 @@
 import { createLogger, LogLevel } from '@cuewise/shared';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { timerEndsAt } from '../stores/pomodoro-session-end';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 
 const logger = createLogger({
@@ -11,109 +12,50 @@ const logger = createLogger({
   includeTimestamp: false,
 });
 
-/** Ticks the timer in one tab at a time. Mounted once, in App, so it runs on every page. */
+const PAGE_OPENED_AT = Date.now();
+
+/**
+ * Chrome slows a hidden tab's repeating timers to one a minute but not a single timeout; a timeout
+ * runs late after the computer sleeps, which the interval catches.
+ */
+function waitUntil(time: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (signal.aborted || Date.now() >= time) {
+        clearInterval(interval);
+        clearTimeout(timeout);
+        resolve();
+      }
+    };
+    const interval = setInterval(check, 1000);
+    const timeout = setTimeout(check, time - Date.now());
+    signal.addEventListener('abort', check);
+    check();
+  });
+}
+
+/** Finishes the running block in one tab at a time. Mounted once, in App, so it runs on every page. */
 export function usePomodoroLeader() {
-  const status = usePomodoroStore((state) => state.status);
-  const tick = usePomodoroStore((state) => state.tick);
-  const isRunningRef = useRef(false);
+  const endsAt = usePomodoroStore(timerEndsAt);
 
   useEffect(() => {
-    if (status !== 'running') {
-      logger.debug('Timer not running, skipping leader election');
+    if (endsAt === null) {
       return;
     }
+    const superseded = new AbortController();
 
-    // Prevent multiple simultaneous lock requests
-    if (isRunningRef.current) {
-      logger.debug('Already running, skipping');
-      return;
-    }
-
-    isRunningRef.current = true;
-
-    // Use Web Locks API for leader election
-    const requestLeadership = async () => {
-      logger.debug('Requesting leadership lock...');
-      let intervalId: number | null = null;
-
-      try {
-        await navigator.locks.request('pomodoro-timer-leader', async (lock) => {
-          if (!lock) {
-            logger.debug('Lock not acquired');
-            return;
-          }
-
-          // Double-check status is still running when we acquire the lock
-          if (usePomodoroStore.getState().status !== 'running') {
-            logger.debug('Timer stopped before lock acquired');
-            return;
-          }
-
-          // Check if still supposed to be running (effect might have re-run)
-          if (!isRunningRef.current) {
-            logger.debug('Effect already cleaned up, not starting interval');
-            return;
-          }
-
-          logger.debug('Lock acquired! Starting timer interval');
-          // This tab is the leader - run the timer
-          intervalId = window.setInterval(() => {
-            const currentStatus = usePomodoroStore.getState().status;
-            if (currentStatus === 'running') {
-              tick();
-            }
-          }, 1000);
-
-          // Hold the lock until timer stops or ref is cleared
-          await new Promise<void>((resolve) => {
-            const checkInterval = setInterval(() => {
-              const currentStatus = usePomodoroStore.getState().status;
-              if (!isRunningRef.current || currentStatus !== 'running') {
-                logger.debug('Releasing lock', {
-                  running: isRunningRef.current,
-                  status: currentStatus,
-                });
-                clearInterval(checkInterval);
-                resolve();
-              }
-            }, 100);
-          });
-
-          // Clean up interval when releasing lock
-          if (intervalId) {
-            logger.debug('Cleaning up interval');
-            clearInterval(intervalId);
-            intervalId = null;
-          }
-        });
-      } catch (error) {
-        logger.error('Error requesting timer leadership', error);
-        // Fallback: run timer anyway if Web Locks not supported
-        if (isRunningRef.current) {
-          logger.warn('Using fallback interval (no Web Locks)');
-          intervalId = window.setInterval(() => {
-            if (usePomodoroStore.getState().status === 'running') {
-              tick();
-            }
-          }, 1000);
-        }
-      } finally {
-        isRunningRef.current = false;
-        if (intervalId) {
-          clearInterval(intervalId);
-        }
+    const finishWhenDue = async () => {
+      await waitUntil(endsAt, superseded.signal);
+      if (!superseded.signal.aborted) {
+        await usePomodoroStore.getState().completeSession({ isRecovery: endsAt < PAGE_OPENED_AT });
       }
     };
 
-    requestLeadership().catch((error: unknown) =>
-      logger.error('Timer leader election failed', error)
-    );
+    const finishing = navigator.locks
+      ? navigator.locks.request('pomodoro-timer-leader', finishWhenDue)
+      : finishWhenDue();
+    finishing.catch((error: unknown) => logger.error('Could not finish the focus timer', error));
 
-    // Don't abort the lock request - let it complete
-    // Just mark that this effect is no longer active
-    return () => {
-      logger.debug('Effect cleanup, marking as not running');
-      isRunningRef.current = false;
-    };
-  }, [status, tick]);
+    return () => superseded.abort();
+  }, [endsAt]);
 }

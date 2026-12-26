@@ -3,6 +3,7 @@ import {
   type SessionType,
   usePomodoroStore,
   useReminderStore,
+  useSecondsLeft,
 } from '@cuewise/app';
 import {
   calculateFocusTimeToday,
@@ -73,7 +74,7 @@ function formatDueIn(dueDate: Date): string {
 export function TrayStatusBridge(): null {
   const status = usePomodoroStore((state) => state.status);
   const sessionType = usePomodoroStore((state) => state.sessionType);
-  const timeRemaining = usePomodoroStore((state) => state.timeRemaining);
+  const timeRemaining = useSecondsLeft();
   const nextReminder = useReminderStore((state) =>
     state.upcomingReminders.find((reminder) => reminder.paused !== true)
   );

@@ -81,7 +81,7 @@ export function PomodoroPipProvider({ children }: { children: ReactNode }) {
       // instead of a blank window with stranded refs.
       root.render(
         <ErrorBoundary fallback={PIP_ERROR_FALLBACK}>
-          <PomodoroPipWidget />
+          <PomodoroPipWidget pipWindow={pip} />
         </ErrorBoundary>
       );
     } catch (error) {

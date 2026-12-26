@@ -45,16 +45,32 @@ describe('App pomodoro countdown', () => {
     window.location.hash = '';
   });
 
-  it.each(PAGES)('counts down on page "%s"', async (page) => {
+  it.each(PAGES)('finishes the timer on page "%s"', async (page) => {
     window.location.hash = page;
     render(<App />);
     await act(() => vi.advanceTimersByTimeAsync(0));
     act(() => usePomodoroStore.getState().start());
     const { totalTime } = usePomodoroStore.getState();
 
+    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 500));
+
+    expect(usePomodoroStore.getState().sessionType).toBe('break');
+  });
+
+  it('saves nothing while the timer counts down', async () => {
+    window.location.hash = 'pomodoro';
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    act(() => usePomodoroStore.getState().start());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const save = vi.mocked(chrome.storage.local.set);
+    save.mockClear();
+
     await act(() => vi.advanceTimersByTimeAsync(5000));
 
-    expect(usePomodoroStore.getState().timeRemaining).toBe(totalTime - 5);
+    expect(save).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pomodoroState: expect.anything() })
+    );
   });
 
   it.each(PAGES)('picks up another tab\'s timer change on page "%s"', async (page) => {

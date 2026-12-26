@@ -7,7 +7,8 @@ export interface Revisioned {
 
 /**
  * JSON storage for a slice that several tabs write: a write based on an older revision than the
- * stored one is dropped. The lock spans tabs, so nothing lands between the check and the write.
+ * stored one is dropped. The lock spans tabs, so nothing lands between the check and the write, and
+ * a read waits for the writes queued before it.
  */
 export function createRevisionedStorage<S extends Revisioned>(
   getStorage: () => StateStorage
@@ -16,6 +17,11 @@ export function createRevisionedStorage<S extends Revisioned>(
   if (!storage) {
     return undefined;
   }
+
+  const withSliceLock = <T>(name: string, access: () => Promise<T>): Promise<T> =>
+    typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request(`cuewise:persist:${name}`, access)
+      : access();
 
   const storedRevision = async (name: string): Promise<number> => {
     try {
@@ -28,6 +34,7 @@ export function createRevisionedStorage<S extends Revisioned>(
 
   return {
     ...storage,
+    getItem: (name) => withSliceLock(name, async () => storage.getItem(name)),
     setItem: async (name, value) => {
       const writeUnlessOutdated = async () => {
         if ((await storedRevision(name)) <= value.state.revision) {
@@ -35,11 +42,7 @@ export function createRevisionedStorage<S extends Revisioned>(
         }
       };
       try {
-        if (typeof navigator !== 'undefined' && navigator.locks) {
-          await navigator.locks.request(`cuewise:persist:${name}`, writeUnlessOutdated);
-        } else {
-          await writeUnlessOutdated();
-        }
+        await withSliceLock(name, writeUnlessOutdated);
       } catch (error) {
         logger.error(`Could not save ${name}`, error);
       }
