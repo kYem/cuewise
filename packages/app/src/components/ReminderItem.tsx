@@ -179,9 +179,7 @@ export const ReminderItem: React.FC<ReminderItemProps> = ({
             </div>
           )}
 
-          {showSoon && !reminder.completed && (
-            <Bell className="w-3.5 h-3.5 text-orange-500 animate-pulse" />
-          )}
+          {showSoon && !reminder.completed && <Bell className="w-3.5 h-3.5 text-orange-500" />}
         </div>
 
         {isSoon && !reminder.completed && !isPaused && onSnooze && (

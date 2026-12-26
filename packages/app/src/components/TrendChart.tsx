@@ -71,7 +71,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
 
   const total = values.reduce((sum, v) => sum + v, 0);
   const average = total / values.length;
-  const trend = values.length > 1 ? values[values.length - 1] - values[0] : 0;
 
   // Format value for display
   const formatValue = (value: number): string => {
@@ -110,13 +109,6 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
             <div className="text-center">
               <div className="text-secondary">Total</div>
               <div className="font-bold text-primary">{formatValue(total)}</div>
-            </div>
-            <div className="text-center">
-              <div className="text-secondary">Trend</div>
-              <div className={`font-bold ${trend >= 0 ? 'text-success' : 'text-error'}`}>
-                {trend >= 0 ? '+' : ''}
-                {formatValue(trend)}
-              </div>
             </div>
           </div>
         )}

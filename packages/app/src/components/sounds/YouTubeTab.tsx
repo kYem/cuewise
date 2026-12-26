@@ -136,19 +136,16 @@ export const YouTubeTab: React.FC = () => {
                 >
                   {isCurrentlyPlaying && (
                     <div className="flex items-center gap-1">
-                      <span className="w-1 h-4 bg-white rounded-full animate-pulse" />
-                      <span className="w-1 h-6 bg-white rounded-full animate-pulse delay-75" />
-                      <span className="w-1 h-4 bg-white rounded-full animate-pulse delay-150" />
+                      <span className="w-1 h-4 bg-white rounded-full" />
+                      <span className="w-1 h-6 bg-white rounded-full" />
+                      <span className="w-1 h-4 bg-white rounded-full" />
                     </div>
                   )}
                   {isSelected && !isCurrentlyPlaying && <Check className="w-6 h-6 text-white" />}
                 </div>
 
                 {isCurrentlyPlaying && (
-                  <span className="absolute top-2 left-2 flex h-2.5 w-2.5">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
-                  </span>
+                  <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full bg-accent" />
                 )}
               </button>
 

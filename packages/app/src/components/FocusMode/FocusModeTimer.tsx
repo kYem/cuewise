@@ -22,11 +22,7 @@ export function FocusModeTimer() {
   return (
     <div className="text-center text-white select-none">
       <div
-        className={cn(
-          'text-6xl md:text-7xl font-bold font-mono tracking-tight drop-shadow-2xl',
-          'transition-opacity duration-300',
-          isPaused && 'animate-pulse'
-        )}
+        className="text-6xl md:text-7xl font-bold font-mono tracking-tight drop-shadow-2xl"
         role="timer"
         aria-live="polite"
         aria-label={`Time remaining: ${formatTimeRemaining(timeRemaining)}`}
