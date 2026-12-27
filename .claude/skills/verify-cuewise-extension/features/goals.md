@@ -19,7 +19,7 @@ The new tab's "Today's Focus" card lists today's goals; the user adds one by typ
 Preconditions: fresh profile.
 
 - Journey: `node scripts/drive.mts goals` covers add, persist and complete.
-- Add: `page.getByRole('textbox', { name: 'Add a goal' }).first()`, fill and press Enter.
+- Add: `page.getByRole('textbox', { name: 'Add a task' }).first()`, fill and press Enter.
 - Persist: `stored('goals')` holds `{ id, text, completed: false, date }`; after `page.reload()` the text is still visible.
 - Complete: click `getByRole('button', { name: 'Mark as complete' })`; expect `getByRole('img', { name: '1 of 1 goals completed' })`.
 

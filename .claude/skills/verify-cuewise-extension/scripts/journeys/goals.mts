@@ -2,10 +2,11 @@ import type { JourneyContext } from '../drive.mts';
 
 const TEXT = 'Verify: write the launch post';
 
-export async function run({ session, expect, openNewTab, shot, stored }: JourneyContext) {
+export async function run({ session, expect, openNewTab, record, shot, stored }: JourneyContext) {
   const page = await openNewTab(session);
+  await record(page);
   await shot(page, '1-new-tab');
-  const input = page.getByRole('textbox', { name: 'Add a goal' }).first();
+  const input = page.getByRole('textbox', { name: 'Add a task' }).first();
   await input.fill(TEXT);
   await input.press('Enter');
   await expect(page.getByText(TEXT)).toBeVisible();
