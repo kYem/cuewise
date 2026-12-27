@@ -15,6 +15,7 @@ import {
   createTestDataWithDuplicates,
   createValidImportValidation,
   DEFAULT_IMPORT_OPTIONS,
+  importCounts,
   mockEmptyStorage,
   mockStorageError,
   mockStorageWithData,
@@ -52,6 +53,18 @@ vi.mock('@cuewise/storage', () => ({
     heldLocks.add(lock);
     return apply().finally(() => heldLocks.delete(lock));
   }),
+  getCollectionsRaw: vi.fn(async () => []),
+  getRemindersRaw: vi.fn(async () => []),
+  getHabitHistoryRaw: vi.fn(async () => []),
+  getConceptCardsRaw: vi.fn(async () => []),
+  getQuickLinksRaw: vi.fn(async () => []),
+  setCollectionsRaw: vi.fn(),
+  setRemindersRaw: vi.fn(),
+  setHabitHistoryRaw: vi.fn(),
+  setConceptCardsRaw: vi.fn(),
+  setQuickLinksRaw: vi.fn(),
+  getStoredSettingsKeys: vi.fn(async () => []),
+  getSettingsForSync: vi.fn(async () => ({})),
   // Defaults to empty so refresh-after-import paths don't error on posture reads.
   getPostureStats: vi.fn(async () => []),
   setPostureStats: vi.fn(),
@@ -268,6 +281,20 @@ describe('Insights Store - Import Methods', () => {
       expect(vi.mocked(storage.getGoals)).not.toHaveBeenCalled();
     });
 
+    it('says which section a complete export had to leave out', async () => {
+      mockStorageWithData();
+      vi.mocked(storage.getRemindersRaw).mockRejectedValueOnce(new Error('unreadable'));
+      const written = captureDownloadedBlob();
+
+      await useInsightsStore.getState().exportAllAsJSON();
+
+      expect(JSON.parse(await written().text()).goals).toHaveLength(1);
+      expect(toastSuccess).not.toHaveBeenCalled();
+      expect(toastWarning).toHaveBeenCalledWith(
+        "Exported without your reminders, which couldn't be read."
+      );
+    });
+
     // CSV shares the export contract and had the same gap — its raw reads were revertible.
     // Both types, because they read through different helpers and only one was covered.
     it.each([
@@ -370,8 +397,8 @@ describe('Insights Store - Import Methods', () => {
       const result = await useInsightsStore.getState().executeImport(DEFAULT_IMPORT_OPTIONS);
 
       expect(result.success).toBe(true);
-      expect(result.imported).toEqual({ goals: 1, quotes: 1, pomodoroSessions: 1 });
-      expect(result.skipped).toEqual({ goals: 1, quotes: 1, pomodoroSessions: 1 });
+      expect(result.imported).toEqual(importCounts({ goals: 1, quotes: 1, pomodoroSessions: 1 }));
+      expect(result.skipped).toEqual(importCounts({ goals: 1, quotes: 1, pomodoroSessions: 1 }));
     });
 
     it('should reset isImporting flag on success', async () => {
@@ -504,14 +531,17 @@ describe('Insights Store - Import Methods', () => {
       });
 
       const result = await useInsightsStore.getState().executeImport({
-        importGoals: false,
-        importQuotes: false,
-        importPomodoroSessions: false,
+        sections: {
+          ...DEFAULT_IMPORT_OPTIONS.sections,
+          goals: false,
+          quotes: false,
+          pomodoroSessions: false,
+        },
         skipDuplicates: true,
       });
 
       expect(result.success).toBe(true);
-      expect(result.imported).toEqual({ goals: 0, quotes: 0, pomodoroSessions: 0 });
+      expect(result.imported).toEqual(importCounts({ goals: 0, quotes: 0, pomodoroSessions: 0 }));
       expect(storage.setGoals).not.toHaveBeenCalled();
       expect(storage.setQuotes).not.toHaveBeenCalled();
       expect(storage.setPomodoroSessionsRaw).not.toHaveBeenCalled();

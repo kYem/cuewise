@@ -15,7 +15,12 @@ export type { StorageResult } from './chrome-storage';
 // Low-level storage delegators over the platform port
 export { getManyFromStorage, setManyInStorage } from './chrome-storage';
 export { type CollectionLock, withCollectionLock } from './collection-lock';
-export { getConceptCards, updateConceptCards } from './concept-cards';
+export {
+  getConceptCards,
+  getConceptCardsRaw,
+  setConceptCardsRaw,
+  updateConceptCards,
+} from './concept-cards';
 export {
   getCalendarState,
   getPostureStats,
@@ -40,7 +45,12 @@ export {
   getPomodoroSessionsRaw,
   setPomodoroSessionsRaw,
 } from './pomodoro-sessions';
-export { getQuickLinks, setQuickLinks } from './quick-links';
+export {
+  getQuickLinks,
+  getQuickLinksRaw,
+  setQuickLinks,
+  setQuickLinksRaw,
+} from './quick-links';
 export {
   getCollections,
   getCollectionsRaw,

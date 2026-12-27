@@ -1,6 +1,5 @@
 import {
   type AdvancedAnalytics,
-  assertPersisted,
   calculateAdvancedAnalytics,
   calculateInsights,
   EXPORT_FORMAT_VERSION,
@@ -13,6 +12,8 @@ import {
   type Goal,
   getTodayDateString,
   type HabitDay,
+  IMPORT_SECTIONS,
+  type ImportCounts,
   type ImportOptions,
   type ImportResult,
   type ImportValidation,
@@ -28,7 +29,6 @@ import {
   summarizePosture,
 } from '@cuewise/shared';
 import {
-  type CollectionLock,
   getGoals,
   getGoalsRaw,
   getHabitHistory,
@@ -39,63 +39,23 @@ import {
   getQuotesRaw,
   getReminders,
   isCustomQuote,
-  type StorageResult,
-  setGoalsRaw,
-  setPomodoroSessionsRaw,
-  setQuotesRaw,
-  withCollectionLock,
 } from '@cuewise/storage';
 import { create } from 'zustand';
+import { readBackupExtras, restoreSection } from '../services/backup';
 import { downloadFile, readFileAsText } from '../utils/file-utils';
 import { splitReminders } from '../utils/reminder-classify';
 import { useToastStore } from './toast-store';
 
-/**
- * Merge incoming into existing by id (skipDuplicates drops existing ids, else overwrites them).
- * importedCount = items written: new ones in skip mode, all incoming (incl. overwrites) otherwise.
- */
-/**
- * `existing` must be the raw stored array, never the rendering view. The merge rewrites the
- * whole collection, so an item missing from `existing` is an item this deletes — and in
- * skip-duplicates mode it is worse than deletion: the id is absent from `existingIds`, so
- * the incoming copy is appended and counted as imported, silently replacing what the user
- * had rather than skipping it.
- */
-function mergeImport<T extends { id: string }>(
-  existing: T[],
-  incoming: T[],
-  skipDuplicates: boolean
-): { merged: T[]; importedCount: number; skippedCount: number } {
-  const existingIds = new Set(existing.map((item) => item.id));
-  const incomingIds = new Set(incoming.map((item) => item.id));
-  const toImport = skipDuplicates ? incoming.filter((item) => !existingIds.has(item.id)) : incoming;
-
-  const merged = skipDuplicates
-    ? [...existing, ...toImport]
-    : [...existing.filter((e) => !incomingIds.has(e.id)), ...incoming];
-
-  return {
-    merged,
-    importedCount: toImport.length,
-    skippedCount: incoming.length - toImport.length,
-  };
-}
-
-async function importCollection<T extends { id: string }>(
-  lock: CollectionLock,
-  readRaw: () => Promise<T[]>,
-  writeRaw: (items: T[]) => Promise<StorageResult>,
-  incoming: T[],
-  skipDuplicates: boolean
-): Promise<{ importedCount: number; skippedCount: number }> {
-  return withCollectionLock(lock, async () => {
-    const counts = mergeImport(await readRaw(), incoming, skipDuplicates);
-    if (counts.importedCount > 0) {
-      assertPersisted(await writeRaw(counts.merged));
-    }
-    return counts;
-  });
-}
+const NOTHING_COUNTED: ImportCounts = {
+  goals: 0,
+  quotes: 0,
+  collections: 0,
+  pomodoroSessions: 0,
+  reminders: 0,
+  conceptCards: 0,
+  quickLinks: 0,
+  settings: 0,
+};
 
 // Unreadable habit data must not blank the rest of the page.
 async function readHabitHistory(): Promise<HabitDay[]> {
@@ -352,6 +312,8 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
       // or hid is stored as theirs, so the narrower rule drops it from a "complete" export.
       const customQuotes = quotes.filter(isCustomQuote);
 
+      const extras = await readBackupExtras();
+
       const exportData: ExportData = {
         // Metadata for compatibility checking
         version: __APP_VERSION__,
@@ -363,13 +325,22 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
         goals,
         pomodoroSessions,
         quotes: customQuotes,
+        ...extras.data,
       };
 
       const json = JSON.stringify(exportData, null, 2);
       const filename = `cuewise-complete-export-${getTodayDateString()}.json`;
       downloadFile(json, filename, 'application/json');
 
-      useToastStore.getState().success('Complete data exported successfully');
+      if (extras.unreadable.length > 0) {
+        useToastStore
+          .getState()
+          .warning(
+            `Exported without your ${extras.unreadable.join(', ')}, which couldn't be read.`
+          );
+      } else {
+        useToastStore.getState().success('Complete data exported successfully');
+      }
     } catch (error) {
       logger.error('Error exporting complete data', error);
       useToastStore.getState().error('Failed to export complete data');
@@ -403,8 +374,8 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
     if (importValidation?.isValid !== true || importValidation.data === null) {
       return {
         success: false,
-        imported: { goals: 0, quotes: 0, pomodoroSessions: 0 },
-        skipped: { goals: 0, quotes: 0, pomodoroSessions: 0 },
+        imported: { ...NOTHING_COUNTED },
+        skipped: { ...NOTHING_COUNTED },
         errors: [{ field: 'validation', message: 'No valid import data available' }],
       };
     }
@@ -414,8 +385,8 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
     // Track partial progress for accurate reporting on failure
     const result: ImportResult = {
       success: true,
-      imported: { goals: 0, quotes: 0, pomodoroSessions: 0 },
-      skipped: { goals: 0, quotes: 0, pomodoroSessions: 0 },
+      imported: { ...NOTHING_COUNTED },
+      skipped: { ...NOTHING_COUNTED },
       errors: [],
     };
 
@@ -423,53 +394,27 @@ export const useInsightsStore = create<InsightsStore>((set, get) => ({
       const data = importValidation.data;
       const skipDuplicates = options.skipDuplicates === true;
 
-      // Import goals
-      if (options.importGoals === true && data.goals.length > 0) {
-        const { importedCount, skippedCount } = await importCollection(
-          'goals',
-          getGoalsRaw,
-          setGoalsRaw,
-          data.goals,
-          skipDuplicates
-        );
-        result.imported.goals = importedCount;
-        result.skipped.goals = skippedCount;
-      }
-
-      // Import quotes (mark as custom to distinguish from seed quotes)
-      if (options.importQuotes === true && data.quotes.length > 0) {
-        // Mark all imported quotes as custom to ensure they are included in future exports
-        const quotesToProcess = data.quotes.map((q) => ({ ...q, isCustom: true }));
-        const { importedCount, skippedCount } = await importCollection(
-          'quotes',
-          getQuotesRaw,
-          setQuotesRaw,
-          quotesToProcess,
-          skipDuplicates
-        );
-        result.imported.quotes = importedCount;
-        result.skipped.quotes = skippedCount;
-      }
-
-      if (options.importPomodoroSessions === true && data.pomodoroSessions.length > 0) {
-        const { importedCount, skippedCount } = await importCollection(
-          'pomodoroSessions',
-          getPomodoroSessionsRaw,
-          setPomodoroSessionsRaw,
-          data.pomodoroSessions,
-          skipDuplicates
-        );
-        result.imported.pomodoroSessions = importedCount;
-        result.skipped.pomodoroSessions = skippedCount;
+      for (const section of IMPORT_SECTIONS) {
+        if (options.sections[section]) {
+          const { importedCount, skippedCount } = await restoreSection(
+            section,
+            data,
+            skipDuplicates
+          );
+          result.imported[section] = importedCount;
+          result.skipped[section] = skippedCount;
+        }
       }
 
       // Refresh insights after import
       await get().refresh();
 
-      const totalImported =
-        result.imported.goals + result.imported.quotes + result.imported.pomodoroSessions;
+      const { settings: importedSettings, ...importedLists } = result.imported;
+      const totalImported = Object.values(importedLists).reduce((sum, count) => sum + count, 0);
       if (totalImported > 0) {
         useToastStore.getState().success(`Successfully imported ${totalImported} items`);
+      } else if (importedSettings > 0) {
+        useToastStore.getState().success('Settings restored');
       } else {
         useToastStore.getState().warning('No new items to import');
       }

@@ -1,5 +1,9 @@
 import type { ImportResult, ImportValidation } from '@cuewise/shared';
 import { vi } from 'vitest';
+import {
+  createValidImportValidation as createStoreImportValidation,
+  importCounts,
+} from '../../stores/__fixtures__/insights-store.fixtures';
 
 // Canonical options live with the insights-store fixtures; re-export so both test suites share one source.
 export { DEFAULT_IMPORT_OPTIONS } from '../../stores/__fixtures__/insights-store.fixtures';
@@ -21,7 +25,7 @@ export function createValidImportValidation(
     data: {
       version: '1.0.0',
       formatVersion: 1,
-      exportDate: new Date().toISOString(),
+      exportDate: '2026-03-14T12:00:00.000Z',
       insights: null,
       analytics: null,
       goals: [
@@ -54,9 +58,24 @@ export function createValidImportValidation(
           interrupted: false,
         },
       ],
+      collections: [],
+      reminders: [],
+      habitHistory: [],
+      conceptCards: [],
+      quickLinks: [],
+      settings: {},
     },
     ...overrides,
   };
+}
+
+/** A backup holding nothing but settings. */
+export function createSettingsOnlyValidation(): ImportValidation {
+  return createStoreImportValidation({ settings: { theme: 'dark' } });
+}
+
+export function createEmptyImportValidation(): ImportValidation {
+  return createStoreImportValidation();
 }
 
 /**
@@ -88,8 +107,8 @@ export function createValidationWithWarnings(warnings: string[]): ImportValidati
 function createSuccessfulImportResult(): ImportResult {
   return {
     success: true,
-    imported: { goals: 1, quotes: 1, pomodoroSessions: 1 },
-    skipped: { goals: 0, quotes: 0, pomodoroSessions: 0 },
+    imported: importCounts({ goals: 1, quotes: 1, pomodoroSessions: 1 }),
+    skipped: importCounts(),
     errors: [],
   };
 }
@@ -104,5 +123,6 @@ export function createDefaultProps() {
     onValidateFile: vi.fn(),
     onExecuteImport: vi.fn().mockResolvedValue(createSuccessfulImportResult()),
     onClearValidation: vi.fn(),
+    onExportAll: vi.fn(),
   };
 }

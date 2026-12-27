@@ -1,4 +1,4 @@
-import type { ExportData, ImportOptions, PostureDailyStat } from '@cuewise/shared';
+import type { ExportData, ImportCounts, ImportOptions, PostureDailyStat } from '@cuewise/shared';
 import * as storage from '@cuewise/storage';
 import { goalFactory, pomodoroFactory, quoteFactory } from '@cuewise/test-utils/factories';
 import { vi } from 'vitest';
@@ -8,11 +8,32 @@ import { vi } from 'vitest';
 // ============================================================================
 
 export const DEFAULT_IMPORT_OPTIONS: ImportOptions = {
-  importGoals: true,
-  importQuotes: true,
-  importPomodoroSessions: true,
+  sections: {
+    goals: true,
+    quotes: true,
+    collections: true,
+    pomodoroSessions: true,
+    reminders: true,
+    conceptCards: true,
+    quickLinks: true,
+    settings: true,
+  },
   skipDuplicates: true,
 };
+
+export function importCounts(counts: Partial<ImportCounts> = {}): ImportCounts {
+  return {
+    goals: 0,
+    quotes: 0,
+    collections: 0,
+    pomodoroSessions: 0,
+    reminders: 0,
+    conceptCards: 0,
+    quickLinks: 0,
+    settings: 0,
+    ...counts,
+  };
+}
 
 // ============================================================================
 // Import Validation Builders
@@ -28,6 +49,12 @@ export function createValidImportValidation(data: Partial<ExportData> = {}) {
     goals: [],
     quotes: [],
     pomodoroSessions: [],
+    collections: [],
+    reminders: [],
+    habitHistory: [],
+    conceptCards: [],
+    quickLinks: [],
+    settings: {},
     ...data,
   };
 

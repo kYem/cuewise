@@ -2,6 +2,7 @@ import { type ConceptCard, conceptCardSchema, STORAGE_KEYS } from '@cuewise/shar
 import {
   keepValidListItems,
   type StorageResult,
+  setInStorage,
   setValidatedListInStorage,
 } from './chrome-storage';
 import { withCollectionLock } from './collection-lock';
@@ -19,6 +20,14 @@ export async function getConceptCards(): Promise<ConceptCard[]> {
 export async function setConceptCards(cards: ConceptCard[]): Promise<StorageResult> {
   const area = await getStorageArea();
   return setValidatedListInStorage(STORAGE_KEYS.CONCEPT_CARDS, cards, conceptCardSchema, area);
+}
+
+export async function getConceptCardsRaw(): Promise<ConceptCard[]> {
+  return getListRaw<ConceptCard>(STORAGE_KEYS.CONCEPT_CARDS, await getStorageArea());
+}
+
+export async function setConceptCardsRaw(cards: ConceptCard[]): Promise<StorageResult> {
+  return setInStorage(STORAGE_KEYS.CONCEPT_CARDS, cards, await getStorageArea());
 }
 
 /** Changes the concept deck, reading inside the lock. See `updateGoals` for why. */
