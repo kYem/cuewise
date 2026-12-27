@@ -29,6 +29,23 @@ describe('TrendChart', () => {
     expect(screen.queryByText('No goals completed in this period.')).not.toBeInTheDocument();
   });
 
+  it.each([
+    { goals: [1, 0], average: '0.5' },
+    { goals: [1, ...Array(29).fill(0)], average: '<0.1' },
+    { goals: [24, 25], average: '25' },
+  ])('shows a daily average of $average', ({ goals, average }) => {
+    const data = goals.map((goalsCompleted, day) => ({
+      label: `2026-12-${String(day + 1).padStart(2, '0')}`,
+      goalsCompleted,
+      focusTime: 0,
+      pomodorosCompleted: 0,
+    }));
+
+    render(<TrendChart title="Daily Trends (Last 30 Days)" metric="goals" data={data} />);
+
+    expect(screen.getByText('Average').nextElementSibling).toHaveTextContent(average);
+  });
+
   it('shows the empty message rather than averages for a series with no points', () => {
     render(<TrendChart title="Weekly Trends (Last 12 Weeks)" metric="focus" data={[]} />);
 

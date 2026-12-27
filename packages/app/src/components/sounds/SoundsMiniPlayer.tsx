@@ -23,6 +23,7 @@ import type React from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useSoundsStore } from '../../stores/sounds-store';
 import type { ChromeVariant } from '../../utils/chrome-variant';
+import { PlaylistThumbnail } from './PlaylistThumbnail';
 import { SoundsPanel } from './SoundsPanel';
 
 // Map ambient sound types to icons
@@ -106,21 +107,17 @@ export const SoundsMiniPlayer: React.FC<SoundsMiniPlayerProps> = ({ variant = 'o
 
   // Get thumbnail for current source
   const getThumbnail = () => {
-    if (activeSource === 'youtube' && selectedPlaylist?.thumbnailUrl) {
-      return (
-        <img
-          src={selectedPlaylist.thumbnailUrl}
-          alt={selectedPlaylist.name}
-          className="w-full h-full object-cover"
-        />
-      );
-    }
-
-    return (
+    const icon = (
       <div className={`w-full h-full ${c.thumb} flex items-center justify-center`}>
         {getSourceIcon()}
       </div>
     );
+
+    if (activeSource === 'youtube' && selectedPlaylist) {
+      return <PlaylistThumbnail playlist={selectedPlaylist} fallback={icon} />;
+    }
+
+    return icon;
   };
 
   const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {

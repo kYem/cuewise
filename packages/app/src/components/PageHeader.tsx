@@ -47,7 +47,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       )}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 py-4">
           <div className="flex min-w-0 items-center gap-4">
             <button
               type="button"
@@ -96,7 +96,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                   {subtitle && (
                     <p
                       className={cn(
-                        'hidden lg:block text-sm',
+                        'hidden xl:block text-sm',
                         transparent ? 'text-white/70' : 'text-secondary'
                       )}
                     >

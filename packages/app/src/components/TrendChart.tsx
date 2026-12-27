@@ -55,6 +55,14 @@ const formatChartDate = (dateStr: string): string => {
   }
 };
 
+function formatAverageCount(average: number): string {
+  if (average > 0 && average < 0.05) {
+    return '<0.1';
+  }
+  const digits = average < 10 ? 1 : 0;
+  return average.toLocaleString(undefined, { maximumFractionDigits: digits });
+}
+
 export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) => {
   const values = data.map((d) => {
     switch (metric) {
@@ -77,7 +85,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
     if (metric === 'focus') {
       return formatFocusTime(value);
     }
-    return value.toString();
+    return value.toLocaleString();
   };
 
   // Get the data key based on metric
@@ -104,7 +112,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
           <div className="flex gap-5 whitespace-nowrap text-sm">
             <div className="text-center">
               <div className="text-secondary">Average</div>
-              <div className="font-bold text-primary">{formatValue(Math.round(average))}</div>
+              <div className="font-bold text-primary">
+                {metric === 'focus'
+                  ? formatFocusTime(Math.round(average))
+                  : formatAverageCount(average)}
+              </div>
             </div>
             <div className="text-center">
               <div className="text-secondary">Total</div>

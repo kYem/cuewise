@@ -21,6 +21,14 @@ describe('GoalCompletionChart', () => {
     expect(screen.getByText('1 completed · 1 remaining of 2 goals')).toBeInTheDocument();
   });
 
+  it('counts a single goal in the singular', () => {
+    render(
+      <GoalCompletionChart data={calculateGoalCompletionRate([completedGoalFactory.build()])} />
+    );
+
+    expect(screen.getByText('1 completed · 0 remaining of 1 goal')).toBeInTheDocument();
+  });
+
   it('labels each ring with its own period', () => {
     const period = (completedGoals: number, totalGoals: number) => ({
       completedGoals,

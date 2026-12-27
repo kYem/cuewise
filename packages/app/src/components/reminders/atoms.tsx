@@ -386,7 +386,7 @@ export function ReminderHeroCard({
         <div className="flex-1 min-w-0">
           <span
             className={cn(
-              'block text-base font-medium',
+              'block text-base font-medium wrap-anywhere',
               reminder.completed ? 'text-tertiary line-through' : 'text-primary'
             )}
           >
