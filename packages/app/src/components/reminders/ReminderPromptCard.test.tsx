@@ -185,7 +185,7 @@ describe('ReminderPromptCard after time away', () => {
     render(<ReminderPromptCard />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Missed ·');
-    expect(screen.getByRole('region', { name: 'Stretch' })).not.toHaveClass('reminder-glow-pulse');
+    expect(screen.getByRole('region', { name: 'Stretch' })).not.toHaveClass('reminder-glow');
   });
 
   it('keeps the glow for a reminder that just came due', () => {
@@ -194,7 +194,7 @@ describe('ReminderPromptCard after time away', () => {
     render(<ReminderPromptCard />);
 
     expect(screen.getByRole('alert')).not.toHaveTextContent('Missed');
-    expect(screen.getByRole('region', { name: 'Stretch' })).toHaveClass('reminder-glow-pulse');
+    expect(screen.getByRole('region', { name: 'Stretch' })).toHaveClass('reminder-glow');
   });
 
   it('skips an interval nudge that came due while away, since the next one is close', () => {

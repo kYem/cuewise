@@ -23,7 +23,6 @@ import type React from 'react';
 import { useSettingsStore } from '../../stores/settings-store';
 import { useSoundsStore } from '../../stores/sounds-store';
 import type { ChromeVariant } from '../../utils/chrome-variant';
-import { PlayingBars } from './PlayingBars';
 import { SoundsPanel } from './SoundsPanel';
 
 // Map ambient sound types to icons
@@ -50,7 +49,6 @@ const CHROME = {
     buttonActive: 'bg-white/25 backdrop-blur-sm text-white hover:bg-white/35',
     ring: 'ring-white/80',
     ringHover: 'hover:ring-white/90',
-    playing: 'text-white',
   },
   surface: {
     pill: 'bg-surface/80 backdrop-blur-sm border border-border',
@@ -62,7 +60,6 @@ const CHROME = {
     buttonActive: 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover',
     ring: 'ring-primary-600',
     ringHover: 'hover:ring-primary-700',
-    playing: 'text-primary-600',
   },
 } as const;
 
@@ -111,24 +108,17 @@ export const SoundsMiniPlayer: React.FC<SoundsMiniPlayerProps> = ({ variant = 'o
   const getThumbnail = () => {
     if (activeSource === 'youtube' && selectedPlaylist?.thumbnailUrl) {
       return (
-        <div className="relative w-full h-full">
-          <img
-            src={selectedPlaylist.thumbnailUrl}
-            alt={selectedPlaylist.name}
-            className="w-full h-full object-cover"
-          />
-          {isPlaying && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-              <PlayingBars className="text-white" />
-            </div>
-          )}
-        </div>
+        <img
+          src={selectedPlaylist.thumbnailUrl}
+          alt={selectedPlaylist.name}
+          className="w-full h-full object-cover"
+        />
       );
     }
 
     return (
       <div className={`w-full h-full ${c.thumb} flex items-center justify-center`}>
-        {isPlaying ? <PlayingBars className={c.playing} /> : getSourceIcon()}
+        {getSourceIcon()}
       </div>
     );
   };

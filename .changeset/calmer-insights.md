@@ -4,4 +4,4 @@
 "@cuewise/macos": patch
 ---
 
-Insights drops the figures you couldn't act on, and pulsing dots give way to a draining timer ring and gentle playing bars.
+Insights drops passive counts and shows weekly focus time in hours, and timers, sounds and due reminders no longer pulse.

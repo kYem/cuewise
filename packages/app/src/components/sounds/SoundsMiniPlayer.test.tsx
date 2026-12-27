@@ -88,20 +88,14 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  it('keeps the playing bars white over a photo', () => {
+  it('keeps showing which sound it is while it plays', () => {
     mockStores({ isPlaying: true });
 
     render(<SoundsMiniPlayer />);
 
-    expect(screen.getByTestId('playing-bars')).toHaveClass('text-white');
-  });
-
-  it('shows the sound icon instead of the bars while paused', () => {
-    mockStores();
-
-    render(<SoundsMiniPlayer />);
-
-    expect(screen.queryByTestId('playing-bars')).not.toBeInTheDocument();
+    expect(
+      screen.getByTitle('Open sounds panel').querySelector('.lucide-cloud-rain')
+    ).toBeVisible();
   });
 
   it('marks the play button as playing without the fill the glass theme flattens', () => {
@@ -119,14 +113,6 @@ describe('SoundsMiniPlayer chrome variant', () => {
     render(<SoundsMiniPlayer variant="surface" />);
 
     expect(screen.getByTitle('Pause')).toHaveClass('bg-primary-fill');
-  });
-
-  it('tints the playing bars with the theme on the surface variant', () => {
-    mockStores({ isPlaying: true });
-
-    render(<SoundsMiniPlayer variant="surface" />);
-
-    expect(screen.getByTestId('playing-bars')).toHaveClass('text-primary-600');
   });
 
   it.each([undefined, 'surface'] as const)(

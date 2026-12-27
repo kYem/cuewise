@@ -136,9 +136,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) =>
-                metric === 'focus' ? `${Math.round(value / 60)}m` : String(value)
-              }
+              allowDecimals={false}
+              tickFormatter={formatValue}
               className="text-xs fill-secondary"
             />
             <ChartTooltip content={<ChartTooltipContent formatter={tooltipFormatter} />} />
