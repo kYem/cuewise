@@ -1,150 +1,67 @@
-import { Download, FileDown, FileJson } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
+
+type CsvExport = 'daily' | 'weekly' | 'monthly' | 'goals' | 'pomodoros';
 
 interface ExportControlsProps {
   onExportJSON: () => void;
-  onExportCSV: (type: 'daily' | 'weekly' | 'monthly' | 'goals' | 'pomodoros') => void;
-  onExportAllJSON: () => void;
+  onExportCSV: (type: CsvExport) => void;
 }
 
-export const ExportControls: React.FC<ExportControlsProps> = ({
-  onExportJSON,
-  onExportCSV,
-  onExportAllJSON,
-}) => {
-  const [showDropdown, setShowDropdown] = useState(false);
+const CSV_EXPORTS: { type: CsvExport; label: string; detail: string }[] = [
+  { type: 'daily', label: 'Daily trends', detail: 'last 30 days' },
+  { type: 'weekly', label: 'Weekly trends', detail: 'last 12 weeks' },
+  { type: 'monthly', label: 'Monthly trends', detail: 'last 6 months' },
+  { type: 'goals', label: 'Goals', detail: 'all of them' },
+  { type: 'pomodoros', label: 'Pomodoro sessions', detail: 'all of them' },
+];
 
-  return (
-    <div className="bg-surface rounded-xl shadow-lg p-6">
-      <h2 className="text-xl font-bold text-primary mb-4 flex items-center gap-2">
-        <Download className="w-5 h-5 text-primary-600" />
-        Export Reports
-      </h2>
+const ExportRow: React.FC<{
+  label: string;
+  detail: string;
+  format: 'JSON' | 'CSV';
+  onExport: () => void;
+}> = ({ label, detail, format, onExport }) => (
+  <li>
+    <button
+      type="button"
+      onClick={onExport}
+      className="focus-ring flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-surface-variant"
+    >
+      <span className="min-w-0">
+        <span className="font-medium text-primary">{label}</span>
+        <span className="text-secondary">, {detail}</span>
+      </span>
+      <span className="flex flex-shrink-0 items-center gap-1.5 text-xs font-medium text-secondary">
+        {format}
+        <Download className="h-4 w-4" aria-hidden="true" />
+      </span>
+    </button>
+  </li>
+);
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <button
-          type="button"
-          onClick={onExportJSON}
-          className="flex items-center gap-3 p-4 border-2 border-border rounded-lg hover:border-primary-400 hover:bg-primary-600/10 transition-all"
-        >
-          <FileJson className="w-6 h-6 text-primary-600" />
-          <div className="text-left">
-            <div className="font-semibold text-primary">Analytics JSON</div>
-            <div className="text-xs text-secondary">Export insights & analytics</div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={onExportAllJSON}
-          className="flex items-center gap-3 p-4 border-2 border-border rounded-lg hover:border-primary-400 hover:bg-primary-600/10 transition-all"
-        >
-          <FileJson className="w-6 h-6 text-primary-600" />
-          <div className="text-left">
-            <div className="font-semibold text-primary">Complete Export</div>
-            <div className="text-xs text-secondary">
-              Goals, quotes, reminders, concepts, quick links and settings
-            </div>
-          </div>
-        </button>
-
-        <div className="relative md:col-span-2">
-          <button
-            type="button"
-            onClick={() => setShowDropdown(!showDropdown)}
-            className="w-full flex items-center gap-3 p-4 border-2 border-border rounded-lg hover:border-primary-400 hover:bg-primary-600/10 transition-all"
-          >
-            <FileDown className="w-6 h-6 text-primary-600" />
-            <div className="flex-1 text-left">
-              <div className="font-semibold text-primary">Export as CSV</div>
-              <div className="text-xs text-secondary">Select data type to export</div>
-            </div>
-            <svg
-              className={`w-5 h-5 text-secondary transition-transform ${showDropdown ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-label="Toggle dropdown"
-            >
-              <title>Toggle dropdown</title>
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
-          </button>
-
-          {showDropdown && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-surface-elevated border-2 border-border rounded-lg shadow-xl z-10">
-              <button
-                type="button"
-                onClick={() => {
-                  onExportCSV('daily');
-                  setShowDropdown(false);
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-surface-variant transition-colors border-b border-divider"
-              >
-                <div className="font-medium text-primary">Daily Trends</div>
-                <div className="text-xs text-secondary">Last 30 days of data</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onExportCSV('weekly');
-                  setShowDropdown(false);
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-surface-variant transition-colors border-b border-divider"
-              >
-                <div className="font-medium text-primary">Weekly Trends</div>
-                <div className="text-xs text-secondary">Last 12 weeks of data</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onExportCSV('monthly');
-                  setShowDropdown(false);
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-surface-variant transition-colors border-b border-divider"
-              >
-                <div className="font-medium text-primary">Monthly Trends</div>
-                <div className="text-xs text-secondary">Last 6 months of data</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onExportCSV('goals');
-                  setShowDropdown(false);
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-surface-variant transition-colors border-b border-divider"
-              >
-                <div className="font-medium text-primary">Goals</div>
-                <div className="text-xs text-secondary">All goals data</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onExportCSV('pomodoros');
-                  setShowDropdown(false);
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-surface-variant transition-colors"
-              >
-                <div className="font-medium text-primary">Pomodoro Sessions</div>
-                <div className="text-xs text-secondary">All session data</div>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 p-3 bg-primary-600/10 border border-border rounded-lg">
-        <p className="text-xs text-primary">
-          <span className="font-semibold">Tip:</span> Export your data regularly to track your
-          long-term progress and maintain backups.
-        </p>
-      </div>
-    </div>
-  );
-};
+export const ExportControls: React.FC<ExportControlsProps> = ({ onExportJSON, onExportCSV }) => (
+  <section aria-labelledby="other-exports-heading">
+    <h3 id="other-exports-heading" className="text-sm font-semibold text-primary">
+      Other Exports
+    </h3>
+    <p className="mt-1 text-sm text-secondary">Reports for a spreadsheet or your own analysis.</p>
+    <ul className="-mx-2 mt-3">
+      <ExportRow
+        label="Analytics"
+        detail="insights and trends"
+        format="JSON"
+        onExport={onExportJSON}
+      />
+      {CSV_EXPORTS.map((item) => (
+        <ExportRow
+          key={item.type}
+          label={item.label}
+          detail={item.detail}
+          format="CSV"
+          onExport={() => onExportCSV(item.type)}
+        />
+      ))}
+    </ul>
+  </section>
+);
