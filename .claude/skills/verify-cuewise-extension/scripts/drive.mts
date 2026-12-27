@@ -27,8 +27,17 @@ export interface JourneyContext {
   evidenceDir: string;
   /** Saves a full-page screenshot of `page` as <evidenceDir>/<step>.png. */
   shot(page: import('@playwright/test').Page, step: string): Promise<void>;
+  /** Records `page` to <evidenceDir>/video.webm until the journey ends. Set the viewport first. */
+  record(page: import('@playwright/test').Page): Promise<void>;
   /** Reads a chrome.storage.local key through the service worker. */
   stored<T>(key: string): Promise<T | undefined>;
+}
+
+// The home page fades in after load; captured mid-fade it shows only the background.
+async function settled(page: import('@playwright/test').Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
+  );
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -42,6 +51,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const evidenceDir = path.join(tmpdir(), 'cuewise-verify', 'evidence', `${journey}-${stamp}`);
 mkdirSync(evidenceDir, { recursive: true });
 
+let recorded: import('@playwright/test').Page | undefined;
 const profileDir = tempProfileDir();
 const session = await launchExtension({ extensionDir, profileDir });
 const ctx: JourneyContext = {
@@ -56,11 +66,23 @@ const ctx: JourneyContext = {
   },
   evidenceDir,
   shot: async (page, step) => {
-    // The home page fades in after load; a shot taken mid-fade shows only the background.
-    await page.waitForFunction(() =>
-      document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
-    );
+    await settled(page);
     await page.screenshot({ path: path.join(evidenceDir, `${step}.png`), fullPage: true });
+  },
+  record: async (page) => {
+    await settled(page);
+    const size = page.viewportSize() ?? { width: 1280, height: 800 };
+    await page.setViewportSize(size);
+    // Headless Chrome paints only its window, less 144 px for its toolbar; the rest records as a grey band.
+    const cdp = await session.context.newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', {
+      windowId,
+      bounds: { width: size.width, height: size.height + 144 },
+    });
+    await page.screencast.start({ path: path.join(evidenceDir, 'video.webm'), size });
+    await page.screencast.showActions({ duration: 700, style: { title: 'display: none' } });
+    recorded = page;
   },
   stored: (key) =>
     session.worker.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key) as never,
@@ -72,6 +94,7 @@ try {
     run: (c: JourneyContext) => Promise<unknown>;
   };
   const result = await run(ctx);
+  await recorded?.screencast.stop();
   writeFileSync(path.join(evidenceDir, 'journey.json'), JSON.stringify({ journey, ok: true, result }, null, 2));
   ok = true;
 } catch (error) {

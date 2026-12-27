@@ -41,6 +41,7 @@ A journey exports `run(ctx)`. `ctx` gives:
 - `openNewTab(session)`, which also closes the first-visit welcome with `Done`;
 - `expect` from Playwright;
 - `shot(page, step)`, a screenshot taken after animations settle;
+- `record(page)`, a video of `page` until the journey ends;
 - `stored(key)`, a `chrome.storage.local` read through the service worker.
 
 Import other harness helpers (`addReminderFromPage`, `findReminderId`, `waitForEvent`, `readActivity`) from `../../../../../apps/browser-extension/e2e/extension-harness.ts`. Never import `@playwright/test` in a journey: the skill folder has no `node_modules`, so use `ctx.expect` and `import type` only.
@@ -53,6 +54,20 @@ Each run writes `$TMPDIR/cuewise-verify/evidence/<journey>-<time>/`: numbered sc
 - Act through the UI a user touches. Read storage only to confirm the side effect, never to cause it. The exception is a native context-menu click, which can't be automated; seed `chrome.storage.session.captureDraft` instead, as `e2e/capture.spec.ts` does.
 - Shoot the action and the resulting state, and show the result survives a reload when it's stored.
 - For alarms and notifications, prove the service-worker side through `reminderActivity`; headless Chrome shows no OS notifications.
+
+## Before and after video
+
+```sh
+build.sh <before-dir>      # in a checkout of the base branch
+build.sh <after-dir>       # in a checkout of yours
+node compare.mts <journey> <before-dir> <after-dir>
+```
+
+All three live in `scripts/`. `compare.mts` runs a journey that calls `record(page)` against both builds and joins the videos into one labelled `before-after.mp4` (needs `ffmpeg`). The journey must pass on both builds, so show the difference and leave assertions about it out. Each run picks its own photo and quote. Look at the video, then publish it from its folder, with a `report.md` that references `./before-after.mp4`:
+
+```sh
+gh pr-artifact publish <pr> --name "UI walkthrough" --body-file report.md --attach ./before-after.mp4
+```
 
 ## Cleanup
 
