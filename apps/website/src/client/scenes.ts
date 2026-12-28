@@ -59,19 +59,29 @@ function pick() {
   show(scrolled < height * (scenes.length - 0.4) ? (scenes[Math.max(0, index)] ?? null) : null);
 }
 
-// Scroll snapping only catches a scene that is nearly in place, so a scroll that stops between
-// two scenes is finished here.
+// How far past a scene, as a share of its height, a scroll must go to move on to the next one.
+const MOVED_ON = 0.12;
+let rested = 0;
+
+// Stuck scenes have no place of their own for scroll snapping to use, so a scroll that stops
+// between two scenes is carried on to the one it was heading for.
 function settle() {
   if (phone.matches || !root || scenes.length === 0) {
     return;
   }
   const height = scenes[0].offsetHeight;
-  const scrolled = scrollY - root.offsetTop;
-  const stop = Math.round(scrolled / height);
-  const between = Math.abs(scrolled - stop * height) >= 2;
-  if (scrolled > 0 && scrolled < scenes.length * height && between) {
+  const at = (scrollY - root.offsetTop) / height;
+  if (at <= 0 || at >= scenes.length) {
+    rested = Math.round(Math.min(Math.max(at, 0), scenes.length));
+    return;
+  }
+  const moved = at - rested;
+  if (Math.abs(moved) > MOVED_ON) {
+    rested = moved > 0 ? Math.ceil(at) : Math.floor(at);
+  }
+  if (Math.abs(at - rested) * height >= 2) {
     scrollTo({
-      top: root.offsetTop + stop * height,
+      top: root.offsetTop + rested * height,
       behavior: reducedMotion ? 'instant' : 'smooth',
     });
   }

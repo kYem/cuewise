@@ -70,35 +70,18 @@ const all = shown.map((scene) => ({
       </Tag>
     );
   })}
-  {[...all, null].map((_, index) => <span class="scene-stop" style={`--at: ${index}`} aria-hidden="true" />)}
 </div>
 <script>
   import '../../client/scenes';
 </script>
 
 <style>
-  [data-scenes] {
-    --scene-height: max(100svh, 640px);
-    position: relative;
-  }
-  /* A stuck scene has no place of its own to snap to, so these mark where each one fills the screen. */
-  .scene-stop {
-    position: absolute;
-    top: calc(var(--at) * var(--scene-height));
-    left: 0;
-    width: 1px;
-    height: 1px;
-    scroll-snap-align: start;
-    pointer-events: none;
-  }
-  :global(html:has([data-scenes])) {
-    scroll-snap-type: y proximity;
-  }
   .scene {
     --nav-height: 76px;
     position: sticky;
     top: 0;
-    height: var(--scene-height);
+    height: 100svh;
+    min-height: 640px;
     overflow: hidden;
     isolation: isolate;
     color: #fff;
@@ -271,9 +254,6 @@ const all = shown.map((scene) => ({
     }
   }
   @media (max-width: 760px) {
-    .scene-stop {
-      display: none;
-    }
     .scene {
       position: relative;
       height: auto;
