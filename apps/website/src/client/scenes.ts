@@ -59,6 +59,24 @@ function pick() {
   show(scrolled < height * (scenes.length - 0.4) ? (scenes[Math.max(0, index)] ?? null) : null);
 }
 
+// Scroll snapping only catches a scene that is nearly in place, so a scroll that stops between
+// two scenes is finished here.
+function settle() {
+  if (phone.matches || !root || scenes.length === 0) {
+    return;
+  }
+  const height = scenes[0].offsetHeight;
+  const scrolled = scrollY - root.offsetTop;
+  const stop = Math.round(scrolled / height);
+  const between = Math.abs(scrolled - stop * height) >= 2;
+  if (scrolled > 0 && scrolled < scenes.length * height && between) {
+    scrollTo({
+      top: root.offsetTop + stop * height,
+      behavior: reducedMotion ? 'instant' : 'smooth',
+    });
+  }
+}
+
 function watchInset(scene: HTMLElement) {
   const inset = scene.querySelector<HTMLVideoElement>('[data-inset]');
   if (!inset) {
@@ -114,6 +132,19 @@ if (root) {
   });
   addEventListener('scroll', pick, { passive: true });
   addEventListener('resize', pick);
+  if ('onscrollend' in window) {
+    addEventListener('scrollend', settle);
+  } else {
+    let stopped = 0;
+    addEventListener(
+      'scroll',
+      () => {
+        clearTimeout(stopped);
+        stopped = window.setTimeout(settle, 160);
+      },
+      { passive: true }
+    );
+  }
   dress();
   pick();
   const copy = root.querySelector<HTMLButtonElement>('[data-copy]');

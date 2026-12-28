@@ -39,6 +39,8 @@ const TABLET_WIDTH = 1024;
 const NARROW = { width: PHONE_STRIP, height: VIEW.height };
 const PIP = { width: 300, height: 190 };
 const PIP_SECONDS = 6;
+/** The floating window ignores the context's pixel ratio, and the page shows it at up to 380px wide. */
+const PIP_SCALE = 4;
 const INBOX = 'hi@acme.dev';
 
 type Clip = Awaited<ReturnType<typeof startClip>>;
@@ -546,15 +548,18 @@ async function recordInset({ context, clip }: Take, opened: Set<Page>, dir: stri
   // page.screenshot waits for the window's fonts, which never settle while the clock is paused.
   const session = await context.newCDPSession(floating);
   for (let second = 0; second < PIP_SECONDS; second++) {
-    const { data } = await session.send('Page.captureScreenshot', { format: 'png' });
+    const { data } = await session.send('Page.captureScreenshot', {
+      format: 'png',
+      clip: { x: 0, y: 0, ...PIP, scale: PIP_SCALE },
+    });
     writeFileSync(path.join(dir, `p${second}.png`), Buffer.from(data, 'base64'));
     await clip.hold(1);
   }
   const video = path.join(dir, 'inset.mp4');
-  const scale = `scale=${PIP.width * 2}:${PIP.height * 2}:flags=lanczos,fps=10`;
+  const scale = `scale=${PIP.width * PIP_SCALE}:${PIP.height * PIP_SCALE}:flags=lanczos,fps=10`;
   execFileSync('ffmpeg', [
     ...['-y', '-loglevel', 'error', '-framerate', '1', '-i', path.join(dir, 'p%d.png')],
-    ...['-vf', scale, '-c:v', 'libx264', '-crf', '20', '-pix_fmt', 'yuv420p'],
+    ...['-vf', scale, '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p'],
     ...['-movflags', '+faststart', '-an', video],
   ]);
   const poster = path.join(dir, 'inset.webp');

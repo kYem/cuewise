@@ -43,6 +43,18 @@ test('a scene shows its words once it is scrolled to', async ({ page }) => {
   await expect(second).toHaveAttribute('data-on', '');
 });
 
+test('a scroll that stops between two scenes settles on the nearer one', async ({ page }) => {
+  await page.goto(PAGE);
+  const sceneHeight = await page
+    .locator('[data-scene]')
+    .first()
+    .evaluate((el) => el.clientHeight);
+
+  await page.mouse.wheel(0, sceneHeight * 0.7);
+
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(sceneHeight);
+});
+
 test('clips wait for the visitor when they prefer less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(PAGE);
