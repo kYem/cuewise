@@ -36,13 +36,13 @@
     "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-6559d218ca.webp"
   },
   "pomodoro/popout": {
-    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/popout-d3d110261c.mp4",
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/popout-91c6f4a6e1.mp4",
     "poster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-6768cf9060.webp",
     "inset": {
-      "src": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-6c9bf2ed12.mp4",
-      "poster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-890b042418.webp"
+      "src": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-608421c5dd.mp4",
+      "poster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-cb0fe7cbb0.webp"
     },
-    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/popout-phone-4cd76be602.mp4",
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/popout-phone-81f64e4a85.mp4",
     "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-phone-25cb350e4c.webp"
   },
   "pomodoro/rhythm": {
