@@ -1,14 +1,14 @@
 import type { SavedTimer } from '../pomodoro-session-end';
 
-export const TICKED_AT = Date.parse('2026-12-05T12:00:00.000Z');
+export const STARTED_AT = Date.parse('2026-12-05T12:00:00.000Z');
 
-/** The timer as the page saves it: a work session ticked at TICKED_AT with 25 minutes left. */
+/** The timer as the page saves it: a work session started at STARTED_AT with 25 minutes left. */
 export function savedTimer(overrides: SavedTimer = {}): SavedTimer {
   return {
     status: 'running',
     sessionType: 'work',
     timeRemaining: 25 * 60,
-    lastTickTime: TICKED_AT,
+    lastTickTime: STARTED_AT,
     ...overrides,
   };
 }

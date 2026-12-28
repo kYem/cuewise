@@ -1,5 +1,6 @@
 import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
+import { useSecondsLeft } from '../../hooks/useSecondsLeft';
 import { usePomodoroStore } from '../../stores/pomodoro-store';
 
 /**
@@ -7,7 +8,8 @@ import { usePomodoroStore } from '../../stores/pomodoro-store';
  * Shows the remaining time and session type.
  */
 export function FocusModeTimer() {
-  const { timeRemaining, sessionType, status } = usePomodoroStore();
+  const { sessionType, status } = usePomodoroStore();
+  const timeRemaining = useSecondsLeft();
 
   const isWork = sessionType === 'work';
   const isBreak = sessionType === 'break';

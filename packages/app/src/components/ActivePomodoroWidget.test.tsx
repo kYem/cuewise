@@ -1,3 +1,4 @@
+import { createSelectorMock } from '@cuewise/test-utils';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
@@ -20,13 +21,15 @@ function mockPip(options: { isSupported?: boolean; open?: Mock } = {}) {
 }
 
 function mockPomodoro(status: 'idle' | 'running' | 'paused' = 'running') {
-  (usePomodoroStore as unknown as Mock).mockReturnValue({
-    status,
-    sessionType: 'work',
-    timeRemaining: 1500,
-    pause: vi.fn(),
-    resume: vi.fn(),
-  });
+  vi.mocked(usePomodoroStore).mockImplementation(
+    createSelectorMock({
+      status,
+      sessionType: 'work',
+      timeRemaining: 1500,
+      pause: vi.fn(),
+      resume: vi.fn(),
+    })
+  );
 }
 
 describe('ActivePomodoroWidget pop-out button', () => {

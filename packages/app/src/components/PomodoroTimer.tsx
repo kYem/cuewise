@@ -15,6 +15,7 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useClickOutside } from '../hooks/useClickOutside';
+import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { useSoundsLeader } from '../hooks/useSoundsLeader';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
@@ -114,7 +115,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
   const {
     status,
     sessionType,
-    timeRemaining,
     totalTime,
     consecutiveWorkSessions,
     longBreakInterval,
@@ -123,13 +123,14 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     useShallow((state) => ({
       status: state.status,
       sessionType: state.sessionType,
-      timeRemaining: state.timeRemaining,
       totalTime: state.totalTime,
       consecutiveWorkSessions: state.consecutiveWorkSessions,
       longBreakInterval: state.longBreakInterval,
       selectedGoalId: state.selectedGoalId,
     }))
   );
+
+  const timeRemaining = useSecondsLeft();
 
   // Pomodoro actions - stable references
   const initialize = usePomodoroStore((state) => state.initialize);
