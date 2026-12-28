@@ -34,6 +34,8 @@ const SETTLE_MS = 3000;
 const VIEW = { width: 1440, height: 810 };
 /** The width of the screen a phone is shown, in CSS pixels of the recorded page. */
 const PHONE_STRIP = 456;
+/** The narrowest window that still gets the app's wide layout. */
+const TABLET_WIDTH = 1024;
 const NARROW = { width: PHONE_STRIP, height: VIEW.height };
 const PIP = { width: 300, height: 190 };
 const PIP_SECONDS = 6;
@@ -66,6 +68,11 @@ interface SceneSpec {
   keepBar?: boolean;
   /** Records the phone's clip in a phone-width window, for a screen too wide for a strip of it. */
   narrow?: boolean;
+  /**
+   * Records the phone's clip in a tablet-width window and keeps the `strip` of it centred on
+   * `around` (the middle of the window if not given), for a screen that only exists in the wide layout and is too wide for a strip of that.
+   */
+  tablet?: { strip: number; around?: (page: Page) => Promise<number> };
 }
 
 interface Published {
@@ -208,6 +215,14 @@ async function press(clip: Clip, target: Locator, seconds = 0.9) {
 }
 
 /** Hides the app's own top bar, which the site's navigation would sit on top of. */
+async function middleOf(target: Locator) {
+  const box = await target.boundingBox();
+  if (box === null) {
+    throw new Error('Nothing to centre on');
+  }
+  return box.x + box.width / 2;
+}
+
 async function hideTopBar(page: Page) {
   await page.evaluate(() => {
     const labels = ['Back to home', 'Start Pomodoro Timer', 'Add a quick link'];
@@ -289,6 +304,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
     route: '#pomodoro',
     seed: { conceptCards: CARDS },
     phoneLeft: 560,
+    tablet: { strip: 636, around: (page) => middleOf(page.getByText('Active recall')) },
     ready: async (page) => {
       await startTimer(page);
       await page.clock.fastForward(25 * MINUTE_MS);
@@ -449,6 +465,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
     route: '#pomodoro',
     seed: { ...CALENDAR, 'settings.pomodoroCompanion': 'calendar' },
     phoneLeft: 180,
+    tablet: { strip: 740 },
     act: async ({ page, clip }) => {
       await clip.hold(0.9);
       await press(clip, button(page, 'Start timer'));
@@ -545,6 +562,8 @@ interface Shot {
   /** The pages that were open before the scene acted. */
   opened: Set<Page>;
   dir: string;
+  /** Where the scene's `tablet.around` was when the clip started. */
+  around?: number;
 }
 
 /** Records the scene in a window of `view`, and hands over its frames before they are deleted. */
@@ -596,6 +615,7 @@ async function shoot<T>(
     }
     await scene.ready?.(page);
     await page.waitForTimeout(600);
+    const around = await scene.tablet?.around?.(page);
     const clip = await startClip(page, {
       from: { x: narrow ? view.width * 0.7 : scene.phoneLeft + PHONE_STRIP * 0.7, y: 600 },
       frame: { x: 0, y: 0, ...view },
@@ -614,7 +634,7 @@ async function shoot<T>(
       const opened = new Set(context.pages());
       await scene.act(take);
       const still = readFileSync(clip.files.at(posed ?? -1) ?? '');
-      return await keep({ files: clip.files, still, take, opened, dir });
+      return await keep({ files: clip.files, still, take, opened, dir, around });
     } finally {
       clip.cleanup();
     }
@@ -664,6 +684,7 @@ async function record(
         },
       }),
       ...(!scene.narrow &&
+        !scene.tablet &&
         (await savePhone(
           files,
           sharp(still).extract(strip),
@@ -675,9 +696,32 @@ async function record(
   if ('phone' in wide) {
     return wide;
   }
-  const phone = await shoot(name, extensionDir, photos, NARROW, ({ files, still, dir }) =>
-    savePhone(files, sharp(still), dir)
-  );
+  const { tablet } = scene;
+  if (tablet === undefined) {
+    const phone = await shoot(name, extensionDir, photos, NARROW, ({ files, still, dir }) =>
+      savePhone(files, sharp(still), dir)
+    );
+    return { ...wide, ...phone };
+  }
+  const view = {
+    width: TABLET_WIDTH,
+    height: Math.round((tablet.strip * VIEW.height) / PHONE_STRIP),
+  };
+  const phone = await shoot(name, extensionDir, photos, view, ({ files, still, dir, around }) => {
+    const centred = Math.round((around ?? view.width / 2) - tablet.strip / 2);
+    const strip = {
+      left: Math.max(0, Math.min(view.width - tablet.strip, centred)) * 2,
+      top: 0,
+      width: tablet.strip * 2,
+      height: view.height * 2,
+    };
+    return savePhone(
+      files,
+      sharp(still).extract(strip),
+      dir,
+      `crop=${strip.width}:${strip.height}:${strip.left}:0,`
+    );
+  });
   return { ...wide, ...phone };
 }
 

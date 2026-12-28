@@ -240,6 +240,14 @@ const all = shown.map((scene) => ({
     transform: none;
   }
 
+  @media (min-aspect-ratio: 2 / 1) and (min-width: 761px) {
+    .scene:not(.scene-top) .scene-clip {
+      object-position: center 70%;
+    }
+    :global([data-world="day"]) .scene:not(.scene-top) :is(h1, h2) {
+      max-width: none;
+    }
+  }
   @media (max-width: 1100px) {
     .scene-facts {
       display: none;
