@@ -19,6 +19,7 @@ function recordIn(extensionDir: string): string {
   }
   const { status, stdout } = spawnSync('node', [drive, journey, extensionDir], {
     encoding: 'utf8',
+    env: { ...process.env, CUEWISE_SAME_PICKS: '1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   if (status !== 0) {

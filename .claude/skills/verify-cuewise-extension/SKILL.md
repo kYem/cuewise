@@ -63,7 +63,7 @@ build.sh <after-dir>       # in a checkout of yours
 node compare.mts <journey> <before-dir> <after-dir>
 ```
 
-All three live in `scripts/`. `compare.mts` runs a journey that calls `record(page)` against both builds and joins the videos into one labelled `before-after.mp4` (needs `ffmpeg`). The journey must pass on both builds, so show the difference and leave assertions about it out. Each run picks its own photo and quote. Look at the video, then publish it from its folder, with a `report.md` that references `./before-after.mp4`:
+All three live in `scripts/`. `compare.mts` runs a journey that calls `record(page)` against both builds and joins the videos into one labelled `before-after.mp4` (needs `ffmpeg`). The journey must pass on both builds, so show the difference and leave assertions about it out. Both runs show the same photo and quote. Record on Glass, the default theme, so don't set one, and seed believable everyday data (real-sounding tasks, weekday sessions). Look at the video, then publish it from its folder, with a `report.md` that references `./before-after.mp4`:
 
 ```sh
 gh pr-artifact publish <pr> --name "UI walkthrough" --body-file report.md --attach ./before-after.mp4

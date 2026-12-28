@@ -54,6 +54,11 @@ mkdirSync(evidenceDir, { recursive: true });
 let recorded: import('@playwright/test').Page | undefined;
 const profileDir = tempProfileDir();
 const session = await launchExtension({ extensionDir, profileDir });
+if (process.env.CUEWISE_SAME_PICKS) {
+  await session.context.addInitScript(() => {
+    Math.random = () => 0.42;
+  });
+}
 const ctx: JourneyContext = {
   session,
   expect,
