@@ -13,9 +13,9 @@
   },
   "google-calendar/timer": {
     "wide": "https://assets.cuewise.app/website/scenes/google-calendar/timer-ca5769579d.mp4",
-    "poster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-092d73f172.webp",
-    "phone": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-1a79a6dded.mp4",
-    "phonePoster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-aac49e64a2.webp"
+    "poster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-67d40ab614.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-919cf73bc7.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-25c98df2b9.webp"
   },
   "google-calendar/today": {
     "wide": "https://assets.cuewise.app/website/scenes/google-calendar/today-9525d7f139.mp4",
@@ -30,10 +30,10 @@
     "phonePoster": "https://assets.cuewise.app/website/scenes/notion/tasks-phone-7661a2c40d.webp"
   },
   "pomodoro/break": {
-    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/break-07250fe551.mp4",
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/break-851d8518d9.mp4",
     "poster": "https://assets.cuewise.app/website/scenes/pomodoro/break-367888c07e.webp",
-    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-06349be031.mp4",
-    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-c0a5ecebcb.webp"
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-5c8c338a22.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-6559d218ca.webp"
   },
   "pomodoro/popout": {
     "wide": "https://assets.cuewise.app/website/scenes/pomodoro/popout-d3d110261c.mp4",
