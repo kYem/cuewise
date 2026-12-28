@@ -144,6 +144,14 @@ const all = shown.map((scene) => ({
     color: #fff;
     text-wrap: balance;
   }
+  :global([data-world="day"]) .scene-top :is(h1, h2) {
+    max-width: 10ch;
+    font-size: clamp(32px, min(3.6vw, 6.4svh), 54px);
+  }
+  .scene-top .scene-say > div > p,
+  .scene-top .scene-side > p {
+    max-width: 26ch;
+  }
   .scene p {
     max-width: 40ch;
     font-size: 18px;

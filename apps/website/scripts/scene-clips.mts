@@ -6,7 +6,7 @@
  * Usage (from apps/website):
  *   pnpm demo:scene-clips [name…]                  # uploads them and updates src/lib/scene-clips.json
  *   pnpm demo:scene-clips --out <folder> [name…]   # writes them and the manifest there, uploads nothing
- *   pnpm demo:scene-clips --photos <folder> …      # reads <photo id>.jpg there instead of asking Unsplash
+ *   pnpm demo:scene-clips --photos <folder> …      # reads <photo name>.jpg there instead of asking Unsplash
  */
 
 import { execFileSync } from 'node:child_process';
@@ -45,6 +45,8 @@ interface Take {
   context: BrowserContext;
   worker: Worker;
   clip: Clip;
+  /** Makes the frame shown now the scene's still picture, in place of its last frame. */
+  pose: () => void;
 }
 
 interface SceneSpec {
@@ -122,7 +124,7 @@ const TASKS = [
 const OBJECTIVE = {
   ...task('scene-o1', 'Ship the new website'),
   type: 'objective',
-  dueDate: daysFromToday(10),
+  date: daysFromToday(10),
 };
 
 function dueCard(id: string, term: string, definition: string) {
@@ -207,11 +209,11 @@ async function hideTopBar(page: Page) {
   await page.evaluate(() => {
     const labels = ['Back to home', 'Start Pomodoro Timer', 'Add a quick link'];
     for (const label of labels) {
-      let bar = document.querySelector<HTMLElement>(`[aria-label="${label}"], [title="${label}"]`);
-      while (bar?.parentElement && bar.parentElement.getBoundingClientRect().height < 90) {
-        bar = bar.parentElement;
-      }
-      if (bar) {
+      const named = `[aria-label="${label}"], [title="${label}"]`;
+      for (let bar of document.querySelectorAll<HTMLElement>(named)) {
+        while (bar.parentElement && bar.parentElement.getBoundingClientRect().height < 90) {
+          bar = bar.parentElement;
+        }
         bar.style.visibility = 'hidden';
       }
     }
@@ -232,7 +234,7 @@ async function startTimer(page: Page) {
 const SCENES: Record<SceneName, SceneSpec> = {
   'pomodoro/start': {
     route: '#pomodoro',
-    phoneLeft: 250,
+    phoneLeft: 180,
     act: async ({ page, clip }) => {
       await clip.hold(0.9);
       await press(clip, button(page, 'Start timer'));
@@ -241,7 +243,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   },
   'pomodoro/rhythm': {
     route: '#pomodoro',
-    phoneLeft: 250,
+    phoneLeft: 180,
     act: async ({ page, clip }) => {
       await clip.hold(0.7);
       await press(clip, button(page, 'Focus duration'));
@@ -270,7 +272,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   },
   'pomodoro/popout': {
     route: '#pomodoro',
-    phoneLeft: 250,
+    phoneLeft: 180,
     inset: true,
     ready: startTimer,
     act: async ({ page, clip }) => {
@@ -288,10 +290,11 @@ const SCENES: Record<SceneName, SceneSpec> = {
       await page.clock.fastForward(25 * MINUTE_MS);
       await page.getByRole('button', { name: /^Reveal answer/ }).waitFor();
     },
-    act: async ({ page, clip }) => {
+    act: async ({ page, clip, pose }) => {
       await clip.hold(1.2);
       await press(clip, page.getByRole('button', { name: /^Reveal answer/ }));
       await clip.hold(2.4);
+      pose();
       await press(clip, page.getByRole('button', { name: /^Good/ }));
       await clip.hold(1.8);
     },
@@ -328,7 +331,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'to-do-list/goal': {
     route: '#goals',
     seed: { goals: [OBJECTIVE, ...TASKS] },
-    phoneLeft: 492,
+    phoneLeft: 80,
     act: async ({ page, clip }) => {
       await clip.hold(0.8);
       await press(clip, page.getByRole('button', { name: /^Goals\s*\(/ }));
@@ -343,17 +346,18 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'spaced-repetition/recall': {
     seed: { conceptCards: CARDS, 'settings.conceptCadence': 'every' },
     phoneLeft: 492,
-    act: async ({ page, clip }) => {
+    act: async ({ page, clip, pose }) => {
       await clip.hold(1.2);
       await press(clip, page.getByRole('button', { name: /^Reveal answer/ }));
       await clip.hold(2.4);
+      pose();
       await press(clip, page.getByRole('button', { name: /^Good/ }));
       await clip.hold(1.8);
     },
   },
   'spaced-repetition/packs': {
     route: '#concepts',
-    phoneLeft: 300,
+    phoneLeft: 250,
     act: async ({ page, clip }) => {
       await clip.hold(0.8);
       await press(clip, page.getByRole('button', { name: 'Starter packs' }));
@@ -436,7 +440,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'google-calendar/timer': {
     route: '#pomodoro',
     seed: { ...CALENDAR, 'settings.pomodoroCompanion': 'calendar' },
-    phoneLeft: 250,
+    phoneLeft: 180,
     act: async ({ page, clip }) => {
       await clip.hold(0.9);
       await press(clip, button(page, 'Start timer'));
@@ -499,8 +503,9 @@ const SCENES: Record<SceneName, SceneSpec> = {
 };
 
 /** The timer's floating window, shot once a second while the scene's clip holds. */
-async function recordInset({ context, page, clip }: Take, dir: string) {
-  const floating = context.pages().find((other) => other !== page);
+async function recordInset({ context, clip }: Take, opened: Set<Page>, dir: string) {
+  // A persistent context starts with a blank page of its own, so "not the new tab" isn't enough.
+  const floating = context.pages().find((other) => !opened.has(other));
   if (floating === undefined) {
     throw new Error('The timer did not pop out');
   }
@@ -528,12 +533,13 @@ async function record(
   save: (name: string, file: string, type: string) => string
 ): Promise<Published> {
   const scene = SCENES[name];
+  const background = await photoUrl(SCENE_PHOTOS[name]);
   resetNotionItems();
   const { context, page, worker } = await launchExtension(
     extensionDir,
     {
       dailyBackground: {
-        url: await photoUrl(SCENE_PHOTOS[name]),
+        url: background,
         category: 'nature',
         date: dayKey(CLOCK),
       },
@@ -545,12 +551,15 @@ async function record(
     },
     scene.route,
     async (context) => {
-      if (photos !== undefined) {
-        await context.route('https://images.unsplash.com/**', (route) => {
-          const id = new URL(route.request().url()).pathname.slice(1);
-          return route.fulfill({ path: path.join(photos, `${id}.jpg`) });
-        });
-      }
+      // Focus mode picks a photo of its own, so every photo request gets the scene's.
+      await context.route('https://images.unsplash.com/**', (route) => {
+        if (photos !== undefined) {
+          return route.fulfill({ path: path.join(photos, `${SCENE_PHOTOS[name]}.jpg`) });
+        }
+        return background.startsWith('data:')
+          ? route.fulfill({ path: KLUANE })
+          : route.continue({ url: background });
+      });
       await scene.prepare?.(context);
     }
   );
@@ -567,19 +576,29 @@ async function record(
       frame: { x: 0, y: 0, ...VIEW },
     });
     try {
-      const take = { page, context, worker, clip };
+      let posed: number | undefined;
+      const take = {
+        page,
+        context,
+        worker,
+        clip,
+        pose: () => {
+          posed = clip.files.length - 1;
+        },
+      };
+      const opened = new Set(context.pages());
       await scene.act(take);
-      const inset = scene.inset ? await recordInset(take, dir) : undefined;
+      const inset = scene.inset ? await recordInset(take, opened, dir) : undefined;
       const strip = `crop=${PHONE_STRIP * 2}:${VIEW.height * 2}:${scene.phoneLeft * 2}:0`;
       const wide = path.join(dir, 'wide.mp4');
       const phone = path.join(dir, 'phone.mp4');
       encodeClip(clip.files, 'scale=1920:1080:flags=lanczos', wide);
       encodeClip(clip.files, `${strip},scale=608:1080:flags=lanczos`, phone);
-      const last = readFileSync(clip.files.at(-1) ?? '');
+      const still = readFileSync(clip.files.at(posed ?? -1) ?? '');
       const poster = path.join(dir, 'poster.webp');
       const phonePoster = path.join(dir, 'phone-poster.webp');
-      await sharp(last).resize(1920).webp({ quality: 80 }).toFile(poster);
-      await sharp(last)
+      await sharp(still).resize(1920).webp({ quality: 80 }).toFile(poster);
+      await sharp(still)
         .extract({
           left: scene.phoneLeft * 2,
           top: 0,

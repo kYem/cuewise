@@ -212,11 +212,13 @@ export const FEATURES: readonly Feature[] = [
     opening: {
       clip: 'reminders/list',
       shows: 'The reminders list opens on the Cuewise new tab, with one reminder due now',
+      textAt: 'top',
     },
     scenes: [
       {
         clip: 'reminders/due',
         shows: 'A reminder that is due is snoozed for fifteen minutes',
+        textAt: 'top',
         title: 'Snooze what can wait.',
         text: 'Not now? Snooze a reminder for 5, 15 or 30 minutes and it comes back.',
       },
@@ -225,6 +227,7 @@ export const FEATURES: readonly Feature[] = [
         shows: 'The Add Reminder window lists ready-made habits, and Drink Water is chosen',
         title: 'Start from a habit.',
         text: 'Templates like Drink Water, Stretch Break and Weekly Review. Each habit keeps a streak.',
+        textAt: 'top',
       },
     ],
     faqs: [
