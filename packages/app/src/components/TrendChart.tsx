@@ -40,6 +40,8 @@ const chartConfigs: Record<string, ChartConfig> = {
   },
 };
 
+const AXIS_TICK = { fill: 'var(--color-text-secondary)' };
+
 const EMPTY_MESSAGES: Record<TrendChartProps['metric'], string> = {
   goals: 'No goals completed in this period.',
   focus: 'No focus time in this period.',
@@ -142,7 +144,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
               axisLine={false}
               tickMargin={8}
               tickFormatter={formatChartDate}
-              className="text-xs fill-secondary"
+              tick={AXIS_TICK}
+              className="text-xs"
             />
             <YAxis
               tickLine={false}
@@ -150,7 +153,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ title, data, metric }) =
               tickMargin={8}
               allowDecimals={false}
               tickFormatter={formatValue}
-              className="text-xs fill-secondary"
+              tick={AXIS_TICK}
+              className="text-xs"
             />
             <ChartTooltip content={<ChartTooltipContent formatter={tooltipFormatter} />} />
             <Bar dataKey={dataKey} fill={`var(--color-${dataKey})`} radius={[4, 4, 0, 0]} />
