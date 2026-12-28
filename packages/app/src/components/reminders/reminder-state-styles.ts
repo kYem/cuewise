@@ -1,5 +1,5 @@
 import type { ReminderCategory } from '@cuewise/shared';
-import { Briefcase, HeartPulse, type LucideIcon, Sparkles } from 'lucide-react';
+import { Briefcase, HeartPulse, type LucideIcon, User } from 'lucide-react';
 import type { ReminderState } from '../../utils/reminder-classify';
 
 export interface ReminderStateStyle {
@@ -58,5 +58,5 @@ export const REMINDER_STATE_STYLES: Record<ReminderState, ReminderStateStyle> = 
 export const REMINDER_CATEGORY_ICON: Record<ReminderCategory, LucideIcon> = {
   health: HeartPulse,
   productivity: Briefcase,
-  personal: Sparkles,
+  personal: User,
 };

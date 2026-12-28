@@ -78,7 +78,7 @@ function habitLabel(reminder: Reminder, paused: boolean, streak: number): string
 
 /**
  * Ambient habit chip: a category dot/text/cadence pill that is tap-to-mark-done
- * when active, shows a pulsing check while nudging, and resumes on tap when
+ * when active, shows a check while nudging, and resumes on tap when
  * paused. Ported from the design `HabitPill`.
  */
 function HabitPill({ reminder, state, onToggle, onPauseToggle }: HabitPillProps) {
@@ -100,7 +100,6 @@ function HabitPill({ reminder, state, onToggle, onPauseToggle }: HabitPillProps)
     [reminder, habitHistory, minute]
   );
 
-  // Tint the border (and the glow keyframe's color, while nudging) by category.
   const pillStyle: CSSProperties = {};
   if (!paused) {
     // Lighter category-tinted fill (like the snooze chips) so the pill reads as
@@ -141,7 +140,7 @@ function HabitPill({ reminder, state, onToggle, onPauseToggle }: HabitPillProps)
           className={cn(
             'inline-flex max-w-full items-center gap-2 pl-2.5 pr-3 py-1.5 rounded-2xl border transition-all',
             'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
-            nudging && 'habit-glow-pulse',
+            nudging && 'habit-glow',
             justAcked && 'scale-105',
             paused
               ? 'bg-surface-variant border-border text-tertiary'

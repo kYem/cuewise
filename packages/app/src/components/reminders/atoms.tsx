@@ -365,7 +365,7 @@ export function ReminderHeroCard({
         'rounded-xl border-2 p-4 transition-all',
         styles.bg,
         styles.border,
-        state === 'notified' && 'reminder-glow-pulse'
+        state === 'notified' && 'reminder-glow'
       )}
     >
       <div className="flex items-center justify-between gap-2">

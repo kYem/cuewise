@@ -1,6 +1,6 @@
 import { ALL_QUOTE_CATEGORIES, CATEGORY_COLORS, QUOTE_CATEGORIES } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { Check, Filter, FolderOpen, Heart, Sparkles, X } from 'lucide-react';
+import { Check, Filter, FolderOpen, Heart, PenLine, X } from 'lucide-react';
 import type React from 'react';
 import { useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside';
@@ -159,7 +159,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({ compact = false 
                 {showCustomQuotes && <Check className="w-3 h-3 text-on-primary-fill" />}
               </div>
 
-              <Sparkles
+              <PenLine
                 className={cn(
                   'w-3 h-3 flex-shrink-0',
                   showCustomQuotes ? 'text-amber-500' : 'text-secondary'

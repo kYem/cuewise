@@ -49,7 +49,6 @@ const CHROME = {
     buttonActive: 'bg-white/25 backdrop-blur-sm text-white hover:bg-white/35',
     ring: 'ring-white/80',
     ringHover: 'hover:ring-white/90',
-    dot: 'bg-white',
   },
   surface: {
     pill: 'bg-surface/80 backdrop-blur-sm border border-border',
@@ -61,7 +60,6 @@ const CHROME = {
     buttonActive: 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover',
     ring: 'ring-primary-600',
     ringHover: 'hover:ring-primary-700',
-    dot: 'bg-primary-fill',
   },
 } as const;
 
@@ -204,15 +202,6 @@ export const SoundsMiniPlayer: React.FC<SoundsMiniPlayerProps> = ({ variant = 'o
               />
             </div>
           </div>
-        )}
-
-        {isPlaying && (
-          <span className="absolute top-0 left-0 flex h-2.5 w-2.5" data-testid="playing-indicator">
-            <span
-              className={`animate-ping absolute inline-flex h-full w-full rounded-full ${c.dot} opacity-75`}
-            />
-            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${c.dot}`} />
-          </span>
         )}
       </div>
 

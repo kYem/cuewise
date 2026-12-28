@@ -88,14 +88,14 @@ describe('SoundsMiniPlayer chrome variant', () => {
     expect(screen.getByTitle('Open sounds panel').firstElementChild).toHaveClass(fill);
   });
 
-  it('keeps the playing indicator visible over a photo rather than on theme fill', () => {
+  it('keeps showing which sound it is while it plays', () => {
     mockStores({ isPlaying: true });
 
     render(<SoundsMiniPlayer />);
 
-    const indicator = renderedClasses(screen.getByTestId('playing-indicator'));
-    expect(indicator).toContain('bg-white');
-    expect(indicator).not.toContain('bg-primary-fill');
+    expect(
+      screen.getByTitle('Open sounds panel').querySelector('.lucide-cloud-rain')
+    ).toBeVisible();
   });
 
   it('marks the play button as playing without the fill the glass theme flattens', () => {
@@ -113,14 +113,6 @@ describe('SoundsMiniPlayer chrome variant', () => {
     render(<SoundsMiniPlayer variant="surface" />);
 
     expect(screen.getByTitle('Pause')).toHaveClass('bg-primary-fill');
-  });
-
-  it('tints the playing indicator with the theme on the surface variant', () => {
-    mockStores({ isPlaying: true });
-
-    render(<SoundsMiniPlayer variant="surface" />);
-
-    expect(renderedClasses(screen.getByTestId('playing-indicator'))).toContain('bg-primary-fill');
   });
 
   it.each([undefined, 'surface'] as const)(

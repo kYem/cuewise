@@ -203,28 +203,6 @@ export function calculateInsights(
 }
 
 /**
- * Get category with most views
- */
-export function getMostViewedCategory(
-  categoryViewCounts: Record<QuoteCategory, number>
-): { category: QuoteCategory; count: number } | null {
-  const entries = Object.entries(categoryViewCounts) as [QuoteCategory, number][];
-
-  if (entries.length === 0) {
-    return null;
-  }
-
-  const sorted = entries.sort((a, b) => b[1] - a[1]);
-  const [category, count] = sorted[0];
-
-  if (count === 0) {
-    return null;
-  }
-
-  return { category, count };
-}
-
-/**
  * Calculate total focus time in minutes for completed work sessions
  */
 export function calculateFocusTime(

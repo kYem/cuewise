@@ -18,11 +18,12 @@ const iconMap: Record<string, React.FC<{ className?: string }>> = {
 export const SoundscapesTab: React.FC = () => {
   const selectedAmbientSound = useSoundsStore((state) => state.selectedAmbientSound);
   const activeSource = useSoundsStore((state) => state.activeSource);
+  const isPlaying = useSoundsStore((state) => state.isPlaying);
   const ambientVolume = useSoundsStore((state) => state.ambientVolume);
   const playAmbient = useSoundsStore((state) => state.playAmbient);
   const setAmbientVolume = useSoundsStore((state) => state.setAmbientVolume);
 
-  const isAmbientPlaying = activeSource === 'ambient';
+  const isAmbientActive = activeSource === 'ambient';
 
   const handleTileClick = (soundId: string) => {
     playAmbient(soundId as AmbientSoundType);
@@ -33,7 +34,7 @@ export const SoundscapesTab: React.FC = () => {
       <div className="grid grid-cols-3 gap-3">
         {SOUNDSCAPE_TILES.map((tile) => {
           const IconComponent = iconMap[tile.icon];
-          const isSelected = isAmbientPlaying && selectedAmbientSound === tile.id;
+          const isSelected = isAmbientActive && selectedAmbientSound === tile.id;
 
           return (
             <button
@@ -54,13 +55,15 @@ export const SoundscapesTab: React.FC = () => {
                 />
               )}
               <span className="text-sm font-medium">{tile.name}</span>
-              {isSelected && <span className="text-xs text-accent animate-pulse">Playing</span>}
+              {isSelected && (
+                <span className="text-xs text-accent">{isPlaying ? 'Playing' : 'Paused'}</span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {isAmbientPlaying && (
+      {isAmbientActive && (
         <div className="space-y-2 animate-fade-in">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-secondary">

@@ -16,12 +16,15 @@ Copy before inventing: popover and list → `packages/app/src/components/InboxWi
 - A bare email sender: name part at full weight, `@domain` in `text-xs font-normal text-secondary`.
 - Cut long addresses in the middle, add the year to dates from another year, italicise stand-ins like "(no subject)", fade a list's bottom edge while rows hide below.
 - Picker and menu help is one short phrase (test-capped at 40 characters) so menus scan at a glance.
+- Show stats about the user's own work, not passive counts such as quotes viewed, and give one a sublabel only when that adds a fact the label doesn't.
+- No sparkle icons; pick one that says what the thing is.
 - A label showing a setting's value (e.g. "Top left") is the control that changes it.
 
 ## States
 
 - Anything that loads or syncs gets words for each state it can be in before it ships: first check, empty, failed, offline, signed out and access refused. "Not checked yet" is not "No new mail".
 - An action with a delay or an undo still finishes when its tab closes, and a second open tab shows the result.
+- Pulse only while something is loading. A label, icon or control shows running, playing and paused; due gets a still glow. The only looping mark is the bars on a playing playlist tile.
 
 ## Text over a photo
 

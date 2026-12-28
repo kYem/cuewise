@@ -74,13 +74,6 @@ export const ActivePomodoroWidget: React.FC = () => {
         className="p-1 rounded-full text-primary-600 transition-all hover:scale-110 hover:bg-primary-600/10"
         iconClassName="w-3.5 h-3.5"
       />
-
-      {status === 'running' && (
-        <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary-fill"></span>
-        </span>
-      )}
     </div>
   );
 };
