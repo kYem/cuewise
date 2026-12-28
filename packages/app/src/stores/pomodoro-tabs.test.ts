@@ -3,6 +3,7 @@ import { installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPomodoroTab, type PomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
 import { persistTimer, STARTED_AT, savedTimer } from './__fixtures__/pomodoro-timer.fixtures';
+import type { SavedTimer } from './pomodoro-session-end';
 
 const SESSION_MS = 25 * 60 * 1000;
 
@@ -24,6 +25,18 @@ describe('a tab that has not heard about a change in another tab', () => {
     removeLockManager();
     vi.useRealTimers();
   });
+
+  function failNextTimerSave(matches: (timer: SavedTimer) => boolean) {
+    const set = vi.mocked(chrome.storage.local.set);
+    const save = set.getMockImplementation() as (items: object) => Promise<void>;
+    set.mockImplementation(async (items) => {
+      if ('pomodoroState' in items && matches(JSON.parse(String(items.pomodoroState)).state)) {
+        set.mockImplementation(save);
+        throw new Error('disk full');
+      }
+      return save(items);
+    });
+  }
 
   async function readSavedState() {
     await vi.advanceTimersByTimeAsync(0);
@@ -134,26 +147,59 @@ describe('a tab that has not heard about a change in another tab', () => {
     expect((await readSavedState()).status).toBe('running');
   });
 
-  it('stores the break when its first save failed', async () => {
-    vi.setSystemTime(STARTED_AT + SESSION_MS);
-    const set = vi.mocked(chrome.storage.local.set);
-    const save = set.getMockImplementation() as (items: object) => Promise<void>;
-    let refusals = 0;
-    set.mockImplementation(async (items) => {
-      const stored = JSON.stringify(items);
-      if ('pomodoroState' in items && stored.includes('break\\"') && refusals === 0) {
-        refusals += 1;
-        throw new Error('disk full');
-      }
-      return save(items);
-    });
-    const finishing = other.getState().completeSession();
-    await vi.advanceTimersByTimeAsync(1_000);
-    await finishing;
-    set.mockImplementation(save);
+  it('keeps a reset made in another tab while a failed pause waits to be saved again', async () => {
+    vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('disk full'));
+    outdated.getState().pause();
+    await vi.advanceTimersByTimeAsync(500);
+    other.getState().reset();
+    await vi.advanceTimersByTimeAsync(6_000);
 
-    expect(refusals).toBe(1);
-    expect((await readSavedState()).sessionType).toBe('break');
+    expect((await readSavedState()).status).toBe('idle');
+  });
+
+  describe('when the first save of the break fails', () => {
+    let finishing: Promise<void>;
+    const finished = vi.fn();
+
+    beforeEach(async () => {
+      vi.setSystemTime(STARTED_AT + SESSION_MS);
+      finished.mockClear();
+      failNextTimerSave((timer) => timer.sessionType === 'break');
+      finishing = other.getState().completeSession().then(finished);
+      await vi.advanceTimersByTimeAsync(500);
+    });
+
+    it('stores the break on the retry', async () => {
+      await vi.advanceTimersByTimeAsync(500);
+      await finishing;
+
+      expect((await readSavedState()).sessionType).toBe('break');
+    });
+
+    it('keeps other tabs from finishing the session until the break is stored', async () => {
+      expect(other.getState().sessionType).toBe('break');
+      expect(finished).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(finished).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('leaves the timer reset when another tab resets it during a save that throws', async () => {
+    vi.setSystemTime(STARTED_AT + SESSION_MS);
+    const get = vi.mocked(chrome.storage.local.get);
+    const read = get.getMockImplementation() as (keys: unknown) => Promise<object>;
+    get.mockImplementation(async (keys: unknown) => {
+      if (JSON.stringify(keys)?.includes('pomodoroSessions')) {
+        get.mockImplementation(read as typeof chrome.storage.local.get);
+        other.getState().reset();
+        throw new Error('storage unavailable');
+      }
+      return read(keys);
+    });
+    await outdated.getState().completeSession();
+
+    expect((await readSavedState()).status).toBe('idle');
   });
 
   it('saves the timer without the session history', async () => {

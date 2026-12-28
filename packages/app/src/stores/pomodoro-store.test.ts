@@ -530,6 +530,29 @@ describe('completeSession when something gets in the way', () => {
     expect(usePomodoroStore.getState().totalTime).toBe(600);
   });
 
+  it('takes the long break when settings now ask for it', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({ ...defaultSettings, pomodoroLongBreakInterval: 2 })
+    );
+    setupWorkSession({ consecutiveWorkSessions: 1, longBreakInterval: 4 });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState().sessionType).toBe('longBreak');
+  });
+
+  it('lists a finished session once when the list reloads during the finish', async () => {
+    setupWorkSession();
+    vi.mocked(storage.addPomodoroSession).mockImplementationOnce(async (session) => {
+      usePomodoroStore.setState({ sessions: [session] });
+      return { success: true };
+    });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState().sessions).toHaveLength(1);
+  });
+
   it('leaves the timer reset when it is reset during a save that throws', async () => {
     setupWorkSession();
     vi.mocked(storage.addPomodoroSession).mockImplementationOnce(async () => {

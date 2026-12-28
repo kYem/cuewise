@@ -48,7 +48,9 @@ describe('createRevisionedStorage', () => {
         .mockRejectedValueOnce(new Error('disk full'));
 
       storage?.setItem('slice', { state: { revision: 1 } });
-      await vi.advanceTimersByTimeAsync(6_000);
+      await vi.advanceTimersByTimeAsync(5_999);
+      expect(onSaveFailed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
 
       expect(onSaveFailed).toHaveBeenCalledTimes(1);
     });
@@ -58,7 +60,9 @@ describe('createRevisionedStorage', () => {
         () => strictChromeLocalStorage,
         vi.fn()
       );
-      vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('disk full'));
+      vi.mocked(chrome.storage.local.set)
+        .mockRejectedValueOnce(new Error('disk full'))
+        .mockRejectedValueOnce(new Error('disk full'));
 
       storage?.setItem('slice', { state: { revision: 1, goal: 'old' } });
       await vi.advanceTimersByTimeAsync(0);

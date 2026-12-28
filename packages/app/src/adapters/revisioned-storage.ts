@@ -46,8 +46,10 @@ export function createRevisionedStorage<S extends Revisioned>(
     ...storage,
     getItem: (name) => withSliceLock(name, async () => storage.getItem(name)),
     setItem: async (name, value) => {
-      const writeUnlessOutdated = async () => {
-        if ((await storedRevision(name)) <= value.state.revision) {
+      const writeUnlessOutdated = async (isRetry: boolean) => {
+        const stored = await storedRevision(name);
+        // By the time of a retry, an equal revision is a later change made in another tab.
+        if (stored < value.state.revision || (!isRetry && stored === value.state.revision)) {
           await storage.setItem(name, value);
         }
       };
@@ -60,7 +62,7 @@ export function createRevisionedStorage<S extends Revisioned>(
           return;
         }
         try {
-          await withSliceLock(name, writeUnlessOutdated);
+          await withSliceLock(name, () => writeUnlessOutdated(delay > 0));
           return;
         } catch (error) {
           logger.error(`Could not save ${name}`, error);
