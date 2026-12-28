@@ -24,6 +24,10 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+function goalCount(count: number): string {
+  return `${count.toLocaleString()} ${count === 1 ? 'goal' : 'goals'}`;
+}
+
 interface RateRingProps {
   name: keyof typeof chartConfig;
   stats: Pick<GoalCompletionRate, 'completionRate' | 'completedGoals' | 'totalGoals'>;
@@ -61,7 +65,7 @@ function RateRing({ name, stats }: RateRingProps) {
         <div className="text-3xl font-semibold tabular-nums text-primary">{rate.toFixed(0)}%</div>
         <div className="mt-1 text-sm text-secondary">{chartConfig[name].label}</div>
         <div className="mt-1 text-xs text-tertiary">
-          {completed} of {total} goals
+          {completed.toLocaleString()} of {goalCount(total)}
         </div>
       </div>
     </div>
@@ -87,8 +91,9 @@ export const GoalCompletionChart: React.FC<GoalCompletionChartProps> = ({ data }
           <RateRing name="thisMonth" stats={data.thisMonth} />
         </div>
         <p className="mt-8 border-t border-border pt-6 text-center text-sm text-secondary">
-          {data.completedGoals} completed · {data.totalGoals - data.completedGoals} remaining of{' '}
-          {data.totalGoals} goals
+          {data.completedGoals.toLocaleString()} completed ·{' '}
+          {(data.totalGoals - data.completedGoals).toLocaleString()} remaining of{' '}
+          {goalCount(data.totalGoals)}
         </p>
       </>
     )}

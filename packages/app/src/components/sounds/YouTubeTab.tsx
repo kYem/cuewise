@@ -5,6 +5,7 @@ import type React from 'react';
 import { useState } from 'react';
 import { useSoundsStore } from '../../stores/sounds-store';
 import { PlayingBars } from './PlayingBars';
+import { PlaylistThumbnail } from './PlaylistThumbnail';
 
 export const YouTubeTab: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -113,19 +114,17 @@ export const YouTubeTab: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectPlaylist(playlist.id)}
+                aria-label={playlist.name}
                 className="w-full aspect-video relative"
               >
-                {playlist.thumbnailUrl ? (
-                  <img
-                    src={playlist.thumbnailUrl}
-                    alt={playlist.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-surface-variant flex items-center justify-center">
-                    <Music className="w-8 h-8 text-secondary" />
-                  </div>
-                )}
+                <PlaylistThumbnail
+                  playlist={playlist}
+                  fallback={
+                    <div className="w-full h-full bg-surface-variant flex items-center justify-center">
+                      {!isSelected && <Music className="w-8 h-8 text-secondary" />}
+                    </div>
+                  }
+                />
 
                 <div
                   className={cn(
@@ -141,7 +140,10 @@ export const YouTubeTab: React.FC = () => {
               </button>
 
               <div className="flex items-center gap-2 p-2 bg-surface">
-                <span className="flex-1 text-xs font-medium text-primary truncate">
+                <span
+                  title={playlist.name}
+                  className="flex-1 text-xs font-medium text-primary truncate"
+                >
                   {playlist.name}
                 </span>
                 {playlist.isCustom && (
