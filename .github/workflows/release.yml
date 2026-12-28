@@ -41,7 +41,7 @@ jobs:
     steps:
       - name: Harden runner
         # Block egress (builds + attests the published artifact).
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2
         with:
           egress-policy: block
           disable-sudo: true
@@ -140,7 +140,7 @@ jobs:
     steps:
       - name: Harden runner
         # Audit only: macOS runners have no egress blocking (see ci.yml's `rust` job).
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2
         with:
           egress-policy: audit
 
@@ -225,7 +225,7 @@ jobs:
     steps:
       - name: Harden runner
         # Block egress (creates the GitHub release).
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2
         with:
           egress-policy: block
           disable-sudo: true
@@ -294,7 +294,7 @@ jobs:
 
       - name: Create GitHub Release
         if: ${{ steps.check_release.outputs.exists == 'false' }}
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
         with:
           tag_name: v${{ needs.build.outputs.version }}
           name: Cuewise v${{ needs.build.outputs.version }}
@@ -320,7 +320,7 @@ jobs:
     steps:
       - name: Harden runner
         # Block egress (holds the store tokens).
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2
         with:
           egress-policy: block
           disable-sudo: true
