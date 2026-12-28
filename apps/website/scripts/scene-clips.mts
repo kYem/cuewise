@@ -544,14 +544,16 @@ async function recordInset({ context, clip }: Take, opened: Set<Page>, dir: stri
   if (floating === undefined) {
     throw new Error('The timer did not pop out');
   }
-  await floating.setViewportSize(PIP);
   // page.screenshot waits for the window's fonts, which never settle while the clock is paused.
   const session = await context.newCDPSession(floating);
+  // setViewportSize sizes the window with its title bar, which leaves the page itself shorter.
+  await session.send('Emulation.setDeviceMetricsOverride', {
+    ...PIP,
+    deviceScaleFactor: PIP_SCALE,
+    mobile: false,
+  });
   for (let second = 0; second < PIP_SECONDS; second++) {
-    const { data } = await session.send('Page.captureScreenshot', {
-      format: 'png',
-      clip: { x: 0, y: 0, ...PIP, scale: PIP_SCALE },
-    });
+    const { data } = await session.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(path.join(dir, `p${second}.png`), Buffer.from(data, 'base64'));
     await clip.hold(1);
   }
