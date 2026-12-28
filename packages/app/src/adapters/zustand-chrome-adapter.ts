@@ -6,6 +6,16 @@
 import { logger } from '@cuewise/shared';
 import type { StateStorage } from 'zustand/middleware';
 
+async function writeItem(name: string, value: string): Promise<void> {
+  if (typeof chrome === 'undefined' || !chrome.storage) {
+    // Fallback to localStorage in non-extension context (dev mode)
+    localStorage.setItem(name, value);
+    return;
+  }
+
+  await chrome.storage.local.set({ [name]: value });
+}
+
 /**
  * Chrome Local Storage adapter for Zustand
  * Uses chrome.storage.local with async get/set operations
@@ -32,13 +42,7 @@ export const chromeLocalStorage: StateStorage = {
 
   setItem: async (name: string, value: string): Promise<void> => {
     try {
-      if (typeof chrome === 'undefined' || !chrome.storage) {
-        // Fallback to localStorage in non-extension context (dev mode)
-        localStorage.setItem(name, value);
-        return;
-      }
-
-      await chrome.storage.local.set({ [name]: value });
+      await writeItem(name, value);
     } catch (error) {
       logger.error('Error writing to chrome.storage.local', error);
     }
@@ -58,3 +62,6 @@ export const chromeLocalStorage: StateStorage = {
     }
   },
 };
+
+/** Rejects when a write fails, for a caller that retries it. */
+export const strictChromeLocalStorage: StateStorage = { ...chromeLocalStorage, setItem: writeItem };

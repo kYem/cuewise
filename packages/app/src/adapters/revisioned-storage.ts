@@ -1,5 +1,12 @@
 import { logger } from '@cuewise/shared';
-import { createJSONStorage, type PersistStorage, type StateStorage } from 'zustand/middleware';
+import {
+  createJSONStorage,
+  type PersistStorage,
+  type StateStorage,
+  type StorageValue,
+} from 'zustand/middleware';
+
+const RETRY_DELAYS_MS = [1_000, 5_000];
 
 export interface Revisioned {
   revision: number;
@@ -7,10 +14,12 @@ export interface Revisioned {
 
 /**
  * JSON storage for a slice several tabs write: a write based on an older revision is dropped.
- * One lock spans the tabs, so a read waits for the writes queued before it.
+ * One lock spans the tabs, so a read waits for the writes queued before it. A failed write is
+ * retried unless a newer one has replaced it; `onSaveFailed` runs once the retries are used up.
  */
 export function createRevisionedStorage<S extends Revisioned>(
-  getStorage: () => StateStorage
+  getStorage: () => StateStorage,
+  onSaveFailed: () => void
 ): PersistStorage<S> | undefined {
   const storage = createJSONStorage<S>(getStorage);
   if (!storage) {
@@ -31,6 +40,8 @@ export function createRevisionedStorage<S extends Revisioned>(
     }
   };
 
+  let newest: StorageValue<S> | undefined;
+
   return {
     ...storage,
     getItem: (name) => withSliceLock(name, async () => storage.getItem(name)),
@@ -40,10 +51,23 @@ export function createRevisionedStorage<S extends Revisioned>(
           await storage.setItem(name, value);
         }
       };
-      try {
-        await withSliceLock(name, writeUnlessOutdated);
-      } catch (error) {
-        logger.error(`Could not save ${name}`, error);
+      newest = value;
+      for (const delay of [0, ...RETRY_DELAYS_MS]) {
+        if (delay > 0) {
+          await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+        if (newest !== value) {
+          return;
+        }
+        try {
+          await withSliceLock(name, writeUnlessOutdated);
+          return;
+        } catch (error) {
+          logger.error(`Could not save ${name}`, error);
+        }
+      }
+      if (newest === value) {
+        onSaveFailed();
       }
     },
   };

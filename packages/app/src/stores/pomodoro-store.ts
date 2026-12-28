@@ -6,6 +6,7 @@ import {
   minutesToSeconds,
   type NotificationSoundType,
   type PomodoroSession,
+  type Settings,
   STORAGE_KEYS,
 } from '@cuewise/shared';
 import {
@@ -18,13 +19,13 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { createRevisionedStorage } from '../adapters/revisioned-storage';
-import { chromeLocalStorage } from '../adapters/zustand-chrome-adapter';
+import { strictChromeLocalStorage } from '../adapters/zustand-chrome-adapter';
 import { playCompletionSound, playStartSound } from '../utils/sounds';
 import { useCelebrationStore } from './celebration-store';
 import { useFocusModeStore } from './focus-mode-store';
 import { secondsLeft } from './pomodoro-session-end';
 import { useSettingsStore } from './settings-store';
-import { observableStorage, safeSubscribe } from './storage-changes';
+import { observableStorage, safeSubscribe, sameEntities } from './storage-changes';
 import { useToastStore } from './toast-store';
 
 const logger = createLogger({
@@ -63,6 +64,19 @@ function durationForSession(
     return longBreakDuration;
   }
   return workDuration;
+}
+
+function timerSettings(settings: Settings) {
+  return {
+    workDuration: settings.pomodoroWorkDuration,
+    breakDuration: settings.pomodoroBreakDuration,
+    longBreakDuration: settings.pomodoroLongBreakDuration,
+    longBreakInterval: settings.pomodoroLongBreakInterval,
+    ambientSound: settings.pomodoroAmbientSound,
+    ambientVolume: settings.pomodoroAmbientVolume,
+    startSound: settings.pomodoroStartSound,
+    completionSound: settings.pomodoroCompletionSound,
+  };
 }
 
 export interface PomodoroStore {
@@ -149,14 +163,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           // Load settings and sessions (state is auto-hydrated by Zustand persist)
           const [settings, sessions] = await Promise.all([getSettings(), getPomodoroSessions()]);
 
-          const workDuration = settings.pomodoroWorkDuration;
-          const breakDuration = settings.pomodoroBreakDuration;
-          const longBreakDuration = settings.pomodoroLongBreakDuration;
-          const longBreakInterval = settings.pomodoroLongBreakInterval;
-          const ambientSound = settings.pomodoroAmbientSound;
-          const ambientVolume = settings.pomodoroAmbientVolume;
-          const startSound = settings.pomodoroStartSound;
-          const completionSound = settings.pomodoroCompletionSound;
+          const fromSettings = timerSettings(settings);
+          const { workDuration, breakDuration, longBreakDuration } = fromSettings;
 
           // An idle timer shows the full length from settings; a started one keeps its time.
           const { status, sessionType } = get();
@@ -168,14 +176,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
               : null;
           set({
             ...(idleTime === null ? {} : { timeRemaining: idleTime, totalTime: idleTime }),
-            workDuration,
-            breakDuration,
-            longBreakDuration,
-            longBreakInterval,
-            ambientSound,
-            ambientVolume,
-            startSound,
-            completionSound,
+            ...fromSettings,
             sessions,
             isLoading: false,
           });
@@ -192,14 +193,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const settings = await getSettings();
           const { sessionType, status } = get();
 
-          const workDuration = settings.pomodoroWorkDuration;
-          const breakDuration = settings.pomodoroBreakDuration;
-          const longBreakDuration = settings.pomodoroLongBreakDuration;
-          const longBreakInterval = settings.pomodoroLongBreakInterval;
-          const ambientSound = settings.pomodoroAmbientSound;
-          const ambientVolume = settings.pomodoroAmbientVolume;
-          const startSound = settings.pomodoroStartSound;
-          const completionSound = settings.pomodoroCompletionSound;
+          const fromSettings = timerSettings(settings);
+          const { workDuration, breakDuration, longBreakDuration } = fromSettings;
 
           // Only update durations if timer is idle
           if (status === 'idle') {
@@ -212,32 +207,14 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
             set(
               revised({
-                workDuration,
-                breakDuration,
-                longBreakDuration,
-                longBreakInterval,
-                ambientSound,
-                ambientVolume,
-                startSound,
-                completionSound,
+                ...fromSettings,
                 timeRemaining: minutesToSeconds(duration),
                 totalTime: minutesToSeconds(duration),
               })
             );
           } else {
             // Timer is running/paused, just update the stored settings for next session
-            set(
-              revised({
-                workDuration,
-                breakDuration,
-                longBreakDuration,
-                longBreakInterval,
-                ambientSound,
-                ambientVolume,
-                startSound,
-                completionSound,
-              })
-            );
+            set(revised(fromSettings));
           }
         } catch (error) {
           logger.error('Error reloading settings', error);
@@ -339,15 +316,9 @@ export const usePomodoroStore = create<PomodoroStore>()(
           currentSessionId,
           sessionType,
           totalTime,
-          sessions,
-          workDuration,
-          breakDuration,
-          longBreakDuration,
           consecutiveWorkSessions,
-          longBreakInterval,
           selectedGoalId,
         } = get();
-        let { startSound, completionSound } = get();
 
         if (!currentSessionId || status !== 'running' || secondsLeft(get(), Date.now()) > 0) {
           return;
@@ -368,14 +339,14 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // must not be reported as "failed to save", nor pause a break that already started.
         let autoStartBreaks: boolean;
         let saved: boolean;
+        let fromSettings: Partial<PomodoroStore> = {};
         try {
           // Defaults to on, so a value it cannot read must leave the user to press start rather
           // than run a block they may have turned off.
           const read = await readSettings();
           if (read.ok) {
             autoStartBreaks = read.settings.pomodoroAutoStartBreaks;
-            startSound = read.settings.pomodoroStartSound;
-            completionSound = read.settings.pomodoroCompletionSound;
+            fromSettings = timerSettings(read.settings);
           } else {
             logger.error('Could not read pomodoroAutoStartBreaks; leaving the next block stopped');
             autoStartBreaks = false;
@@ -404,16 +375,13 @@ export const usePomodoroStore = create<PomodoroStore>()(
         } catch (error) {
           logger.error('Error completing pomodoro session', error);
           const errorMessage = 'Failed to save session. Please try again.';
-          // Paused at zero, so resuming tries the save again.
-          set(
-            revised({
-              error: errorMessage,
-              status: 'paused',
-              timeRemaining: 0,
-              lastTickTime: null,
-            })
-          );
           useToastStore.getState().error(errorMessage);
+          set({ error: errorMessage });
+          await catchUpWithOtherTabs();
+          if (get().currentSessionId === currentSessionId) {
+            // Paused at zero, so resuming tries the save again.
+            set(revised({ status: 'paused', timeRemaining: 0, lastTickTime: null }));
+          }
           return;
         }
 
@@ -422,7 +390,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // Only on a save that landed: a session held in memory alone shows in the heatmap and is
         // gone on the next reload, which reads the history back from storage.
         if (saved) {
-          set({ sessions: [...sessions, completedSession] });
+          const others = get().sessions.filter((session) => session.id !== completedSession.id);
+          set({ sessions: [...others, completedSession] });
         }
 
         if (get().currentSessionId !== currentSessionId) {
@@ -431,6 +400,15 @@ export const usePomodoroStore = create<PomodoroStore>()(
         if (get().status !== 'running') {
           autoStartBreaks = false;
         }
+
+        const {
+          workDuration,
+          breakDuration,
+          longBreakDuration,
+          longBreakInterval,
+          startSound,
+          completionSound,
+        } = { ...get(), ...fromSettings };
 
         // A throw that skipped the transition would leave the timer running at zero, so the next
         // page to open would complete this same session again.
@@ -443,71 +421,32 @@ export const usePomodoroStore = create<PomodoroStore>()(
             if (!isRecovery) {
               useCelebrationStore.getState().celebrate('pomodoro');
             }
+          }
 
-            // Increment consecutive work sessions
-            const newConsecutiveCount = consecutiveWorkSessions + 1;
-
-            // Determine next status based on auto-start setting
-            const nextStatus = autoStartBreaks ? 'running' : 'idle';
-            const nextSessionId = autoStartBreaks ? generateId() : null;
-
-            // Check if it's time for long break
-            if (newConsecutiveCount >= longBreakInterval) {
-              await set(
-                revised({
-                  sessionType: 'longBreak',
-                  status: nextStatus,
-                  currentSessionId: nextSessionId,
-                  timeRemaining: minutesToSeconds(longBreakDuration),
-                  totalTime: minutesToSeconds(longBreakDuration),
-                  consecutiveWorkSessions: newConsecutiveCount,
-                  selectedGoalId: null, // Clear selected goal
-                  lastTickTime: autoStartBreaks ? Date.now() : null,
-                })
-              );
-              if (autoStartBreaks) {
-                playStartSound(startSound as NotificationSoundType);
-              }
-            } else {
-              await set(
-                revised({
-                  sessionType: 'break',
-                  status: nextStatus,
-                  currentSessionId: nextSessionId,
-                  timeRemaining: minutesToSeconds(breakDuration),
-                  totalTime: minutesToSeconds(breakDuration),
-                  consecutiveWorkSessions: newConsecutiveCount,
-                  selectedGoalId: null, // Clear selected goal
-                  lastTickTime: autoStartBreaks ? Date.now() : null,
-                })
-              );
-              if (autoStartBreaks) {
-                playStartSound(startSound as NotificationSoundType);
-              }
-            }
-          } else {
-            // Break or long break completed - auto-start work if setting enabled
-            const resetConsecutive = sessionType === 'longBreak' ? 0 : consecutiveWorkSessions;
-
-            // Determine next status based on auto-start setting
-            const nextStatus = autoStartBreaks ? 'running' : 'idle';
-            const nextSessionId = autoStartBreaks ? generateId() : null;
-
-            await set(
-              revised({
-                sessionType: 'work',
-                status: nextStatus,
-                currentSessionId: nextSessionId,
-                timeRemaining: minutesToSeconds(workDuration),
-                totalTime: minutesToSeconds(workDuration),
-                consecutiveWorkSessions: resetConsecutive,
-                lastTickTime: autoStartBreaks ? Date.now() : null,
-              })
-            );
-
-            if (autoStartBreaks) {
-              playStartSound(startSound as NotificationSoundType);
-            }
+          const workSessions =
+            sessionType === 'work' ? consecutiveWorkSessions + 1 : consecutiveWorkSessions;
+          let nextType: SessionType = 'work';
+          if (sessionType === 'work') {
+            nextType = workSessions >= longBreakInterval ? 'longBreak' : 'break';
+          }
+          const nextDuration = minutesToSeconds(
+            durationForSession(nextType, workDuration, breakDuration, longBreakDuration)
+          );
+          const saving = set(
+            revised({
+              ...fromSettings,
+              sessionType: nextType,
+              status: autoStartBreaks ? 'running' : 'idle',
+              currentSessionId: autoStartBreaks ? generateId() : null,
+              timeRemaining: nextDuration,
+              totalTime: nextDuration,
+              consecutiveWorkSessions: sessionType === 'longBreak' ? 0 : workSessions,
+              ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
+              lastTickTime: autoStartBreaks ? Date.now() : null,
+            })
+          );
+          if (autoStartBreaks) {
+            playStartSound(startSound as NotificationSoundType);
           }
 
           // Play completion sound
@@ -539,16 +478,12 @@ export const usePomodoroStore = create<PomodoroStore>()(
               logger.error('Failed to show pomodoro completion notification', error);
             }
           }
+          // Keeps the leader's lock until this is stored, or another tab finishes the session again.
+          await saving;
         } catch (error) {
           logger.error('Error finishing a completed pomodoro session', error);
-          const resting = get();
           const duration = minutesToSeconds(
-            durationForSession(
-              resting.sessionType,
-              resting.workDuration,
-              resting.breakDuration,
-              resting.longBreakDuration
-            )
+            durationForSession(get().sessionType, workDuration, breakDuration, longBreakDuration)
           );
           // Idle with no session id, so the finished session can't complete again.
           set(
@@ -604,7 +539,16 @@ export const usePomodoroStore = create<PomodoroStore>()(
     }),
     {
       name: STORAGE_KEYS.POMODORO_STATE,
-      storage: createRevisionedStorage(() => chromeLocalStorage),
+      storage: createRevisionedStorage(
+        () => strictChromeLocalStorage,
+        () => {
+          useToastStore
+            .getState()
+            .error('Could not save the focus timer. Closing Cuewise may lose this session.', {
+              collapseRepeats: true,
+            });
+        }
+      ),
       merge: (persisted, current) => {
         const saved = persisted as Partial<PomodoroStore> | undefined;
         const outdated = saved?.revision !== undefined && saved.revision < current.revision;
@@ -621,7 +565,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
         selectedGoalId: state.selectedGoalId,
         lastTickTime: state.lastTickTime,
         revision: state.revision,
-        sessions: state.sessions,
         // Persist settings for timer configuration
         workDuration: state.workDuration,
         breakDuration: state.breakDuration,
@@ -634,6 +577,13 @@ export const usePomodoroStore = create<PomodoroStore>()(
     }
   )
 );
+
+async function reloadSessions(): Promise<void> {
+  const sessions = await getPomodoroSessions();
+  if (!sameEntities(sessions, usePomodoroStore.getState().sessions)) {
+    usePomodoroStore.setState({ sessions });
+  }
+}
 
 /**
  * React hook to sync Pomodoro state across tabs.
@@ -651,6 +601,11 @@ export function usePomodoroStorageSync() {
     }
     // Rehydrate only: completeSession() here would run outside the leader's lock and could finish twice.
     const unsubscribe = safeSubscribe(store, 'the pomodoro timer', (keys, area) => {
+      if (keys.includes(STORAGE_KEYS.POMODORO_SESSIONS)) {
+        reloadSessions().catch((error) => {
+          logger.error('Could not reload the focus sessions after a storage change', error);
+        });
+      }
       if (area !== 'local' || !keys.includes(STORAGE_KEYS.POMODORO_STATE)) {
         return;
       }

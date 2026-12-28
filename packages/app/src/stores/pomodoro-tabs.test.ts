@@ -124,6 +124,46 @@ describe('a tab that has not heard about a change in another tab', () => {
     expect(await getPomodoroSessions()).toHaveLength(1);
   });
 
+  it('keeps a started session through a reload when its first save failed', async () => {
+    other.getState().reset();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('disk full'));
+    other.getState().start();
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect((await readSavedState()).status).toBe('running');
+  });
+
+  it('stores the break when its first save failed', async () => {
+    vi.setSystemTime(STARTED_AT + SESSION_MS);
+    const set = vi.mocked(chrome.storage.local.set);
+    const save = set.getMockImplementation() as (items: object) => Promise<void>;
+    let refusals = 0;
+    set.mockImplementation(async (items) => {
+      const stored = JSON.stringify(items);
+      if ('pomodoroState' in items && stored.includes('break\\"') && refusals === 0) {
+        refusals += 1;
+        throw new Error('disk full');
+      }
+      return save(items);
+    });
+    const finishing = other.getState().completeSession();
+    await vi.advanceTimersByTimeAsync(1_000);
+    await finishing;
+    set.mockImplementation(save);
+
+    expect(refusals).toBe(1);
+    expect((await readSavedState()).sessionType).toBe('break');
+  });
+
+  it('saves the timer without the session history', async () => {
+    vi.setSystemTime(STARTED_AT + SESSION_MS);
+    await other.getState().completeSession();
+
+    const { pomodoroState } = await chrome.storage.local.get('pomodoroState');
+    expect(JSON.parse(pomodoroState as string).state).not.toHaveProperty('sessions');
+  });
+
   it('takes no time off for a pause', async () => {
     other.getState().pause();
     vi.setSystemTime(STARTED_AT + 600_000);

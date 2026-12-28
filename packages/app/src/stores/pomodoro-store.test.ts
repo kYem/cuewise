@@ -519,6 +519,46 @@ describe('completeSession when something gets in the way', () => {
     expect(sounds.playStartSound).toHaveBeenCalledWith('none');
   });
 
+  it('gives the break the length in settings, not the one saved with the session', async () => {
+    vi.mocked(storage.readSettings).mockResolvedValue(
+      settingsRead({ ...defaultSettings, pomodoroBreakDuration: 10 })
+    );
+    setupWorkSession({ breakDuration: 5 });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState().totalTime).toBe(600);
+  });
+
+  it('leaves the timer reset when it is reset during a save that throws', async () => {
+    setupWorkSession();
+    vi.mocked(storage.addPomodoroSession).mockImplementationOnce(async () => {
+      usePomodoroStore.getState().reset();
+      throw new Error('storage unavailable');
+    });
+
+    await usePomodoroStore.getState().completeSession();
+
+    expect(usePomodoroStore.getState().status).toBe('idle');
+  });
+
+  it('says so when the timer itself cannot be saved', async () => {
+    vi.useFakeTimers();
+    const set = vi.mocked(chrome.storage.local.set);
+    const save = set.getMockImplementation() as (items: object) => Promise<void>;
+    set.mockRejectedValue(new Error('disk full'));
+
+    usePomodoroStore.getState().start();
+    await vi.advanceTimersByTimeAsync(6_000);
+    set.mockImplementation(save);
+    vi.useRealTimers();
+
+    expect(toastError).toHaveBeenCalledWith(
+      expect.stringContaining('Could not save the focus timer'),
+      { collapseRepeats: true }
+    );
+  });
+
   it('says so when saving throws', async () => {
     vi.mocked(storage.readSettings).mockRejectedValue(new Error('storage unavailable'));
     setupWorkSession();

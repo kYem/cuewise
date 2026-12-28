@@ -135,6 +135,21 @@ describe('App pomodoro countdown', () => {
     expect(rehydrate).toHaveBeenCalledTimes(1);
   });
 
+  it('picks up a session another tab finished', async () => {
+    const fake = fakeObservableStore();
+    configurePlatform({ storage: fake.store });
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const finished = pomodoroFactory.build();
+    configurePlatform({ storage });
+    await setPomodoroSessionsRaw([finished]);
+
+    fake.emit(['pomodoroSessions']);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(usePomodoroStore.getState().sessions).toEqual([finished]);
+  });
+
   it.each(PAGES)(
     'does not celebrate a timer that ran out while closed, on page "%s"',
     async (page) => {
