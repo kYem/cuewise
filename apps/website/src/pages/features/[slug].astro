@@ -1,17 +1,15 @@
 ---
-import FaqSection from '../../components/FaqSection.astro';
-import FinalCta from '../../components/FinalCta.astro';
+import Closing from '../../components/home/Closing.astro';
 import MoreFeatures from '../../components/MoreFeatures.astro';
+import Scenes from '../../components/scenes/Scenes.astro';
+import Faq from '../../components/versus/Faq.astro';
 import Base from '../../layouts/Base.astro';
 import { FEATURES, type Feature } from '../../lib/features';
-import { shotImage } from '../../lib/shot-image';
-import { storeLink } from '../../lib/site';
+import '../../styles/day.css';
+import '../../styles/versus.css';
 
 export function getStaticPaths() {
-  return FEATURES.filter((feature) => !feature.ownPage).map((feature) => ({
-    params: { slug: feature.slug },
-    props: { feature },
-  }));
+  return FEATURES.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
 }
 
 interface Props {
@@ -19,70 +17,13 @@ interface Props {
 }
 
 const { feature } = Astro.props;
-const shot = feature.shot ? await shotImage(feature.shot, 1440) : null;
 ---
 
-<Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`}>
+<Base title={feature.title} description={`${feature.summary} Free in the Cuewise new tab extension.`} world="day">
   <main>
-    <section class="page-hero">
-      <div class="wrap">
-        <div class="eyebrow">Feature</div>
-        <h1>{feature.name}</h1>
-        <p class="hero-sub">{feature.intro}</p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">Add Cuewise — Free</a>
-        </div>
-      </div>
-    </section>
-
-    {shot && (
-      <section class="section-pad shot-section">
-        <div class="wrap">
-          <img class="feature-shot" src={shot.src} alt={feature.shotAlt} width={shot.attributes.width} height={shot.attributes.height} loading="lazy" />
-        </div>
-      </section>
-    )}
-
-    <section class="section-pad" style={shot ? 'padding-top:0;' : undefined}>
-      <div class="wrap">
-        <ul class="feature-points">
-          {feature.points.map((point) => (
-            <li class="content-card glass reveal">
-              <h2>{point.title}</h2>
-              <p>{point.text}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-
-    <FaqSection faqs={[...feature.faqs]} />
-
+    <Scenes headline={feature.headline} lede={feature.lede} opening={feature.opening} scenes={feature.scenes} />
+    <Faq title="Before you start" faqs={[...feature.faqs]} />
     <MoreFeatures slug={feature.slug} />
-
-    <FinalCta />
+    <Closing />
   </main>
 </Base>
-
-<style>
-  .shot-section {
-    padding-top: 64px;
-  }
-  .feature-shot {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .feature-points {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px;
-  }
-  .feature-points h2 {
-    font-size: 20px;
-  }
-</style>

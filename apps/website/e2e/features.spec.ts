@@ -18,11 +18,11 @@ test.afterAll(async () => {
 });
 
 for (const feature of FEATURES) {
-  test(`the ${feature.name} page names the feature`, async ({ page }) => {
+  test(`the ${feature.name} page leads with its headline`, async ({ page }) => {
     const response = await page.goto(`${BASE}/features/${feature.slug}/`);
 
     expect(response?.status()).toBe(200);
-    await expect(page.locator('h1')).toHaveText(feature.name);
+    await expect(page.locator('h1')).toHaveText(feature.headline);
   });
 }
 

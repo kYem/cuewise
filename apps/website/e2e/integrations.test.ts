@@ -15,7 +15,6 @@ describe('integrations', () => {
       expect(integration.name, integration.slug).not.toBe('');
       expect(integration.title.length, integration.slug).toBeLessThanOrEqual(60);
       expect(integration.summary, integration.slug).not.toBe('');
-      expect(integration.intro, integration.slug).not.toBe('');
       expect(integration.privacy, integration.slug).not.toBe('');
       expect(integration.steps.length, integration.slug).toBeGreaterThan(0);
       expect(integration.faqs.length, integration.slug).toBeGreaterThanOrEqual(2);

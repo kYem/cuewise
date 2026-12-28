@@ -1,0 +1,344 @@
+---
+import { DESKTOP_NOTE, HERO, HERO_FACTS } from '../../lib/home-content';
+import { type OpeningScene, type Scene, sceneClip, sceneCredit } from '../../lib/scenes';
+import { storeLink } from '../../lib/site';
+import ChromeIcon from '../versus/ChromeIcon.astro';
+
+interface Props {
+  headline: string;
+  lede: string;
+  opening: OpeningScene;
+  scenes: readonly Scene[];
+  /** False for something visitors can't install yet. */
+  install?: boolean;
+}
+
+const { headline, lede, opening, scenes, install = true } = Astro.props;
+const shown: (OpeningScene & Partial<Scene>)[] = [opening, ...scenes];
+const all = shown.map((scene) => ({
+  ...scene,
+  media: sceneClip(scene.clip),
+  credit: sceneCredit(scene.clip),
+}));
+---
+
+<div data-scenes>
+  {all.map((scene, index) => {
+    const Tag = index === 0 ? 'header' : 'section';
+    return (
+      <Tag class:list={['scene', { 'scene-first': index === 0, 'scene-top': scene.textAt === 'top', 'scene-below-nav': scene.belowNav }]} data-scene>
+        <video
+          class="scene-clip"
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={scene.media.poster}
+          data-wide={scene.media.wide}
+          data-phone={scene.media.phone}
+          data-phone-poster={scene.media.phonePoster}
+          aria-label={scene.shows}
+        ></video>
+        {scene.media.inset && (
+          <video class="scene-inset" src={scene.media.inset.src} poster={scene.media.inset.poster} muted loop playsinline preload="none" aria-hidden="true" data-inset></video>
+        )}
+        <div class="scene-say">
+          {scene.title ? (
+            <h2>{scene.title}</h2>
+          ) : (
+            <div>
+              <h1>{headline}</h1>
+              <p>{lede}</p>
+            </div>
+          )}
+          <div class="scene-side">
+            {scene.text && <p>{scene.text}</p>}
+            {index === 0 && install && (
+              <div class="scene-get">
+                <p class="scene-facts">{HERO_FACTS}</p>
+                <a class="btn btn-light btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">
+                  <ChromeIcon />
+                  {HERO.primaryCta}
+                </a>
+                <button type="button" class="btn btn-light btn-lg" data-copy>Copy the link for your laptop</button>
+                <p class="desktop-note">{DESKTOP_NOTE}</p>
+              </div>
+            )}
+            <a class="scene-credit" href={scene.credit.href} target="_blank" rel="noopener noreferrer">Photo by {scene.credit.by} on Unsplash</a>
+          </div>
+        </div>
+      </Tag>
+    );
+  })}
+</div>
+<script>
+  import '../../client/scenes';
+</script>
+
+<style>
+  .scene {
+    --nav-height: 76px;
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 640px;
+    overflow: hidden;
+    isolation: isolate;
+    color: #fff;
+    background: #0b1424;
+  }
+  .scene-clip {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scene-below-nav .scene-clip {
+    top: var(--nav-height);
+    height: calc(100% - var(--nav-height));
+  }
+  .scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(var(--scrim), 0) 58%, rgba(var(--scrim), 0.92) 100%);
+  }
+  .scene-first::after {
+    background: linear-gradient(
+      180deg,
+      rgba(var(--scrim), 0.5) 0%,
+      rgba(var(--scrim), 0) 16%,
+      rgba(var(--scrim), 0) 58%,
+      rgba(var(--scrim), 0.92) 100%
+    );
+  }
+  .scene-top::after {
+    background:
+      linear-gradient(180deg, rgba(var(--scrim), 0.5) 0%, rgba(var(--scrim), 0) 16%),
+      linear-gradient(90deg, rgba(var(--scrim), 0.82) 0%, rgba(var(--scrim), 0) 42%);
+  }
+  .scene-say {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 36px;
+    padding: 0 clamp(20px, 4vw, 56px) clamp(26px, 4.4svh, 44px);
+    text-align: left;
+  }
+  .scene-top .scene-say {
+    inset: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-top: clamp(104px, 15svh, 148px);
+  }
+  .scene-top .scene-side {
+    justify-items: start;
+  }
+  .scene-top .scene-get {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  :global([data-world="day"]) .scene :is(h1, h2) {
+    max-width: 14ch;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(38px, min(5vw, 8.4svh), 76px);
+    line-height: 1.02;
+    letter-spacing: -0.022em;
+    color: #fff;
+    text-wrap: balance;
+  }
+  :global([data-world="day"]) .scene-top :is(h1, h2) {
+    max-width: 10ch;
+    font-size: clamp(32px, min(3.6vw, 6.4svh), 54px);
+  }
+  .scene-top .scene-say > div > p,
+  .scene-top .scene-side > p {
+    max-width: 26ch;
+  }
+  .scene p {
+    max-width: 40ch;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .scene-say > div > p {
+    margin-top: 12px;
+  }
+  .scene-side {
+    flex: none;
+    display: grid;
+    justify-items: end;
+    gap: 10px;
+  }
+  .scene-get {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .scene .scene-facts,
+  .scene .desktop-note {
+    margin: 0;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .scene-credit {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.86);
+    text-decoration: none;
+  }
+  .scene-credit:hover {
+    text-decoration: underline;
+  }
+  .scene :focus-visible {
+    outline-color: #fff;
+  }
+  [data-copy] {
+    display: none;
+  }
+  .scene:not(.scene-first) .scene-say > * {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .scene:not(.scene-first) .scene-side {
+    transition-delay: 120ms;
+  }
+  .scene[data-on] .scene-say > * {
+    opacity: 1;
+    transform: none;
+  }
+  .scene-inset {
+    position: absolute;
+    top: 16%;
+    right: clamp(20px, 4vw, 56px);
+    width: clamp(280px, 25vw, 380px);
+    aspect-ratio: 30 / 19;
+    border-radius: 14px;
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.5),
+      0 0 0 1px rgba(255, 255, 255, 0.14);
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+    transform-origin: 20% 100%;
+    transition:
+      opacity 450ms ease,
+      transform 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .scene-inset[data-out] {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (min-aspect-ratio: 2 / 1) and (min-width: 761px) {
+    .scene:not(.scene-top) .scene-clip {
+      object-position: center 70%;
+    }
+    :global([data-world="day"]) .scene:not(.scene-top) :is(h1, h2) {
+      max-width: none;
+    }
+  }
+  @media (max-width: 1100px) {
+    .scene-facts {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .scene {
+      position: relative;
+      height: auto;
+      min-height: 0;
+      overflow: visible;
+    }
+    .scene-clip {
+      position: relative;
+      inset: auto;
+      z-index: 0;
+      display: block;
+      height: 82svh;
+      min-height: 540px;
+    }
+    .scene-below-nav {
+      padding-top: var(--nav-height);
+    }
+    .scene-below-nav .scene-clip {
+      top: 0;
+      height: 82svh;
+    }
+    .scene::after,
+    .scene-top::after {
+      inset: 0 0 auto;
+      z-index: 1;
+      height: 82svh;
+      min-height: 540px;
+      background: linear-gradient(180deg, rgba(var(--scrim), 0) 80%, #0b1424 100%);
+    }
+    .scene-below-nav::after {
+      top: var(--nav-height);
+    }
+    .scene-first::after {
+      background: linear-gradient(
+        180deg,
+        rgba(var(--scrim), 0.45) 0%,
+        rgba(var(--scrim), 0) 14%,
+        rgba(var(--scrim), 0) 80%,
+        #0b1424 100%
+      );
+    }
+    .scene-say,
+    .scene-top .scene-say {
+      position: static;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px 20px 44px;
+    }
+    :global([data-world="day"]) .scene :is(h1, h2) {
+      font-size: clamp(34px, 9.6vw, 42px);
+    }
+    .scene p {
+      font-size: 17px;
+    }
+    .scene-side {
+      justify-items: start;
+    }
+    .scene-get {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .scene-inset {
+      top: calc(82svh - 230px);
+      right: 16px;
+      z-index: 2;
+      width: 200px;
+    }
+  }
+  @media (pointer: coarse) and (max-width: 1000px) {
+    .scene-get a {
+      display: none;
+    }
+    [data-copy] {
+      display: inline-flex;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene .scene-say > *,
+    .scene-inset {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+</style>

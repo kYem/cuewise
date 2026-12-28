@@ -1,0 +1,120 @@
+{
+  "focus-mode/enter": {
+    "wide": "https://assets.cuewise.app/website/scenes/focus-mode/enter-aa69d20be7.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/focus-mode/enter-5ecb301cda.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/focus-mode/enter-phone-1c3bc4ddef.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/focus-mode/enter-phone-b005444328.webp"
+  },
+  "focus-mode/run": {
+    "wide": "https://assets.cuewise.app/website/scenes/focus-mode/run-0c6792e36a.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/focus-mode/run-17646bdea0.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/focus-mode/run-phone-b4057267b0.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/focus-mode/run-phone-a095ea6f3e.webp"
+  },
+  "google-calendar/timer": {
+    "wide": "https://assets.cuewise.app/website/scenes/google-calendar/timer-ca5769579d.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-67d40ab614.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-919cf73bc7.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/google-calendar/timer-phone-25c98df2b9.webp"
+  },
+  "google-calendar/today": {
+    "wide": "https://assets.cuewise.app/website/scenes/google-calendar/today-9525d7f139.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/google-calendar/today-c283ddb009.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/google-calendar/today-phone-2100aacc39.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/google-calendar/today-phone-d66dc7f6b8.webp"
+  },
+  "notion/tasks": {
+    "wide": "https://assets.cuewise.app/website/scenes/notion/tasks-44867b7856.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/notion/tasks-17bb2976d2.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/notion/tasks-phone-b8c1b82fd4.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/notion/tasks-phone-7661a2c40d.webp"
+  },
+  "pomodoro/break": {
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/break-851d8518d9.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/pomodoro/break-367888c07e.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-5c8c338a22.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/break-phone-6559d218ca.webp"
+  },
+  "pomodoro/popout": {
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/popout-91c6f4a6e1.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-6768cf9060.webp",
+    "inset": {
+      "src": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-608421c5dd.mp4",
+      "poster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-window-cb0fe7cbb0.webp"
+    },
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/popout-phone-81f64e4a85.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/popout-phone-25cb350e4c.webp"
+  },
+  "pomodoro/rhythm": {
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/rhythm-6f63b801c4.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/pomodoro/rhythm-52965658f0.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/rhythm-phone-424f11ea73.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/rhythm-phone-e47a79a402.webp"
+  },
+  "pomodoro/sound": {
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/sound-9abb2f830e.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/pomodoro/sound-e59f0933a2.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/sound-phone-bda6c16686.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/sound-phone-e9278dba36.webp"
+  },
+  "pomodoro/start": {
+    "wide": "https://assets.cuewise.app/website/scenes/pomodoro/start-8e685b1f78.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/pomodoro/start-e9efa02ee8.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/pomodoro/start-phone-002622ea7a.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/pomodoro/start-phone-dbff5619fd.webp"
+  },
+  "reminders/due": {
+    "wide": "https://assets.cuewise.app/website/scenes/reminders/due-6d64857bdd.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/reminders/due-23ca8a1d8e.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/reminders/due-phone-e67102be01.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/reminders/due-phone-e991d8dbab.webp"
+  },
+  "reminders/habits": {
+    "wide": "https://assets.cuewise.app/website/scenes/reminders/habits-84dd6478bd.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/reminders/habits-64e651c718.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/reminders/habits-phone-b230d40bac.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/reminders/habits-phone-e46529416d.webp"
+  },
+  "reminders/list": {
+    "wide": "https://assets.cuewise.app/website/scenes/reminders/list-d5c916978f.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/reminders/list-09d64c9bf1.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/reminders/list-phone-65f33f38be.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/reminders/list-phone-7807f5ee07.webp"
+  },
+  "resend/mail": {
+    "wide": "https://assets.cuewise.app/website/scenes/resend/mail-3e7ffd8cca.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/resend/mail-eaa5061660.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/resend/mail-phone-226fdbd0d9.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/resend/mail-phone-62ac0ff1a5.webp"
+  },
+  "spaced-repetition/packs": {
+    "wide": "https://assets.cuewise.app/website/scenes/spaced-repetition/packs-9ed2d22062.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/spaced-repetition/packs-d11c026c7d.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/spaced-repetition/packs-phone-c6b2472a44.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/spaced-repetition/packs-phone-ffadb0e334.webp"
+  },
+  "spaced-repetition/recall": {
+    "wide": "https://assets.cuewise.app/website/scenes/spaced-repetition/recall-de58a01ac4.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/spaced-repetition/recall-c112c6668a.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/spaced-repetition/recall-phone-4beb82b146.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/spaced-repetition/recall-phone-58982e9e4d.webp"
+  },
+  "to-do-list/add": {
+    "wide": "https://assets.cuewise.app/website/scenes/to-do-list/add-62c93da189.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/to-do-list/add-953a36a3d0.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/to-do-list/add-phone-54cc634bcd.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/to-do-list/add-phone-16294cab5f.webp"
+  },
+  "to-do-list/goal": {
+    "wide": "https://assets.cuewise.app/website/scenes/to-do-list/goal-e249a9914d.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/to-do-list/goal-73065a71e0.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/to-do-list/goal-phone-88b22d2f76.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/to-do-list/goal-phone-fea5084f61.webp"
+  },
+  "to-do-list/steps": {
+    "wide": "https://assets.cuewise.app/website/scenes/to-do-list/steps-21485a2a2c.mp4",
+    "poster": "https://assets.cuewise.app/website/scenes/to-do-list/steps-eeffd3073c.webp",
+    "phone": "https://assets.cuewise.app/website/scenes/to-do-list/steps-phone-311ff5ec4f.mp4",
+    "phonePoster": "https://assets.cuewise.app/website/scenes/to-do-list/steps-phone-de9133647a.webp"
+  }
+}
