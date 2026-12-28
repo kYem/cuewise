@@ -413,14 +413,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // A throw that skipped the transition would leave the timer running at zero, so the next
         // page to open would complete this same session again.
         try {
-          // Auto-switch logic
-          if (sessionType === 'work') {
-            // Celebrate a completed focus session — but not on a background-recovery
-            // completion (timer expired while all tabs were closed), which would fire
-            // confetti on cold start for a session the user never watched finish.
-            if (!isRecovery) {
-              useCelebrationStore.getState().celebrate('pomodoro');
-            }
+          // Celebrate a completed focus session — but not on a background-recovery
+          // completion (timer expired while all tabs were closed), which would fire
+          // confetti on cold start for a session the user never watched finish.
+          if (sessionType === 'work' && !isRecovery) {
+            useCelebrationStore.getState().celebrate('pomodoro');
           }
 
           const workSessions =
@@ -455,9 +452,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           // Notify via the platform port (the desktop build delivers this natively).
           let message = 'Session complete!';
           if (sessionType === 'work') {
-            const newCount = consecutiveWorkSessions + 1;
             message =
-              newCount >= longBreakInterval
+              nextType === 'longBreak'
                 ? 'Work session complete! Time for a long break.'
                 : 'Work session complete! Time for a break.';
           } else if (sessionType === 'longBreak') {

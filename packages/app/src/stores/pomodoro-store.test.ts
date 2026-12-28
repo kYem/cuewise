@@ -2,7 +2,7 @@ import { configurePlatform, type Settings } from '@cuewise/shared';
 import type { SettingsRead } from '@cuewise/storage';
 import * as storage from '@cuewise/storage';
 import { defaultSettings } from '@cuewise/test-utils/fixtures';
-import { fakeNotifier } from '@cuewise/test-utils/mocks';
+import { fakeNotifier, installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as sounds from '../utils/sounds';
 import { usePomodoroStore } from './pomodoro-store';
@@ -567,6 +567,7 @@ describe('completeSession when something gets in the way', () => {
 
   it('says so when the timer itself cannot be saved', async () => {
     vi.useFakeTimers();
+    const removeLockManager = installLockManagerMock();
     const set = vi.mocked(chrome.storage.local.set);
     const save = set.getMockImplementation() as (items: object) => Promise<void>;
     set.mockRejectedValue(new Error('disk full'));
@@ -574,6 +575,7 @@ describe('completeSession when something gets in the way', () => {
     usePomodoroStore.getState().start();
     await vi.advanceTimersByTimeAsync(6_000);
     set.mockImplementation(save);
+    removeLockManager();
     vi.useRealTimers();
 
     expect(toastError).toHaveBeenCalledWith(

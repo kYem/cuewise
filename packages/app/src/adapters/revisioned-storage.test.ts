@@ -1,3 +1,4 @@
+import { installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRevisionedStorage, type Revisioned } from './revisioned-storage';
 import { strictChromeLocalStorage } from './zustand-chrome-adapter';
@@ -13,11 +14,15 @@ describe('createRevisionedStorage', () => {
   });
 
   describe('when a write fails', () => {
+    let removeLockManager: () => void;
+
     beforeEach(() => {
       vi.useFakeTimers();
+      removeLockManager = installLockManagerMock();
     });
 
     afterEach(() => {
+      removeLockManager();
       vi.useRealTimers();
     });
 
