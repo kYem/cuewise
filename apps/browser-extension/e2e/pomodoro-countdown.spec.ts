@@ -76,3 +76,17 @@ test('opening several tabs after the end finishes the session once', async () =>
   expect(await readSavedTimer(session.worker)).toEqual(onBreak);
   await session.context.close();
 });
+
+test('the pop-out timer counts down and follows the timer into the break', async () => {
+  const session = await launchExtension();
+  const page = await startTimerFromPage(session);
+  const opening = session.context.waitForEvent('page');
+  await page.getByRole('button', { name: /^Pop out timer/ }).click();
+  const popOut = await opening;
+  await expect(popOut.getByText(/^24:5\d$/)).toBeVisible();
+
+  await leaveSecondsOnTimer(session.worker, 2);
+
+  await expect(popOut.getByText('Break', { exact: true })).toBeVisible();
+  await session.context.close();
+});
