@@ -288,7 +288,6 @@ const SCENES: Record<SceneName, SceneSpec> = {
     route: '#pomodoro',
     seed: { conceptCards: CARDS },
     phoneLeft: 560,
-    narrow: true,
     ready: async (page) => {
       await startTimer(page);
       await page.clock.fastForward(25 * MINUTE_MS);
