@@ -34,6 +34,7 @@ const SETTLE_MS = 3000;
 const VIEW = { width: 1440, height: 810 };
 /** The width of the screen a phone is shown, in CSS pixels of the recorded page. */
 const PHONE_STRIP = 456;
+const NARROW = { width: PHONE_STRIP, height: VIEW.height };
 const PIP = { width: 300, height: 190 };
 const PIP_SECONDS = 6;
 const INBOX = 'hi@acme.dev';
@@ -63,6 +64,8 @@ interface SceneSpec {
   inset?: boolean;
   /** Keeps the app's top bar, for a scene that uses a button on it. */
   keepBar?: boolean;
+  /** Records the phone's clip in a phone-width window, for a screen too wide for a strip of it. */
+  narrow?: boolean;
 }
 
 interface Published {
@@ -285,6 +288,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
     route: '#pomodoro',
     seed: { conceptCards: CARDS },
     phoneLeft: 560,
+    narrow: true,
     ready: async (page) => {
       await startTimer(page);
       await page.clock.fastForward(25 * MINUTE_MS);
@@ -332,6 +336,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
     route: '#goals',
     seed: { goals: [OBJECTIVE, ...TASKS] },
     phoneLeft: 80,
+    narrow: true,
     act: async ({ page, clip }) => {
       await clip.hold(0.8);
       await press(clip, page.getByRole('button', { name: /^Goals\s*\(/ }));
@@ -346,6 +351,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'spaced-repetition/recall': {
     seed: { conceptCards: CARDS, 'settings.conceptCadence': 'every' },
     phoneLeft: 492,
+    narrow: true,
     act: async ({ page, clip, pose }) => {
       await clip.hold(1.2);
       await press(clip, page.getByRole('button', { name: /^Reveal answer/ }));
@@ -358,6 +364,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'spaced-repetition/packs': {
     route: '#concepts',
     phoneLeft: 250,
+    narrow: true,
     act: async ({ page, clip }) => {
       await clip.hold(0.8);
       await press(clip, page.getByRole('button', { name: 'Starter packs' }));
@@ -414,6 +421,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
   'reminders/habits': {
     seed: { ...QUIET_HOME, reminders: [] },
     phoneLeft: 870,
+    narrow: true,
     ready: async (page) => {
       await page.getByRole('button', { name: /reminders?\. Click to expand/ }).click();
     },
@@ -480,6 +488,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
       'inboxWatch:resend': inboxWatch(MAIL),
     },
     phoneLeft: 540,
+    narrow: true,
     keepBar: true,
     // The sample sign-in isn't real, so the extension's own inbox checks get the sample mail back.
     prepare: async (context) => {
@@ -510,8 +519,11 @@ async function recordInset({ context, clip }: Take, opened: Set<Page>, dir: stri
     throw new Error('The timer did not pop out');
   }
   await floating.setViewportSize(PIP);
+  // page.screenshot waits for the window's fonts, which never settle while the clock is paused.
+  const session = await context.newCDPSession(floating);
   for (let second = 0; second < PIP_SECONDS; second++) {
-    writeFileSync(path.join(dir, `p${second}.png`), await floating.screenshot({ type: 'png' }));
+    const { data } = await session.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(path.join(dir, `p${second}.png`), Buffer.from(data, 'base64'));
     await clip.hold(1);
   }
   const video = path.join(dir, 'inset.mp4');
@@ -526,14 +538,26 @@ async function recordInset({ context, clip }: Take, opened: Set<Page>, dir: stri
   return { video, poster };
 }
 
-async function record(
+interface Shot {
+  files: string[];
+  still: Buffer;
+  take: Take;
+  /** The pages that were open before the scene acted. */
+  opened: Set<Page>;
+  dir: string;
+}
+
+/** Records the scene in a window of `view`, and hands over its frames before they are deleted. */
+async function shoot<T>(
   name: SceneName,
   extensionDir: string,
   photos: string | undefined,
-  save: (name: string, file: string, type: string) => string
-): Promise<Published> {
+  view: { width: number; height: number },
+  keep: (shot: Shot) => Promise<T>
+): Promise<T> {
   const scene = SCENES[name];
   const background = await photoUrl(SCENE_PHOTOS[name]);
+  const narrow = view.width < VIEW.width;
   resetNotionItems();
   const { context, page, worker } = await launchExtension(
     extensionDir,
@@ -565,6 +589,7 @@ async function record(
   );
   const dir = mkdtempSync(path.join(tmpdir(), 'cuewise-scene-'));
   try {
+    await page.setViewportSize(view);
     await page.waitForTimeout(SETTLE_MS);
     if (!scene.keepBar) {
       await hideTopBar(page);
@@ -572,8 +597,8 @@ async function record(
     await scene.ready?.(page);
     await page.waitForTimeout(600);
     const clip = await startClip(page, {
-      from: { x: scene.phoneLeft + PHONE_STRIP * 0.7, y: 600 },
-      frame: { x: 0, y: 0, ...VIEW },
+      from: { x: narrow ? view.width * 0.7 : scene.phoneLeft + PHONE_STRIP * 0.7, y: 600 },
+      frame: { x: 0, y: 0, ...view },
     });
     try {
       let posed: number | undefined;
@@ -588,38 +613,8 @@ async function record(
       };
       const opened = new Set(context.pages());
       await scene.act(take);
-      const inset = scene.inset ? await recordInset(take, opened, dir) : undefined;
-      const strip = `crop=${PHONE_STRIP * 2}:${VIEW.height * 2}:${scene.phoneLeft * 2}:0`;
-      const wide = path.join(dir, 'wide.mp4');
-      const phone = path.join(dir, 'phone.mp4');
-      encodeClip(clip.files, 'scale=1920:1080:flags=lanczos', wide);
-      encodeClip(clip.files, `${strip},scale=608:1080:flags=lanczos`, phone);
       const still = readFileSync(clip.files.at(posed ?? -1) ?? '');
-      const poster = path.join(dir, 'poster.webp');
-      const phonePoster = path.join(dir, 'phone-poster.webp');
-      await sharp(still).resize(1920).webp({ quality: 80 }).toFile(poster);
-      await sharp(still)
-        .extract({
-          left: scene.phoneLeft * 2,
-          top: 0,
-          width: PHONE_STRIP * 2,
-          height: VIEW.height * 2,
-        })
-        .resize(608)
-        .webp({ quality: 80 })
-        .toFile(phonePoster);
-      return {
-        wide: save(name, wide, 'video/mp4'),
-        phone: save(`${name}-phone`, phone, 'video/mp4'),
-        poster: save(name, poster, 'image/webp'),
-        phonePoster: save(`${name}-phone`, phonePoster, 'image/webp'),
-        ...(inset && {
-          inset: {
-            src: save(`${name}-window`, inset.video, 'video/mp4'),
-            poster: save(`${name}-window`, inset.poster, 'image/webp'),
-          },
-        }),
-      };
+      return await keep({ files: clip.files, still, take, opened, dir });
     } finally {
       clip.cleanup();
     }
@@ -627,6 +622,63 @@ async function record(
     await context.close();
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+async function record(
+  name: SceneName,
+  extensionDir: string,
+  photos: string | undefined,
+  save: (name: string, file: string, type: string) => string
+): Promise<Published> {
+  const scene = SCENES[name];
+  const savePhone = async (files: string[], still: sharp.Sharp, dir: string, crop = '') => {
+    const video = path.join(dir, 'phone.mp4');
+    const poster = path.join(dir, 'phone-poster.webp');
+    encodeClip(files, `${crop}scale=608:1080:flags=lanczos`, video);
+    await still.resize(608).webp({ quality: 80 }).toFile(poster);
+    return {
+      phone: save(`${name}-phone`, video, 'video/mp4'),
+      phonePoster: save(`${name}-phone`, poster, 'image/webp'),
+    };
+  };
+  const wide = await shoot(name, extensionDir, photos, VIEW, async (shot) => {
+    const { files, still, dir } = shot;
+    const inset = scene.inset ? await recordInset(shot.take, shot.opened, dir) : undefined;
+    const video = path.join(dir, 'wide.mp4');
+    const poster = path.join(dir, 'poster.webp');
+    encodeClip(files, 'scale=1920:1080:flags=lanczos', video);
+    await sharp(still).resize(1920).webp({ quality: 80 }).toFile(poster);
+    const strip = {
+      left: scene.phoneLeft * 2,
+      top: 0,
+      width: PHONE_STRIP * 2,
+      height: VIEW.height * 2,
+    };
+    return {
+      wide: save(name, video, 'video/mp4'),
+      poster: save(name, poster, 'image/webp'),
+      ...(inset && {
+        inset: {
+          src: save(`${name}-window`, inset.video, 'video/mp4'),
+          poster: save(`${name}-window`, inset.poster, 'image/webp'),
+        },
+      }),
+      ...(!scene.narrow &&
+        (await savePhone(
+          files,
+          sharp(still).extract(strip),
+          dir,
+          `crop=${strip.width}:${strip.height}:${strip.left}:0,`
+        ))),
+    };
+  });
+  if ('phone' in wide) {
+    return wide;
+  }
+  const phone = await shoot(name, extensionDir, photos, NARROW, ({ files, still, dir }) =>
+    savePhone(files, sharp(still), dir)
+  );
+  return { ...wide, ...phone };
 }
 
 async function main() {

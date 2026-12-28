@@ -117,7 +117,9 @@ const all = shown.map((scene) => ({
     );
   }
   .scene-top::after {
-    background: linear-gradient(180deg, rgba(var(--scrim), 0.9) 0%, rgba(var(--scrim), 0) 44%);
+    background:
+      linear-gradient(180deg, rgba(var(--scrim), 0.5) 0%, rgba(var(--scrim), 0) 16%),
+      linear-gradient(90deg, rgba(var(--scrim), 0.82) 0%, rgba(var(--scrim), 0) 42%);
   }
   .scene-say {
     position: absolute;
@@ -131,8 +133,19 @@ const all = shown.map((scene) => ({
   }
   .scene-top .scene-say {
     inset: 0 0 auto;
+    flex-direction: column;
     align-items: flex-start;
-    padding-top: clamp(96px, 13svh, 128px);
+    gap: 16px;
+    padding-top: clamp(104px, 15svh, 148px);
+  }
+  .scene-top .scene-side {
+    justify-items: start;
+  }
+  .scene-top .scene-get {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px;
   }
   :global([data-world="day"]) .scene :is(h1, h2) {
     max-width: 14ch;
@@ -261,6 +274,9 @@ const all = shown.map((scene) => ({
       height: 82svh;
       min-height: 540px;
       background: linear-gradient(180deg, rgba(var(--scrim), 0) 80%, #0b1424 100%);
+    }
+    .scene-below-nav::after {
+      top: var(--nav-height);
     }
     .scene-first::after {
       background: linear-gradient(

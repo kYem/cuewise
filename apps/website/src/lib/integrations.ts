@@ -34,6 +34,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     opening: {
       clip: 'google-calendar/today',
       shows: "Today's events from Google Calendar listed under the goals on the Cuewise new tab",
+      textAt: 'top',
     },
     scenes: [
       {

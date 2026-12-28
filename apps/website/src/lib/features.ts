@@ -182,6 +182,7 @@ export const FEATURES: readonly Feature[] = [
     opening: {
       clip: 'focus-mode/enter',
       shows: 'The Cuewise new tab clears to one goal and a large timer',
+      textAt: 'top',
     },
     scenes: [
       {
@@ -189,6 +190,7 @@ export const FEATURES: readonly Feature[] = [
         shows: 'In Focus mode the timer is started and counts down, full screen',
         title: 'The timer, big.',
         text: 'Your session runs full screen, with the time left easy to read from across the room.',
+        textAt: 'top',
       },
     ],
     faqs: [
