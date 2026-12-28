@@ -50,6 +50,8 @@ interface Take {
   clip: Clip;
   /** Makes the frame shown now the scene's still picture, in place of its last frame. */
   pose: () => void;
+  /** True in the take that only the phone's clip is cut from. */
+  forPhone: boolean;
 }
 
 interface SceneSpec {
@@ -214,7 +216,6 @@ async function press(clip: Clip, target: Locator, seconds = 0.9) {
   await clip.click();
 }
 
-/** Hides the app's own top bar, which the site's navigation would sit on top of. */
 async function middleOf(target: Locator) {
   const box = await target.boundingBox();
   if (box === null) {
@@ -223,6 +224,7 @@ async function middleOf(target: Locator) {
   return box.x + box.width / 2;
 }
 
+/** Hides the app's own top bar, which the site's navigation would sit on top of. */
 async function hideTopBar(page: Page) {
   await page.evaluate(() => {
     const labels = ['Back to home', 'Start Pomodoro Timer', 'Add a quick link'];
@@ -310,11 +312,16 @@ const SCENES: Record<SceneName, SceneSpec> = {
       await page.clock.fastForward(25 * MINUTE_MS);
       await page.getByRole('button', { name: /^Reveal answer/ }).waitFor();
     },
-    act: async ({ page, clip, pose }) => {
+    act: async ({ page, clip, pose, forPhone }) => {
       await clip.hold(1.2);
       await press(clip, page.getByRole('button', { name: /^Reveal answer/ }));
       await clip.hold(2.4);
       pose();
+      // Grading brings the quote back, which is narrower and moves the timer into the phone's strip.
+      if (forPhone) {
+        await clip.hold(1.2);
+        return;
+      }
       await press(clip, page.getByRole('button', { name: /^Good/ }));
       await clip.hold(1.8);
     },
@@ -630,6 +637,7 @@ async function shoot<T>(
         pose: () => {
           posed = clip.files.length - 1;
         },
+        forPhone: narrow,
       };
       const opened = new Set(context.pages());
       await scene.act(take);
