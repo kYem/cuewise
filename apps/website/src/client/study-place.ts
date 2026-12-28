@@ -1,11 +1,11 @@
 import { ambientSoundPlayer } from '@cuewise/app/ambient-sounds';
 import { dayKey, writeDemoSeed } from '../../public/scripts/demo-seed.js';
 import type { Place } from '../lib/students';
+import { connectCopy } from './copy-link';
 
 const READY_TIMEOUT_MS = 12000;
 const POLL_MS = 100;
 const TIMER_STARTS_AFTER_MS = 1400;
-const COPIED_MS = 3000;
 // The app fetches the next photo from Unsplash unless it has a background of the user's own.
 const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
@@ -142,21 +142,6 @@ function connectPlaces(hero: HTMLElement) {
   soundButton?.addEventListener('click', () => {
     soundOn = !soundOn;
     syncSound();
-  });
-}
-
-function connectCopy(button: HTMLButtonElement) {
-  const label = button.textContent ?? '';
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(`${location.origin}${location.pathname}`);
-      button.textContent = 'Copied. Paste it to yourself';
-    } catch {
-      button.textContent = location.host + location.pathname;
-    }
-    setTimeout(() => {
-      button.textContent = label;
-    }, COPIED_MS);
   });
 }
 

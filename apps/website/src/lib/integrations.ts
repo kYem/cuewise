@@ -1,4 +1,4 @@
-import clips from './clips.json' with { type: 'json' };
+import type { OpeningScene, Scene } from './scenes';
 import type { ShotName } from './shot-image';
 
 export interface IntegrationStep {
@@ -12,17 +12,16 @@ export interface Integration {
   title: string;
   status: 'live' | 'soon';
   summary: string;
-  intro: string;
+  opening: OpeningScene;
+  scenes: readonly Scene[];
   steps: readonly IntegrationStep[];
   /** What the connected view shows, and what it leaves out. Both or neither. */
   scope?: { shows: readonly string[]; limits: readonly string[] };
   privacy: string;
   faqs: { q: string; a: string }[];
-  /** Absent when there is no real screenshot. */
+  /** The integrations index shows this. Absent when there is no real screenshot. */
   shot?: ShotName;
   shotAlt?: string;
-  /** Plays in place of the screenshot, which is its poster unless `poster` names another. */
-  clip?: { src: string; label: string; poster?: ShotName };
 }
 
 export const INTEGRATIONS: readonly Integration[] = [
@@ -32,8 +31,18 @@ export const INTEGRATIONS: readonly Integration[] = [
     title: 'Google Calendar on your new tab — Cuewise',
     status: 'live',
     summary: "See today's events under your goals and beside the Pomodoro timer.",
-    intro:
-      "Connect Google Calendar and your new tab shows today's events, with a line marking the time now. On the Pomodoro page it can sit beside the timer, so you know what's next before you start a session.",
+    opening: {
+      clip: 'google-calendar/today',
+      shows: "Today's events from Google Calendar listed under the goals on the Cuewise new tab",
+    },
+    scenes: [
+      {
+        clip: 'google-calendar/timer',
+        shows: "The Pomodoro timer is started with today's events listed beside it",
+        title: "Know what's next before you start.",
+        text: 'On the Pomodoro page the calendar can sit beside the timer, with a line marking the time now.',
+      },
+    ],
     steps: [
       {
         title: 'Turn on Calendar',
@@ -97,12 +106,6 @@ export const INTEGRATIONS: readonly Integration[] = [
     shot: 'integrations/google-calendar',
     shotAlt:
       "Cuewise new tab with today's goals and a Google Calendar card listing the day's events",
-    clip: {
-      src: clips.calendar,
-      poster: 'demo/calendar',
-      label:
-        "Today's events under the goals on the Cuewise new tab, then beside the timer after clicking Pomodoro",
-    },
   },
   {
     slug: 'resend',
@@ -110,8 +113,13 @@ export const INTEGRATIONS: readonly Integration[] = [
     title: 'Resend inbox notifications on your new tab — Cuewise',
     status: 'live',
     summary: 'New mail from your Resend inbox, on your new tab and as a notification.',
-    intro:
-      'Connect your Resend account, and Cuewise checks your inboxes every minute while you are at your computer. New mail shows in the Inbox list on your new tab and in the toolbar popup, and each new email gets a notification with its sender and subject.',
+    opening: {
+      clip: 'resend/mail',
+      belowNav: true,
+      shows:
+        'A new email arrives, and the Inbox list opens on the Cuewise new tab with it at the top',
+    },
+    scenes: [],
     steps: [
       {
         title: 'Set up Resend',
@@ -149,11 +157,6 @@ export const INTEGRATIONS: readonly Integration[] = [
     shot: 'integrations/resend',
     shotAlt:
       'Cuewise new tab in focus view with the Inbox list open, showing three emails from a Resend inbox',
-    clip: {
-      src: clips['resend-zoom'],
-      label:
-        'A new email arrives, the Inbox list opens under the mail icon, and the view zooms in on the Resend inbox with the new email at the top',
-    },
   },
   {
     slug: 'notion',
@@ -161,8 +164,12 @@ export const INTEGRATIONS: readonly Integration[] = [
     title: 'Notion tasks on your new tab — Cuewise',
     status: 'live',
     summary: 'Bring the tasks from one Notion table into your new tab.',
-    intro:
-      "Connect a Notion table and its open tasks show where your goals are, so the list you already keep in Notion is the first thing you see. Tick a task off and it's marked done in Notion too.",
+    opening: {
+      clip: 'notion/tasks',
+      shows:
+        'Tasks from a Notion table on the Cuewise new tab; ticking the first one moves it to completed',
+    },
+    scenes: [],
     steps: [
       {
         title: 'Check your table',
@@ -229,10 +236,5 @@ export const INTEGRATIONS: readonly Integration[] = [
     ],
     shot: 'integrations/notion',
     shotAlt: "Cuewise new tab with the Today's Focus card listing open tasks from a Notion table",
-    clip: {
-      src: clips['notion-fuji'],
-      label:
-        'Tasks from a Notion table on the Cuewise new tab; ticking the first one moves it to completed',
-    },
   },
 ];

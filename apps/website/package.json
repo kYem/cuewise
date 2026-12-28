@@ -26,6 +26,7 @@
     "demo:integration-clips": "node scripts/integration-clips.mts",
     "demo:resend-zoom-clip": "node scripts/resend-zoom-clip.mts",
     "demo:student-shots": "node scripts/student-shots.mts",
+    "demo:scene-clips": "node scripts/scene-clips.mts",
     "shot:publish": "node scripts/publish-shot.mts",
     "assets:check": "node scripts/check-assets.mts"
   },

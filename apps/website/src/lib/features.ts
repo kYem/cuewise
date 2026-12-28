@@ -1,22 +1,18 @@
+import type { OpeningScene, Scene } from './scenes';
 import type { ShotName } from './shot-image';
-
-export interface FeaturePoint {
-  title: string;
-  text: string;
-}
 
 export interface Feature {
   slug: string;
   name: string;
   title: string;
   summary: string;
-  intro: string;
-  /** Absent when there is no real screenshot. */
+  headline: string;
+  lede: string;
+  /** The features index shows this. Absent when there is no real screenshot. */
   shot?: ShotName;
   shotAlt?: string;
-  /** True when src/pages/features/<slug>.astro lays the page out instead of the shared template. */
-  ownPage?: boolean;
-  points: readonly FeaturePoint[];
+  opening: OpeningScene;
+  scenes: readonly Scene[];
   faqs: readonly { q: string; a: string }[];
 }
 
@@ -26,27 +22,27 @@ export const FEATURES: readonly Feature[] = [
     name: 'New tab to-do list',
     title: 'To-do list on your new tab — Cuewise',
     summary: "Today's tasks and their subtasks, in front of you every time you open a tab.",
-    intro:
-      'Cuewise puts a to-do list on your new tab. Write down what matters today, and see it every time you open one.',
     shot: 'todo',
     shotAlt:
       "Cuewise new tab with Today's Focus: three tasks, one of them open to show three subtasks and due tomorrow",
-    ownPage: true,
-    points: [
+    headline: 'A to-do list on every new tab.',
+    lede: 'Write down what matters today, and see it every time you open a tab.',
+    opening: {
+      clip: 'to-do-list/add',
+      shows:
+        'A task is typed into the Cuewise new tab and added to the list, then another is ticked off',
+    },
+    scenes: [
       {
-        title: 'Type it, press Enter',
-        text: 'Your task is on the list. Tick it off, reorder it or click the text to change it, all without leaving the new tab.',
-      },
-      {
-        title: 'Break big tasks down',
+        clip: 'to-do-list/steps',
+        shows: 'A task opens to show three subtasks, and the second is ticked',
+        title: 'Break big tasks down.',
         text: 'Add subtasks and see how many are done. Tick the last one and the whole task is ticked too.',
       },
       {
-        title: 'Plan for later',
-        text: "Give a task a due date and it moves into today's list when that day comes.",
-      },
-      {
-        title: 'Work towards something',
+        clip: 'to-do-list/goal',
+        shows: 'The Goals view shows a goal with a deadline and the tasks linked to it',
+        title: 'Work towards something.',
         text: 'Link tasks to a bigger goal with its own deadline, and watch its progress grow.',
       },
     ],
@@ -78,26 +74,38 @@ export const FEATURES: readonly Feature[] = [
     name: 'Pomodoro timer',
     title: 'Pomodoro timer on your new tab — Cuewise',
     summary: 'A Pomodoro timer with soundscapes that lives on every new tab.',
-    intro:
-      'Start a 25-minute session from any new tab, then take a 5-minute break. Every fourth break is a longer one. Pick a soundscape, and pop the timer out so it floats over the tab you are working in.',
     shot: 'demo/pomodoro',
     shotAlt: 'Cuewise Pomodoro timer paused at 24:16 beside a quote',
-    points: [
+    headline: 'A Pomodoro timer on every new tab.',
+    lede: 'Open a tab and press start. There is no app to remember to open.',
+    opening: {
+      clip: 'pomodoro/start',
+      shows: 'The Cuewise Pomodoro timer is started and counts down from 25 minutes',
+    },
+    scenes: [
       {
-        title: 'Your rhythm',
-        text: 'Work sessions from 1 to 60 minutes, breaks from 1 to 30, and a long break after as many sessions as you like. Breaks can start on their own.',
+        clip: 'pomodoro/rhythm',
+        shows: 'The session lengths open and Deep work is chosen, setting the timer to 50 minutes',
+        title: 'Set your own rhythm.',
+        text: 'Classic 25 and 5, deep work at 50 and 10, a quick 15, or any lengths you choose.',
       },
       {
-        title: 'Six soundscapes',
-        text: 'Rain, ocean, forest, cafe, white noise and brown noise, or a focus playlist from YouTube.',
+        clip: 'pomodoro/sound',
+        shows: 'The sounds panel opens beside the timer, and Rain is switched on, then Forest',
+        title: 'Put rain on.',
+        text: 'Or ocean, forest, a cafe, white or brown noise. It plays while the timer runs.',
       },
       {
-        title: 'Pop it out',
-        text: 'The timer opens in a small floating window, so you can see it while you work in another tab.',
+        clip: 'pomodoro/popout',
+        shows: 'The timer pops out into a small floating window that keeps counting',
+        title: 'Keep it in view.',
+        text: 'Pop the timer out and it floats over whatever tab you are working in.',
       },
       {
-        title: 'Review on breaks',
-        text: 'A break can offer up to three concept cards that are due, so you rest and review at once.',
+        clip: 'pomodoro/break',
+        shows: 'On a five-minute break, a flashcard is revealed and graded Good',
+        title: 'Rest, and keep one thing.',
+        text: 'A break can bring back a flashcard that is due. Or you can just rest.',
       },
     ],
     faqs: [
@@ -124,26 +132,27 @@ export const FEATURES: readonly Feature[] = [
     name: 'Spaced repetition',
     title: 'Spaced repetition flashcards in your new tab — Cuewise',
     summary: 'Concept cards that come back on a spaced-repetition schedule, right on your new tab.',
-    intro:
-      "Save an idea as a concept card and Cuewise brings it back on your new tab when it's due. Bring the answer to mind, reveal it, and grade yourself. Each grade sets when you see the card next.",
     shot: 'demo/recall',
     shotAlt: 'Cuewise new tab showing a concept card to recall',
-    points: [
+    headline: 'Flashcards that come back on your new tab.',
+    lede: 'Save an idea as a card. Cuewise brings it back when it is due, a little later each time.',
+    opening: {
+      clip: 'spaced-repetition/recall',
+      shows: 'A flashcard on the Cuewise new tab is revealed and graded Good',
+      textAt: 'top',
+    },
+    scenes: [
       {
-        title: 'Again, Good, Easy',
-        text: 'Again brings a card back in ten minutes. Good spaces it out from a day to six days and further. Easy jumps further still.',
+        clip: 'spaced-repetition/packs',
+        shows: 'The starter packs open and one is added to the deck',
+        title: 'Start with a pack.',
+        text: 'Ten starter packs, like Study Skills, Cognitive Biases and World Geography. Or write your own cards.',
       },
       {
-        title: 'Ten starter packs',
-        text: 'Begin with packs like Cognitive Biases, Study Skills, World Geography or Computer Science Basics, or write your own cards.',
-      },
-      {
-        title: 'Capture from any page',
-        text: 'Select text on a page, right-click, and save it as a concept. It comes back as a card when it is due.',
-      },
-      {
-        title: 'Never lost',
-        text: 'Intervals stop at about a year, so even cards you know well keep coming back.',
+        clip: 'pomodoro/break',
+        shows: 'On a five-minute break, a flashcard is revealed and graded Good',
+        title: 'Review on a break.',
+        text: 'A Pomodoro break can bring back a card or two that is due, so you rest and review at once.',
       },
     ],
     faqs: [
@@ -166,22 +175,20 @@ export const FEATURES: readonly Feature[] = [
     name: 'Focus mode',
     title: 'Focus mode for your new tab — Cuewise',
     summary: 'One goal, one timer and a quiet photo, with nothing else on screen.',
-    intro:
-      'Press F on your new tab and everything else steps aside: the goal you are working on, the timer and a calm background photo. Press Escape to come back.',
     shot: 'demo/focus',
     shotAlt: 'Cuewise Focus mode with one goal and a full-screen timer',
-    points: [
+    headline: 'One goal and a timer. Nothing else.',
+    lede: 'Press F on your new tab and everything else steps aside. Press Escape to come back.',
+    opening: {
+      clip: 'focus-mode/enter',
+      shows: 'The Cuewise new tab clears to one goal and a large timer',
+    },
+    scenes: [
       {
-        title: 'One goal',
-        text: 'The goal you picked for now sits in the middle of the screen, so you know what this session is for.',
-      },
-      {
-        title: 'The timer, big',
-        text: 'Your Pomodoro session runs full screen, with the time left easy to read from across the room.',
-      },
-      {
-        title: 'In and out by keyboard',
-        text: 'F opens Focus mode from the new tab, and Escape closes it.',
+        clip: 'focus-mode/run',
+        shows: 'In Focus mode the timer is started and counts down, full screen',
+        title: 'The timer, big.',
+        text: 'Your session runs full screen, with the time left easy to read from across the room.',
       },
     ],
     faqs: [
@@ -200,24 +207,24 @@ export const FEATURES: readonly Feature[] = [
     name: 'Reminders and habits',
     title: 'Reminders and habits on your new tab — Cuewise',
     summary: 'Reminders you can snooze, repeating nudges, and streaks for habits.',
-    intro:
-      'Set a reminder for a time, or one that repeats daily, weekly, monthly or every so many minutes. Cuewise shows a notification when it is due, and keeps a streak for the habits you track.',
-    points: [
+    headline: 'Reminders and habits on your new tab.',
+    lede: 'Set a reminder for a time, or one that repeats. Cuewise tells you when it is due.',
+    opening: {
+      clip: 'reminders/list',
+      shows: 'The reminders list opens on the Cuewise new tab, with one reminder due now',
+    },
+    scenes: [
       {
-        title: 'Repeat the way you need',
-        text: 'Daily, weekly or monthly, or every 30, 45, 60 or 90 minutes within the hours you choose.',
+        clip: 'reminders/due',
+        shows: 'A reminder that is due is snoozed for fifteen minutes',
+        title: 'Snooze what can wait.',
+        text: 'Not now? Snooze a reminder for 5, 15 or 30 minutes and it comes back.',
       },
       {
-        title: 'Snooze',
-        text: 'Not now? Snooze a reminder for five minutes and it comes back.',
-      },
-      {
-        title: 'Ready-made habits',
-        text: 'Start from templates like Drink Water, Stretch Break, Eye Rest, Daily Standup or Weekly Review.',
-      },
-      {
-        title: 'Streaks',
-        text: 'Each habit keeps a streak and a year of history, so you can see how often you kept it.',
+        clip: 'reminders/habits',
+        shows: 'The Add Reminder window lists ready-made habits, and Drink Water is chosen',
+        title: 'Start from a habit.',
+        text: 'Templates like Drink Water, Stretch Break and Weekly Review. Each habit keeps a streak.',
       },
     ],
     faqs: [
