@@ -213,7 +213,8 @@ async function hideTopBar(page: Page) {
     const labels = ['Back to home', 'Start Pomodoro Timer', 'Add a quick link'];
     for (const label of labels) {
       const named = `[aria-label="${label}"], [title="${label}"]`;
-      for (let bar of document.querySelectorAll<HTMLElement>(named)) {
+      for (const button of document.querySelectorAll<HTMLElement>(named)) {
+        let bar = button.closest<HTMLElement>('header') ?? button;
         while (bar.parentElement && bar.parentElement.getBoundingClientRect().height < 90) {
           bar = bar.parentElement;
         }
@@ -366,7 +367,7 @@ const SCENES: Record<SceneName, SceneSpec> = {
     narrow: true,
     act: async ({ page, clip }) => {
       await clip.hold(0.8);
-      await press(clip, page.getByRole('button', { name: 'Starter packs' }));
+      await press(clip, page.getByRole('button', { name: 'Browse starter packs' }));
       await clip.hold(1.4);
       await press(clip, page.getByRole('button', { name: 'Add pack' }).first());
       await clip.hold(2.2);
