@@ -35,9 +35,8 @@ const { tiles } = Astro.props;
   })}
 </ul>
 
-<script>
-  import '../../client/tiles';
-</script>
+<!-- Static file (not Astro-bundled) so CSP script-src stays 'self' with no hashes. -->
+<script src="/scripts/tiles.js" is:inline></script>
 
 <style>
   .tiles {

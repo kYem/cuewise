@@ -1,15 +1,17 @@
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const canHover = matchMedia('(hover: hover)').matches;
-
-function play(clip: HTMLVideoElement) {
-  if (!clip.src && clip.dataset.src) {
-    clip.src = clip.dataset.src;
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
   }
-  clip.play().catch(() => {});
-}
+  const canHover = matchMedia('(hover: hover)').matches;
 
-if (!reducedMotion) {
-  for (const clip of document.querySelectorAll<HTMLVideoElement>('[data-tiles] video')) {
+  function play(clip) {
+    if (!clip.src && clip.dataset.src) {
+      clip.src = clip.dataset.src;
+    }
+    clip.play().catch(() => {});
+  }
+
+  for (const clip of document.querySelectorAll('[data-tiles] video')) {
     const tile = clip.closest('li');
     if (clip.dataset.autoplay === 'true') {
       play(clip);
@@ -20,4 +22,4 @@ if (!reducedMotion) {
       tile.addEventListener('focusout', () => clip.pause());
     }
   }
-}
+})();
