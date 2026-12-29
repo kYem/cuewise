@@ -14,7 +14,13 @@
   for (const clip of document.querySelectorAll('[data-tiles] video')) {
     const tile = clip.closest('li');
     if (clip.dataset.autoplay === 'true') {
-      play(clip);
+      new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          play(clip);
+        } else {
+          clip.pause();
+        }
+      }).observe(clip);
     } else if (canHover && tile) {
       tile.addEventListener('pointerenter', () => play(clip));
       tile.addEventListener('focusin', () => play(clip));

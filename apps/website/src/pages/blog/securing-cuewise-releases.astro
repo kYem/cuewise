@@ -30,15 +30,15 @@ const reportUrl = `${SITE.githubUrl}/security/advisories/new`;
           <h2>The Path Every Update Takes</h2>
           <p>Before a single line of new code reaches your browser, it travels through a series of gates — each enforced automatically, not by anyone remembering to do the right thing:</p>
           <div class="chain" role="list">
-            <span class="step" role="listitem">Reviewed pull request</span>
+            <span role="listitem">Reviewed pull request</span>
             <span class="arrow" aria-hidden="true">→</span>
-            <span class="step" role="listitem">Tests pass</span>
+            <span role="listitem">Tests pass</span>
             <span class="arrow" aria-hidden="true">→</span>
-            <span class="step" role="listitem">Locked-down build</span>
+            <span role="listitem">Locked-down build</span>
             <span class="arrow" aria-hidden="true">→</span>
-            <span class="step" role="listitem">Human approval</span>
+            <span role="listitem">Human approval</span>
             <span class="arrow" aria-hidden="true">→</span>
-            <span class="step" role="listitem">Signed release</span>
+            <span role="listitem">Signed release</span>
           </div>
           <p>It starts with review. Every change is a pull request that has to pass our automated tests and checks before it can join <code>main</code> — the one branch we ever release from. That branch is locked: no force-pushing, no editing it directly, no shipping something that didn't pass. If a change didn't earn its way in, it doesn't go out.</p>
           <p>When it's time to publish, the keys to the Chrome Web Store come into play — and those are the keys to the kingdom. They live in a sealed vault that only the release branch can open, and only after a human approves the release and a short cooldown passes. Just as important, the step that actually holds those keys runs <strong>none of our third-party code</strong>: it's a tiny, dependency-free script, so even a compromised library can never reach them.</p>
