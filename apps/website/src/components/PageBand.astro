@@ -1,0 +1,17 @@
+---
+import '../styles/day.css';
+import '../styles/pages.css';
+import HeroPhoto from './home/HeroPhoto.astro';
+
+interface Props {
+  /** A smaller headline, for a title that is a whole sentence. */
+  long?: boolean;
+}
+
+const { long = false } = Astro.props;
+---
+
+<header class:list={['hero band', { 'band-long': long }]}>
+  <HeroPhoto />
+  <div class="home-wrap band-copy"><slot /></div>
+</header>

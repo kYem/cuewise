@@ -1,4 +1,6 @@
 ---
+import Closing from '../components/home/Closing.astro';
+import PageBand from '../components/PageBand.astro';
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
 ---
@@ -6,48 +8,23 @@ import { SITE } from '../lib/site';
 <Base
   title="Privacy Policy - Cuewise"
   description="Cuewise privacy policy — local-first: your data stays on your device by default, with optional end-to-end encrypted sync. No tracking, no analytics, no selling."
+  world="day"
 >
   <main>
-
-    <!-- 1. Page Hero -->
-    <section class="page-hero">
-      <div class="wrap">
-        <div class="eyebrow">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          </svg>
-          Your Privacy Matters
-        </div>
-        <h1>Privacy Policy</h1>
-        <p class="hero-sub">Your data is yours. This page explains, in plain terms, exactly what Cuewise does — and doesn't do — with it.</p>
-        <p class="last-updated">Last Updated: December 8, 2026</p>
-      </div>
-    </section>
-
-    <!-- 2. Policy Cards -->
-    <section class="section-pad">
-      <div class="wrap">
-
-        <!-- Card 1: Our Commitment -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-            Our Commitment
-          </h2>
+    <PageBand>
+      <h1>Privacy Policy</h1>
+      <p class="hero-sub">Your data is yours. This page explains, in plain terms, exactly what Cuewise does — and doesn't do — with it.</p>
+      <p class="band-meta">Last Updated: December 8, 2026</p>
+    </PageBand>
+    <section class="parts">
+      <div class="home-wrap">
+        <div class="part prose">
+          <h2>Our Commitment</h2>
           <p>Cuewise is built privacy-first. Your productivity is personal, and your data should stay yours alone — so we designed the extension to keep it that way.</p>
           <p><strong>By default, we do not collect, store, or share any of your personal information on our servers.</strong> If you choose to turn on the optional Cloud Sync, your data is end-to-end encrypted on your device before it is sent — our servers store only ciphertext they cannot read (see the Cloud Sync section below).</p>
         </div>
-
-        <!-- Card 2: What Data We Collect -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-            </svg>
-            What Data We Collect
-          </h2>
+        <div class="part prose">
+          <h2>What Data We Collect</h2>
           <div>
             <h3>Extension Usage Data:</h3>
             <ul>
@@ -69,15 +46,8 @@ import { SITE } from '../lib/site';
             <p>If you fill in the optional feedback form after uninstalling, we receive exactly what you submit — the reason you picked, anything you typed, and the extension version — as a one-off email. Nothing else is attached, and we have no way to link it to you.</p>
           </div>
         </div>
-
-        <!-- Card 3: How We Store Your Data -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
-            </svg>
-            How We Store Your Data
-          </h2>
+        <div class="part prose">
+          <h2>How We Store Your Data</h2>
           <div>
             <h3>Local-First Storage:</h3>
             <p>By default, all your goals, tasks, and productivity data are stored exclusively on your device using your browser's local storage. This means:</p>
@@ -98,15 +68,8 @@ import { SITE } from '../lib/site';
             </ul>
           </div>
         </div>
-
-        <!-- Card: Google Calendar Integration -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
-            </svg>
-            Google Calendar Integration (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Google Calendar Integration (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> Google Calendar connection so you can see today's schedule beside your timer. It is off by default and only activates when you click <strong>"Connect Google Calendar"</strong> and grant access through Google's own consent screen.</p>
           <div>
             <h3>Google user data we access:</h3>
@@ -140,15 +103,8 @@ import { SITE } from '../lib/site';
             <p>Cuewise's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Google Calendar data is never sold, never used for advertising, and never transferred to others — because access is entirely client-side, it is not transferred to us at all.</p>
           </div>
         </div>
-
-        <!-- Card: Gmail inbox -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Gmail Inbox Notifications (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Gmail Inbox Notifications (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> Gmail connection that notifies you when new mail arrives in your inbox. It is off by default and only activates when you click <strong>"Connect Gmail"</strong> in Settings, under Inbox, and grant access through Google's own consent screen.</p>
           <div>
             <h3>Google user data we access:</h3>
@@ -186,15 +142,8 @@ import { SITE } from '../lib/site';
             <p>Cuewise's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Gmail data is never sold, never used for advertising, and never transferred to others. Because access is entirely client-side, it is not transferred to us at all.</p>
           </div>
         </div>
-
-        <!-- Card: Cloud Sync -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-            </svg>
-            Cloud Sync (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Cloud Sync (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> Cloud Sync so your goals, quotes, and reminders follow you across devices. It is off by default and only activates when you sign in from the Cloud Sync settings. With sync off, nothing in this section applies — Cuewise works fully offline.</p>
           <div>
             <h3>End-to-end encrypted — we cannot read your data:</h3>
@@ -220,15 +169,8 @@ import { SITE } from '../lib/site';
             </ul>
           </div>
         </div>
-
-        <!-- Card: Notion -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="7" height="7" x="14" y="3" rx="1"/><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3"/>
-            </svg>
-            Notion Integration (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Notion Integration (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> Notion connection that shows the tasks from one Notion table in Today's Focus and lets you tick them off. It is off by default, needs a Cloud Sync sign-in, and only activates when you click <strong>"Connect Notion"</strong> in Settings and approve it on Notion's own consent screen, where you choose which pages Cuewise may see.</p>
           <div>
             <h3>What we access:</h3>
@@ -255,15 +197,8 @@ import { SITE } from '../lib/site';
             </ul>
           </div>
         </div>
-
-        <!-- Card: Resend inbox -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Resend Inbox Notifications (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Resend Inbox Notifications (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> connection to your Resend account that notifies you when an email arrives in your Resend inbox. It is off by default, needs a Cloud Sync sign-in, and only activates when you connect Resend in Settings, under Inbox, and approve access on Resend's own screen.</p>
           <div>
             <h3>What we access:</h3>
@@ -294,15 +229,8 @@ import { SITE } from '../lib/site';
             </ul>
           </div>
         </div>
-
-        <!-- Card: Weather -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>
-            </svg>
-            Weather (Optional)
-          </h2>
+        <div class="part prose">
+          <h2>Weather (Optional)</h2>
           <p>Cuewise offers an <strong>optional, opt-in</strong> Weather widget. It is off by default and only activates when you turn it on and search for a city. It is the one feature that sends anything about where you are to a Cuewise server, so here is exactly what happens.</p>
           <div>
             <h3>We never read your device's location:</h3>
@@ -335,15 +263,8 @@ import { SITE } from '../lib/site';
             </ul>
           </div>
         </div>
-
-        <!-- Card: Saving from a Web Page -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
-            </svg>
-            Saving from a Web Page
-          </h2>
+        <div class="part prose">
+          <h2>Saving from a Web Page</h2>
           <p>You can select text on any page and save it to Cuewise as a concept or a quote, from the right-click menu, the toolbar icon, or <strong>Alt+Shift+C</strong>. This uses three permissions that Chrome grants without a warning: <code>contextMenus</code> (the menu items), <code>activeTab</code> and <code>scripting</code>.</p>
           <ul>
             <li><strong>One tab, at the moment you act:</strong> Cuewise reads the URL, title and selected text of the one tab you're on, only when you choose Save to Cuewise — never otherwise, and never from any other tab.</li>
@@ -352,15 +273,8 @@ import { SITE } from '../lib/site';
             <li>Cuewise adds nothing to the pages you visit — no buttons, no overlays, no scripts left running.</li>
           </ul>
         </div>
-
-        <!-- Card 4: What We Don't Do -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-            What We Don't Do
-          </h2>
+        <div class="part prose">
+          <h2>What We Don't Do</h2>
           <ul class="policy-checklist">
             <li>
               <span class="check-mark" aria-hidden="true">✓</span>
@@ -384,15 +298,8 @@ import { SITE } from '../lib/site';
             </li>
           </ul>
         </div>
-
-        <!-- Card 5: Your Rights -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-            Your Rights
-          </h2>
+        <div class="part prose">
+          <h2>Your Rights</h2>
           <p>You have complete control over your data:</p>
           <ul>
             <li><strong>Access:</strong> All your data is stored locally and accessible to you at any time</li>
@@ -401,15 +308,8 @@ import { SITE } from '../lib/site';
             <li><strong>Unsubscribe:</strong> You can unsubscribe from our newsletter at any time using the link in any email</li>
           </ul>
         </div>
-
-        <!-- Card 6: Third-Party Services -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-            </svg>
-            Third-Party Services
-          </h2>
+        <div class="part prose">
+          <h2>Third-Party Services</h2>
           <p>Cuewise uses minimal third-party services:</p>
           <ul>
             <li><strong>Email Delivery:</strong> We use Resend to send newsletter emails. They only have access to your email address if you subscribe.</li>
@@ -425,15 +325,8 @@ import { SITE } from '../lib/site';
           </ul>
           <p>Fonts are bundled with the extension rather than fetched from a font service, so opening a new tab reaches no third party at all.</p>
         </div>
-
-        <!-- Card 7: Changes to This Policy -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            When This Policy Changes
-          </h2>
+        <div class="part prose">
+          <h2>When This Policy Changes</h2>
           <p>If this policy ever changes, we'll:</p>
           <ul>
             <li>Update the "Last Updated" date at the top of this page</li>
@@ -441,15 +334,8 @@ import { SITE } from '../lib/site';
             <li>Continue to respect your privacy as our top priority</li>
           </ul>
         </div>
-
-        <!-- Card 8: Contact Us -->
-        <div class="content-card glass reveal">
-          <h2>
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-            </svg>
-            Questions?
-          </h2>
+        <div class="part prose">
+          <h2>Questions?</h2>
           <p>If anything here is unclear, or you just want to ask about your data, we're happy to help:</p>
           <ul>
             <li><strong>Email:</strong> <a href={`mailto:${SITE.privacyEmail}`}>{SITE.privacyEmail}</a></li>
@@ -460,57 +346,22 @@ import { SITE } from '../lib/site';
 
       </div>
     </section>
-
-    <!-- 3. Bottom CTA -->
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="final glass reveal">
-          <div class="final-inner">
-            <h2>Your Data, Your Device</h2>
-            <p>That's the whole story. Head back and turn your next tab into a moment of intention.</p>
-            <div class="hero-cta">
-              <a class="btn btn-ghost btn-lg" href="/">
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-                Back to Home
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <Closing title="Your Data, Your Device" />
 
   </main>
 </Base>
 
 <style>
-  .content-card h2 svg {
-    width: 22px;
-    height: 22px;
-    flex-shrink: 0;
-  }
-
   .policy-checklist {
-    list-style: none;
     padding-left: 0;
+    list-style: none;
   }
-
   .policy-checklist li {
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    margin-bottom: 0.6rem;
+    gap: 12px;
   }
-
   .check-mark {
-    color: #10B981;
     font-weight: 700;
-    flex-shrink: 0;
-    margin-top: 0.05rem;
-  }
-
-  .last-updated {
-    margin-top: 12px;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.55);
+    color: var(--violet);
   }
 </style>

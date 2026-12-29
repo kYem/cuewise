@@ -1,4 +1,5 @@
 ---
+import PageBand from '../components/PageBand.astro';
 import Base from '../layouts/Base.astro';
 import { FEEDBACK_AREAS } from '../lib/feedback-areas';
 import { SITE } from '../lib/site';
@@ -7,22 +8,21 @@ import { SITE } from '../lib/site';
 <Base
   title="Request a feature - Cuewise"
   description="Tell us what Cuewise should do next. No account needed."
+  world="day"
 >
   <meta name="robots" content="noindex" slot="head" />
   <main>
-    <section class="page-hero">
-      <div class="wrap">
-        <h1>What should Cuewise do next?</h1>
-        <p class="hero-sub">
-          No account, no sign-up — one field and you're done. Every request is read by the person
-          who builds it.
-        </p>
-      </div>
-    </section>
+    <PageBand long>
+      <h1>What should Cuewise do next?</h1>
+      <p class="hero-sub">
+        No account, no sign-up — one field and you're done. Every request is read by the person
+        who builds it.
+      </p>
+    </PageBand>
 
-    <section class="section-pad" style="padding-top:48px;">
-      <div class="wrap">
-        <div class="content-card glass reveal" id="request-card">
+    <section class="parts">
+      <div class="home-wrap">
+        <div class="form-part prose" id="request-card">
           <form id="request-form" action="/api/feedback/request" method="post">
             <h2>What part of Cuewise?</h2>
             <div class="area-list">
@@ -63,7 +63,7 @@ import { SITE } from '../lib/site';
               class="hp-field"
               aria-hidden="true"
             />
-            <button class="btn btn-primary" type="submit" id="submit-btn">Send request</button>
+            <button class="btn btn-ink" type="submit" id="submit-btn">Send request</button>
             <p class="form-error text-error" id="form-error" role="status" aria-live="polite" hidden>
               <span id="form-error-reason">Couldn't send.</span> <span
                 id="form-error-contact"
@@ -94,8 +94,6 @@ import { SITE } from '../lib/site';
         </div>
       </div>
     </section>
-
-    <!-- Static file (not Astro-bundled) so CSP script-src stays 'self' with no hashes. -->
     <script src="/scripts/feedback-form.js" is:inline></script>
   </main>
 </Base>
@@ -111,7 +109,7 @@ import { SITE } from '../lib/site';
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
-    border: 1px solid var(--glass-hairline);
+    border: 1px solid var(--line);
     border-radius: 12px;
     cursor: pointer;
     transition:
@@ -119,16 +117,17 @@ import { SITE } from '../lib/site';
       background 0.15s ease;
   }
   .area-option:hover {
-    border-color: rgba(139, 92, 246, 0.6);
+    border-color: var(--violet);
   }
   .area-option:has(input:checked) {
-    border-color: #8b5cf6;
-    background: rgba(139, 92, 246, 0.08);
+    border-color: var(--violet);
+    background: var(--tint);
   }
   .details-label {
     display: block;
     margin-bottom: 8px;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--ink);
   }
   .optional {
     opacity: 0.6;
@@ -143,10 +142,10 @@ import { SITE } from '../lib/site';
   input[type='email'] {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid var(--glass-hairline);
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: transparent;
-    color: inherit;
+    background: #fff;
+    color: var(--ink);
     font: inherit;
     margin-bottom: 18px;
     resize: vertical;

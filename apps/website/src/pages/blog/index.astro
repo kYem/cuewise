@@ -1,79 +1,149 @@
 ---
+import PageBand from '../../components/PageBand.astro';
 import Base from '../../layouts/Base.astro';
+import { shotImage } from '../../lib/shot-image';
+
+const POSTS = [
+  {
+    href: '/blog/festive-backgrounds/',
+    date: 'December 23, 2026',
+    title: 'Festive backgrounds for your new tab',
+    text: 'Christmas markets, snowy villages and New Year fireworks, plus drawn landscapes, simpler Insights and quicker inbox actions.',
+  },
+  {
+    href: '/blog/whats-new-autumn-2026/',
+    date: 'December 8, 2026',
+    title: "What's new in Cuewise this autumn",
+    text: 'Save what you read from any page, review it on Pomodoro breaks, see when you focus best, and hear about new mail.',
+  },
+  {
+    href: '/blog/resend-inbox-notifications/',
+    date: 'December 5, 2026',
+    title: 'Resend inbox notifications in Chrome and on your Mac',
+    text: "Receive email on Resend's free plan and get a Cuewise notification for every new message, in Chrome and on your Mac.",
+  },
+  {
+    href: '/blog/securing-cuewise-releases/',
+    date: 'June 15, 2026',
+    title: "How We Secure Cuewise's Releases",
+    text: "Cuewise auto-updates in your browser. Here's how we make sure every update is exactly the code we reviewed and built — locked down, and cryptographically signed.",
+  },
+];
+
+const [latest, ...earlier] = POSTS;
+const shot = await shotImage('blog/festive/festive', 1440);
 ---
 
 <Base
   title="Blog - Cuewise"
   description="Notes from building Cuewise — security, craft, and the occasional fix we found along the way."
+  world="day"
 >
   <main>
+    <PageBand>
+      <h1>Notes from building Cuewise.</h1>
+    </PageBand>
 
-    <section class="page-hero">
-      <div class="wrap">
-        <div class="eyebrow">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>
-          </svg>
-          Blog
-        </div>
-        <h1>Blog</h1>
-        <p class="hero-sub">Notes from building Cuewise — security, craft, and the occasional fix we found along the way.</p>
+    <a class="home-wrap latest shot-over" href={latest.href}>
+      <img class="shot" src={shot.src} alt="" width={shot.attributes.width} height={shot.attributes.height} />
+      <div>
+        <p class="post-date">{latest.date}</p>
+        <h2>{latest.title}</h2>
+        <p class="post-text">{latest.text}</p>
       </div>
-    </section>
+    </a>
 
-    <section class="section-pad">
-      <div class="wrap">
-        <a class="content-card glass reveal post-link" href="/blog/festive-backgrounds/">
-          <p class="post-date">December 23, 2026</p>
-          <h2>Festive backgrounds for your new tab</h2>
-          <p>Christmas markets, snowy villages and New Year fireworks, plus drawn landscapes, simpler Insights and quicker inbox actions.</p>
-          <span class="read-more">Read post →</span>
-        </a>
-        <a class="content-card glass reveal post-link" href="/blog/whats-new-autumn-2026/">
-          <p class="post-date">December 8, 2026</p>
-          <h2>What's new in Cuewise this autumn</h2>
-          <p>Save what you read from any page, review it on Pomodoro breaks, see when you focus best, and hear about new mail.</p>
-          <span class="read-more">Read post →</span>
-        </a>
-        <a class="content-card glass reveal post-link" href="/blog/resend-inbox-notifications/">
-          <p class="post-date">December 5, 2026</p>
-          <h2>Resend inbox notifications in Chrome and on your Mac</h2>
-          <p>Receive email on Resend's free plan and get a Cuewise notification for every new message, in Chrome and on your Mac.</p>
-          <span class="read-more">Read post →</span>
-        </a>
-        <a class="content-card glass reveal post-link" href="/blog/securing-cuewise-releases/">
-          <p class="post-date">June 15, 2026</p>
-          <h2>How We Secure Cuewise's Releases</h2>
-          <p>Cuewise auto-updates in your browser. Here's how we make sure every update is exactly the code we reviewed and built — locked down, and cryptographically signed.</p>
-          <span class="read-more">Read post →</span>
-        </a>
-      </div>
-    </section>
-
+    <ul class="home-wrap posts">
+      {earlier.map((post) => (
+        <li>
+          <a href={post.href}>
+            <p class="post-date">{post.date}</p>
+            <div>
+              <h2>{post.title}</h2>
+              <p class="post-text">{post.text}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
   </main>
 </Base>
 
 <style>
-  .post-link {
-    display: block;
+  a {
+    color: inherit;
     text-decoration: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
-
-  .post-link:hover {
-    transform: translateY(-2px);
+  a:hover h2 {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
   }
-
+  .latest {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: center;
+    gap: 56px;
+  }
+  .latest div {
+    padding-top: 80px;
+  }
+  .latest h2 {
+    font-size: clamp(30px, 3.3vw, 46px);
+    line-height: 1.06;
+  }
   .post-date {
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.55);
-    margin-bottom: 6px;
+    color: var(--ink-2);
   }
-
-  .read-more {
-    display: inline-block;
-    margin-top: 6px;
-    font-weight: 600;
-    color: #fff;
+  .latest .post-date {
+    margin-bottom: 12px;
+  }
+  .post-text {
+    max-width: 58ch;
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .posts {
+    padding: 0 0 128px;
+    list-style: none;
+  }
+  .posts li {
+    border-top: 1px solid var(--line);
+  }
+  .posts li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .posts a {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 64px;
+    padding: 32px 0;
+  }
+  .posts .post-date {
+    padding-top: 8px;
+  }
+  .posts h2 {
+    font-size: clamp(24px, 2.3vw, 32px);
+    line-height: 1.12;
+  }
+  @media (max-width: 760px) {
+    .latest {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .latest div {
+      padding-top: 0;
+    }
+    .posts {
+      padding-bottom: 80px;
+    }
+    .posts a {
+      grid-template-columns: 1fr;
+      gap: 6px;
+      padding: 24px 0;
+    }
   }
 </style>

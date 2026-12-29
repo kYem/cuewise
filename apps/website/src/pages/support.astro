@@ -1,9 +1,8 @@
 ---
-import HeroPhoto from '../components/home/HeroPhoto.astro';
+import PageBand from '../components/PageBand.astro';
 import Faq from '../components/versus/Faq.astro';
 import Base from '../layouts/Base.astro';
 import { SITE } from '../lib/site';
-import '../styles/day.css';
 import '../styles/versus.css';
 
 const ANSWERS = [
@@ -65,10 +64,9 @@ const WAYS = [
   world="day"
 >
   <main>
-    <header class="hero band">
-      <HeroPhoto />
+    <PageBand>
       <h1>Help with Cuewise.</h1>
-    </header>
+    </PageBand>
 
     <Faq title="Common answers" faqs={ANSWERS} />
 
@@ -98,74 +96,3 @@ const WAYS = [
   </main>
 </Base>
 
-<style>
-  :global([data-world="day"]) .band {
-    display: grid;
-    align-items: end;
-    min-height: 420px;
-    padding: 132px clamp(20px, 4vw, 56px) 44px;
-    text-align: left;
-  }
-  .band :global(.hero-photo) {
-    inset: 0;
-  }
-  .band h1 {
-    position: relative;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(44px, 6.4vw, 92px);
-    line-height: 1.02;
-    letter-spacing: -0.022em;
-  }
-  .part {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 64px;
-    padding-bottom: 112px;
-  }
-  .part h2 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(30px, 3.3vw, 46px);
-    line-height: 1.06;
-    letter-spacing: -0.015em;
-    color: var(--ink);
-  }
-  .rows {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .rows > * {
-    padding: 20px 0;
-    border-top: 1px solid var(--line);
-  }
-  .rows > :last-child {
-    border-bottom: 1px solid var(--line);
-  }
-  .rows :is(h3, a) {
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .rows a {
-    text-underline-offset: 4px;
-  }
-  .rows p {
-    max-width: 62ch;
-    margin-top: 6px;
-    font-size: 17px;
-    line-height: 1.6;
-    color: var(--ink-2);
-  }
-  @media (max-width: 760px) {
-    :global([data-world="day"]) .band {
-      min-height: 320px;
-    }
-    .part {
-      grid-template-columns: 1fr;
-      gap: 24px;
-      padding-bottom: 72px;
-    }
-  }
-</style>

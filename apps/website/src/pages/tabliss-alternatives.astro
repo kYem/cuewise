@@ -1,15 +1,14 @@
 ---
-import { getImage } from 'astro:assets';
-import mountains from '../assets/photos/kluane-mountains.jpg';
-import FaqSection from '../components/FaqSection.astro';
-import FinalCta from '../components/FinalCta.astro';
+import Closing from '../components/home/Closing.astro';
+import PageBand from '../components/PageBand.astro';
+import Faq from '../components/versus/Faq.astro';
 import Base from '../layouts/Base.astro';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
 import { shotImage } from '../lib/shot-image';
 import { storeLink } from '../lib/site';
+import '../styles/versus.css';
 
 const shot = await shotImage('demo/backgrounds-mountains', 1440);
-const photo = await getImage({ src: mountains, format: 'webp', width: 1920, quality: 70 });
 
 const picks = [
   {
@@ -104,219 +103,101 @@ const faqs = [
 <Base
   title="4 Best Tabliss Alternatives in 2026 — Free & Open Source"
   description="Tabliss has had no store update since 2022. Compare TablissNG, Bonjourr, Cuewise and Mue: what each is best for, which browsers they run on, and how to switch."
+  world="day"
 >
   <main>
+    <PageBand long>
+      <h1>4 Tabliss alternatives that still get updates</h1>
+      <p class="hero-sub">
+        Tabliss still runs, but its last store update was in April 2022 and most of its quotes no longer load.
+        These four are free and open source. One of them, Cuewise, is ours.
+      </p>
+    </PageBand>
 
-    <section class="page-hero scene">
-      <img class="scene-photo" src={photo.src} alt="" width={photo.attributes.width} height={photo.attributes.height} fetchpriority="high" />
-      <div class="wrap">
-        <h1>4 Tabliss alternatives that still get updates</h1>
-        <p class="hero-sub">
-          Tabliss still runs, but its last store update was in April 2022 and most of its quotes no longer load.
-          These four are free and open source. One of them, Cuewise, is ours.
-        </p>
-        <h2 class="picks-lead">What do you want instead?</h2>
-        <ul class="picks">
-          {picks.map((pick) => (
-            <li>
-              <p class="pick-want">{pick.want}</p>
-              <div>
-                <h3>
-                  {pick.name}
-                  {pick.ours && <span class="pick-ours">ours</span>}
-                </h3>
-                <p>{pick.why}</p>
-              </div>
-              <a
-                href={pick.href}
-                target={pick.href.startsWith('https') ? '_blank' : undefined}
-                rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
-              >{pick.link}</a>
-            </li>
+    <section class="home-wrap part">
+      <h2>What do you want instead?</h2>
+      <ul class="picks wide">
+        {picks.map((pick) => (
+          <li>
+            <p class="pick-want">{pick.want}</p>
+            <div>
+              <h3>
+                {pick.name}
+                {pick.ours && <span class="pick-ours">ours</span>}
+              </h3>
+              <p>{pick.why}</p>
+            </div>
+            <a
+              href={pick.href}
+              target={pick.href.startsWith('https') ? '_blank' : undefined}
+              rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
+            >{pick.link}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="home-wrap part prose" id="cuewise">
+      <h2>The photo and the quote stay. Your day joins them.</h2>
+      <p>
+        Cuewise keeps today's goals on every new tab, times your focus, and brings back what you're learning when it's due.
+        Its quotes ship with the extension, so they keep working.
+      </p>
+      <p>
+        <a class="btn btn-ink btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+      </p>
+      <p class="phone-note">{DESKTOP_NOTE}</p>
+      <img
+        class="shot wide"
+        src={shot.src}
+        alt="The Cuewise new tab: three goals for today over a mountain photo, with a quote, the weather and a focus timer"
+        width={shot.attributes.width}
+        height={shot.attributes.height}
+        loading="lazy"
+        decoding="async"
+      />
+      <p class="wide">
+        Cuewise has no Firefox version, and Tabliss has more small widgets. See the full <a href="/cuewise-vs-tabliss/">Cuewise vs Tabliss</a> comparison.
+      </p>
+    </section>
+
+    <section class="home-wrap part prose">
+      <h2>Side by side</h2>
+      <table class="vs-table roundup wide">
+        <thead>
+          <tr>
+            <th>Extension</th>
+            <th>Last store update</th>
+            <th>Browsers</th>
+            <th>Focus timer</th>
+            <th>License</th>
+          </tr>
+        </thead>
+        <tbody>
+          {table.map((row) => (
+            <tr>
+              <th scope="row">{row.name}</th>
+              <td data-label="Last store update">{row.updated}</td>
+              <td data-label="Browsers">{row.browsers}</td>
+              <td data-label="Focus timer">{row.timer}</td>
+              <td data-label="License">{row.license}</td>
+            </tr>
           ))}
-        </ul>
-      </div>
+        </tbody>
+      </table>
+      <p class="wide">Checked in December 2026.</p>
     </section>
 
-    <section class="section-pad" id="cuewise">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <h2 class="section-title">The photo and the quote stay. Your day joins them.</h2>
-          <p class="section-desc">
-            Cuewise keeps today's goals on every new tab, times your focus, and brings back what you're learning when it's due.
-            Its quotes ship with the extension, so they keep working.
-          </p>
-        </div>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
-        </div>
-        <p class="vs-desktop-note shot-note">{DESKTOP_NOTE}</p>
-        <img
-          class="vs-hero-shot"
-          src={shot.src}
-          alt="The Cuewise new tab: three goals for today over a mountain photo, with a quote, the weather and a focus timer"
-          width={shot.attributes.width}
-          height={shot.attributes.height}
-          loading="lazy"
-          decoding="async"
-        />
-        <p class="shot-more">
-          Cuewise has no Firefox version, and Tabliss has more small widgets. See the full <a href="/cuewise-vs-tabliss/">Cuewise vs Tabliss</a> comparison.
-        </p>
-      </div>
+    <section class="home-wrap part prose">
+      <h2>Before you remove Tabliss</h2>
+      <ul>
+        <li>Removing an extension deletes its settings, so copy your links, notes and to-dos first.</li>
+        <li>Save any background photos you uploaded. TablissNG leaves uploaded images out of its own backups.</li>
+        <li>TablissNG can import a settings file, but its <a href="https://tablissng.smrff.dev/guides/backup-and-export/" target="_blank" rel="noopener noreferrer">backup guide</a> doesn't say whether one from Tabliss works. Keep Tabliss installed until your new tab looks right.</li>
+      </ul>
     </section>
 
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="content-card glass reveal">
-          <h2>Side by side</h2>
-          <div class="vs-table-wrap">
-            <table class="vs-table roundup">
-              <thead>
-                <tr>
-                  <th>Extension</th>
-                  <th>Last store update</th>
-                  <th>Browsers</th>
-                  <th>Focus timer</th>
-                  <th>License</th>
-                </tr>
-              </thead>
-              <tbody>
-                {table.map((row) => (
-                  <tr>
-                    <th scope="row">{row.name}</th>
-                    <td data-label="Last store update">{row.updated}</td>
-                    <td data-label="Browsers">{row.browsers}</td>
-                    <td data-label="Focus timer">{row.timer}</td>
-                    <td data-label="License">{row.license}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p class="checked">Checked in December 2026.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="content-card glass reveal">
-          <h2>Before you remove Tabliss</h2>
-          <ul>
-            <li>Removing an extension deletes its settings, so copy your links, notes and to-dos first.</li>
-            <li>Save any background photos you uploaded. TablissNG leaves uploaded images out of its own backups.</li>
-            <li>TablissNG can import a settings file, but its <a href="https://tablissng.smrff.dev/guides/backup-and-export/" target="_blank" rel="noopener noreferrer">backup guide</a> doesn't say whether one from Tabliss works. Keep Tabliss installed until your new tab looks right.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <FaqSection faqs={faqs} />
-
-    <FinalCta />
-
+    <Faq title="Common questions" faqs={faqs} />
+    <Closing />
   </main>
 </Base>
-
-<style>
-  .scene {
-    position: relative;
-    isolation: isolate;
-    margin-top: -130px;
-    padding-top: 220px;
-  }
-  .scene-photo {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    width: 100%;
-    height: 720px;
-    object-fit: cover;
-    object-position: 50% 30%;
-    filter: brightness(0.55);
-    mask-image: linear-gradient(#000 45%, transparent);
-  }
-  .scene .hero-sub {
-    color: #fff;
-  }
-  .roundup thead th:not(:first-child) {
-    width: auto;
-  }
-  .picks-lead {
-    margin-top: 120px;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 24px;
-    color: #fff;
-  }
-  .picks {
-    list-style: none;
-    max-width: 980px;
-    margin: 20px auto 0;
-    padding: 0;
-    text-align: left;
-  }
-  .picks li {
-    display: grid;
-    grid-template-columns: 210px 1fr auto;
-    align-items: center;
-    gap: 8px 32px;
-    padding: 26px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
-  }
-  .picks p {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.5;
-    color: rgba(255, 255, 255, 0.8);
-  }
-  .picks .pick-want {
-    color: #ddd6fe;
-  }
-  .picks h3 {
-    margin: 0 0 4px;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(32px, 4vw, 46px);
-    line-height: 1.1;
-    color: #fff;
-  }
-  .pick-ours {
-    margin-left: 6px;
-    font-family: var(--font-sans);
-    font-size: 14px;
-    color: #c4b5fd;
-  }
-  .picks a,
-  .shot-more a,
-  .content-card a {
-    color: #c4b5fd;
-    text-underline-offset: 3px;
-  }
-  .shot-note {
-    text-align: center;
-  }
-  .shot-more {
-    margin: 24px auto 0;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.78);
-  }
-  .content-card .checked {
-    margin-top: 16px;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.6);
-  }
-  @media (max-width: 700px) {
-    .scene {
-      padding-top: 190px;
-    }
-    .picks-lead {
-      margin-top: 72px;
-    }
-    .picks li {
-      grid-template-columns: 1fr;
-      padding: 22px 0;
-    }
-  }
-</style>

@@ -26,6 +26,12 @@ for (const feature of FEATURES) {
   });
 }
 
+test('the first tile on the features index starts its clip', async ({ page }) => {
+  await page.goto(`${BASE}/features/`);
+
+  await expect(page.locator('[data-tiles] video').first()).toHaveAttribute('src', /\.mp4$/);
+});
+
 test('the features index links every feature page', async ({ page }) => {
   await page.goto(`${BASE}/features/`);
 
