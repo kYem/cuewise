@@ -1,4 +1,5 @@
 ---
+import PageBand from '../components/PageBand.astro';
 import Base from '../layouts/Base.astro';
 import { SITE, storeLink } from '../lib/site';
 
@@ -15,21 +16,20 @@ const reasons = [
 <Base
   title="Sorry to see you go - Cuewise"
   description="Tell us why you uninstalled Cuewise — one question, fully anonymous."
+  world="day"
 >
   <meta name="robots" content="noindex" slot="head" />
   <main>
-    <section class="page-hero">
-      <div class="wrap">
-        <h1>Sorry to see you go</h1>
-        <p class="hero-sub">
-          One quick, anonymous question — your answer directly shapes what gets built next.
-        </p>
-      </div>
-    </section>
+    <PageBand>
+      <h1>Sorry to see you go</h1>
+      <p class="hero-sub">
+        One quick, anonymous question — your answer directly shapes what gets built next.
+      </p>
+    </PageBand>
 
-    <section class="section-pad" style="padding-top:48px;">
-      <div class="wrap">
-        <div class="content-card glass reveal" id="feedback-card">
+    <section class="parts">
+      <div class="home-wrap">
+        <div class="form-part prose" id="feedback-card">
           <form id="uninstall-form">
             <h2>What made you uninstall?</h2>
             <div class="reason-list">
@@ -60,7 +60,7 @@ const reasons = [
               class="hp-field"
               aria-hidden="true"
             />
-            <button class="btn btn-primary" type="submit" id="submit-btn">Send feedback</button>
+            <button class="btn btn-ink" type="submit" id="submit-btn">Send feedback</button>
             <p class="form-error text-error" id="form-error" role="status" aria-live="polite" hidden>
               Couldn't send — please email us instead at <a
                 href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a
@@ -73,7 +73,7 @@ const reasons = [
             <p>If there's something you wish Cuewise did, tell us and we might build it:</p>
             <div class="thanks-links">
               <a
-                class="btn btn-primary"
+                class="btn btn-ink"
                 href="/feedback/?source=uninstall"
                 id="request-feature-link"
               >
@@ -87,8 +87,6 @@ const reasons = [
         </div>
       </div>
     </section>
-
-    <!-- Static file (not Astro-bundled) so CSP script-src stays 'self' with no hashes. -->
     <script src="/scripts/uninstall-form.js" is:inline></script>
   </main>
 </Base>
@@ -104,7 +102,7 @@ const reasons = [
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
-    border: 1px solid var(--glass-hairline);
+    border: 1px solid var(--line);
     border-radius: 12px;
     cursor: pointer;
     transition:
@@ -112,16 +110,17 @@ const reasons = [
       background 0.15s ease;
   }
   .reason-option:hover {
-    border-color: rgba(139, 92, 246, 0.6);
+    border-color: var(--violet);
   }
   .reason-option:has(input:checked) {
-    border-color: #8b5cf6;
-    background: rgba(139, 92, 246, 0.08);
+    border-color: var(--violet);
+    background: var(--tint);
   }
   .details-label {
     display: block;
     margin-bottom: 8px;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--ink);
   }
   .optional {
     opacity: 0.6;
@@ -130,10 +129,10 @@ const reasons = [
   textarea {
     width: 100%;
     padding: 12px 14px;
-    border: 1px solid var(--glass-hairline);
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: transparent;
-    color: inherit;
+    background: #fff;
+    color: var(--ink);
     font: inherit;
     margin-bottom: 18px;
     resize: vertical;

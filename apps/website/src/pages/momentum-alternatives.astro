@@ -1,10 +1,12 @@
 ---
-import FaqSection from '../components/FaqSection.astro';
-import FinalCta from '../components/FinalCta.astro';
+import Closing from '../components/home/Closing.astro';
+import PageBand from '../components/PageBand.astro';
+import Faq from '../components/versus/Faq.astro';
 import Base from '../layouts/Base.astro';
 import { DESKTOP_NOTE, HERO } from '../lib/home-content';
 import { shotImage } from '../lib/shot-image';
 import { storeLink } from '../lib/site';
+import '../styles/versus.css';
 
 const PLUS_URL = 'https://momentumdash.com/plus';
 
@@ -182,208 +184,121 @@ const faqs = [
 <Base
   title="6 Free Momentum Alternatives for Chrome & Firefox (2026)"
   description="Free alternatives to the Momentum new tab extension: Cuewise, Bonjourr, Mue, TablissNG, Infinity and daily.dev. See what each does best and which run on Firefox or Safari."
+  world="day"
 >
   <main>
-
-    <section class="page-hero">
-      <div class="wrap">
-        <h1>6 free alternatives to the Momentum new tab extension</h1>
-        <p class="hero-sub">
-          For the features Momentum Plus charges for, pick <strong>Cuewise</strong>, which we make. For a calmer page, pick
-          <strong>Bonjourr</strong>. For the closest look, pick <strong>Mue</strong>. On Firefox, choose Bonjourr or Mue.
-        </p>
-        <div class="hero-cta">
-          <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
-          <a class="btn btn-ghost btn-lg" href="#compare">Compare all six</a>
-        </div>
-        <p class="vs-desktop-note">{DESKTOP_NOTE}</p>
-        <img
-          class="vs-hero-shot"
-          src={shot.src}
-          alt="The Cuewise new tab: three goals for today over a photo of El Capitan, with a quote, the weather and a focus timer"
-          width={shot.attributes.width}
-          height={shot.attributes.height}
-          fetchpriority="high"
-        />
+    <PageBand long>
+      <h1>6 free alternatives to the Momentum new tab extension</h1>
+      <p class="hero-sub">
+        For the features Momentum Plus charges for, pick <strong>Cuewise</strong>, which we make. For a calmer page, pick
+        <strong>Bonjourr</strong>. For the closest look, pick <strong>Mue</strong>. On Firefox, choose Bonjourr or Mue.
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href={storeLink(Astro.url.pathname)} target="_blank" rel="noopener noreferrer">{HERO.primaryCta}</a>
+        <a class="btn btn-ghost btn-lg" href="#compare">Compare all six</a>
       </div>
+      <p class="desktop-note">{DESKTOP_NOTE}</p>
+    </PageBand>
+
+    <figure class="home-wrap shot-over">
+      <img
+      src={shot.src}
+      alt="The Cuewise new tab: three goals for today over a photo of El Capitan, with a quote, the weather and a focus timer"
+      width={shot.attributes.width}
+      height={shot.attributes.height}
+      fetchpriority="high"
+      />
+    </figure>
+
+    <section class="home-wrap part" id="compare">
+      <h2>What do you want from your new tab?</h2>
+      <ul class="picks wide">
+        {picks.map((pick) => (
+          <li>
+            <p class="pick-want">{pick.want}</p>
+            <div>
+              <h3>
+                {pick.name}
+                {pick.ours && <span class="pick-ours">ours</span>}
+              </h3>
+              <p>{pick.why}</p>
+              <p class="pick-catch">{pick.catch}</p>
+            </div>
+            <a
+              href={pick.href}
+              target={pick.href.startsWith('https') ? '_blank' : undefined}
+              rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
+            >{pick.link}</a>
+          </li>
+        ))}
+      </ul>
     </section>
 
-    <section class="section-pad" id="compare">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <h2 class="section-title">What do you want from your new tab?</h2>
-        </div>
-        <ul class="picks">
-          {picks.map((pick) => (
-            <li>
-              <p class="pick-want">{pick.want}</p>
-              <div>
-                <h3>
-                  {pick.name}
-                  {pick.ours && <span class="pick-ours">ours</span>}
-                </h3>
-                <p>{pick.why}</p>
-                <p class="pick-catch">{pick.catch}</p>
-              </div>
-              <a
-                href={pick.href}
-                target={pick.href.startsWith('https') ? '_blank' : undefined}
-                rel={pick.href.startsWith('https') ? 'noopener noreferrer' : undefined}
-              >{pick.link}</a>
-            </li>
+    <section class="home-wrap part prose">
+      <h2>What Momentum Plus charges for, and who gives it away</h2>
+      <p>
+        <a href={PLUS_URL} target="_blank" rel="noopener noreferrer">Momentum Plus</a> costs $39.95 a year. This is how three of the free options compare on its main features.
+      </p>
+      <table class="vs-table roundup wide">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Momentum</th>
+            <th>Cuewise (ours)</th>
+            <th>Bonjourr</th>
+            <th>Mue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {paidFeatures.map((row) => (
+            <tr>
+              <th scope="row">{row.feature}</th>
+              <td data-label="Momentum">{row.momentum}</td>
+              <td data-label="Cuewise (ours)">{row.cuewise}</td>
+              <td data-label="Bonjourr">{row.bonjourr}</td>
+              <td data-label="Mue">{row.mue}</td>
+            </tr>
           ))}
-        </ul>
-      </div>
+        </tbody>
+      </table>
+      <p class="wide">
+        <strong>Stay with Momentum</strong> if you want your Todoist, Asana or Trello tasks on the new tab, an Outlook calendar, or a Safari extension.
+        None of these three has them.
+      </p>
     </section>
 
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <h2 class="section-title">What Momentum Plus charges for, and who gives it away</h2>
-          <p class="section-desc">
-            <a href={PLUS_URL} target="_blank" rel="noopener noreferrer">Momentum Plus</a> costs $39.95 a year. This is how three of the free options compare on its main features.
-          </p>
-        </div>
-        <table class="vs-table roundup reveal">
-          <thead>
+    <section class="home-wrap part prose">
+      <h2>Momentum alternatives for Firefox and Safari</h2>
+      <p>
+        On Firefox, use Bonjourr, Mue, TablissNG or Infinity New Tab. On Safari, none of the six has an extension, but you can set
+        Bonjourr's web version as your homepage. Cuewise runs on neither yet.
+      </p>
+      <table class="vs-table roundup wide">
+        <thead>
+          <tr>
+            <th>Extension</th>
+            <th>Browsers</th>
+            <th>Price</th>
+            <th>Last update</th>
+            <th>License</th>
+          </tr>
+        </thead>
+        <tbody>
+          {extensions.map((row) => (
             <tr>
-              <th>Feature</th>
-              <th>Momentum</th>
-              <th>Cuewise (ours)</th>
-              <th>Bonjourr</th>
-              <th>Mue</th>
+              <th scope="row">{row.name}</th>
+              <td data-label="Browsers">{row.browsers}</td>
+              <td data-label="Price">{row.price}</td>
+              <td data-label="Last update">{row.updated}</td>
+              <td data-label="License">{row.license}</td>
             </tr>
-          </thead>
-          <tbody>
-            {paidFeatures.map((row) => (
-              <tr>
-                <th scope="row">{row.feature}</th>
-                <td data-label="Momentum">{row.momentum}</td>
-                <td data-label="Cuewise (ours)">{row.cuewise}</td>
-                <td data-label="Bonjourr">{row.bonjourr}</td>
-                <td data-label="Mue">{row.mue}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="after-table">
-          <strong>Stay with Momentum</strong> if you want your Todoist, Asana or Trello tasks on the new tab, an Outlook calendar, or a Safari extension.
-          None of these three has them.
-        </p>
-      </div>
+          ))}
+        </tbody>
+      </table>
+      <p class="wide">Checked in December 2026 against store listings, source code and each maker's own pages.</p>
     </section>
 
-    <section class="section-pad" style="padding-top:0;">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <h2 class="section-title">Momentum alternatives for Firefox and Safari</h2>
-          <p class="section-desc">
-            On Firefox, use Bonjourr, Mue, TablissNG or Infinity New Tab. On Safari, none of the six has an extension, but you can set
-            Bonjourr's web version as your homepage. Cuewise runs on neither yet.
-          </p>
-        </div>
-        <table class="vs-table roundup reveal">
-          <thead>
-            <tr>
-              <th>Extension</th>
-              <th>Browsers</th>
-              <th>Price</th>
-              <th>Last update</th>
-              <th>License</th>
-            </tr>
-          </thead>
-          <tbody>
-            {extensions.map((row) => (
-              <tr>
-                <th scope="row">{row.name}</th>
-                <td data-label="Browsers">{row.browsers}</td>
-                <td data-label="Price">{row.price}</td>
-                <td data-label="Last update">{row.updated}</td>
-                <td data-label="License">{row.license}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="after-table">Checked in December 2026 against store listings, source code and each maker's own pages.</p>
-      </div>
-    </section>
-
-    <FaqSection faqs={faqs} />
-
-    <FinalCta />
-
+    <Faq title="Common questions" faqs={faqs} />
+    <Closing />
   </main>
 </Base>
-
-<style>
-  .hero-sub strong,
-  .after-table strong {
-    color: #fff;
-  }
-  .picks {
-    list-style: none;
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: 0;
-  }
-  .picks li {
-    display: grid;
-    grid-template-columns: 210px 1fr 210px;
-    gap: 8px 32px;
-    padding: 30px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-  }
-  .picks li > :not(div) {
-    margin-top: 12px;
-  }
-  .picks p {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.55;
-    color: rgba(255, 255, 255, 0.82);
-  }
-  .picks .pick-want {
-    color: #ddd6fe;
-  }
-  .picks .pick-catch {
-    margin-top: 6px;
-    color: rgba(255, 255, 255, 0.62);
-  }
-  .picks h3 {
-    margin: 0 0 6px;
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(32px, 4vw, 46px);
-    line-height: 1.1;
-    color: #fff;
-  }
-  .pick-ours {
-    margin-left: 6px;
-    font-family: var(--font-sans);
-    font-size: 14px;
-    color: #c4b5fd;
-  }
-  .picks a,
-  .section-desc a {
-    color: #c4b5fd;
-    text-underline-offset: 3px;
-  }
-  .roundup thead th:not(:first-child) {
-    width: auto;
-  }
-  .after-table {
-    max-width: 68ch;
-    margin: 24px auto 0;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.72);
-  }
-  @media (max-width: 700px) {
-    .picks li {
-      grid-template-columns: 1fr;
-      padding: 24px 0;
-    }
-    .picks li > :not(div) {
-      margin-top: 0;
-    }
-  }
-</style>

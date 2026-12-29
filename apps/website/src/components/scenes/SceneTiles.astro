@@ -1,0 +1,116 @@
+---
+import type { SceneName } from '../../lib/scene-photos';
+import { sceneClip } from '../../lib/scenes';
+
+interface Props {
+  tiles: readonly { href: string; name: string; summary: string; clip: SceneName; note?: string }[];
+}
+
+const { tiles } = Astro.props;
+---
+
+<ul class="home-wrap tiles" data-tiles>
+  {tiles.map((tile, index) => {
+    const media = sceneClip(tile.clip);
+    return (
+      <li>
+        <video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={media.poster}
+          data-src={media.wide}
+          data-autoplay={index === 0}
+          aria-hidden="true"
+          tabindex="-1"
+        />
+        <h2><a href={tile.href}>{tile.name}</a></h2>
+        <p>
+          {tile.summary}
+          {tile.note && <span class="tile-note"> {tile.note}</span>}
+        </p>
+      </li>
+    );
+  })}
+</ul>
+
+<script>
+  import '../../client/tiles';
+</script>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 64px 32px;
+    padding: 0 0 128px;
+    list-style: none;
+  }
+  .tiles li:first-child {
+    grid-column: 1 / -1;
+  }
+  .tiles li {
+    position: relative;
+  }
+  .tiles a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .tiles a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .tiles video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 14px;
+    background: var(--tint);
+    box-shadow:
+      0 0 0 1px rgba(16, 23, 38, 0.08),
+      0 30px 60px -30px rgba(16, 23, 38, 0.35);
+    transition: transform 0.3s ease;
+  }
+  .tiles li:hover video {
+    transform: translateY(-3px);
+  }
+  .tiles h2 {
+    margin-top: 22px;
+    font-size: clamp(26px, 2.6vw, 36px);
+    line-height: 1.1;
+  }
+  .tiles li:first-child h2 {
+    font-size: clamp(30px, 3.3vw, 46px);
+  }
+  .tiles li:hover a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+  }
+  .tiles p {
+    max-width: 52ch;
+    margin-top: 8px;
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .tile-note {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  @media (max-width: 760px) {
+    .tiles {
+      grid-template-columns: 1fr;
+      gap: 44px;
+      padding-bottom: 80px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tiles video {
+      transition: none;
+    }
+  }
+</style>

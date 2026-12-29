@@ -1,107 +1,30 @@
 ---
+import Closing from '../../components/home/Closing.astro';
+import PageBand from '../../components/PageBand.astro';
+import SceneTiles from '../../components/scenes/SceneTiles.astro';
 import Base from '../../layouts/Base.astro';
 import { INTEGRATIONS } from '../../lib/integrations';
-import { shotImage } from '../../lib/shot-image';
 
-const cards = await Promise.all(
-  INTEGRATIONS.map(async (integration) => ({
-    integration,
-    shot: integration.shot ? await shotImage(integration.shot, 720) : null,
-  }))
-);
+const tiles = INTEGRATIONS.map((integration) => ({
+  href: `/integrations/${integration.slug}/`,
+  name: integration.name,
+  summary: integration.summary,
+  clip: integration.opening.clip,
+  note: integration.status === 'soon' ? 'Coming soon.' : undefined,
+}));
 ---
 
 <Base
   title="Integrations — Cuewise"
   description="Connect Cuewise, the calm new tab for goals and focus, to the tools you already use: Google Calendar, Resend and Notion."
+  world="day"
 >
   <main>
-    <section class="page-hero">
-      <div class="wrap">
-        <h1>Integrations</h1>
-        <p class="hero-sub">Bring what you already use into your new tab. Each one is off until you connect it.</p>
-      </div>
-    </section>
-
-    <section class="section-pad">
-      <div class="wrap">
-        <ul class="integration-list">
-          {cards.map(({ integration, shot }) => (
-            <li class="integration-card glass reveal">
-              {shot && (
-                <img src={shot.src} alt="" width={shot.attributes.width} height={shot.attributes.height} loading="lazy" decoding="async" />
-              )}
-              <div class="integration-body">
-                <h2><a href={`/integrations/${integration.slug}/`}>{integration.name}</a></h2>
-                <p>
-                  {integration.summary}
-                  {integration.status === 'soon' && <span class="integration-soon"> Coming soon.</span>}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <PageBand>
+      <h1>Your calendar, mail and tasks on the tab.</h1>
+      <p class="hero-sub">Each one is off until you connect it.</p>
+    </PageBand>
+    <SceneTiles tiles={tiles} />
+    <Closing />
   </main>
 </Base>
-
-<style>
-  .integration-list {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 20px;
-  }
-  .integration-card {
-    position: relative;
-    overflow: hidden;
-    border-radius: 16px;
-    transition: border-color 0.2s ease;
-  }
-  .integration-card:hover {
-    border-color: rgba(255, 255, 255, 0.24);
-  }
-  .integration-card img {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  .integration-body {
-    padding: 20px 22px 24px;
-  }
-  .integration-body h2 {
-    font-weight: 600;
-    font-size: 20px;
-    color: #fff;
-    margin-bottom: 8px;
-  }
-  .integration-body a {
-    color: inherit;
-    text-decoration: none;
-  }
-  .integration-body a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .integration-body a:focus-visible {
-    outline: none;
-  }
-  .integration-card:has(a:focus-visible) {
-    outline: 2px solid #a78bfa;
-    outline-offset: 2px;
-  }
-  .integration-body p {
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 15px;
-    line-height: 1.55;
-  }
-  .integration-soon {
-    color: rgba(255, 255, 255, 0.6);
-  }
-</style>
