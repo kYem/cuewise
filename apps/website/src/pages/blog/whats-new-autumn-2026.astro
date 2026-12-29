@@ -80,7 +80,15 @@ const insights = await shotImage('demo/insights', 1440);
 </Base>
 
 <style>
+  .part .post-narrow {
+    grid-column: 2;
+  }
   .post-narrow img {
     max-width: 360px;
+  }
+  @media (max-width: 760px) {
+    .part .post-narrow {
+      grid-column: 1;
+    }
   }
 </style>

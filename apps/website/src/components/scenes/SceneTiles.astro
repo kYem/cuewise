@@ -25,6 +25,9 @@ const { tiles } = Astro.props;
           aria-hidden="true"
           tabindex="-1"
         />
+        {index === 0 && (
+          <button type="button" class="tile-pause" data-tile-pause aria-pressed="false" hidden>Pause</button>
+        )}
         <h2><a href={tile.href}>{tile.name}</a></h2>
         <p>
           {tile.summary}
@@ -75,6 +78,27 @@ const { tiles } = Astro.props;
   }
   .tiles li:hover video {
     transform: translateY(-3px);
+  }
+  .tile-pause {
+    position: absolute;
+    z-index: 1;
+    top: 16px;
+    right: 16px;
+    min-width: 72px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(16, 23, 38, 0.62);
+    backdrop-filter: blur(8px);
+    font: 600 13px var(--font-sans);
+    color: #fff;
+    cursor: pointer;
+  }
+  .tile-pause:hover {
+    background: rgba(16, 23, 38, 0.8);
+  }
+  .tile-pause:focus-visible {
+    outline-color: #fff;
   }
   .tiles h2 {
     margin-top: 22px;
