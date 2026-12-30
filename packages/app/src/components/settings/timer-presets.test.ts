@@ -1,6 +1,12 @@
 import { DEFAULT_SETTINGS, POMODORO_DURATION_BOUNDS } from '@cuewise/shared';
 import { describe, expect, it } from 'vitest';
-import { applyPreset, matchesPreset, pomodoroWorkStep, TIMER_PRESETS } from './timer-presets';
+import {
+  applyPreset,
+  isCustomRhythm,
+  matchesPreset,
+  pomodoroWorkStep,
+  TIMER_PRESETS,
+} from './timer-presets';
 
 describe('timer-presets', () => {
   it('includes a Deep work rhythm of 50/10/25 after 2', () => {
@@ -61,6 +67,12 @@ describe('timer-presets', () => {
 
     expect(
       matchesPreset({ ...DEFAULT_SETTINGS, ...applyPreset(classic), timerMode: 'timer' }, classic)
+    ).toBe(false);
+  });
+
+  it('does not call the durations a custom rhythm outside Pomodoro', () => {
+    expect(
+      isCustomRhythm({ ...DEFAULT_SETTINGS, pomodoroWorkDuration: 33, timerMode: 'timer' })
     ).toBe(false);
   });
 
