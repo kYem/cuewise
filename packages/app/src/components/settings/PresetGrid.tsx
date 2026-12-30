@@ -2,7 +2,7 @@ import type { Settings, TimerMode } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Check } from 'lucide-react';
 import type React from 'react';
-import { applyPreset, matchesPreset, TIMER_PRESETS } from './timer-presets';
+import { applyPreset, isCustomRhythm, matchesPreset, TIMER_PRESETS } from './timer-presets';
 
 const MODE_CARDS: readonly { mode: TimerMode; name: string; detail: string }[] = [
   { mode: 'timer', name: 'Plain timer', detail: 'Runs once' },
@@ -23,10 +23,7 @@ interface PresetGridProps {
   compact?: boolean;
 }
 
-/**
- * Recipe cards that apply a full timer rhythm; flips to "Custom" once fine-tuned. The cards after
- * them leave Pomodoro, and return to it when tapped again.
- */
+/** Recipe cards that apply a full timer rhythm; flips to "Custom" once fine-tuned. */
 export const PresetGrid: React.FC<PresetGridProps> = ({
   s,
   onApply,
@@ -34,7 +31,7 @@ export const PresetGrid: React.FC<PresetGridProps> = ({
   compact = false,
 }) => {
   const activePreset = TIMER_PRESETS.find((p) => matchesPreset(s, p));
-  const isCustom = s.timerMode === 'pomodoro' && !activePreset;
+  const isCustom = isCustomRhythm(s);
 
   return (
     <div className={className ?? 'grid grid-cols-1 gap-2.5 sm:grid-cols-3'}>

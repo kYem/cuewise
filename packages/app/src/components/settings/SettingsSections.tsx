@@ -64,7 +64,7 @@ import type { SettingsSectionProps } from './settings-types';
 import { PlayButton, SOUND_OPTIONS } from './sound-controls';
 import { TEST_NOTIFICATION_ROW, TestNotificationRow } from './TestNotificationRow';
 import { ThumbPicker } from './ThumbPicker';
-import { matchesPreset, pomodoroWorkStep, TIMER_PRESETS, usesDuration } from './timer-presets';
+import { isCustomRhythm, pomodoroWorkStep, usesDuration } from './timer-presets';
 import { WeatherLocationPicker } from './WeatherLocationPicker';
 import { WorldClockSettings } from './WorldClockSettings';
 
@@ -193,8 +193,7 @@ const timerRows = {
 };
 
 function TimerSection({ s, set, filter }: SettingsSectionProps) {
-  const isCustom =
-    s.timerMode === 'pomodoro' && !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+  const isCustom = isCustomRhythm(s);
   const usesWork = usesDuration(s.timerMode, 'pomodoroWorkDuration');
   const usesBreaks = usesDuration(s.timerMode, 'pomodoroBreakDuration');
   const [expanded, setExpanded] = useState(isCustom);

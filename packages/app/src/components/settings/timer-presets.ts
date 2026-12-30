@@ -26,6 +26,10 @@ export function matchesPreset(s: Settings, p: TimerPreset): boolean {
   );
 }
 
+export function isCustomRhythm(s: Settings): boolean {
+  return s.timerMode === 'pomodoro' && !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+}
+
 /** The Settings patch that applies a preset's rhythm. Kept beside matchesPreset
  * so the read (match) and write (apply) mappings can't drift apart. */
 export function applyPreset(p: TimerPreset): Partial<Settings> {

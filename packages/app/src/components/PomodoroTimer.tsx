@@ -126,7 +126,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     consecutiveWorkSessions,
     longBreakInterval,
     selectedGoalId,
-    timerMode,
   } = usePomodoroStore(
     useShallow((state) => ({
       status: state.status,
@@ -135,7 +134,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
       consecutiveWorkSessions: state.consecutiveWorkSessions,
       longBreakInterval: state.longBreakInterval,
       selectedGoalId: state.selectedGoalId,
-      timerMode: state.timerMode,
     }))
   );
 
@@ -277,7 +275,6 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     totalTime > 0 && !clock.countsUp ? ((totalTime - clock.seconds) / totalTime) * 100 : 0;
 
   const isWork = sessionType === 'work';
-  const inPomodoro = timerMode === 'pomodoro' && !clock.countsUp;
 
   // Get session-specific styles
   const { color, bgColor, progressColor, label, icon: SessionIcon } = getSessionStyles(sessionType);
@@ -470,11 +467,11 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
           </div>
         </div>
 
-        {isWork && (sessionsUntilLongBreak > 0 || !inPomodoro) && (
+        {isWork && (sessionsUntilLongBreak > 0 || !clock.inPomodoro) && (
           <div
             className={cn(
               'mb-density-md flex items-center justify-center gap-2',
-              !inPomodoro && 'invisible'
+              !clock.inPomodoro && 'invisible'
             )}
           >
             <div className="flex gap-1">
@@ -553,7 +550,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             </button>
           )}
 
-          {(inPomodoro || !isWork) && (
+          {(clock.inPomodoro || !isWork) && (
             <button
               type="button"
               onClick={skip}

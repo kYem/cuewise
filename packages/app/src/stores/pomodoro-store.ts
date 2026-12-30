@@ -27,6 +27,7 @@ import { useCelebrationStore } from './celebration-store';
 import { useFocusModeStore } from './focus-mode-store';
 import {
   countsUp,
+  inPomodoro,
   STOPWATCH_LIMIT_SECONDS,
   secondsLeft,
   stoppedAtLimit,
@@ -72,14 +73,20 @@ async function notifySessionEnd(body: string): Promise<void> {
   }
 }
 
-/** Shows why a session was not saved, and returns those words for the store's error. */
-function reportFailedSave(error?: StorageError): string {
+const COMPLETED_BUT_STORAGE_FULL =
+  'Session completed but could not save to sync storage. ' +
+  'Consider disabling Chrome Sync in settings or clearing old sessions.';
+const PAUSED_AS_STORAGE_FULL =
+  'Storage is full, so the stopwatch is paused with its time kept. ' +
+  'Free up space, then finish again.';
+
+function reportFailedSave(
+  error?: StorageError,
+  storageFullMessage = COMPLETED_BUT_STORAGE_FULL
+): string {
   if (error?.type === 'per_item_quota_exceeded' || error?.type === 'quota_exceeded') {
-    const message =
-      'Session completed but could not save to sync storage. ' +
-      'Consider disabling Chrome Sync in settings or clearing old sessions.';
-    useToastStore.getState().warning(message);
-    return message;
+    useToastStore.getState().warning(storageFullMessage);
+    return storageFullMessage;
   }
   const message = 'Failed to save session. Please try again.';
   useToastStore.getState().error(message);
@@ -151,7 +158,7 @@ export interface PomodoroStore {
   error: string | null;
   consecutiveWorkSessions: number; // track work sessions for long break
   selectedGoalId: string | null; // goal to work on during session
-  lastTickTime: number | null; // when the running block started or resumed
+  lastTickTime: number | null; // when the running block started or resumed, or a stopwatch hit its limit
   revision: number; // raised by every change to the timer, so an outdated tab can't undo one
 
   // Settings
@@ -370,7 +377,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const result = await addPomodoroSession(session);
           if (!result.success) {
             logger.error('Failed to save the finished stopwatch session', result.error);
-            failure = reportFailedSave(result.error);
+            failure = reportFailedSave(result.error, PAUSED_AS_STORAGE_FULL);
           }
         } catch (error) {
           logger.error('Error saving the finished stopwatch session', error);
@@ -488,8 +495,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
         }
         const latest = { ...get(), ...fromSettings };
         const { longBreakInterval, startSound, completionSound } = latest;
-        const inPomodoro = latest.timerMode === 'pomodoro';
-        if (get().status !== 'running' || !inPomodoro) {
+        const staysInPomodoro = inPomodoro(latest);
+        if (get().status !== 'running' || !staysInPomodoro) {
           autoStartBreaks = false;
         }
 
@@ -518,7 +525,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
               currentSessionId: autoStartBreaks ? generateId() : null,
               sessionMode: latest.timerMode,
               consecutiveWorkSessions:
-                sessionType === 'longBreak' || !inPomodoro ? 0 : workSessions,
+                sessionType === 'longBreak' || !staysInPomodoro ? 0 : workSessions,
               ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
               lastTickTime: autoStartBreaks ? Date.now() : null,
             })
@@ -640,8 +647,20 @@ async function reloadSessions(): Promise<void> {
   }
 }
 
+/** Not a revision: every tab follows on its own, and must not undo a pause made in another. */
+function followTimerMode(timerMode: TimerMode): void {
+  const timer = usePomodoroStore.getState();
+  if (timer.timerMode === timerMode) {
+    return;
+  }
+  usePomodoroStore.setState({
+    timerMode,
+    ...(timer.status === 'idle' ? fullBlock(timer.sessionType, { ...timer, timerMode }) : {}),
+  });
+}
+
 /**
- * React hook to sync Pomodoro state across tabs.
+ * React hook to sync Pomodoro state across tabs, and the timer mode with a change made in settings.
  *
  * Rehydrates on a storage change reported through the KeyValueStore port, which `chromeLocalStorage`
  * only reaches on the extension backend — see the note there.
@@ -649,6 +668,17 @@ async function reloadSessions(): Promise<void> {
  * Mounted once, in App, alongside usePomodoroLeader, so every page shows a pause made in another tab.
  */
 export function usePomodoroStorageSync() {
+  const timerLoaded = usePomodoroStore((state) => !state.isLoading);
+  const timerMode = useSettingsStore((state) =>
+    state.isLoading ? null : state.settings.timerMode
+  );
+
+  useEffect(() => {
+    if (timerLoaded && timerMode !== null) {
+      followTimerMode(timerMode);
+    }
+  }, [timerLoaded, timerMode]);
+
   useEffect(() => {
     const store = observableStorage();
     if (store === null) {

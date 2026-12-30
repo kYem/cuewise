@@ -38,6 +38,13 @@ describe('planSettingsSideEffects', () => {
     });
   });
 
+  it('reloads the timer when its mode changes', () => {
+    expect(planSettingsSideEffects({ timerMode: 'stopwatch' }, false, false)).toEqual({
+      reload: false,
+      reloadPomodoro: true,
+    });
+  });
+
   it('reloads pomodoro settings when a sound field changes', () => {
     expect(planSettingsSideEffects({ pomodoroStartSound: 'bell' }, false, false)).toEqual({
       reload: false,

@@ -31,6 +31,8 @@ interface MockOptions {
   status?: 'idle' | 'running' | 'paused';
   selectedGoalId?: string | null;
   timerMode?: TimerMode;
+  /** The mode the running session started in, when it is not `timerMode`. */
+  sessionMode?: TimerMode;
   timeRemaining?: number;
   totalTime?: number;
   todayTasks?: Goal[];
@@ -61,7 +63,7 @@ function mockStores(options: MockOptions = {}) {
     longBreakInterval: 4,
     selectedGoalId: options.selectedGoalId ?? null,
     timerMode: options.timerMode ?? 'pomodoro',
-    sessionMode: options.timerMode ?? 'pomodoro',
+    sessionMode: options.sessionMode ?? options.timerMode ?? 'pomodoro',
     initialize: vi.fn(),
     start: vi.fn(),
     pause: vi.fn(),
@@ -476,6 +478,29 @@ describe('PomodoroTimer - stopwatch', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Finish and save' }));
 
     expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  describe('still running after the mode went back to Pomodoro', () => {
+    beforeEach(() => {
+      mockStores({
+        ...stopwatch,
+        timerMode: 'pomodoro',
+        sessionMode: 'stopwatch',
+        status: 'running',
+      });
+    });
+
+    it('offers no skip', () => {
+      render(<PomodoroTimer />);
+
+      expect(screen.queryByTitle('Skip to break')).not.toBeInTheDocument();
+    });
+
+    it('hides the long-break progress', () => {
+      render(<PomodoroTimer />);
+
+      expect(screen.getByText('4 until long break').parentElement).toHaveClass('invisible');
+    });
   });
 
   it('cannot resume once stopped at its limit', () => {

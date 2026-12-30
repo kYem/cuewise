@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BREAK_SECONDS,
   chooseMode,
+  holdSessionSaves,
   LIMIT_SECONDS,
   openNotifyingTab,
+  refuseSessionSaves,
   savedStopwatch,
   WORK_SECONDS,
 } from './__fixtures__/pomodoro-modes.fixtures';
@@ -133,17 +135,6 @@ describe('focus timer modes', () => {
       vi.setSystemTime(STARTED_AT + seconds * 1000);
     }
 
-    function refuseSessionSaves() {
-      const set = vi.mocked(chrome.storage.local.set);
-      const save = set.getMockImplementation() as (items: object) => Promise<void>;
-      set.mockImplementation(async (items) => {
-        if ('pomodoroSessions' in items) {
-          throw new Error('disk full');
-        }
-        return save(items);
-      });
-    }
-
     async function reachLimit() {
       const tab = await openNotifyingTab(notifier);
       afterSeconds(LIMIT_SECONDS + 600);
@@ -166,6 +157,32 @@ describe('focus timer modes', () => {
           completedAt: new Date(STARTED_AT + 642_000).toISOString(),
         },
       ]);
+    });
+
+    it('lists the saved session', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(tab.getState().sessions).toMatchObject([{ id: 'session-1', duration: 10 }]);
+    });
+
+    it('saves the goal it was for', async () => {
+      const tab = await openPomodoroTab();
+      tab.getState().setSelectedGoal('goal-1');
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toMatchObject([{ goalId: 'goal-1' }]);
+    });
+
+    it('clears the selected goal once saved', async () => {
+      const tab = await openPomodoroTab();
+      tab.getState().setSelectedGoal('goal-1');
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(tab.getState().selectedGoalId).toBeNull();
     });
 
     it('returns to an idle stopwatch at zero', async () => {
@@ -205,13 +222,31 @@ describe('focus timer modes', () => {
       ]);
     });
 
-    it('saves once when two tabs finish it', async () => {
+    it('leaves a session running that another tab started during the save', async () => {
       const tab = await openPomodoroTab();
       const other = await openPomodoroTab();
       afterSeconds(600);
-      await Promise.all([tab.getState().finish(), other.getState().finish()]);
+      const { reached, release } = holdSessionSaves();
+      const finishing = tab.getState().finish();
+      await reached;
+      other.getState().reset();
+      other.getState().start();
+      release();
+      await finishing;
 
-      expect(await getPomodoroSessions()).toHaveLength(1);
+      await other.persist.rehydrate();
+      expect(other.getState()).toMatchObject({
+        status: 'running',
+        currentSessionId: expect.not.stringMatching('session-1'),
+      });
+    });
+
+    it('saves one minute at exactly 60 seconds', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(60);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toMatchObject([{ duration: 1 }]);
     });
 
     it('saves nothing under a minute', async () => {
@@ -220,6 +255,13 @@ describe('focus timer modes', () => {
       await tab.getState().finish();
 
       expect(await getPomodoroSessions()).toHaveLength(0);
+    });
+
+    it('goes back to idle when finished under a minute', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(59);
+      await tab.getState().finish();
+
       expect(tab.getState().status).toBe('idle');
     });
 
@@ -237,6 +279,22 @@ describe('focus timer modes', () => {
       });
     });
 
+    it('says it is paused when storage is full', async () => {
+      const tab = await openPomodoroTab();
+      const { useToastStore } = await import('./toast-store');
+      afterSeconds(600);
+      refuseSessionSaves('quota exceeded');
+      await tab.getState().finish();
+
+      expect(useToastStore.getState().toasts).toMatchObject([
+        {
+          type: 'warning',
+          message:
+            'Storage is full, so the stopwatch is paused with its time kept. Free up space, then finish again.',
+        },
+      ]);
+    });
+
     it('pauses at the limit, remembering when it got there', async () => {
       const tab = await reachLimit();
 
@@ -247,10 +305,15 @@ describe('focus timer modes', () => {
       });
     });
 
-    it('neither saves nor celebrates at the limit', async () => {
+    it('saves nothing at the limit', async () => {
       await reachLimit();
 
       expect(await getPomodoroSessions()).toHaveLength(0);
+    });
+
+    it('does not celebrate at the limit', async () => {
+      await reachLimit();
+
       expect(celebrate).not.toHaveBeenCalled();
     });
 
@@ -316,6 +379,16 @@ describe('focus timer modes', () => {
     await tab.getState().reloadSettings();
 
     expect(countsUp(tab.getState())).toBe(false);
+  });
+
+  it('resumes a Pomodoro session paused at zero', async () => {
+    await persistTimer(
+      savedTimer({ status: 'paused', currentSessionId: 'session-1', timeRemaining: 0 })
+    );
+    const tab = await openPomodoroTab();
+    tab.getState().resume();
+
+    expect(tab.getState().status).toBe('running');
   });
 
   it('starts in the saved mode before settings have loaded', async () => {

@@ -26,6 +26,12 @@ export function countsUp(
   return (timer.status === 'idle' ? timer.timerMode : timer.sessionMode) === 'stopwatch';
 }
 
+export function inPomodoro(
+  timer: Pick<PomodoroStore, 'status' | 'timerMode' | 'sessionMode'>
+): boolean {
+  return timer.timerMode === 'pomodoro' && !countsUp(timer);
+}
+
 export function stoppedAtLimit(
   timer: Pick<PomodoroStore, 'status' | 'timeRemaining' | 'sessionMode'>
 ): boolean {

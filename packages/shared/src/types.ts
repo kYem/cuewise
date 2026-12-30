@@ -487,7 +487,7 @@ export interface Settings {
   pomodoroLongBreakDuration: number; // minutes (default 15)
   pomodoroLongBreakInterval: number; // number of work sessions before long break (default 4)
   pomodoroAutoStartBreaks: boolean; // auto-cycle between work and breaks continuously (default true)
-  timerMode: TimerMode; // 'pomodoro' | 'timer' | 'stopwatch' (default 'pomodoro')
+  timerMode: TimerMode;
   pomodoroAmbientSound: string; // ambient sound type (default 'none')
   pomodoroAmbientVolume: number; // volume 0-100 (default 50)
   pomodoroStartSound: string;

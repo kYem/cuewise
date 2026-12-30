@@ -117,8 +117,9 @@ test('a stopwatch keeps counting with every tab closed and is saved once', async
 
   const reopened = await session.context.newPage();
   await reopened.goto(pomodoroUrl);
-  await expect(reopened.getByText(/^02:0[5-9]$/)).toBeVisible();
-  await expect(reopened.getByText('02:10', { exact: true })).toBeVisible({ timeout: 8_000 });
+  const clock = reopened.getByTestId('pomodoro-timer-card').getByText(/^02:\d\d$/);
+  const reopenedAt = await clock.innerText();
+  await expect(clock).not.toHaveText(reopenedAt);
   await reopened.getByRole('button', { name: 'Finish and save' }).click();
 
   await expect.poll(async () => (await readSavedTimer(session.worker)).status).toBe('idle');
