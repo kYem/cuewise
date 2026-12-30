@@ -4,6 +4,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubMatchMedia } from '../components/__fixtures__/media-query.fixtures';
 import {
+  holdSessionSaves,
   LIMIT_SECONDS,
   receiveSyncedMode,
   WORK_SECONDS,
@@ -65,6 +66,21 @@ describe('a timer mode that arrives by sync', () => {
       status: 'running',
       timeRemaining: WORK_SECONDS,
     });
+  });
+
+  it('applies to the block after a session that is still being saved', async () => {
+    const page = await openPage(
+      savedTimer({ currentSessionId: 'session-1', timeRemaining: 5, totalTime: WORK_SECONDS })
+    );
+    const saves = holdSessionSaves();
+    vi.setSystemTime(STARTED_AT + 5_000);
+    const completing = page.getState().completeSession();
+    await saves.reached;
+    await act(() => receiveSyncedMode('stopwatch'));
+    saves.release();
+    await completing;
+
+    expect(page.getState()).toMatchObject({ timerMode: 'stopwatch', status: 'idle' });
   });
 
   it('does not undo a pause made in another tab', async () => {

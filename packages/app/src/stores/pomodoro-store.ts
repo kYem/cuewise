@@ -452,6 +452,14 @@ export const usePomodoroStore = create<PomodoroStore>()(
         let saved: boolean;
         let fromSettings: Partial<PomodoroStore> = {};
         try {
+          const saveResult = await addPomodoroSession(completedSession);
+          saved = saveResult.success;
+
+          if (!saveResult.success) {
+            logger.error('Failed to save the completed pomodoro session', saveResult.error);
+            set({ error: reportFailedSave(saveResult.error) });
+          }
+
           // Defaults to on, so a value it cannot read must leave the user to press start rather
           // than run a block they may have turned off.
           const read = await readSettings();
@@ -461,14 +469,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
           } else {
             logger.error('Could not read pomodoroAutoStartBreaks; leaving the next block stopped');
             autoStartBreaks = false;
-          }
-
-          const saveResult = await addPomodoroSession(completedSession);
-          saved = saveResult.success;
-
-          if (!saveResult.success) {
-            logger.error('Failed to save the completed pomodoro session', saveResult.error);
-            set({ error: reportFailedSave(saveResult.error) });
           }
         } catch (error) {
           logger.error('Error completing pomodoro session', error);

@@ -257,6 +257,28 @@ describe('focus timer modes', () => {
       expect(await getPomodoroSessions()).toHaveLength(0);
     });
 
+    it('says why nothing was saved', async () => {
+      const tab = await openPomodoroTab();
+      const { useToastStore } = await import('./toast-store');
+      afterSeconds(59);
+      await tab.getState().finish();
+
+      expect(useToastStore.getState().toasts).toMatchObject([
+        { type: 'info', message: 'Under a minute, so nothing was saved.' },
+      ]);
+    });
+
+    it('saves nothing when another tab already reset it', async () => {
+      const tab = await openPomodoroTab();
+      const other = await openPomodoroTab();
+      afterSeconds(600);
+      other.getState().reset();
+      await vi.advanceTimersByTimeAsync(0);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toHaveLength(0);
+    });
+
     it('goes back to idle when finished under a minute', async () => {
       const tab = await openPomodoroTab();
       afterSeconds(59);
