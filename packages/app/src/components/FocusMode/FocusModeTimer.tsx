@@ -8,7 +8,7 @@ import { usePomodoroStore } from '../../stores/pomodoro-store';
  */
 export function FocusModeTimer() {
   const { sessionType, status } = usePomodoroStore();
-  const { label: clockLabel } = useTimerClock();
+  const clock = useTimerClock();
 
   const isWork = sessionType === 'work';
   const isBreak = sessionType === 'break';
@@ -26,9 +26,9 @@ export function FocusModeTimer() {
         className="text-6xl md:text-7xl font-bold font-mono tracking-tight drop-shadow-2xl"
         role="timer"
         aria-live="polite"
-        aria-label={`Time remaining: ${clockLabel}`}
+        aria-label={`${clock.countsUp ? 'Time elapsed' : 'Time remaining'}: ${clock.label}`}
       >
-        {clockLabel}
+        {clock.label}
       </div>
 
       <div

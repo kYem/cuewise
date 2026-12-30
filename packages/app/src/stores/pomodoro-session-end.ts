@@ -8,9 +8,31 @@ export type SavedTimer = Partial<
   Countdown &
     Pick<
       PomodoroStore,
-      'sessionType' | 'currentSessionId' | 'totalTime' | 'timerMode' | 'consecutiveWorkSessions'
+      | 'sessionType'
+      | 'currentSessionId'
+      | 'totalTime'
+      | 'timerMode'
+      | 'sessionMode'
+      | 'consecutiveWorkSessions'
     >
 >;
+
+export const STOPWATCH_LIMIT_SECONDS = 4 * 60 * 60;
+
+/** A stopwatch is saved as a countdown to its limit; its clock shows the time used, not left. */
+export function countsUp(
+  timer: Pick<PomodoroStore, 'status' | 'timerMode' | 'sessionMode'>
+): boolean {
+  return (timer.status === 'idle' ? timer.timerMode : timer.sessionMode) === 'stopwatch';
+}
+
+export function stoppedAtLimit(
+  timer: Pick<PomodoroStore, 'status' | 'timeRemaining' | 'sessionMode'>
+): boolean {
+  return (
+    timer.sessionMode === 'stopwatch' && timer.status === 'paused' && timer.timeRemaining === 0
+  );
+}
 
 /** When the running block ends, or null when nothing is counting down. */
 export function timerEndsAt(timer: Partial<Countdown>): number | null {

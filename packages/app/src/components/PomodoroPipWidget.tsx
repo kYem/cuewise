@@ -30,8 +30,9 @@ export const PomodoroPipWidget: React.FC<{ pipWindow?: Window }> = ({ pipWindow 
         <button
           type="button"
           onClick={running ? pause : resume}
+          disabled={clock.stoppedAtLimit}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors',
+            'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40',
             running
               ? 'bg-yellow-500 text-white hover:bg-yellow-600'
               : 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover'

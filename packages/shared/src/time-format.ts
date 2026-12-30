@@ -89,6 +89,13 @@ export function formatTimeRemaining(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+/** Counted-up time: mm:ss, then h:mm:ss from an hour on. */
+export function formatElapsedTime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const withinHour = formatTimeRemaining(seconds % 3600);
+  return hours > 0 ? `${hours}:${withinHour}` : withinHour;
+}
+
 /**
  * Convert minutes to seconds
  */

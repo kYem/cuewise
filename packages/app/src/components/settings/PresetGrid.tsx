@@ -6,6 +6,7 @@ import { applyPreset, matchesPreset, TIMER_PRESETS } from './timer-presets';
 
 const MODE_CARDS: readonly { mode: TimerMode; name: string; detail: string }[] = [
   { mode: 'timer', name: 'Plain timer', detail: 'Runs once' },
+  { mode: 'stopwatch', name: 'Stopwatch', detail: 'Counts up' },
 ];
 
 /** Human-readable "work · short · long" summary for a rhythm. */

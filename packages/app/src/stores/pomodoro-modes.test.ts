@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BREAK_SECONDS,
   chooseMode,
+  LIMIT_SECONDS,
   openNotifyingTab,
+  savedStopwatch,
   WORK_SECONDS,
 } from './__fixtures__/pomodoro-modes.fixtures';
 import { openPomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
 import { persistTimer, STARTED_AT, savedTimer } from './__fixtures__/pomodoro-timer.fixtures';
+import { countsUp } from './pomodoro-session-end';
 
 const { celebrate } = vi.hoisted(() => ({ celebrate: vi.fn() }));
 
@@ -116,5 +119,223 @@ describe('focus timer modes', () => {
 
       expect(tab.getState()).toMatchObject({ sessionType: 'work', timeRemaining: WORK_SECONDS });
     });
+  });
+
+  describe('a stopwatch', () => {
+    const LIMIT_AT = STARTED_AT + LIMIT_SECONDS * 1000;
+
+    beforeEach(async () => {
+      await chooseMode('stopwatch');
+      await persistTimer(savedStopwatch());
+    });
+
+    function afterSeconds(seconds: number) {
+      vi.setSystemTime(STARTED_AT + seconds * 1000);
+    }
+
+    function refuseSessionSaves() {
+      const set = vi.mocked(chrome.storage.local.set);
+      const save = set.getMockImplementation() as (items: object) => Promise<void>;
+      set.mockImplementation(async (items) => {
+        if ('pomodoroSessions' in items) {
+          throw new Error('disk full');
+        }
+        return save(items);
+      });
+    }
+
+    async function reachLimit() {
+      const tab = await openNotifyingTab(notifier);
+      afterSeconds(LIMIT_SECONDS + 600);
+      await tab.getState().completeSession();
+      return tab;
+    }
+
+    it('saves the time used, in whole minutes', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600 + 42);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toEqual([
+        {
+          id: 'session-1',
+          type: 'work',
+          interrupted: false,
+          duration: 10,
+          startedAt: new Date(STARTED_AT).toISOString(),
+          completedAt: new Date(STARTED_AT + 642_000).toISOString(),
+        },
+      ]);
+    });
+
+    it('returns to an idle stopwatch at zero', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(tab.getState()).toMatchObject({
+        status: 'idle',
+        currentSessionId: null,
+        timeRemaining: LIMIT_SECONDS,
+        totalTime: LIMIT_SECONDS,
+      });
+    });
+
+    it('celebrates a saved finish', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(celebrate).toHaveBeenCalledTimes(1);
+    });
+
+    it('dates a finish while paused now, less the time used', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      tab.getState().pause();
+      afterSeconds(3600);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toMatchObject([
+        {
+          duration: 10,
+          startedAt: new Date(STARTED_AT + 3_000_000).toISOString(),
+          completedAt: new Date(STARTED_AT + 3_600_000).toISOString(),
+        },
+      ]);
+    });
+
+    it('saves once when two tabs finish it', async () => {
+      const tab = await openPomodoroTab();
+      const other = await openPomodoroTab();
+      afterSeconds(600);
+      await Promise.all([tab.getState().finish(), other.getState().finish()]);
+
+      expect(await getPomodoroSessions()).toHaveLength(1);
+    });
+
+    it('saves nothing under a minute', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(59);
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toHaveLength(0);
+      expect(tab.getState().status).toBe('idle');
+    });
+
+    it('keeps the time used, paused, when the save fails', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      refuseSessionSaves();
+      await tab.getState().finish();
+
+      expect(tab.getState()).toMatchObject({
+        status: 'paused',
+        currentSessionId: 'session-1',
+        timeRemaining: LIMIT_SECONDS - 600,
+        error: 'Failed to save session. Please try again.',
+      });
+    });
+
+    it('pauses at the limit, remembering when it got there', async () => {
+      const tab = await reachLimit();
+
+      expect(tab.getState()).toMatchObject({
+        status: 'paused',
+        timeRemaining: 0,
+        lastTickTime: LIMIT_AT,
+      });
+    });
+
+    it('neither saves nor celebrates at the limit', async () => {
+      await reachLimit();
+
+      expect(await getPomodoroSessions()).toHaveLength(0);
+      expect(celebrate).not.toHaveBeenCalled();
+    });
+
+    it('says so when it stops at the limit', async () => {
+      await reachLimit();
+
+      expect(notifier.notify).toHaveBeenCalledWith(
+        expect.objectContaining({ body: 'Stopwatch stopped at 4 hours' })
+      );
+    });
+
+    it('does not resume from the limit', async () => {
+      const tab = await reachLimit();
+      tab.getState().resume();
+
+      expect(tab.getState().status).toBe('paused');
+    });
+
+    it('dates a finish at the limit to when it got there', async () => {
+      const tab = await reachLimit();
+      await tab.getState().finish();
+
+      expect(await getPomodoroSessions()).toMatchObject([
+        {
+          duration: 240,
+          startedAt: new Date(STARTED_AT).toISOString(),
+          completedAt: new Date(LIMIT_AT).toISOString(),
+        },
+      ]);
+    });
+
+    it('dates it the same when paused by hand once past the limit', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(LIMIT_SECONDS + 1);
+      tab.getState().pause();
+
+      expect(tab.getState().lastTickTime).toBe(LIMIT_AT);
+    });
+
+    it('keeps counting up when the mode changes while it runs', async () => {
+      const tab = await openPomodoroTab();
+      await chooseMode('pomodoro');
+      await tab.getState().reloadSettings();
+
+      expect(countsUp(tab.getState())).toBe(true);
+    });
+
+    it('goes back to an idle Pomodoro session when the mode changed while it ran', async () => {
+      const tab = await openPomodoroTab();
+      await chooseMode('pomodoro');
+      await tab.getState().reloadSettings();
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(tab.getState()).toMatchObject({ status: 'idle', timeRemaining: WORK_SECONDS });
+    });
+  });
+
+  it('keeps a Pomodoro session counting down when the mode changes to stopwatch', async () => {
+    await persistTimer(savedTimer({ currentSessionId: 'session-1', totalTime: WORK_SECONDS }));
+    const tab = await openPomodoroTab();
+    await chooseMode('stopwatch');
+    await tab.getState().reloadSettings();
+
+    expect(countsUp(tab.getState())).toBe(false);
+  });
+
+  it('starts in the saved mode before settings have loaded', async () => {
+    await persistTimer(savedStopwatch({ status: 'idle', currentSessionId: null }));
+    const tab = await openPomodoroTab();
+    tab.getState().start();
+
+    expect(tab.getState()).toMatchObject({
+      status: 'running',
+      sessionMode: 'stopwatch',
+      timeRemaining: LIMIT_SECONDS,
+    });
+  });
+
+  it('finishes a session saved before modes existed as Pomodoro', async () => {
+    await persistTimer(savedTimer({ currentSessionId: 'session-1', totalTime: WORK_SECONDS }));
+    const tab = await openPomodoroTab();
+    vi.setSystemTime(STARTED_AT + WORK_SECONDS * 1000);
+    await tab.getState().completeSession();
+
+    expect(tab.getState()).toMatchObject({ status: 'running', sessionType: 'break' });
   });
 });

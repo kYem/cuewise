@@ -140,6 +140,29 @@ describe('PomodoroMiniSettings', () => {
     });
   });
 
+  describe('in stopwatch mode', () => {
+    const stopwatch = { ...settings, timerMode: 'stopwatch' } as const;
+
+    it('shows only its name at a glance', () => {
+      render(<PomodoroMiniSettings settings={stopwatch} onApply={vi.fn()} />);
+
+      expect(screen.getByTestId('pomodoro-rhythm-row')).toHaveTextContent(/^Stopwatch$/);
+    });
+
+    it('keeps every length in place but inert', () => {
+      render(<PomodoroMiniSettings settings={stopwatch} onApply={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Stopwatch' }));
+      const steppers = screen.getAllByRole('button', { name: /^Increase/, hidden: true });
+
+      expect(steppers.map((stepper) => stepper.closest('[inert]') !== null)).toEqual([
+        true,
+        true,
+        true,
+        true,
+      ]);
+    });
+  });
+
   it('disables a stepper at its bound', () => {
     render(
       <PomodoroMiniSettings

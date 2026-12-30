@@ -46,6 +46,7 @@ const DURATIONS_USED: Record<TimerMode, readonly NumericPomodoroKey[]> = {
     'pomodoroLongBreakInterval',
   ],
   timer: ['pomodoroWorkDuration'],
+  stopwatch: [],
 };
 
 export function usesDuration(mode: TimerMode, setting: NumericPomodoroKey): boolean {

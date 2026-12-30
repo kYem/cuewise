@@ -58,8 +58,9 @@ export const ActivePomodoroWidget: React.FC = () => {
         type="button"
         onClick={handleTogglePause}
         onKeyDown={(e) => e.stopPropagation()} // don't let Enter/Space also navigate
+        disabled={clock.stoppedAtLimit}
         className={cn(
-          'p-1 rounded-full transition-all hover:scale-110',
+          'p-1 rounded-full transition-all hover:scale-110 disabled:pointer-events-none disabled:opacity-40',
           status === 'running'
             ? 'bg-orange-500 text-white hover:bg-orange-600'
             : 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover'

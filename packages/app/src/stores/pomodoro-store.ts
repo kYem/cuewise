@@ -8,6 +8,7 @@ import {
   type PomodoroSession,
   type Settings,
   STORAGE_KEYS,
+  type StorageError,
   type TimerMode,
 } from '@cuewise/shared';
 import {
@@ -24,7 +25,13 @@ import { strictChromeLocalStorage } from '../adapters/zustand-chrome-adapter';
 import { playCompletionSound, playStartSound } from '../utils/sounds';
 import { useCelebrationStore } from './celebration-store';
 import { useFocusModeStore } from './focus-mode-store';
-import { secondsLeft } from './pomodoro-session-end';
+import {
+  countsUp,
+  STOPWATCH_LIMIT_SECONDS,
+  secondsLeft,
+  stoppedAtLimit,
+  timerEndsAt,
+} from './pomodoro-session-end';
 import { useSettingsStore } from './settings-store';
 import { observableStorage, safeSubscribe, sameEntities } from './storage-changes';
 import { useToastStore } from './toast-store';
@@ -48,6 +55,37 @@ async function sessionNotificationsEnabled(): Promise<boolean> {
   }
 }
 
+async function notifySessionEnd(body: string): Promise<void> {
+  if (!(await sessionNotificationsEnabled())) {
+    return;
+  }
+  // Fire-and-forget: a notification failure — async rejection OR a
+  // synchronous getNotifier() throw — must not fail the already-saved session.
+  try {
+    getNotifier()
+      .notify({ id: 'pomodoro-complete', title: 'Pomodoro Timer', body })
+      .catch((error) => {
+        logger.error('Failed to show pomodoro completion notification', error);
+      });
+  } catch (error) {
+    logger.error('Failed to show pomodoro completion notification', error);
+  }
+}
+
+/** Shows why a session was not saved, and returns those words for the store's error. */
+function reportFailedSave(error?: StorageError): string {
+  if (error?.type === 'per_item_quota_exceeded' || error?.type === 'quota_exceeded') {
+    const message =
+      'Session completed but could not save to sync storage. ' +
+      'Consider disabling Chrome Sync in settings or clearing old sessions.';
+    useToastStore.getState().warning(message);
+    return message;
+  }
+  const message = 'Failed to save session. Please try again.';
+  useToastStore.getState().error(message);
+  return message;
+}
+
 type TimerStatus = 'idle' | 'running' | 'paused';
 type SessionType = 'work' | 'break' | 'longBreak';
 
@@ -64,8 +102,26 @@ function fullBlock(requested: SessionType, settings: BlockSettings) {
     break: settings.breakDuration,
     longBreak: settings.longBreakDuration,
   };
-  const seconds = minutesToSeconds(minutes[sessionType]);
+  const seconds =
+    settings.timerMode === 'stopwatch'
+      ? STOPWATCH_LIMIT_SECONDS
+      : minutesToSeconds(minutes[sessionType]);
   return { sessionType, timeRemaining: seconds, totalTime: seconds };
+}
+
+function limitReachedAt(timer: PomodoroStore): number {
+  return timerEndsAt(timer) ?? timer.lastTickTime ?? Date.now();
+}
+
+/** A stopwatch paused at its limit keeps the time it got there, to date the session by. */
+function pausedNow(timer: PomodoroStore) {
+  const timeRemaining = secondsLeft(timer, Date.now());
+  const atLimit = countsUp(timer) && timeRemaining === 0;
+  return {
+    status: 'paused' as const,
+    timeRemaining,
+    ...(atLimit ? { lastTickTime: limitReachedAt(timer) } : {}),
+  };
 }
 
 function timerSettings(settings: Settings) {
@@ -86,6 +142,7 @@ export interface PomodoroStore {
   // State
   status: TimerStatus;
   sessionType: SessionType;
+  sessionMode: TimerMode; // the mode the current session started in
   timeRemaining: number; // in seconds, as of lastTickTime while running; read it with secondsLeft
   totalTime: number; // in seconds
   sessions: PomodoroSession[];
@@ -117,6 +174,7 @@ export interface PomodoroStore {
   resume: () => void;
   reset: () => void;
   skip: () => void;
+  finish: () => Promise<void>;
   completeSession: (options?: { isRecovery?: boolean }) => Promise<void>;
   switchToBreak: () => void;
   switchToLongBreak: () => void;
@@ -141,6 +199,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       // Initial state
       status: 'idle',
       sessionType: 'work',
+      sessionMode: 'pomodoro',
       timeRemaining: 0,
       totalTime: 0,
       sessions: [],
@@ -223,6 +282,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           revised({
             status: 'running',
             currentSessionId,
+            sessionMode: get().timerMode,
             ...fullBlock(sessionType, get()),
             lastTickTime: Date.now(),
           })
@@ -236,10 +296,13 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       pause: () => {
-        set(revised({ status: 'paused', timeRemaining: secondsLeft(get(), Date.now()) }));
+        set(revised(pausedNow(get())));
       },
 
       resume: () => {
+        if (stoppedAtLimit(get())) {
+          return;
+        }
         set(
           revised({
             status: 'running',
@@ -275,6 +338,72 @@ export const usePomodoroStore = create<PomodoroStore>()(
         }
       },
 
+      finish: async () => {
+        await catchUpWithOtherTabs();
+        const timer = get();
+        const { currentSessionId, selectedGoalId } = timer;
+        if (!currentSessionId || !countsUp(timer)) {
+          return;
+        }
+
+        const left = secondsLeft(timer, Date.now());
+        const elapsed = timer.totalTime - left;
+        if (elapsed < 60) {
+          get().reset();
+          useToastStore.getState().info('Under a minute, so nothing was saved.');
+          return;
+        }
+
+        const completedAt = left === 0 ? limitReachedAt(timer) : Date.now();
+        const session: PomodoroSession = {
+          id: currentSessionId,
+          startedAt: new Date(completedAt - elapsed * 1000).toISOString(),
+          completedAt: new Date(completedAt).toISOString(),
+          interrupted: false,
+          duration: Math.floor(elapsed / 60),
+          type: 'work',
+          ...(selectedGoalId ? { goalId: selectedGoalId } : {}),
+        };
+
+        let failure: string | null = null;
+        try {
+          const result = await addPomodoroSession(session);
+          if (!result.success) {
+            logger.error('Failed to save the finished stopwatch session', result.error);
+            failure = reportFailedSave(result.error);
+          }
+        } catch (error) {
+          logger.error('Error saving the finished stopwatch session', error);
+          failure = reportFailedSave();
+        }
+
+        await catchUpWithOtherTabs();
+        if (failure === null) {
+          const others = get().sessions.filter(({ id }) => id !== session.id);
+          set({ sessions: [...others, session] });
+        }
+        if (get().currentSessionId !== currentSessionId) {
+          return;
+        }
+        if (failure !== null) {
+          set(revised({ ...pausedNow(get()), error: failure }));
+          return;
+        }
+
+        set(
+          revised({
+            status: 'idle',
+            currentSessionId: null,
+            selectedGoalId: null,
+            consecutiveWorkSessions: 0,
+            ...fullBlock('work', get()),
+            lastTickTime: null,
+          })
+        );
+        useCelebrationStore.getState().celebrate('pomodoro');
+        playCompletionSound(get().completionSound as NotificationSoundType);
+      },
+
       completeSession: async (options) => {
         const isRecovery = options?.isRecovery === true;
         await catchUpWithOtherTabs();
@@ -288,6 +417,14 @@ export const usePomodoroStore = create<PomodoroStore>()(
         } = get();
 
         if (!currentSessionId || status !== 'running' || secondsLeft(get(), Date.now()) > 0) {
+          return;
+        }
+
+        if (countsUp(get())) {
+          const saving = set(revised(pausedNow(get())));
+          await notifySessionEnd('Stopwatch stopped at 4 hours');
+          // Keeps the leader's lock until this is stored, or another tab notifies again.
+          await saving;
           return;
         }
 
@@ -324,26 +461,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
           if (!saveResult.success) {
             logger.error('Failed to save the completed pomodoro session', saveResult.error);
-            if (
-              saveResult.error.type === 'per_item_quota_exceeded' ||
-              saveResult.error.type === 'quota_exceeded'
-            ) {
-              const message =
-                'Session completed but could not save to sync storage. ' +
-                'Consider disabling Chrome Sync in settings or clearing old sessions.';
-              set({ error: message });
-              useToastStore.getState().warning(message);
-            } else {
-              const message = 'Failed to save session. Please try again.';
-              set({ error: message });
-              useToastStore.getState().error(message);
-            }
+            set({ error: reportFailedSave(saveResult.error) });
           }
         } catch (error) {
           logger.error('Error completing pomodoro session', error);
-          const errorMessage = 'Failed to save session. Please try again.';
-          useToastStore.getState().error(errorMessage);
-          set({ error: errorMessage });
+          set({ error: reportFailedSave() });
           await catchUpWithOtherTabs();
           if (get().currentSessionId === currentSessionId) {
             // Paused at zero, so resuming tries the save again.
@@ -394,6 +516,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
               ...next,
               status: autoStartBreaks ? 'running' : 'idle',
               currentSessionId: autoStartBreaks ? generateId() : null,
+              sessionMode: latest.timerMode,
               consecutiveWorkSessions:
                 sessionType === 'longBreak' || !inPomodoro ? 0 : workSessions,
               ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
@@ -420,19 +543,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           } else {
             message = 'Break complete! Ready to focus?';
           }
-          if (await sessionNotificationsEnabled()) {
-            // Fire-and-forget: a notification failure — async rejection OR a
-            // synchronous getNotifier() throw — must not fail the already-saved session.
-            try {
-              getNotifier()
-                .notify({ id: 'pomodoro-complete', title: 'Pomodoro Timer', body: message })
-                .catch((error) => {
-                  logger.error('Failed to show pomodoro completion notification', error);
-                });
-            } catch (error) {
-              logger.error('Failed to show pomodoro completion notification', error);
-            }
-          }
+          await notifySessionEnd(message);
           // Keeps the leader's lock until this is stored, or another tab finishes the session again.
           await saving;
         } catch (error) {
@@ -500,6 +611,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
         // Only persist state data, not functions or loading/error states
         status: state.status,
         sessionType: state.sessionType,
+        sessionMode: state.sessionMode,
         timeRemaining: state.timeRemaining,
         totalTime: state.totalTime,
         currentSessionId: state.currentSessionId,

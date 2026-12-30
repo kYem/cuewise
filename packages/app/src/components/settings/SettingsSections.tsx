@@ -164,9 +164,9 @@ function hourLabel(hour: number, timeFormat: TimeFormat): string {
 const timerRows = {
   timerPresets: {
     label: 'Timer presets',
-    help: 'A focus and break schedule, or no breaks',
+    help: 'Focus and breaks, one timer, or count up',
     keywords:
-      'pomodoro preset rhythm classic deep work quick sprint session recipe plain timer once',
+      'pomodoro preset rhythm classic deep work quick sprint session recipe plain timer once stopwatch count up',
   },
   workDuration: {
     label: 'Work duration',

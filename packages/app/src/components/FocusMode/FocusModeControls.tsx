@@ -1,5 +1,6 @@
 import { cn } from '@cuewise/ui';
-import { ImageIcon, Minimize2, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { ImageIcon, Minimize2, Pause, Play, RotateCcw, SkipForward, Square } from 'lucide-react';
+import { useTimerClock } from '../../hooks/useTimerClock';
 import { useFocusModeStore } from '../../stores/focus-mode-store';
 import { usePomodoroStore } from '../../stores/pomodoro-store';
 
@@ -9,10 +10,12 @@ interface FocusModeControlsProps {
 
 /**
  * Minimal controls for focus mode.
- * Includes play/pause, skip, reset, new image, and exit buttons.
+ * Includes play/pause, skip or finish, reset, new image, and exit buttons.
  */
 export function FocusModeControls({ onExit }: FocusModeControlsProps) {
-  const { status, sessionType, timerMode, start, pause, resume, reset, skip } = usePomodoroStore();
+  const { status, sessionType, timerMode, start, pause, resume, reset, skip, finish } =
+    usePomodoroStore();
+  const clock = useTimerClock();
   const { loadNextImage, isImageLoading } = useFocusModeStore();
 
   const isIdle = status === 'idle';
@@ -56,6 +59,7 @@ export function FocusModeControls({ onExit }: FocusModeControlsProps) {
     'bg-white/20 hover:bg-white/30 active:bg-white/40',
     'backdrop-blur-sm border border-white/30',
     'text-white shadow-xl',
+    'disabled:pointer-events-none disabled:opacity-40',
     'focus:outline-none focus:ring-2 focus:ring-white/50'
   );
 
@@ -75,6 +79,7 @@ export function FocusModeControls({ onExit }: FocusModeControlsProps) {
         <button
           type="button"
           onClick={handlePlayPause}
+          disabled={clock.stoppedAtLimit}
           className={primaryButtonClass}
           title={isRunning ? 'Pause' : 'Start'}
           aria-label={isRunning ? 'Pause timer' : 'Start timer'}
@@ -82,7 +87,20 @@ export function FocusModeControls({ onExit }: FocusModeControlsProps) {
           {isRunning ? <Pause className="w-7 h-7" /> : <Play className="w-7 h-7 ml-0.5" />}
         </button>
 
-        {(timerMode === 'pomodoro' || sessionType !== 'work') && (
+        {clock.countsUp && (
+          <button
+            type="button"
+            onClick={finish}
+            className={cn(buttonClass, 'disabled:opacity-40')}
+            title="Finish and save"
+            aria-label="Finish and save"
+            disabled={isIdle}
+          >
+            <Square className="w-5 h-5" />
+          </button>
+        )}
+
+        {((timerMode === 'pomodoro' && !clock.countsUp) || sessionType !== 'work') && (
           <button
             type="button"
             onClick={handleSkip}

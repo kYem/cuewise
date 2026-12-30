@@ -73,7 +73,7 @@ function formatDueIn(dueDate: Date): string {
 export function TrayStatusBridge(): null {
   const status = usePomodoroStore((state) => state.status);
   const sessionType = usePomodoroStore((state) => state.sessionType);
-  const { label: clockLabel } = useTimerClock();
+  const { label: clockLabel, stoppedAtLimit } = useTimerClock();
   const nextReminder = useReminderStore((state) =>
     state.upcomingReminders.find((reminder) => reminder.paused !== true)
   );
@@ -215,6 +215,9 @@ export function TrayStatusBridge(): null {
         }`;
         info = [label, stats];
         actions = paused ? [{ id: 'resume', label: 'Resume' }] : [{ id: 'pause', label: 'Pause' }];
+        if (stoppedAtLimit) {
+          actions = [];
+        }
       }
 
       if (postureLine) {
@@ -261,6 +264,7 @@ export function TrayStatusBridge(): null {
   }, [
     status,
     sessionType,
+    stoppedAtLimit,
     reminderKey,
     nextReminder,
     postureLine,

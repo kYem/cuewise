@@ -31,6 +31,8 @@ interface MockOptions {
   status?: 'idle' | 'running' | 'paused';
   selectedGoalId?: string | null;
   timerMode?: TimerMode;
+  timeRemaining?: number;
+  totalTime?: number;
   todayTasks?: Goal[];
   setSelectedGoal?: Mock;
   activeSource?: 'none' | 'ambient' | 'youtube';
@@ -44,13 +46,14 @@ interface MockOptions {
 
 function mockStores(options: MockOptions = {}) {
   const setSelectedGoal = options.setSelectedGoal ?? vi.fn();
+  const finish = vi.fn();
   const reloadSettings = vi.fn();
   const updateSettings = vi.fn();
   const pomodoroState = {
     status: options.status ?? 'idle',
     sessionType: options.sessionType ?? 'work',
-    timeRemaining: 1500,
-    totalTime: 1500,
+    timeRemaining: options.timeRemaining ?? 1500,
+    totalTime: options.totalTime ?? 1500,
     workDuration: 25,
     breakDuration: 5,
     longBreakDuration: 15,
@@ -58,12 +61,14 @@ function mockStores(options: MockOptions = {}) {
     longBreakInterval: 4,
     selectedGoalId: options.selectedGoalId ?? null,
     timerMode: options.timerMode ?? 'pomodoro',
+    sessionMode: options.timerMode ?? 'pomodoro',
     initialize: vi.fn(),
     start: vi.fn(),
     pause: vi.fn(),
     resume: vi.fn(),
     reset: vi.fn(),
     skip: vi.fn(),
+    finish,
     setSelectedGoal,
     reloadSettings,
   };
@@ -96,7 +101,7 @@ function mockStores(options: MockOptions = {}) {
   );
   vi.mocked(useSoundsStore).mockImplementation(createSelectorMock(soundsState));
 
-  return { setSelectedGoal, reloadSettings, updateSettings, soundsState };
+  return { setSelectedGoal, finish, reloadSettings, updateSettings, soundsState };
 }
 
 describe('PomodoroTimer - sounds', () => {
@@ -438,6 +443,47 @@ describe('PomodoroTimer - outside Pomodoro', () => {
     render(<PomodoroTimer />);
 
     expect(screen.getByTitle('Skip to work')).toBeInTheDocument();
+  });
+});
+
+describe('PomodoroTimer - stopwatch', () => {
+  const stopwatch = { timerMode: 'stopwatch', totalTime: 14_400 } as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('starts at zero', () => {
+    mockStores({ ...stopwatch, timeRemaining: 14_400 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('00:00')).toBeInTheDocument();
+  });
+
+  it('shows hours once past the first', () => {
+    mockStores({ ...stopwatch, status: 'paused', timeRemaining: 14_400 - 3_725 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('1:02:05')).toBeInTheDocument();
+  });
+
+  it.each(['running', 'paused'] as const)('can be finished while %s', async (status) => {
+    const { finish } = mockStores({ ...stopwatch, status, timeRemaining: 14_000 });
+
+    render(<PomodoroTimer />);
+    await userEvent.click(screen.getByRole('button', { name: 'Finish and save' }));
+
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot resume once stopped at its limit', () => {
+    mockStores({ ...stopwatch, status: 'paused', timeRemaining: 0 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDisabled();
   });
 });
 

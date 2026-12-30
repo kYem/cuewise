@@ -124,15 +124,18 @@ export const PomodoroMiniSettings: React.FC<PomodoroMiniSettingsProps> = ({
               </button>
             );
           })}
-          {mode === 'timer' && (
+          {mode !== 'pomodoro' && (
             <button
               type="button"
               aria-haspopup="dialog"
               aria-expanded={open && focused === 'mode'}
               onClick={() => openField('mode')}
-              className={`font-semibold underline decoration-dotted underline-offset-2 transition-colors ${chrome.hover}`}
+              className={`inline-flex items-center gap-1.5 transition-colors ${chrome.hover}`}
             >
-              No breaks
+              {mode === 'stopwatch' && <Timer className="h-3.5 w-3.5" />}
+              <span className="font-semibold underline decoration-dotted underline-offset-2">
+                {mode === 'stopwatch' ? 'Stopwatch' : 'No breaks'}
+              </span>
             </button>
           )}
         </div>
