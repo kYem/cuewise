@@ -2,8 +2,12 @@ import { getPomodoroSessions } from '@cuewise/storage';
 import { installLockManagerMock } from '@cuewise/test-utils/mocks';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openPomodoroTab, type PomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
-import { persistTimer, STARTED_AT, savedTimer } from './__fixtures__/pomodoro-timer.fixtures';
-import type { SavedTimer } from './pomodoro-session-end';
+import {
+  failNextTimerSave,
+  persistTimer,
+  STARTED_AT,
+  savedTimer,
+} from './__fixtures__/pomodoro-timer.fixtures';
 
 const SESSION_MS = 25 * 60 * 1000;
 
@@ -25,18 +29,6 @@ describe('a tab that has not heard about a change in another tab', () => {
     removeLockManager();
     vi.useRealTimers();
   });
-
-  function failNextTimerSave(matches: (timer: SavedTimer) => boolean) {
-    const set = vi.mocked(chrome.storage.local.set);
-    const save = set.getMockImplementation() as (items: object) => Promise<void>;
-    set.mockImplementation(async (items) => {
-      if ('pomodoroState' in items && matches(JSON.parse(String(items.pomodoroState)).state)) {
-        set.mockImplementation(save);
-        throw new Error('disk full');
-      }
-      return save(items);
-    });
-  }
 
   async function readSavedState() {
     await vi.advanceTimersByTimeAsync(0);

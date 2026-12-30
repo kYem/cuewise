@@ -13,7 +13,12 @@ import {
   WORK_SECONDS,
 } from './__fixtures__/pomodoro-modes.fixtures';
 import { openPomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
-import { persistTimer, STARTED_AT, savedTimer } from './__fixtures__/pomodoro-timer.fixtures';
+import {
+  failNextTimerSave,
+  persistTimer,
+  STARTED_AT,
+  savedTimer,
+} from './__fixtures__/pomodoro-timer.fixtures';
 import { countsUp } from './pomodoro-session-end';
 
 const { celebrate } = vi.hoisted(() => ({ celebrate: vi.fn() }));
@@ -265,6 +270,20 @@ describe('focus timer modes', () => {
         status: 'running',
         currentSessionId: expect.not.stringMatching('session-1'),
       });
+    });
+
+    it('leaves a session running that was started while the pause was still being stored', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      failNextTimerSave((timer) => timer.status === 'paused');
+      const finishing = tab.getState().finish();
+      await vi.advanceTimersByTimeAsync(0);
+      tab.getState().reset();
+      tab.getState().start();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await finishing;
+
+      expect(tab.getState().status).toBe('running');
     });
 
     it('saves one minute at exactly 60 seconds', async () => {

@@ -164,7 +164,7 @@ export interface PomodoroStore {
   error: string | null;
   consecutiveWorkSessions: number; // track work sessions for long break
   selectedGoalId: string | null; // goal to work on during session
-  lastTickTime: number | null; // when the running block started or resumed, or a stopwatch hit its limit
+  lastTickTime: number | null; // when the running block started or resumed, or a stopwatch was paused
   revision: number; // raised by every change to the timer, so an outdated tab can't undo one
 
   // Settings
@@ -343,17 +343,18 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
       finish: async () => {
         await catchUpWithOtherTabs();
-        if (!get().currentSessionId || !countsUp(get())) {
+        const { currentSessionId } = get();
+        if (!currentSessionId || !countsUp(get())) {
           return;
         }
 
         // Stored first, so a page closed during the save cannot leave it counting.
         await set(revised(pausedNow(get())));
         const timer = get();
-        const { currentSessionId, selectedGoalId } = timer;
-        if (!currentSessionId) {
+        if (timer.currentSessionId !== currentSessionId) {
           return;
         }
+        const { selectedGoalId } = timer;
         const elapsed = timer.totalTime - timer.timeRemaining;
         if (elapsed < 60) {
           get().reset();
