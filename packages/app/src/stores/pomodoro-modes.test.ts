@@ -7,6 +7,7 @@ import {
   holdSessionSaves,
   LIMIT_SECONDS,
   openNotifyingTab,
+  refuseSessionReads,
   refuseSessionSaves,
   savedStopwatch,
   WORK_SECONDS,
@@ -307,6 +308,19 @@ describe('focus timer modes', () => {
         currentSessionId: 'session-1',
         timeRemaining: LIMIT_SECONDS - 600,
         error: 'Failed to save session. Please try again.',
+      });
+    });
+
+    it('keeps the time used, paused, when the saved sessions cannot be read', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      refuseSessionReads();
+      await tab.getState().finish();
+
+      expect(tab.getState()).toMatchObject({
+        status: 'paused',
+        currentSessionId: 'session-1',
+        timeRemaining: LIMIT_SECONDS - 600,
       });
     });
 

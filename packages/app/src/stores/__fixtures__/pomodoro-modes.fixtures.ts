@@ -54,6 +54,17 @@ export function refuseSessionSaves(reason = 'disk full'): void {
   onSessionSaves(() => Promise.reject(new Error(reason)));
 }
 
+export function refuseSessionReads(): void {
+  const get = vi.mocked(chrome.storage.local.get);
+  const read = get.getMockImplementation() as (keys: unknown) => Promise<object>;
+  get.mockImplementation((async (keys: unknown) => {
+    if ([keys].flat().includes('pomodoroSessions')) {
+      throw new Error('storage unavailable');
+    }
+    return read(keys);
+  }) as typeof chrome.storage.local.get);
+}
+
 /** Keeps session saves waiting until `release` is called; `reached` settles once one is waiting. */
 export function holdSessionSaves() {
   const gate = deferred<void>();
