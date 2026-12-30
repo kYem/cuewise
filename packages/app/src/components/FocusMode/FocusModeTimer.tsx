@@ -1,6 +1,5 @@
-import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { useSecondsLeft } from '../../hooks/useSecondsLeft';
+import { useTimerClock } from '../../hooks/useTimerClock';
 import { usePomodoroStore } from '../../stores/pomodoro-store';
 
 /**
@@ -9,7 +8,7 @@ import { usePomodoroStore } from '../../stores/pomodoro-store';
  */
 export function FocusModeTimer() {
   const { sessionType, status } = usePomodoroStore();
-  const timeRemaining = useSecondsLeft();
+  const { label: clockLabel } = useTimerClock();
 
   const isWork = sessionType === 'work';
   const isBreak = sessionType === 'break';
@@ -27,9 +26,9 @@ export function FocusModeTimer() {
         className="text-6xl md:text-7xl font-bold font-mono tracking-tight drop-shadow-2xl"
         role="timer"
         aria-live="polite"
-        aria-label={`Time remaining: ${formatTimeRemaining(timeRemaining)}`}
+        aria-label={`Time remaining: ${clockLabel}`}
       >
-        {formatTimeRemaining(timeRemaining)}
+        {clockLabel}
       </div>
 
       <div

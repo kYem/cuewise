@@ -3,12 +3,11 @@ import {
   type SessionType,
   usePomodoroStore,
   useReminderStore,
-  useSecondsLeft,
+  useTimerClock,
 } from '@cuewise/app';
 import {
   calculateFocusTimeToday,
   countFocusSessionsToday,
-  formatTimeRemaining,
   logger,
   type PostureStatus,
 } from '@cuewise/shared';
@@ -74,7 +73,7 @@ function formatDueIn(dueDate: Date): string {
 export function TrayStatusBridge(): null {
   const status = usePomodoroStore((state) => state.status);
   const sessionType = usePomodoroStore((state) => state.sessionType);
-  const timeRemaining = useSecondsLeft();
+  const { label: clockLabel } = useTimerClock();
   const nextReminder = useReminderStore((state) =>
     state.upcomingReminders.find((reminder) => reminder.paused !== true)
   );
@@ -169,13 +168,13 @@ export function TrayStatusBridge(): null {
     }
     if (status !== 'idle') {
       const icon = status === 'paused' ? '⏸' : SESSION_EMOJI[sessionType];
-      parts.push(`${icon} ${formatTimeRemaining(timeRemaining)}`);
+      parts.push(`${icon} ${clockLabel}`);
     }
     const title = parts.length > 0 ? parts.join('  ') : null;
     invoke('set_tray_title', { title }).catch((error) =>
       logger.error('Failed to set tray title', error)
     );
-  }, [status, sessionType, timeRemaining, postureDot]);
+  }, [status, sessionType, clockLabel, postureDot]);
 
   // Rebuild the menu only on discrete changes (session / pause state / next
   // reminder minute / posture status), not every tick — the countdown lives in

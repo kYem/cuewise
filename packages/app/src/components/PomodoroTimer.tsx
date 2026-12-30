@@ -1,4 +1,4 @@
-import { formatTimeRemaining, type LayoutDensity, type Settings } from '@cuewise/shared';
+import type { LayoutDensity, Settings } from '@cuewise/shared';
 import {
   Check,
   ChevronDown,
@@ -15,8 +15,8 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { useSoundsLeader } from '../hooks/useSoundsLeader';
+import { useTimerClock } from '../hooks/useTimerClock';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
 import { usePomodoroStore } from '../stores/pomodoro-store';
@@ -130,7 +130,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     }))
   );
 
-  const timeRemaining = useSecondsLeft();
+  const clock = useTimerClock();
 
   // Pomodoro actions - stable references
   const initialize = usePomodoroStore((state) => state.initialize);
@@ -263,7 +263,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     stopSounds,
   ]);
 
-  const progress = totalTime > 0 ? ((totalTime - timeRemaining) / totalTime) * 100 : 0;
+  const progress = totalTime > 0 ? ((totalTime - clock.seconds) / totalTime) * 100 : 0;
 
   const isWork = sessionType === 'work';
 
@@ -443,7 +443,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
 
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <div className={`${timerSize.fontSize} font-bold ${t.title} font-mono`}>
-                {formatTimeRemaining(timeRemaining)}
+                {clock.label}
               </div>
               <div
                 className={`mt-2 ${timerSize.labelSize} font-medium uppercase tracking-wider ${color}`}

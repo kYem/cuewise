@@ -1,15 +1,14 @@
-import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Pause, Play, Timer } from 'lucide-react';
 import type React from 'react';
-import { useSecondsLeft } from '../hooks/useSecondsLeft';
+import { useTimerClock } from '../hooks/useTimerClock';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { getSessionLabel } from '../utils/pomodoro-styles';
 import { PomodoroPipButton } from './PomodoroPipButton';
 
 export const ActivePomodoroWidget: React.FC = () => {
   const { status, sessionType, pause, resume } = usePomodoroStore();
-  const timeRemaining = useSecondsLeft();
+  const clock = useTimerClock();
 
   // Only show when there's an active session
   if (status === 'idle') {
@@ -53,9 +52,7 @@ export const ActivePomodoroWidget: React.FC = () => {
     >
       <Timer className="w-4 h-4 text-primary-600" />
 
-      <span className="text-base font-bold text-primary tabular-nums">
-        {formatTimeRemaining(timeRemaining)}
-      </span>
+      <span className="text-base font-bold text-primary tabular-nums">{clock.label}</span>
 
       <button
         type="button"

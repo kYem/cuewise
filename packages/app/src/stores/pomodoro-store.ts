@@ -50,20 +50,17 @@ async function sessionNotificationsEnabled(): Promise<boolean> {
 type TimerStatus = 'idle' | 'running' | 'paused';
 type SessionType = 'work' | 'break' | 'longBreak';
 
-/** Resolve the configured duration (minutes) for a session type. */
-function durationForSession(
-  sessionType: SessionType,
-  workDuration: number,
-  breakDuration: number,
-  longBreakDuration: number
-): number {
-  if (sessionType === 'break') {
-    return breakDuration;
-  }
-  if (sessionType === 'longBreak') {
-    return longBreakDuration;
-  }
-  return workDuration;
+type BlockLengths = Pick<PomodoroStore, 'workDuration' | 'breakDuration' | 'longBreakDuration'>;
+
+/** A block of the given type with none of its time used. */
+function fullBlock(sessionType: SessionType, lengths: BlockLengths) {
+  const minutes = {
+    work: lengths.workDuration,
+    break: lengths.breakDuration,
+    longBreak: lengths.longBreakDuration,
+  };
+  const seconds = minutesToSeconds(minutes[sessionType]);
+  return { sessionType, timeRemaining: seconds, totalTime: seconds };
 }
 
 function timerSettings(settings: Settings) {
@@ -164,18 +161,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const [settings, sessions] = await Promise.all([getSettings(), getPomodoroSessions()]);
 
           const fromSettings = timerSettings(settings);
-          const { workDuration, breakDuration, longBreakDuration } = fromSettings;
 
           // An idle timer shows the full length from settings; a started one keeps its time.
           const { status, sessionType } = get();
-          const idleTime =
-            status === 'idle'
-              ? minutesToSeconds(
-                  durationForSession(sessionType, workDuration, breakDuration, longBreakDuration)
-                )
-              : null;
           set({
-            ...(idleTime === null ? {} : { timeRemaining: idleTime, totalTime: idleTime }),
+            ...(status === 'idle' ? fullBlock(sessionType, fromSettings) : {}),
             ...fromSettings,
             sessions,
             isLoading: false,
@@ -194,24 +184,10 @@ export const usePomodoroStore = create<PomodoroStore>()(
           const { sessionType, status } = get();
 
           const fromSettings = timerSettings(settings);
-          const { workDuration, breakDuration, longBreakDuration } = fromSettings;
 
           // Only update durations if timer is idle
           if (status === 'idle') {
-            const duration = durationForSession(
-              sessionType,
-              workDuration,
-              breakDuration,
-              longBreakDuration
-            );
-
-            set(
-              revised({
-                ...fromSettings,
-                timeRemaining: minutesToSeconds(duration),
-                totalTime: minutesToSeconds(duration),
-              })
-            );
+            set(revised({ ...fromSettings, ...fullBlock(sessionType, fromSettings) }));
           } else {
             // Timer is running/paused, just update the stored settings for next session
             set(revised(fromSettings));
@@ -229,14 +205,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       start: () => {
-        const { sessionType, workDuration, breakDuration, longBreakDuration, startSound } = get();
-        const duration = durationForSession(
-          sessionType,
-          workDuration,
-          breakDuration,
-          longBreakDuration
-        );
-
+        const { sessionType, startSound } = get();
         const currentSessionId = generateId();
 
         // Play start sound
@@ -246,8 +215,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           revised({
             status: 'running',
             currentSessionId,
-            timeRemaining: minutesToSeconds(duration),
-            totalTime: minutesToSeconds(duration),
+            ...fullBlock(sessionType, get()),
             lastTickTime: Date.now(),
           })
         );
@@ -273,20 +241,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
       },
 
       reset: () => {
-        const { sessionType, workDuration, breakDuration, longBreakDuration } = get();
-        const duration = durationForSession(
-          sessionType,
-          workDuration,
-          breakDuration,
-          longBreakDuration
-        );
-
         set(
           revised({
             status: 'idle',
             currentSessionId: null,
-            timeRemaining: minutesToSeconds(duration),
-            totalTime: minutesToSeconds(duration),
+            ...fullBlock(get().sessionType, get()),
             lastTickTime: null,
           })
         );
@@ -401,14 +360,8 @@ export const usePomodoroStore = create<PomodoroStore>()(
           autoStartBreaks = false;
         }
 
-        const {
-          workDuration,
-          breakDuration,
-          longBreakDuration,
-          longBreakInterval,
-          startSound,
-          completionSound,
-        } = { ...get(), ...fromSettings };
+        const latest = { ...get(), ...fromSettings };
+        const { longBreakInterval, startSound, completionSound } = latest;
 
         // A throw that skipped the transition would leave the timer running at zero, so the next
         // page to open would complete this same session again.
@@ -426,17 +379,12 @@ export const usePomodoroStore = create<PomodoroStore>()(
           if (sessionType === 'work') {
             nextType = workSessions >= longBreakInterval ? 'longBreak' : 'break';
           }
-          const nextDuration = minutesToSeconds(
-            durationForSession(nextType, workDuration, breakDuration, longBreakDuration)
-          );
           const saving = set(
             revised({
               ...fromSettings,
-              sessionType: nextType,
+              ...fullBlock(nextType, latest),
               status: autoStartBreaks ? 'running' : 'idle',
               currentSessionId: autoStartBreaks ? generateId() : null,
-              timeRemaining: nextDuration,
-              totalTime: nextDuration,
               consecutiveWorkSessions: sessionType === 'longBreak' ? 0 : workSessions,
               ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
               lastTickTime: autoStartBreaks ? Date.now() : null,
@@ -478,57 +426,44 @@ export const usePomodoroStore = create<PomodoroStore>()(
           await saving;
         } catch (error) {
           logger.error('Error finishing a completed pomodoro session', error);
-          const duration = minutesToSeconds(
-            durationForSession(get().sessionType, workDuration, breakDuration, longBreakDuration)
-          );
           // Idle with no session id, so the finished session can't complete again.
           set(
             revised({
               status: 'idle',
               currentSessionId: null,
               lastTickTime: null,
-              timeRemaining: duration,
-              totalTime: duration,
+              ...fullBlock(get().sessionType, latest),
             })
           );
         }
       },
 
       switchToBreak: () => {
-        const { breakDuration } = get();
         set(
           revised({
-            sessionType: 'break',
             status: 'idle',
             currentSessionId: null,
-            timeRemaining: minutesToSeconds(breakDuration),
-            totalTime: minutesToSeconds(breakDuration),
+            ...fullBlock('break', get()),
           })
         );
       },
 
       switchToLongBreak: () => {
-        const { longBreakDuration } = get();
         set(
           revised({
-            sessionType: 'longBreak',
             status: 'idle',
             currentSessionId: null,
-            timeRemaining: minutesToSeconds(longBreakDuration),
-            totalTime: minutesToSeconds(longBreakDuration),
+            ...fullBlock('longBreak', get()),
           })
         );
       },
 
       switchToWork: () => {
-        const { workDuration } = get();
         set(
           revised({
-            sessionType: 'work',
             status: 'idle',
             currentSessionId: null,
-            timeRemaining: minutesToSeconds(workDuration),
-            totalTime: minutesToSeconds(workDuration),
+            ...fullBlock('work', get()),
           })
         );
       },
