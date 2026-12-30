@@ -10,7 +10,6 @@ export const WORK_SECONDS = 25 * 60;
 export const BREAK_SECONDS = 5 * 60;
 export const LIMIT_SECONDS = 4 * 60 * 60;
 
-/** A stopwatch as the page saves it, started at STARTED_AT. */
 export function savedStopwatch(overrides: SavedTimer = {}): SavedTimer {
   return savedTimer({
     currentSessionId: 'session-1',
@@ -34,7 +33,6 @@ export async function chooseMode(timerMode: TimerMode): Promise<void> {
   await chrome.storage.local.set({ 'settings.timerMode': timerMode });
 }
 
-/** What a pull does: writes the setting and lets every page hear of it. */
 export async function receiveSyncedMode(timerMode: TimerMode): Promise<void> {
   await chooseMode(timerMode);
   (chrome.storage.onChanged as unknown as MockChromeStorageEvent).fire(

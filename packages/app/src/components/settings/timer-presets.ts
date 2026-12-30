@@ -42,19 +42,8 @@ export function applyPreset(p: TimerPreset): Partial<Settings> {
   };
 }
 
-const DURATIONS_USED: Record<TimerMode, readonly NumericPomodoroKey[]> = {
-  pomodoro: [
-    'pomodoroWorkDuration',
-    'pomodoroBreakDuration',
-    'pomodoroLongBreakDuration',
-    'pomodoroLongBreakInterval',
-  ],
-  timer: ['pomodoroWorkDuration'],
-  stopwatch: [],
-};
-
 export function usesDuration(mode: TimerMode, setting: NumericPomodoroKey): boolean {
-  return DURATIONS_USED[mode].includes(setting);
+  return mode === 'pomodoro' || (mode === 'timer' && setting === 'pomodoroWorkDuration');
 }
 
 /** Focus-duration step: coarse (5) from 20 minutes up, fine (1) below. Shared by

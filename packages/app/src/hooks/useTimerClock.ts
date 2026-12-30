@@ -11,15 +11,14 @@ export function useTimerClock(shownIn?: Parameters<typeof useSecondsLeft>[0]) {
       totalTime: state.totalTime,
       countsUp: countsUp(state),
       inPomodoro: inPomodoro(state),
+      canSkip: inPomodoro(state) || state.sessionType !== 'work',
       stoppedAtLimit: stoppedAtLimit(state),
     }))
   );
   const seconds = timer.countsUp ? timer.totalTime - left : left;
   return {
+    ...timer,
     seconds,
     label: timer.countsUp ? formatElapsedTime(seconds) : formatTimeRemaining(seconds),
-    countsUp: timer.countsUp,
-    inPomodoro: timer.inPomodoro,
-    stoppedAtLimit: timer.stoppedAtLimit,
   };
 }

@@ -550,7 +550,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             </button>
           )}
 
-          {(clock.inPomodoro || !isWork) && (
+          {clock.canSkip && (
             <button
               type="button"
               onClick={skip}

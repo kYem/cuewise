@@ -101,7 +101,6 @@ type BlockSettings = Pick<
   'timerMode' | 'workDuration' | 'breakDuration' | 'longBreakDuration'
 >;
 
-/** A block with none of its time used: the one asked for, or work where the mode has no breaks. */
 function fullBlock(requested: SessionType, settings: BlockSettings) {
   const sessionType = settings.timerMode === 'pomodoro' ? requested : 'work';
   const minutes = {
@@ -113,7 +112,12 @@ function fullBlock(requested: SessionType, settings: BlockSettings) {
     settings.timerMode === 'stopwatch'
       ? STOPWATCH_LIMIT_SECONDS
       : minutesToSeconds(minutes[sessionType]);
-  return { sessionType, timeRemaining: seconds, totalTime: seconds };
+  return {
+    sessionType,
+    sessionMode: settings.timerMode,
+    timeRemaining: seconds,
+    totalTime: seconds,
+  };
 }
 
 function limitReachedAt(timer: PomodoroStore): number {
@@ -183,9 +187,6 @@ export interface PomodoroStore {
   skip: () => void;
   finish: () => Promise<void>;
   completeSession: (options?: { isRecovery?: boolean }) => Promise<void>;
-  switchToBreak: () => void;
-  switchToLongBreak: () => void;
-  switchToWork: () => void;
 }
 
 function revised(changes: Partial<PomodoroStore>) {
@@ -289,7 +290,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
           revised({
             status: 'running',
             currentSessionId,
-            sessionMode: get().timerMode,
             ...fullBlock(sessionType, get()),
             lastTickTime: Date.now(),
           })
@@ -332,17 +332,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
       skip: () => {
         const { sessionType, consecutiveWorkSessions, longBreakInterval } = get();
 
+        let nextType: SessionType = 'work';
         if (sessionType === 'work') {
-          // Check if we should switch to long break
-          if (consecutiveWorkSessions + 1 >= longBreakInterval) {
-            get().switchToLongBreak();
-          } else {
-            get().switchToBreak();
-          }
-        } else {
-          // From any break back to work
-          get().switchToWork();
+          nextType = consecutiveWorkSessions + 1 >= longBreakInterval ? 'longBreak' : 'break';
         }
+        set(revised({ status: 'idle', currentSessionId: null, ...fullBlock(nextType, get()) }));
       },
 
       finish: async () => {
@@ -523,7 +517,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
               ...next,
               status: autoStartBreaks ? 'running' : 'idle',
               currentSessionId: autoStartBreaks ? generateId() : null,
-              sessionMode: latest.timerMode,
               consecutiveWorkSessions:
                 sessionType === 'longBreak' || !staysInPomodoro ? 0 : workSessions,
               ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
@@ -565,36 +558,6 @@ export const usePomodoroStore = create<PomodoroStore>()(
             })
           );
         }
-      },
-
-      switchToBreak: () => {
-        set(
-          revised({
-            status: 'idle',
-            currentSessionId: null,
-            ...fullBlock('break', get()),
-          })
-        );
-      },
-
-      switchToLongBreak: () => {
-        set(
-          revised({
-            status: 'idle',
-            currentSessionId: null,
-            ...fullBlock('longBreak', get()),
-          })
-        );
-      },
-
-      switchToWork: () => {
-        set(
-          revised({
-            status: 'idle',
-            currentSessionId: null,
-            ...fullBlock('work', get()),
-          })
-        );
       },
     }),
     {

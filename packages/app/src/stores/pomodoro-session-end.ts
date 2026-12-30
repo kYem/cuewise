@@ -19,16 +19,11 @@ export type SavedTimer = Partial<
 
 export const STOPWATCH_LIMIT_SECONDS = 4 * 60 * 60;
 
-/** A stopwatch is saved as a countdown to its limit; its clock shows the time used, not left. */
-export function countsUp(
-  timer: Pick<PomodoroStore, 'status' | 'timerMode' | 'sessionMode'>
-): boolean {
-  return (timer.status === 'idle' ? timer.timerMode : timer.sessionMode) === 'stopwatch';
+export function countsUp(timer: Pick<PomodoroStore, 'sessionMode'>): boolean {
+  return timer.sessionMode === 'stopwatch';
 }
 
-export function inPomodoro(
-  timer: Pick<PomodoroStore, 'status' | 'timerMode' | 'sessionMode'>
-): boolean {
+export function inPomodoro(timer: Pick<PomodoroStore, 'timerMode' | 'sessionMode'>): boolean {
   return timer.timerMode === 'pomodoro' && !countsUp(timer);
 }
 

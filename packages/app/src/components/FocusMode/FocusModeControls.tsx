@@ -13,7 +13,7 @@ interface FocusModeControlsProps {
  * Includes play/pause, skip, reset, new image, and exit buttons.
  */
 export function FocusModeControls({ onExit }: FocusModeControlsProps) {
-  const { status, sessionType, start, pause, resume, reset, skip, finish } = usePomodoroStore();
+  const { status, start, pause, resume, reset, skip, finish } = usePomodoroStore();
   const clock = useTimerClock();
   const { loadNextImage, isImageLoading } = useFocusModeStore();
 
@@ -99,7 +99,7 @@ export function FocusModeControls({ onExit }: FocusModeControlsProps) {
           </button>
         )}
 
-        {(clock.inPomodoro || sessionType !== 'work') && (
+        {clock.canSkip && (
           <button
             type="button"
             onClick={handleSkip}
