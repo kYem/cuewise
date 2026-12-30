@@ -1,4 +1,4 @@
-import type { Settings } from '@cuewise/shared';
+import type { NumericPomodoroKey, Settings, TimerMode } from '@cuewise/shared';
 
 export interface TimerPreset {
   id: string;
@@ -18,6 +18,7 @@ export const TIMER_PRESETS: readonly TimerPreset[] = [
 
 export function matchesPreset(s: Settings, p: TimerPreset): boolean {
   return (
+    s.timerMode === 'pomodoro' &&
     s.pomodoroWorkDuration === p.work &&
     s.pomodoroBreakDuration === p.short &&
     s.pomodoroLongBreakDuration === p.long &&
@@ -25,15 +26,24 @@ export function matchesPreset(s: Settings, p: TimerPreset): boolean {
   );
 }
 
+export function isCustomRhythm(s: Settings): boolean {
+  return s.timerMode === 'pomodoro' && !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+}
+
 /** The Settings patch that applies a preset's rhythm. Kept beside matchesPreset
  * so the read (match) and write (apply) mappings can't drift apart. */
 export function applyPreset(p: TimerPreset): Partial<Settings> {
   return {
+    timerMode: 'pomodoro',
     pomodoroWorkDuration: p.work,
     pomodoroBreakDuration: p.short,
     pomodoroLongBreakDuration: p.long,
     pomodoroLongBreakInterval: p.after,
   };
+}
+
+export function usesDuration(mode: TimerMode, setting: NumericPomodoroKey): boolean {
+  return mode === 'pomodoro' || (mode === 'timer' && setting === 'pomodoroWorkDuration');
 }
 
 /** Focus-duration step: coarse (5) from 20 minutes up, fine (1) below. Shared by

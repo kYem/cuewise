@@ -5,8 +5,35 @@ import type { PomodoroStore } from './pomodoro-store';
 type Countdown = Pick<PomodoroStore, 'status' | 'timeRemaining' | 'lastTickTime'>;
 
 export type SavedTimer = Partial<
-  Countdown & Pick<PomodoroStore, 'sessionType' | 'currentSessionId' | 'totalTime'>
+  Countdown &
+    Pick<
+      PomodoroStore,
+      | 'sessionType'
+      | 'currentSessionId'
+      | 'totalTime'
+      | 'timerMode'
+      | 'sessionMode'
+      | 'consecutiveWorkSessions'
+    >
 >;
+
+export const STOPWATCH_LIMIT_SECONDS = 4 * 60 * 60;
+
+export function countsUp(timer: Pick<PomodoroStore, 'sessionMode'>): boolean {
+  return timer.sessionMode === 'stopwatch';
+}
+
+export function inPomodoro(timer: Pick<PomodoroStore, 'timerMode' | 'sessionMode'>): boolean {
+  return timer.timerMode === 'pomodoro' && !countsUp(timer);
+}
+
+export function stoppedAtLimit(
+  timer: Pick<PomodoroStore, 'status' | 'timeRemaining' | 'sessionMode'>
+): boolean {
+  return (
+    timer.sessionMode === 'stopwatch' && timer.status === 'paused' && timer.timeRemaining === 0
+  );
+}
 
 /** When the running block ends, or null when nothing is counting down. */
 export function timerEndsAt(timer: Partial<Countdown>): number | null {

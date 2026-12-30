@@ -1,4 +1,4 @@
-import type { Goal } from '@cuewise/shared';
+import type { Goal, TimerMode } from '@cuewise/shared';
 import { createSelectorMock, createSettingsStoreMock } from '@cuewise/test-utils';
 import { completedGoalFactory, goalFactory } from '@cuewise/test-utils/factories';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -30,6 +30,11 @@ interface MockOptions {
   sessionType?: 'work' | 'break' | 'longBreak';
   status?: 'idle' | 'running' | 'paused';
   selectedGoalId?: string | null;
+  timerMode?: TimerMode;
+  /** The mode the running session started in, when it is not `timerMode`. */
+  sessionMode?: TimerMode;
+  timeRemaining?: number;
+  totalTime?: number;
   todayTasks?: Goal[];
   setSelectedGoal?: Mock;
   activeSource?: 'none' | 'ambient' | 'youtube';
@@ -43,25 +48,29 @@ interface MockOptions {
 
 function mockStores(options: MockOptions = {}) {
   const setSelectedGoal = options.setSelectedGoal ?? vi.fn();
+  const finish = vi.fn();
   const reloadSettings = vi.fn();
   const updateSettings = vi.fn();
   const pomodoroState = {
     status: options.status ?? 'idle',
     sessionType: options.sessionType ?? 'work',
-    timeRemaining: 1500,
-    totalTime: 1500,
+    timeRemaining: options.timeRemaining ?? 1500,
+    totalTime: options.totalTime ?? 1500,
     workDuration: 25,
     breakDuration: 5,
     longBreakDuration: 15,
     consecutiveWorkSessions: 0,
     longBreakInterval: 4,
     selectedGoalId: options.selectedGoalId ?? null,
+    timerMode: options.timerMode ?? 'pomodoro',
+    sessionMode: options.sessionMode ?? options.timerMode ?? 'pomodoro',
     initialize: vi.fn(),
     start: vi.fn(),
     pause: vi.fn(),
     resume: vi.fn(),
     reset: vi.fn(),
     skip: vi.fn(),
+    finish,
     setSelectedGoal,
     reloadSettings,
   };
@@ -94,7 +103,7 @@ function mockStores(options: MockOptions = {}) {
   );
   vi.mocked(useSoundsStore).mockImplementation(createSelectorMock(soundsState));
 
-  return { setSelectedGoal, reloadSettings, updateSettings, soundsState };
+  return { setSelectedGoal, finish, reloadSettings, updateSettings, soundsState };
 }
 
 describe('PomodoroTimer - sounds', () => {
@@ -409,6 +418,100 @@ describe('PomodoroTimer - goal hint', () => {
   });
 });
 
+describe('PomodoroTimer - outside Pomodoro', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('hides the long-break progress but keeps its space', () => {
+    mockStores({ timerMode: 'timer' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('4 until long break').parentElement).toHaveClass('invisible');
+  });
+
+  it('offers no skip to a break', () => {
+    mockStores({ timerMode: 'timer' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.queryByTitle('Skip to break')).not.toBeInTheDocument();
+  });
+
+  it('still lets a running break be skipped', () => {
+    mockStores({ timerMode: 'timer', sessionType: 'break', status: 'running' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByTitle('Skip to work')).toBeInTheDocument();
+  });
+});
+
+describe('PomodoroTimer - stopwatch', () => {
+  const stopwatch = { timerMode: 'stopwatch', totalTime: 14_400 } as const;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('starts at zero', () => {
+    mockStores({ ...stopwatch, timeRemaining: 14_400 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('00:00')).toBeInTheDocument();
+  });
+
+  it('shows hours once past the first', () => {
+    mockStores({ ...stopwatch, status: 'paused', timeRemaining: 14_400 - 3_725 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('1:02:05')).toBeInTheDocument();
+  });
+
+  it.each(['running', 'paused'] as const)('can be finished while %s', async (status) => {
+    const { finish } = mockStores({ ...stopwatch, status, timeRemaining: 14_000 });
+
+    render(<PomodoroTimer />);
+    await userEvent.click(screen.getByRole('button', { name: 'Finish and save' }));
+
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  describe('still running after the mode went back to Pomodoro', () => {
+    beforeEach(() => {
+      mockStores({
+        ...stopwatch,
+        timerMode: 'pomodoro',
+        sessionMode: 'stopwatch',
+        status: 'running',
+      });
+    });
+
+    it('offers no skip', () => {
+      render(<PomodoroTimer />);
+
+      expect(screen.queryByTitle('Skip to break')).not.toBeInTheDocument();
+    });
+
+    it('hides the long-break progress', () => {
+      render(<PomodoroTimer />);
+
+      expect(screen.getByText('4 until long break').parentElement).toHaveClass('invisible');
+    });
+  });
+
+  it('cannot resume once stopped at its limit', () => {
+    mockStores({ ...stopwatch, status: 'paused', timeRemaining: 0 });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDisabled();
+  });
+});
+
 describe('PomodoroTimer - mini-settings wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -426,6 +529,7 @@ describe('PomodoroTimer - mini-settings wiring', () => {
 
     // handleApplyTimerSettings must persist the exact patch, then reloadSettings.
     expect(updateSettings).toHaveBeenCalledWith({
+      timerMode: 'pomodoro',
       pomodoroWorkDuration: 50,
       pomodoroBreakDuration: 10,
       pomodoroLongBreakDuration: 25,

@@ -1,15 +1,10 @@
-import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
-import { useSecondsLeft } from '../../hooks/useSecondsLeft';
+import { useTimerClock } from '../../hooks/useTimerClock';
 import { usePomodoroStore } from '../../stores/pomodoro-store';
 
-/**
- * Large, centered timer display for focus mode.
- * Shows the remaining time and session type.
- */
 export function FocusModeTimer() {
   const { sessionType, status } = usePomodoroStore();
-  const timeRemaining = useSecondsLeft();
+  const clock = useTimerClock();
 
   const isWork = sessionType === 'work';
   const isBreak = sessionType === 'break';
@@ -27,9 +22,9 @@ export function FocusModeTimer() {
         className="text-6xl md:text-7xl font-bold font-mono tracking-tight drop-shadow-2xl"
         role="timer"
         aria-live="polite"
-        aria-label={`Time remaining: ${formatTimeRemaining(timeRemaining)}`}
+        aria-label={`${clock.countsUp ? 'Time elapsed' : 'Time remaining'}: ${clock.label}`}
       >
-        {formatTimeRemaining(timeRemaining)}
+        {clock.label}
       </div>
 
       <div

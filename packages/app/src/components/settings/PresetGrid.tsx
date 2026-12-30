@@ -1,8 +1,13 @@
-import type { Settings } from '@cuewise/shared';
+import type { Settings, TimerMode } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Check } from 'lucide-react';
 import type React from 'react';
-import { applyPreset, matchesPreset, TIMER_PRESETS } from './timer-presets';
+import { applyPreset, isCustomRhythm, matchesPreset, TIMER_PRESETS } from './timer-presets';
+
+const MODE_CARDS: readonly { mode: TimerMode; name: string; detail: string }[] = [
+  { mode: 'timer', name: 'Plain timer', detail: 'Runs once' },
+  { mode: 'stopwatch', name: 'Stopwatch', detail: 'Counts up' },
+];
 
 /** Human-readable "work · short · long" summary for a rhythm. */
 function rhythm(work: number, short: number, long: number): string {
@@ -18,7 +23,6 @@ interface PresetGridProps {
   compact?: boolean;
 }
 
-/** Recipe cards that apply a full timer rhythm; flips to "Custom" once fine-tuned. */
 export const PresetGrid: React.FC<PresetGridProps> = ({
   s,
   onApply,
@@ -26,64 +30,109 @@ export const PresetGrid: React.FC<PresetGridProps> = ({
   compact = false,
 }) => {
   const activePreset = TIMER_PRESETS.find((p) => matchesPreset(s, p));
-  const isCustom = !activePreset;
-  const cardBase = cn(
-    'relative flex flex-col items-start gap-0.5 rounded-lg border text-left transition-colors',
-    compact ? 'p-1.5' : 'rounded-xl p-3'
-  );
-  const nameClass = cn(
-    'whitespace-nowrap font-semibold text-primary',
-    compact ? 'text-xs' : 'text-sm'
-  );
-  const rhythmClass = cn('tracking-wide text-tertiary', compact ? 'text-[10px]' : 'text-[11px]');
+  const isCustom = isCustomRhythm(s);
 
   return (
     <div className={className ?? 'grid grid-cols-1 gap-2.5 sm:grid-cols-3'}>
-      {TIMER_PRESETS.map((p) => {
-        const active = activePreset?.id === p.id;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onApply(applyPreset(p))}
-            className={cn(
-              cardBase,
-              active
-                ? 'border-primary-600 bg-primary-50'
-                : 'border-border bg-surface hover:bg-surface-variant'
-            )}
-          >
-            <span className={nameClass}>{p.name}</span>
-            <span className={rhythmClass}>
-              {compact
-                ? rhythm(p.work, p.short, p.long)
-                : `${p.work} min work · ${p.short} min short break · ${p.long} min long break`}
-            </span>
-            {active && <PresetCheck compact={compact} />}
-          </button>
-        );
-      })}
+      {TIMER_PRESETS.map((p) => (
+        <PresetCard
+          key={p.id}
+          name={p.name}
+          detail={
+            compact
+              ? rhythm(p.work, p.short, p.long)
+              : `${p.work} min work · ${p.short} min short break · ${p.long} min long break`
+          }
+          active={activePreset?.id === p.id}
+          compact={compact}
+          onClick={() => onApply(applyPreset(p))}
+        />
+      ))}
       {compact && (
         <div
           className={cn(
-            cardBase,
+            cardClass(compact),
             'border-dashed',
             isCustom ? 'border-primary-600 bg-primary-50' : 'border-border opacity-60'
           )}
         >
-          <span className={nameClass}>Custom</span>
-          <span className={rhythmClass}>
-            {rhythm(s.pomodoroWorkDuration, s.pomodoroBreakDuration, s.pomodoroLongBreakDuration)}
-          </span>
-          {isCustom && <PresetCheck compact={compact} />}
+          <CardText
+            name="Custom"
+            detail={rhythm(
+              s.pomodoroWorkDuration,
+              s.pomodoroBreakDuration,
+              s.pomodoroLongBreakDuration
+            )}
+            active={isCustom}
+            compact={compact}
+          />
         </div>
       )}
+      {MODE_CARDS.map(({ mode, name, detail }) => {
+        const active = s.timerMode === mode;
+        return (
+          <PresetCard
+            key={mode}
+            name={name}
+            detail={detail}
+            active={active}
+            compact={compact}
+            onClick={() => onApply({ timerMode: active ? 'pomodoro' : mode })}
+          />
+        );
+      })}
     </div>
   );
 };
 
-const PresetCheck: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
+function cardClass(compact: boolean): string {
+  return cn(
+    'relative flex flex-col items-start gap-0.5 rounded-lg border text-left transition-colors',
+    compact ? 'p-1.5' : 'rounded-xl p-3'
+  );
+}
+
+interface CardTextProps {
+  name: string;
+  detail: string;
+  active: boolean;
+  compact: boolean;
+}
+
+const CardText: React.FC<CardTextProps> = ({ name, detail, active, compact }) => (
+  <>
+    <span
+      className={cn(
+        'whitespace-nowrap font-semibold text-primary',
+        compact ? 'text-xs' : 'text-sm'
+      )}
+    >
+      {name}
+    </span>
+    <span className={cn('tracking-wide text-tertiary', compact ? 'text-[10px]' : 'text-[11px]')}>
+      {detail}
+    </span>
+    {active && <PresetCheck compact={compact} />}
+  </>
+);
+
+const PresetCard: React.FC<CardTextProps & { onClick: () => void }> = ({ onClick, ...text }) => (
+  <button
+    type="button"
+    aria-pressed={text.active}
+    onClick={onClick}
+    className={cn(
+      cardClass(text.compact),
+      text.active
+        ? 'border-primary-600 bg-primary-50'
+        : 'border-border bg-surface hover:bg-surface-variant'
+    )}
+  >
+    <CardText {...text} />
+  </button>
+);
+
+const PresetCheck: React.FC<{ compact: boolean }> = ({ compact }) => (
   <span
     className={cn(
       'absolute flex items-center justify-center rounded-full bg-primary-fill',

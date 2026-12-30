@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import type { ChromeVariant } from '../utils/chrome-variant';
 import { PresetGrid } from './settings/PresetGrid';
 import { Stepper } from './settings/SettingControls';
-import { pomodoroWorkStep } from './settings/timer-presets';
+import { pomodoroWorkStep, usesDuration } from './settings/timer-presets';
 
 type FieldKey = 'work' | 'break' | 'long' | 'interval';
 
@@ -85,10 +85,11 @@ export const PomodoroMiniSettings: React.FC<PomodoroMiniSettingsProps> = ({
 }) => {
   const chrome = ROW_CHROME[variant];
   const [open, setOpen] = useState(false);
-  const [focused, setFocused] = useState<FieldKey | null>(null);
+  const [focused, setFocused] = useState<FieldKey | 'mode' | null>(null);
+  const mode = settings.timerMode;
   const anchorRef = useRef<HTMLDivElement>(null);
 
-  const openField = (key: FieldKey) => {
+  const openField = (key: FieldKey | 'mode') => {
     setFocused(key);
     setOpen(true);
   };
@@ -101,7 +102,7 @@ export const PomodoroMiniSettings: React.FC<PomodoroMiniSettingsProps> = ({
           className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs ${chrome.row}`}
           data-testid="pomodoro-rhythm-row"
         >
-          {FIELDS.map((f) => {
+          {FIELDS.filter((f) => usesDuration(mode, f.setting)).map((f) => {
             const Icon = f.icon;
             const value = settings[f.setting];
             return (
@@ -123,6 +124,20 @@ export const PomodoroMiniSettings: React.FC<PomodoroMiniSettingsProps> = ({
               </button>
             );
           })}
+          {mode !== 'pomodoro' && (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={open && focused === 'mode'}
+              onClick={() => openField('mode')}
+              className={`inline-flex items-center gap-1.5 transition-colors ${chrome.hover}`}
+            >
+              {mode === 'stopwatch' && <Timer className="h-3.5 w-3.5" />}
+              <span className="font-semibold underline decoration-dotted underline-offset-2">
+                {mode === 'stopwatch' ? 'Stopwatch' : 'No breaks'}
+              </span>
+            </button>
+          )}
         </div>
       </PopoverAnchor>
       <PopoverContent
@@ -144,13 +159,15 @@ export const PomodoroMiniSettings: React.FC<PomodoroMiniSettingsProps> = ({
           {FIELDS.map((f) => {
             const Icon = f.icon;
             const value = settings[f.setting];
+            const used = usesDuration(mode, f.setting);
             const step = f.key === 'work' ? pomodoroWorkStep(value) : (f.step ?? 1);
             return (
               <div
                 key={f.key}
+                inert={!used}
                 className={cn(
                   'flex items-center justify-between rounded-md px-1 py-0.5',
-                  focused === f.key && 'bg-primary-50'
+                  used ? focused === f.key && 'bg-primary-50' : 'opacity-35'
                 )}
               >
                 <span className="inline-flex items-center gap-1.5 text-xs text-secondary">

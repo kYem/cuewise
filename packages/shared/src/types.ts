@@ -197,6 +197,7 @@ export type TimeFormat = '12h' | '24h';
 export type QuoteDisplayMode = 'normal' | 'compact' | 'bottom' | 'hidden';
 export type ReminderPanelLayout = 'composed' | 'agenda';
 export type FocusPosition = 'top' | 'center' | 'bottom';
+export type TimerMode = 'pomodoro' | 'timer' | 'stopwatch';
 // What shows beside the Pomodoro timer
 export type PomodoroCompanion = 'quote' | 'calendar' | 'both';
 
@@ -486,6 +487,7 @@ export interface Settings {
   pomodoroLongBreakDuration: number; // minutes (default 15)
   pomodoroLongBreakInterval: number; // number of work sessions before long break (default 4)
   pomodoroAutoStartBreaks: boolean; // auto-cycle between work and breaks continuously (default true)
+  timerMode: TimerMode;
   pomodoroAmbientSound: string; // ambient sound type (default 'none')
   pomodoroAmbientVolume: number; // volume 0-100 (default 50)
   pomodoroStartSound: string;

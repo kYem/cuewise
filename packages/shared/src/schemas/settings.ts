@@ -14,6 +14,7 @@ export const settingsSchema = z.object({
   pomodoroLongBreakDuration: z.number(),
   pomodoroLongBreakInterval: z.number(),
   pomodoroAutoStartBreaks: z.boolean(),
+  timerMode: z.enum(['pomodoro', 'timer', 'stopwatch']),
   pomodoroAmbientSound: z.string(),
   pomodoroAmbientVolume: z.number(),
   pomodoroStartSound: z.string(),

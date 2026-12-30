@@ -21,6 +21,12 @@ import { useCelebrationStore } from './stores/celebration-store';
 import { usePomodoroStore } from './stores/pomodoro-store';
 
 const PAGES = ['', 'pomodoro', 'insights', 'quotes', 'goals', 'concepts'];
+const SECONDS_LEFT = 5;
+
+function startNearTheEnd() {
+  usePomodoroStore.getState().start();
+  usePomodoroStore.setState({ timeRemaining: SECONDS_LEFT });
+}
 
 describe('App pomodoro countdown', () => {
   let removeLockManager: () => void;
@@ -49,10 +55,9 @@ describe('App pomodoro countdown', () => {
     window.location.hash = page;
     render(<App />);
     await act(() => vi.advanceTimersByTimeAsync(0));
-    act(() => usePomodoroStore.getState().start());
-    const { totalTime } = usePomodoroStore.getState();
+    act(startNearTheEnd);
 
-    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 500));
+    await act(() => vi.advanceTimersByTimeAsync(SECONDS_LEFT * 1000 + 500));
 
     expect(usePomodoroStore.getState().sessionType).toBe('break');
   });
@@ -98,10 +103,9 @@ describe('App pomodoro countdown', () => {
   it('celebrates a work session that ends while the page is open', async () => {
     render(<App />);
     await act(() => vi.advanceTimersByTimeAsync(0));
-    act(() => usePomodoroStore.getState().start());
-    const { totalTime } = usePomodoroStore.getState();
+    act(startNearTheEnd);
 
-    await act(() => vi.advanceTimersByTimeAsync(totalTime * 1000 + 100));
+    await act(() => vi.advanceTimersByTimeAsync(SECONDS_LEFT * 1000 + 100));
 
     expect(useCelebrationStore.getState().active).not.toBeNull();
   });

@@ -1,8 +1,7 @@
-import { formatTimeRemaining } from '@cuewise/shared';
 import { cn } from '@cuewise/ui';
 import { Pause, Play } from 'lucide-react';
 import type React from 'react';
-import { useSecondsLeft } from '../hooks/useSecondsLeft';
+import { useTimerClock } from '../hooks/useTimerClock';
 import { usePomodoroStore } from '../stores/pomodoro-store';
 import { getSessionLabel } from '../utils/pomodoro-styles';
 
@@ -13,7 +12,7 @@ import { getSessionLabel } from '../utils/pomodoro-styles';
 export const PomodoroPipWidget: React.FC<{ pipWindow?: Window }> = ({ pipWindow }) => {
   const status = usePomodoroStore((state) => state.status);
   const sessionType = usePomodoroStore((state) => state.sessionType);
-  const timeRemaining = useSecondsLeft(pipWindow);
+  const clock = useTimerClock(pipWindow);
   const pause = usePomodoroStore((state) => state.pause);
   const resume = usePomodoroStore((state) => state.resume);
 
@@ -24,17 +23,16 @@ export const PomodoroPipWidget: React.FC<{ pipWindow?: Window }> = ({ pipWindow 
       <span className="text-[11px] font-bold uppercase tracking-widest text-secondary">
         {getSessionLabel(sessionType)}
       </span>
-      <span className="font-mono text-5xl font-bold tabular-nums">
-        {formatTimeRemaining(timeRemaining)}
-      </span>
+      <span className="font-mono text-5xl font-bold tabular-nums">{clock.label}</span>
       {status === 'idle' ? (
         <span className="text-xs text-tertiary">No active session</span>
       ) : (
         <button
           type="button"
           onClick={running ? pause : resume}
+          disabled={clock.stoppedAtLimit}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors',
+            'inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-40',
             running
               ? 'bg-yellow-500 text-white hover:bg-yellow-600'
               : 'bg-primary-fill text-on-primary-fill hover:bg-primary-fill-hover'

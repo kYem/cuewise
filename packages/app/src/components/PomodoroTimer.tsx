@@ -1,4 +1,5 @@
-import { formatTimeRemaining, type LayoutDensity, type Settings } from '@cuewise/shared';
+import type { LayoutDensity, Settings } from '@cuewise/shared';
+import { cn } from '@cuewise/ui';
 import {
   Check,
   ChevronDown,
@@ -8,6 +9,7 @@ import {
   Play,
   RotateCcw,
   SkipForward,
+  Square,
   Target,
   X,
 } from 'lucide-react';
@@ -15,8 +17,8 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useClickOutside } from '../hooks/useClickOutside';
-import { useSecondsLeft } from '../hooks/useSecondsLeft';
 import { useSoundsLeader } from '../hooks/useSoundsLeader';
+import { useTimerClock } from '../hooks/useTimerClock';
 import { useFocusModeStore } from '../stores/focus-mode-store';
 import { useGoalStore } from '../stores/goal-store';
 import { usePomodoroStore } from '../stores/pomodoro-store';
@@ -37,6 +39,8 @@ const TIMER_SIZES: Record<
     center: number;
     strokeWidth: number;
     fontSize: string;
+    /** For h:mm:ss, which is too wide for the ring at the usual size. */
+    longFontSize: string;
     labelSize: string;
     viewBox: string;
   }
@@ -48,6 +52,7 @@ const TIMER_SIZES: Record<
     center: 80,
     strokeWidth: 7,
     fontSize: 'text-3xl',
+    longFontSize: 'text-2xl',
     labelSize: 'text-xs',
     viewBox: '0 0 160 160',
   },
@@ -58,6 +63,7 @@ const TIMER_SIZES: Record<
     center: 96,
     strokeWidth: 8,
     fontSize: 'text-4xl',
+    longFontSize: 'text-3xl',
     labelSize: 'text-xs',
     viewBox: '0 0 192 192',
   },
@@ -68,6 +74,7 @@ const TIMER_SIZES: Record<
     center: 128,
     strokeWidth: 10,
     fontSize: 'text-6xl',
+    longFontSize: 'text-[2.75rem]',
     labelSize: 'text-sm',
     viewBox: '0 0 256 256',
   },
@@ -130,7 +137,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     }))
   );
 
-  const timeRemaining = useSecondsLeft();
+  const clock = useTimerClock();
 
   // Pomodoro actions - stable references
   const initialize = usePomodoroStore((state) => state.initialize);
@@ -139,6 +146,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
   const resume = usePomodoroStore((state) => state.resume);
   const reset = usePomodoroStore((state) => state.reset);
   const skip = usePomodoroStore((state) => state.skip);
+  const finish = usePomodoroStore((state) => state.finish);
   const setSelectedGoal = usePomodoroStore((state) => state.setSelectedGoal);
   const reloadSettings = usePomodoroStore((state) => state.reloadSettings);
 
@@ -263,7 +271,8 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     stopSounds,
   ]);
 
-  const progress = totalTime > 0 ? ((totalTime - timeRemaining) / totalTime) * 100 : 0;
+  const progress =
+    totalTime > 0 && !clock.countsUp ? ((totalTime - clock.seconds) / totalTime) * 100 : 0;
 
   const isWork = sessionType === 'work';
 
@@ -417,7 +426,9 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
               className="w-full h-full transform -rotate-90"
               viewBox={timerSize.viewBox}
               role="img"
-              aria-label={`Timer progress: ${progress.toFixed(0)}% complete`}
+              aria-label={
+                clock.countsUp ? 'Stopwatch' : `Timer progress: ${progress.toFixed(0)}% complete`
+              }
             >
               <circle
                 cx={timerSize.center}
@@ -442,8 +453,10 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className={`${timerSize.fontSize} font-bold ${t.title} font-mono`}>
-                {formatTimeRemaining(timeRemaining)}
+              <div
+                className={`${clock.label.length > 5 ? timerSize.longFontSize : timerSize.fontSize} font-bold ${t.title} font-mono`}
+              >
+                {clock.label}
               </div>
               <div
                 className={`mt-2 ${timerSize.labelSize} font-medium uppercase tracking-wider ${color}`}
@@ -454,8 +467,13 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
           </div>
         </div>
 
-        {isWork && sessionsUntilLongBreak > 0 && (
-          <div className="mb-density-md flex items-center justify-center gap-2">
+        {isWork && (sessionsUntilLongBreak > 0 || !clock.inPomodoro) && (
+          <div
+            className={cn(
+              'mb-density-md flex items-center justify-center gap-2',
+              !clock.inPomodoro && 'invisible'
+            )}
+          >
             <div className="flex gap-1">
               {Array.from({ length: longBreakInterval }).map((_, i) => (
                 <div
@@ -500,7 +518,8 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             <button
               type="button"
               onClick={resume}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors shadow-md hover:shadow-lg"
+              disabled={clock.stoppedAtLimit}
+              className="flex items-center gap-2 px-4 py-2 bg-primary-fill text-on-primary-fill rounded-lg hover:bg-primary-fill-hover transition-colors shadow-md hover:shadow-lg disabled:pointer-events-none disabled:opacity-40"
               title="Resume timer"
             >
               <Play className="w-4 h-4" />
@@ -519,14 +538,28 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={skip}
-            className={`p-2.5 ${t.iconButton} rounded-lg transition-colors shadow-md hover:shadow-lg`}
-            title={`Skip to ${isWork ? 'break' : 'work'}`}
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
+          {status !== 'idle' && clock.countsUp && (
+            <button
+              type="button"
+              onClick={finish}
+              className={`p-2.5 ${t.iconButton} rounded-lg transition-colors shadow-md hover:shadow-lg`}
+              title="Finish and save"
+              aria-label="Finish and save"
+            >
+              <Square className="w-4 h-4" />
+            </button>
+          )}
+
+          {clock.canSkip && (
+            <button
+              type="button"
+              onClick={skip}
+              className={`p-2.5 ${t.iconButton} rounded-lg transition-colors shadow-md hover:shadow-lg`}
+              title={`Skip to ${isWork ? 'break' : 'work'}`}
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          )}
 
           {status !== 'idle' && (
             <PomodoroPipButton
