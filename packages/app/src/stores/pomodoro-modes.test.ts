@@ -253,6 +253,18 @@ describe('focus timer modes', () => {
       await finishing;
     });
 
+    it('saves the session only once the pause is stored', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      failNextTimerSave((timer) => timer.status === 'paused');
+      const finishing = tab.getState().finish();
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(await getPomodoroSessions()).toEqual([]);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await finishing;
+    });
+
     it('leaves a session running that another tab started during the save', async () => {
       const tab = await openPomodoroTab();
       const other = await openPomodoroTab();
@@ -431,6 +443,32 @@ describe('focus timer modes', () => {
       tab.getState().pause();
 
       expect(tab.getState().lastTickTime).toBe(LIMIT_AT);
+    });
+
+    it('keeps other tabs from stopping it at the limit until the pause is stored', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(LIMIT_SECONDS);
+      failNextTimerSave((timer) => timer.status === 'paused');
+      const settled = vi.fn();
+      const stopping = tab.getState().completeSession().then(settled);
+      await vi.advanceTimersByTimeAsync(500);
+
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await stopping;
+    });
+
+    it('resets to the mode chosen while it ran', async () => {
+      const tab = await openPomodoroTab();
+      await chooseMode('pomodoro');
+      await tab.getState().reloadSettings();
+      tab.getState().reset();
+
+      expect(tab.getState()).toMatchObject({
+        status: 'idle',
+        sessionMode: 'pomodoro',
+        timeRemaining: WORK_SECONDS,
+      });
     });
 
     it('keeps counting up when the mode changes while it runs', async () => {

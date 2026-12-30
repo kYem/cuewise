@@ -60,8 +60,7 @@ async function notifySessionEnd(body: string): Promise<void> {
   if (!(await sessionNotificationsEnabled())) {
     return;
   }
-  // Fire-and-forget: a notification failure — async rejection OR a
-  // synchronous getNotifier() throw — must not fail the already-saved session.
+  // getNotifier() can throw as well as reject; neither may stop the timer moving on.
   try {
     getNotifier()
       .notify({ id: 'pomodoro-complete', title: 'Pomodoro Timer', body })

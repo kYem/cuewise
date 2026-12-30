@@ -2,10 +2,6 @@ import { cn } from '@cuewise/ui';
 import { useTimerClock } from '../../hooks/useTimerClock';
 import { usePomodoroStore } from '../../stores/pomodoro-store';
 
-/**
- * Large, centered timer display for focus mode.
- * Shows the remaining time and session type.
- */
 export function FocusModeTimer() {
   const { sessionType, status } = usePomodoroStore();
   const clock = useTimerClock();

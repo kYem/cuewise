@@ -7,6 +7,7 @@ import {
   holdSessionSaves,
   LIMIT_SECONDS,
   receiveSyncedMode,
+  savedStopwatch,
   WORK_SECONDS,
 } from './__fixtures__/pomodoro-modes.fixtures';
 import { openPomodoroTab } from './__fixtures__/pomodoro-tabs.fixtures';
@@ -100,6 +101,19 @@ describe('a timer mode that arrives by sync', () => {
 
     await other.persist.rehydrate();
     expect(other.getState().status).toBe('paused');
+  });
+
+  it('keeps the saved mode while settings are still loading', async () => {
+    await persistTimer(savedStopwatch({ status: 'idle', currentSessionId: null }));
+    const page = await openPomodoroTab();
+    const { usePomodoroStorageSync } = await import('./pomodoro-store');
+    page.setState({ isLoading: false });
+    renderHook(() => usePomodoroStorageSync());
+
+    expect(page.getState()).toMatchObject({
+      timerMode: 'stopwatch',
+      timeRemaining: LIMIT_SECONDS,
+    });
   });
 
   it('writes nothing for a page that already has the mode', async () => {
