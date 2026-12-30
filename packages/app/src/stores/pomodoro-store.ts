@@ -120,18 +120,20 @@ function fullBlock(requested: SessionType, settings: BlockSettings) {
   };
 }
 
-function limitReachedAt(timer: PomodoroStore): number {
-  return timerEndsAt(timer) ?? timer.lastTickTime ?? Date.now();
+function stoppedAt(timer: PomodoroStore): number {
+  const endsAt = timerEndsAt(timer);
+  if (endsAt === null) {
+    return timer.lastTickTime ?? Date.now();
+  }
+  return Math.min(endsAt, Date.now());
 }
 
-/** A stopwatch paused at its limit keeps the time it got there, to date the session by. */
+/** A paused stopwatch keeps the time it stopped, to date the session by. */
 function pausedNow(timer: PomodoroStore) {
-  const timeRemaining = secondsLeft(timer, Date.now());
-  const atLimit = countsUp(timer) && timeRemaining === 0;
   return {
     status: 'paused' as const,
-    timeRemaining,
-    ...(atLimit ? { lastTickTime: limitReachedAt(timer) } : {}),
+    timeRemaining: secondsLeft(timer, Date.now()),
+    ...(countsUp(timer) ? { lastTickTime: stoppedAt(timer) } : {}),
   };
 }
 
@@ -341,21 +343,25 @@ export const usePomodoroStore = create<PomodoroStore>()(
 
       finish: async () => {
         await catchUpWithOtherTabs();
-        const timer = get();
-        const { currentSessionId, selectedGoalId } = timer;
-        if (!currentSessionId || !countsUp(timer)) {
+        if (!get().currentSessionId || !countsUp(get())) {
           return;
         }
 
-        const left = secondsLeft(timer, Date.now());
-        const elapsed = timer.totalTime - left;
+        // Stored first, so a page closed during the save cannot leave it counting.
+        await set(revised(pausedNow(get())));
+        const timer = get();
+        const { currentSessionId, selectedGoalId } = timer;
+        if (!currentSessionId) {
+          return;
+        }
+        const elapsed = timer.totalTime - timer.timeRemaining;
         if (elapsed < 60) {
           get().reset();
           useToastStore.getState().info('Under a minute, so nothing was saved.');
           return;
         }
 
-        const completedAt = left === 0 ? limitReachedAt(timer) : Date.now();
+        const completedAt = stoppedAt(timer);
         const session: PomodoroSession = {
           id: currentSessionId,
           startedAt: new Date(completedAt - elapsed * 1000).toISOString(),
@@ -387,7 +393,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
           return;
         }
         if (failure !== null) {
-          set(revised({ ...pausedNow(get()), error: failure }));
+          set(revised({ error: failure }));
           return;
         }
 

@@ -216,20 +216,36 @@ describe('focus timer modes', () => {
       expect(celebrate).toHaveBeenCalledTimes(1);
     });
 
-    it('dates a finish while paused now, less the time used', async () => {
+    it('dates a session finished the next day to when it was paused', async () => {
       const tab = await openPomodoroTab();
       afterSeconds(600);
       tab.getState().pause();
-      afterSeconds(3600);
+      afterSeconds(24 * 3600);
       await tab.getState().finish();
 
       expect(await getPomodoroSessions()).toMatchObject([
         {
           duration: 10,
-          startedAt: new Date(STARTED_AT + 3_000_000).toISOString(),
-          completedAt: new Date(STARTED_AT + 3_600_000).toISOString(),
+          startedAt: new Date(STARTED_AT).toISOString(),
+          completedAt: new Date(STARTED_AT + 600_000).toISOString(),
         },
       ]);
+    });
+
+    it('stops counting before the save, in case the page closes during it', async () => {
+      const tab = await openPomodoroTab();
+      afterSeconds(3600);
+      const { reached, release } = holdSessionSaves();
+      const finishing = tab.getState().finish();
+      await reached;
+      const reopened = await openPomodoroTab();
+
+      expect(reopened.getState()).toMatchObject({
+        status: 'paused',
+        timeRemaining: LIMIT_SECONDS - 3600,
+      });
+      release();
+      await finishing;
     });
 
     it('leaves a session running that another tab started during the save', async () => {
