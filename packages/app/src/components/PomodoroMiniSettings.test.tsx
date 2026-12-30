@@ -34,6 +34,7 @@ describe('PomodoroMiniSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Focus duration' }));
     fireEvent.click(screen.getByRole('button', { name: /deep work/i }));
     expect(onApply).toHaveBeenCalledWith({
+      timerMode: 'pomodoro',
       pomodoroWorkDuration: 50,
       pomodoroBreakDuration: 10,
       pomodoroLongBreakDuration: 25,
@@ -87,6 +88,56 @@ describe('PomodoroMiniSettings', () => {
       'aria-expanded',
       'false'
     );
+  });
+
+  describe('in plain timer mode', () => {
+    const plainTimer = { ...settings, timerMode: 'timer' } as const;
+
+    it('shows the focus length and no breaks at a glance', () => {
+      render(<PomodoroMiniSettings settings={plainTimer} onApply={vi.fn()} />);
+
+      expect(screen.getByTestId('pomodoro-rhythm-row')).toHaveTextContent('25mNo breaks');
+    });
+
+    it('marks the plain timer card as the only one selected', () => {
+      render(<PomodoroMiniSettings settings={plainTimer} onApply={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'No breaks' }));
+
+      expect(screen.getAllByRole('button', { pressed: true })).toEqual([
+        screen.getByRole('button', { name: /plain timer/i }),
+      ]);
+    });
+
+    it('returns to Pomodoro with the same numbers when its card is tapped again', () => {
+      const onApply = vi.fn();
+      render(<PomodoroMiniSettings settings={plainTimer} onApply={onApply} />);
+      fireEvent.click(screen.getByRole('button', { name: 'No breaks' }));
+      fireEvent.click(screen.getByRole('button', { name: /plain timer/i }));
+
+      expect(onApply).toHaveBeenCalledWith({ timerMode: 'pomodoro' });
+    });
+
+    it('returns to Pomodoro when a preset is picked', () => {
+      const onApply = vi.fn();
+      render(<PomodoroMiniSettings settings={plainTimer} onApply={onApply} />);
+      fireEvent.click(screen.getByRole('button', { name: 'No breaks' }));
+      fireEvent.click(screen.getByRole('button', { name: /classic/i }));
+
+      expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ timerMode: 'pomodoro' }));
+    });
+
+    it.each([
+      ['Focus duration', false],
+      ['Break length', true],
+      ['Long break length', true],
+      ['Long break interval', true],
+    ])('keeps %s in place, inert: %s', (field, inert) => {
+      render(<PomodoroMiniSettings settings={plainTimer} onApply={vi.fn()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'No breaks' }));
+      const stepper = screen.getByRole('button', { name: `Increase ${field}`, hidden: true });
+
+      expect(stepper.closest('[inert]') !== null).toBe(inert);
+    });
   });
 
   it('disables a stepper at its bound', () => {

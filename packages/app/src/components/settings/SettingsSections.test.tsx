@@ -86,6 +86,16 @@ describe('settings sections', () => {
     vi.mocked(storage.getCustomBackground).mockResolvedValue(null);
   });
 
+  describe('Timer', () => {
+    it('marks the plain timer as the only card selected while it is on', () => {
+      renderSection('timer', '', { timerMode: 'timer' });
+
+      expect(screen.getAllByRole('button', { pressed: true })).toEqual([
+        screen.getByRole('button', { name: /plain timer/i }),
+      ]);
+    });
+  });
+
   describe('Advanced', () => {
     it('says habit history only syncs with a Cuewise account', () => {
       renderSection('advanced');

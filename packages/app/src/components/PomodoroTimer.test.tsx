@@ -1,4 +1,4 @@
-import type { Goal } from '@cuewise/shared';
+import type { Goal, TimerMode } from '@cuewise/shared';
 import { createSelectorMock, createSettingsStoreMock } from '@cuewise/test-utils';
 import { completedGoalFactory, goalFactory } from '@cuewise/test-utils/factories';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -30,6 +30,7 @@ interface MockOptions {
   sessionType?: 'work' | 'break' | 'longBreak';
   status?: 'idle' | 'running' | 'paused';
   selectedGoalId?: string | null;
+  timerMode?: TimerMode;
   todayTasks?: Goal[];
   setSelectedGoal?: Mock;
   activeSource?: 'none' | 'ambient' | 'youtube';
@@ -56,6 +57,7 @@ function mockStores(options: MockOptions = {}) {
     consecutiveWorkSessions: 0,
     longBreakInterval: 4,
     selectedGoalId: options.selectedGoalId ?? null,
+    timerMode: options.timerMode ?? 'pomodoro',
     initialize: vi.fn(),
     start: vi.fn(),
     pause: vi.fn(),
@@ -409,6 +411,36 @@ describe('PomodoroTimer - goal hint', () => {
   });
 });
 
+describe('PomodoroTimer - outside Pomodoro', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('hides the long-break progress but keeps its space', () => {
+    mockStores({ timerMode: 'timer' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByText('4 until long break').parentElement).toHaveClass('invisible');
+  });
+
+  it('offers no skip to a break', () => {
+    mockStores({ timerMode: 'timer' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.queryByTitle('Skip to break')).not.toBeInTheDocument();
+  });
+
+  it('still lets a running break be skipped', () => {
+    mockStores({ timerMode: 'timer', sessionType: 'break', status: 'running' });
+
+    render(<PomodoroTimer />);
+
+    expect(screen.getByTitle('Skip to work')).toBeInTheDocument();
+  });
+});
+
 describe('PomodoroTimer - mini-settings wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -426,6 +458,7 @@ describe('PomodoroTimer - mini-settings wiring', () => {
 
     // handleApplyTimerSettings must persist the exact patch, then reloadSettings.
     expect(updateSettings).toHaveBeenCalledWith({
+      timerMode: 'pomodoro',
       pomodoroWorkDuration: 50,
       pomodoroBreakDuration: 10,
       pomodoroLongBreakDuration: 25,

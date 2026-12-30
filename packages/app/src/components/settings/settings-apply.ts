@@ -6,6 +6,7 @@ export const POMODORO_KEYS: (keyof Settings)[] = [
   'pomodoroBreakDuration',
   'pomodoroLongBreakDuration',
   'pomodoroLongBreakInterval',
+  'timerMode',
   'pomodoroStartSound',
   'pomodoroCompletionSound',
 ];

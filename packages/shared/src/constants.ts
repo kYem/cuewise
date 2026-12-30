@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pomodoroLongBreakDuration: 15,
   pomodoroLongBreakInterval: 4,
   pomodoroAutoStartBreaks: true, // Auto-cycle continuously by default
+  timerMode: 'pomodoro',
   pomodoroAmbientSound: 'none',
   pomodoroAmbientVolume: 50,
   pomodoroStartSound: 'gentle',

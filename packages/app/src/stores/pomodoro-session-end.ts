@@ -5,7 +5,11 @@ import type { PomodoroStore } from './pomodoro-store';
 type Countdown = Pick<PomodoroStore, 'status' | 'timeRemaining' | 'lastTickTime'>;
 
 export type SavedTimer = Partial<
-  Countdown & Pick<PomodoroStore, 'sessionType' | 'currentSessionId' | 'totalTime'>
+  Countdown &
+    Pick<
+      PomodoroStore,
+      'sessionType' | 'currentSessionId' | 'totalTime' | 'timerMode' | 'consecutiveWorkSessions'
+    >
 >;
 
 /** When the running block ends, or null when nothing is counting down. */

@@ -8,6 +8,7 @@ import {
   type PomodoroSession,
   type Settings,
   STORAGE_KEYS,
+  type TimerMode,
 } from '@cuewise/shared';
 import {
   addPomodoroSession,
@@ -50,14 +51,18 @@ async function sessionNotificationsEnabled(): Promise<boolean> {
 type TimerStatus = 'idle' | 'running' | 'paused';
 type SessionType = 'work' | 'break' | 'longBreak';
 
-type BlockLengths = Pick<PomodoroStore, 'workDuration' | 'breakDuration' | 'longBreakDuration'>;
+type BlockSettings = Pick<
+  PomodoroStore,
+  'timerMode' | 'workDuration' | 'breakDuration' | 'longBreakDuration'
+>;
 
-/** A block of the given type with none of its time used. */
-function fullBlock(sessionType: SessionType, lengths: BlockLengths) {
+/** A block with none of its time used: the one asked for, or work where the mode has no breaks. */
+function fullBlock(requested: SessionType, settings: BlockSettings) {
+  const sessionType = settings.timerMode === 'pomodoro' ? requested : 'work';
   const minutes = {
-    work: lengths.workDuration,
-    break: lengths.breakDuration,
-    longBreak: lengths.longBreakDuration,
+    work: settings.workDuration,
+    break: settings.breakDuration,
+    longBreak: settings.longBreakDuration,
   };
   const seconds = minutesToSeconds(minutes[sessionType]);
   return { sessionType, timeRemaining: seconds, totalTime: seconds };
@@ -65,6 +70,7 @@ function fullBlock(sessionType: SessionType, lengths: BlockLengths) {
 
 function timerSettings(settings: Settings) {
   return {
+    timerMode: settings.timerMode,
     workDuration: settings.pomodoroWorkDuration,
     breakDuration: settings.pomodoroBreakDuration,
     longBreakDuration: settings.pomodoroLongBreakDuration,
@@ -92,6 +98,7 @@ export interface PomodoroStore {
   revision: number; // raised by every change to the timer, so an outdated tab can't undo one
 
   // Settings
+  timerMode: TimerMode;
   workDuration: number; // in minutes
   breakDuration: number; // in minutes
   longBreakDuration: number; // in minutes
@@ -144,6 +151,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
       selectedGoalId: null,
       lastTickTime: null,
       revision: 0,
+      timerMode: 'pomodoro',
       workDuration: 25,
       breakDuration: 5,
       longBreakDuration: 15,
@@ -356,12 +364,12 @@ export const usePomodoroStore = create<PomodoroStore>()(
         if (get().currentSessionId !== currentSessionId) {
           return;
         }
-        if (get().status !== 'running') {
-          autoStartBreaks = false;
-        }
-
         const latest = { ...get(), ...fromSettings };
         const { longBreakInterval, startSound, completionSound } = latest;
+        const inPomodoro = latest.timerMode === 'pomodoro';
+        if (get().status !== 'running' || !inPomodoro) {
+          autoStartBreaks = false;
+        }
 
         // A throw that skipped the transition would leave the timer running at zero, so the next
         // page to open would complete this same session again.
@@ -379,13 +387,15 @@ export const usePomodoroStore = create<PomodoroStore>()(
           if (sessionType === 'work') {
             nextType = workSessions >= longBreakInterval ? 'longBreak' : 'break';
           }
+          const next = fullBlock(nextType, latest);
           const saving = set(
             revised({
               ...fromSettings,
-              ...fullBlock(nextType, latest),
+              ...next,
               status: autoStartBreaks ? 'running' : 'idle',
               currentSessionId: autoStartBreaks ? generateId() : null,
-              consecutiveWorkSessions: sessionType === 'longBreak' ? 0 : workSessions,
+              consecutiveWorkSessions:
+                sessionType === 'longBreak' || !inPomodoro ? 0 : workSessions,
               ...(sessionType === 'work' ? { selectedGoalId: null } : {}),
               lastTickTime: autoStartBreaks ? Date.now() : null,
             })
@@ -400,10 +410,11 @@ export const usePomodoroStore = create<PomodoroStore>()(
           // Notify via the platform port (the desktop build delivers this natively).
           let message = 'Session complete!';
           if (sessionType === 'work') {
-            message =
-              nextType === 'longBreak'
-                ? 'Work session complete! Time for a long break.'
-                : 'Work session complete! Time for a break.';
+            message = {
+              work: 'Work session complete!',
+              break: 'Work session complete! Time for a break.',
+              longBreak: 'Work session complete! Time for a long break.',
+            }[next.sessionType];
           } else if (sessionType === 'longBreak') {
             message = 'Long break complete! Ready to focus?';
           } else {
@@ -497,6 +508,7 @@ export const usePomodoroStore = create<PomodoroStore>()(
         lastTickTime: state.lastTickTime,
         revision: state.revision,
         // Persist settings for timer configuration
+        timerMode: state.timerMode,
         workDuration: state.workDuration,
         breakDuration: state.breakDuration,
         longBreakDuration: state.longBreakDuration,

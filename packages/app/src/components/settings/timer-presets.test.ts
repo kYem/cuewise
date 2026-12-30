@@ -56,12 +56,21 @@ describe('timer-presets', () => {
     expect(matchesPreset({ ...match, pomodoroLongBreakInterval: 4 }, deep)).toBe(false);
   });
 
-  it('applyPreset maps a rhythm to the four Settings keys', () => {
+  it('matchesPreset is false outside Pomodoro', () => {
+    const [classic] = TIMER_PRESETS;
+
+    expect(
+      matchesPreset({ ...DEFAULT_SETTINGS, ...applyPreset(classic), timerMode: 'timer' }, classic)
+    ).toBe(false);
+  });
+
+  it('applyPreset maps a rhythm to the four duration keys and returns to Pomodoro', () => {
     const deep = TIMER_PRESETS.find((p) => p.id === 'deep');
     if (!deep) {
       throw new Error('deep preset missing');
     }
     expect(applyPreset(deep)).toEqual({
+      timerMode: 'pomodoro',
       pomodoroWorkDuration: 50,
       pomodoroBreakDuration: 10,
       pomodoroLongBreakDuration: 25,

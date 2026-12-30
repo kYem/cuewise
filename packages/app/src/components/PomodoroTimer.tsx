@@ -1,4 +1,5 @@
 import type { LayoutDensity, Settings } from '@cuewise/shared';
+import { cn } from '@cuewise/ui';
 import {
   Check,
   ChevronDown,
@@ -119,6 +120,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
     consecutiveWorkSessions,
     longBreakInterval,
     selectedGoalId,
+    timerMode,
   } = usePomodoroStore(
     useShallow((state) => ({
       status: state.status,
@@ -127,6 +129,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
       consecutiveWorkSessions: state.consecutiveWorkSessions,
       longBreakInterval: state.longBreakInterval,
       selectedGoalId: state.selectedGoalId,
+      timerMode: state.timerMode,
     }))
   );
 
@@ -266,6 +269,7 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
   const progress = totalTime > 0 ? ((totalTime - clock.seconds) / totalTime) * 100 : 0;
 
   const isWork = sessionType === 'work';
+  const inPomodoro = timerMode === 'pomodoro';
 
   // Get session-specific styles
   const { color, bgColor, progressColor, label, icon: SessionIcon } = getSessionStyles(sessionType);
@@ -454,8 +458,13 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
           </div>
         </div>
 
-        {isWork && sessionsUntilLongBreak > 0 && (
-          <div className="mb-density-md flex items-center justify-center gap-2">
+        {isWork && (sessionsUntilLongBreak > 0 || !inPomodoro) && (
+          <div
+            className={cn(
+              'mb-density-md flex items-center justify-center gap-2',
+              !inPomodoro && 'invisible'
+            )}
+          >
             <div className="flex gap-1">
               {Array.from({ length: longBreakInterval }).map((_, i) => (
                 <div
@@ -519,14 +528,16 @@ export const PomodoroTimer: React.FC<PomodoroTimerProps> = ({ variant = 'overlay
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={skip}
-            className={`p-2.5 ${t.iconButton} rounded-lg transition-colors shadow-md hover:shadow-lg`}
-            title={`Skip to ${isWork ? 'break' : 'work'}`}
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
+          {(inPomodoro || !isWork) && (
+            <button
+              type="button"
+              onClick={skip}
+              className={`p-2.5 ${t.iconButton} rounded-lg transition-colors shadow-md hover:shadow-lg`}
+              title={`Skip to ${isWork ? 'break' : 'work'}`}
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+          )}
 
           {status !== 'idle' && (
             <PomodoroPipButton

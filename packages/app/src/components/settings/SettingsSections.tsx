@@ -64,7 +64,7 @@ import type { SettingsSectionProps } from './settings-types';
 import { PlayButton, SOUND_OPTIONS } from './sound-controls';
 import { TEST_NOTIFICATION_ROW, TestNotificationRow } from './TestNotificationRow';
 import { ThumbPicker } from './ThumbPicker';
-import { matchesPreset, pomodoroWorkStep, TIMER_PRESETS } from './timer-presets';
+import { matchesPreset, pomodoroWorkStep, TIMER_PRESETS, usesDuration } from './timer-presets';
 import { WeatherLocationPicker } from './WeatherLocationPicker';
 import { WorldClockSettings } from './WorldClockSettings';
 
@@ -164,8 +164,9 @@ function hourLabel(hour: number, timeFormat: TimeFormat): string {
 const timerRows = {
   timerPresets: {
     label: 'Timer presets',
-    help: 'Choose a focus and break schedule.',
-    keywords: 'pomodoro preset rhythm classic deep work quick sprint session recipe timer',
+    help: 'A focus and break schedule, or no breaks',
+    keywords:
+      'pomodoro preset rhythm classic deep work quick sprint session recipe plain timer once',
   },
   workDuration: {
     label: 'Work duration',
@@ -192,7 +193,10 @@ const timerRows = {
 };
 
 function TimerSection({ s, set, filter }: SettingsSectionProps) {
-  const isCustom = !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+  const isCustom =
+    s.timerMode === 'pomodoro' && !TIMER_PRESETS.some((preset) => matchesPreset(s, preset));
+  const usesWork = usesDuration(s.timerMode, 'pomodoroWorkDuration');
+  const usesBreaks = usesDuration(s.timerMode, 'pomodoroBreakDuration');
   const [expanded, setExpanded] = useState(isCustom);
   const searching = filter.trim().length > 0;
   return (
@@ -221,48 +225,52 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
       )}
       {(expanded || searching) && (
         <div>
-          <SettingRow {...timerRows.workDuration} filter={filter}>
-            <Stepper
-              label="work duration"
-              value={s.pomodoroWorkDuration}
-              min={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.min}
-              max={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.max}
-              step={pomodoroWorkStep(s.pomodoroWorkDuration)}
-              unit="min"
-              onChange={(v) => set({ pomodoroWorkDuration: v })}
-            />
-          </SettingRow>
-          <SettingRow {...timerRows.shortBreak} filter={filter}>
-            <Stepper
-              label="short break"
-              value={s.pomodoroBreakDuration}
-              min={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.min}
-              max={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.max}
-              unit="min"
-              onChange={(v) => set({ pomodoroBreakDuration: v })}
-            />
-          </SettingRow>
-          <SettingRow {...timerRows.longBreak} filter={filter}>
-            <Stepper
-              label="long break"
-              value={s.pomodoroLongBreakDuration}
-              min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.min}
-              max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.max}
-              step={5}
-              unit="min"
-              onChange={(v) => set({ pomodoroLongBreakDuration: v })}
-            />
-          </SettingRow>
-          <SettingRow {...timerRows.longBreakAfter} filter={filter}>
-            <Stepper
-              label="long break after"
-              value={s.pomodoroLongBreakInterval}
-              min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.min}
-              max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.max}
-              unit="sessions"
-              onChange={(v) => set({ pomodoroLongBreakInterval: v })}
-            />
-          </SettingRow>
+          <div inert={!usesWork} className={cn(!usesWork && 'opacity-35')}>
+            <SettingRow {...timerRows.workDuration} filter={filter}>
+              <Stepper
+                label="work duration"
+                value={s.pomodoroWorkDuration}
+                min={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.min}
+                max={POMODORO_DURATION_BOUNDS.pomodoroWorkDuration.max}
+                step={pomodoroWorkStep(s.pomodoroWorkDuration)}
+                unit="min"
+                onChange={(v) => set({ pomodoroWorkDuration: v })}
+              />
+            </SettingRow>
+          </div>
+          <div inert={!usesBreaks} className={cn(!usesBreaks && 'opacity-35')}>
+            <SettingRow {...timerRows.shortBreak} filter={filter}>
+              <Stepper
+                label="short break"
+                value={s.pomodoroBreakDuration}
+                min={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.min}
+                max={POMODORO_DURATION_BOUNDS.pomodoroBreakDuration.max}
+                unit="min"
+                onChange={(v) => set({ pomodoroBreakDuration: v })}
+              />
+            </SettingRow>
+            <SettingRow {...timerRows.longBreak} filter={filter}>
+              <Stepper
+                label="long break"
+                value={s.pomodoroLongBreakDuration}
+                min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.min}
+                max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakDuration.max}
+                step={5}
+                unit="min"
+                onChange={(v) => set({ pomodoroLongBreakDuration: v })}
+              />
+            </SettingRow>
+            <SettingRow {...timerRows.longBreakAfter} filter={filter}>
+              <Stepper
+                label="long break after"
+                value={s.pomodoroLongBreakInterval}
+                min={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.min}
+                max={POMODORO_DURATION_BOUNDS.pomodoroLongBreakInterval.max}
+                unit="sessions"
+                onChange={(v) => set({ pomodoroLongBreakInterval: v })}
+              />
+            </SettingRow>
+          </div>
         </div>
       )}
       {isCalendarFeatureEnabled() && (

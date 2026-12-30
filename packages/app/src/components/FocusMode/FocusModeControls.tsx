@@ -12,7 +12,7 @@ interface FocusModeControlsProps {
  * Includes play/pause, skip, reset, new image, and exit buttons.
  */
 export function FocusModeControls({ onExit }: FocusModeControlsProps) {
-  const { status, start, pause, resume, reset, skip } = usePomodoroStore();
+  const { status, sessionType, timerMode, start, pause, resume, reset, skip } = usePomodoroStore();
   const { loadNextImage, isImageLoading } = useFocusModeStore();
 
   const isIdle = status === 'idle';
@@ -82,16 +82,18 @@ export function FocusModeControls({ onExit }: FocusModeControlsProps) {
           {isRunning ? <Pause className="w-7 h-7" /> : <Play className="w-7 h-7 ml-0.5" />}
         </button>
 
-        <button
-          type="button"
-          onClick={handleSkip}
-          className={buttonClass}
-          title="Skip to next session"
-          aria-label="Skip to next session"
-          disabled={isIdle}
-        >
-          <SkipForward className="w-5 h-5" />
-        </button>
+        {(timerMode === 'pomodoro' || sessionType !== 'work') && (
+          <button
+            type="button"
+            onClick={handleSkip}
+            className={buttonClass}
+            title="Skip to next session"
+            aria-label="Skip to next session"
+            disabled={isIdle}
+          >
+            <SkipForward className="w-5 h-5" />
+          </button>
+        )}
 
         <div className="w-px h-8 bg-white/20 mx-2" />
 
