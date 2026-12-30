@@ -94,6 +94,12 @@ describe('settings sections', () => {
         screen.getByRole('button', { name: /plain timer/i }),
       ]);
     });
+
+    it('offers no timings to customize for a stopwatch', () => {
+      renderSection('timer', '', { timerMode: 'stopwatch' });
+
+      expect(screen.queryByRole('button', { name: 'Customize timings' })).not.toBeInTheDocument();
+    });
   });
 
   describe('Advanced', () => {

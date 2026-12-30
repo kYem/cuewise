@@ -203,7 +203,7 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
       <SettingRow stack {...timerRows.timerPresets} filter={filter}>
         <PresetGrid s={s} onApply={set} />
       </SettingRow>
-      {!searching && (
+      {usesWork && !searching && (
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -222,7 +222,7 @@ function TimerSection({ s, set, filter }: SettingsSectionProps) {
           )}
         </div>
       )}
-      {(expanded || searching) && (
+      {((usesWork && expanded) || searching) && (
         <div>
           <div inert={!usesWork} className={cn(!usesWork && 'opacity-35')}>
             <SettingRow {...timerRows.workDuration} filter={filter}>
