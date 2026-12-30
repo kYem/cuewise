@@ -32,6 +32,20 @@ test('the first tile on the features index starts its clip', async ({ page }) =>
   await expect(page.locator('[data-tiles] video').first()).toHaveAttribute('src', /\.mp4$/);
 });
 
+test('the pause button stops the first tile on the features index', async ({ page }) => {
+  await page.goto(`${BASE}/features/`);
+
+  await page.getByRole('button', { name: 'Pause' }).click();
+
+  await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'true');
+  expect(
+    await page
+      .locator('[data-tiles] video')
+      .first()
+      .evaluate((clip: HTMLVideoElement) => clip.paused)
+  ).toBe(true);
+});
+
 test('the features index links every feature page', async ({ page }) => {
   await page.goto(`${BASE}/features/`);
 
