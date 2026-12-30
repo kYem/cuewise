@@ -68,6 +68,15 @@ describe('a timer mode that arrives by sync', () => {
     });
   });
 
+  it('keeps the time of a paused session', async () => {
+    const page = await openPage(
+      savedTimer({ status: 'paused', currentSessionId: 'session-1', timeRemaining: 720 })
+    );
+    await act(() => receiveSyncedMode('stopwatch'));
+
+    expect(page.getState()).toMatchObject({ sessionMode: 'pomodoro', timeRemaining: 720 });
+  });
+
   it('applies to the block after a session that is still being saved', async () => {
     const page = await openPage(
       savedTimer({ currentSessionId: 'session-1', timeRemaining: 5, totalTime: WORK_SECONDS })

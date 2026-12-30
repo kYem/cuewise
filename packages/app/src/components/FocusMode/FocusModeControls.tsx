@@ -8,10 +8,6 @@ interface FocusModeControlsProps {
   onExit: () => void;
 }
 
-/**
- * Minimal controls for focus mode.
- * Includes play/pause, skip, reset, new image, and exit buttons.
- */
 export function FocusModeControls({ onExit }: FocusModeControlsProps) {
   const { status, start, pause, resume, reset, skip, finish } = usePomodoroStore();
   const clock = useTimerClock();

@@ -23,7 +23,6 @@ interface PresetGridProps {
   compact?: boolean;
 }
 
-/** Recipe cards that apply a full timer rhythm; flips to "Custom" once fine-tuned. */
 export const PresetGrid: React.FC<PresetGridProps> = ({
   s,
   onApply,

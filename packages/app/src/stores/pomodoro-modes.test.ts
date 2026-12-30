@@ -185,6 +185,15 @@ describe('focus timer modes', () => {
       expect(tab.getState().selectedGoalId).toBeNull();
     });
 
+    it('starts the count to a long break again once saved', async () => {
+      await persistTimer(savedStopwatch({ consecutiveWorkSessions: 3 }));
+      const tab = await openPomodoroTab();
+      afterSeconds(600);
+      await tab.getState().finish();
+
+      expect(tab.getState().consecutiveWorkSessions).toBe(0);
+    });
+
     it('returns to an idle stopwatch at zero', async () => {
       const tab = await openPomodoroTab();
       afterSeconds(600);
@@ -312,7 +321,7 @@ describe('focus timer modes', () => {
         {
           type: 'warning',
           message:
-            'Storage is full, so the stopwatch is paused with its time kept. Free up space, then finish again.',
+            'Storage is full, so the stopwatch is paused with its time kept. Turn off Chrome sync in settings or free up space, then finish again.',
         },
       ]);
     });
@@ -401,6 +410,73 @@ describe('focus timer modes', () => {
     await tab.getState().reloadSettings();
 
     expect(countsUp(tab.getState())).toBe(false);
+  });
+
+  it('keeps the time of a paused session when the mode changes', async () => {
+    await persistTimer(
+      savedTimer({
+        status: 'paused',
+        currentSessionId: 'session-1',
+        timeRemaining: 720,
+        totalTime: WORK_SECONDS,
+      })
+    );
+    const tab = await openPomodoroTab();
+    await chooseMode('stopwatch');
+    await tab.getState().reloadSettings();
+
+    expect(tab.getState()).toMatchObject({ sessionMode: 'pomodoro', timeRemaining: 720 });
+  });
+
+  it('takes a break after a plain timer when the mode changed to Pomodoro while it ran', async () => {
+    await chooseMode('timer');
+    await persistTimer(
+      savedTimer({
+        currentSessionId: 'session-1',
+        totalTime: WORK_SECONDS,
+        timerMode: 'timer',
+        sessionMode: 'timer',
+      })
+    );
+    const tab = await openPomodoroTab();
+    await chooseMode('pomodoro');
+    await tab.getState().reloadSettings();
+    vi.setSystemTime(STARTED_AT + WORK_SECONDS * 1000);
+    await tab.getState().completeSession();
+
+    expect(tab.getState()).toMatchObject({ status: 'running', sessionType: 'break' });
+  });
+
+  it('opens a new tab on an idle block of the chosen mode', async () => {
+    await chooseMode('stopwatch');
+    const tab = await openPomodoroTab();
+    await tab.getState().initialize();
+
+    expect(tab.getState()).toMatchObject({
+      status: 'idle',
+      sessionMode: 'stopwatch',
+      timeRemaining: LIMIT_SECONDS,
+    });
+  });
+
+  it('skips the last work session before a long break to that break', async () => {
+    await persistTimer(savedTimer({ currentSessionId: 'session-1', consecutiveWorkSessions: 3 }));
+    const tab = await openPomodoroTab();
+    tab.getState().skip();
+
+    expect(tab.getState()).toMatchObject({ status: 'idle', sessionType: 'longBreak' });
+  });
+
+  it('skips a break to an idle work session', async () => {
+    await persistTimer(savedTimer({ sessionType: 'break', currentSessionId: 'break-1' }));
+    const tab = await openPomodoroTab();
+    tab.getState().skip();
+
+    expect(tab.getState()).toMatchObject({
+      status: 'idle',
+      sessionType: 'work',
+      timeRemaining: WORK_SECONDS,
+    });
   });
 
   it('resumes a Pomodoro session paused at zero', async () => {

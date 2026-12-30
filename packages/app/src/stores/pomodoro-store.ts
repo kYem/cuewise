@@ -78,7 +78,7 @@ const COMPLETED_BUT_STORAGE_FULL =
   'Consider disabling Chrome Sync in settings or clearing old sessions.';
 const PAUSED_AS_STORAGE_FULL =
   'Storage is full, so the stopwatch is paused with its time kept. ' +
-  'Free up space, then finish again.';
+  'Turn off Chrome sync in settings or free up space, then finish again.';
 
 function reportFailedSave(
   error?: StorageError,
@@ -153,7 +153,7 @@ export interface PomodoroStore {
   // State
   status: TimerStatus;
   sessionType: SessionType;
-  sessionMode: TimerMode; // the mode the current session started in
+  sessionMode: TimerMode; // the mode of the block on the clock; follows timerMode while idle
   timeRemaining: number; // in seconds, as of lastTickTime while running; read it with secondsLeft
   totalTime: number; // in seconds
   sessions: PomodoroSession[];
