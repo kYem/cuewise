@@ -11,10 +11,12 @@
 
 import {
   type AmbientSoundType,
+  assertPersisted,
   DEFAULT_YOUTUBE_PLAYLISTS,
   generateId,
   logger,
   type SoundSource,
+  storageWriteErrorMessage,
   type YoutubePlaylist,
 } from '@cuewise/shared';
 import {
@@ -499,7 +501,7 @@ export const useSoundsStore = create<SoundsStore>()(
           const customPlaylists = await getCustomYoutubePlaylists();
           const updatedCustomPlaylists = [...customPlaylists, newPlaylist];
 
-          await setCustomYoutubePlaylists(updatedCustomPlaylists);
+          assertPersisted(await setCustomYoutubePlaylists(updatedCustomPlaylists));
 
           set({ playlists: [...DEFAULT_YOUTUBE_PLAYLISTS, ...updatedCustomPlaylists] });
 
@@ -510,7 +512,9 @@ export const useSoundsStore = create<SoundsStore>()(
           });
         } catch (error) {
           logger.error('Error adding custom playlist', error);
-          useToastStore.getState().error('Failed to add playlist.');
+          useToastStore
+            .getState()
+            .error(storageWriteErrorMessage(error, 'Failed to add playlist.'));
         }
       },
 
@@ -531,7 +535,7 @@ export const useSoundsStore = create<SoundsStore>()(
           const customPlaylists = await getCustomYoutubePlaylists();
           const updatedCustomPlaylists = customPlaylists.filter((p) => p.id !== id);
 
-          await setCustomYoutubePlaylists(updatedCustomPlaylists);
+          assertPersisted(await setCustomYoutubePlaylists(updatedCustomPlaylists));
 
           const newPlaylists = [...DEFAULT_YOUTUBE_PLAYLISTS, ...updatedCustomPlaylists];
           set({ playlists: newPlaylists });
@@ -544,7 +548,9 @@ export const useSoundsStore = create<SoundsStore>()(
           logger.info('Custom playlist removed', { name: playlist.name });
         } catch (error) {
           logger.error('Error removing custom playlist', error);
-          useToastStore.getState().error('Failed to remove playlist.');
+          useToastStore
+            .getState()
+            .error(storageWriteErrorMessage(error, 'Failed to remove playlist.'));
         }
       },
 

@@ -1,147 +1,156 @@
-import { QUICK_LINKS_MAX, type QuickLink, storageFailure } from '@cuewise/shared';
-import * as storage from '@cuewise/storage';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useQuickLinksStore } from './quick-links-store';
+import { QUICK_LINKS_MAX } from '@cuewise/shared';
+import { getQuickLinksRaw, setQuickLinksRaw } from '@cuewise/storage';
+import { installLockManagerMock } from '@cuewise/test-utils/mocks';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { quickLinks } from '../services/__fixtures__/backup.fixtures';
+import { openQuickLinksTab } from './__fixtures__/quick-links.fixtures';
 
-vi.mock('@cuewise/storage', () => ({
-  getQuickLinks: vi.fn(),
-  setQuickLinks: vi.fn(),
-}));
-
-const toastError = vi.fn();
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock('./toast-store', () => ({
-  useToastStore: {
-    getState: () => ({
-      error: toastError,
-      warning: vi.fn(),
-      success: vi.fn(),
-    }),
-  },
+  useToastStore: { getState: () => ({ error: toastError }) },
 }));
 
-function buildLink(overrides: Partial<QuickLink> = {}): QuickLink {
-  return {
-    id: 'link-1',
-    title: 'GitHub',
-    url: 'https://github.com/',
-    ...overrides,
-  };
+const [first, second] = quickLinks(2);
+
+function refuseNextSave(message: string): void {
+  vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error(message));
+}
+
+async function storedTitles(): Promise<string[]> {
+  return (await getQuickLinksRaw()).map((link) => link.title);
 }
 
 describe('Quick Links Store', () => {
-  beforeEach(() => {
-    useQuickLinksStore.setState({ quickLinks: [], isLoading: true, error: null });
-    vi.clearAllMocks();
-    vi.mocked(storage.setQuickLinks).mockResolvedValue({ success: true });
+  let removeLockManager: () => void;
+
+  beforeEach(async () => {
+    removeLockManager = installLockManagerMock();
+    await setQuickLinksRaw([first, second]);
+    toastError.mockClear();
+  });
+
+  afterEach(() => {
+    removeLockManager();
   });
 
   describe('initialize', () => {
     it('loads quick links from storage', async () => {
-      const links = [buildLink({ id: '1' }), buildLink({ id: '2' })];
-      vi.mocked(storage.getQuickLinks).mockResolvedValue(links);
+      const tab = await openQuickLinksTab();
 
-      await useQuickLinksStore.getState().initialize();
-
-      const state = useQuickLinksStore.getState();
-      expect(state.quickLinks).toEqual(links);
-      expect(state.isLoading).toBe(false);
-      expect(state.error).toBe(null);
+      expect(tab.getState()).toMatchObject({
+        quickLinks: [first, second],
+        isLoading: false,
+        error: null,
+      });
     });
 
-    it('sets an error when loading fails', async () => {
-      vi.mocked(storage.getQuickLinks).mockRejectedValue(new Error('Storage error'));
+    it('reports a list it cannot read', async () => {
+      await chrome.storage.local.set({ quickLinks: 'not a list' });
 
-      await useQuickLinksStore.getState().initialize();
+      const tab = await openQuickLinksTab();
 
-      const state = useQuickLinksStore.getState();
-      expect(state.error).toBeTruthy();
-      expect(state.isLoading).toBe(false);
+      expect(tab.getState().isLoading).toBe(false);
+      expect(tab.getState().error).toMatch(/Failed to load/);
     });
   });
 
   describe('addQuickLink', () => {
     it('normalizes the URL and derives a title when none is given', async () => {
-      const ok = await useQuickLinksStore.getState().addQuickLink('', 'github.com');
+      const tab = await openQuickLinksTab();
 
-      expect(ok).toBe(true);
-      const [link] = useQuickLinksStore.getState().quickLinks;
-      expect(link.url).toBe('https://github.com/');
-      expect(link.title).toBe('github.com');
-      expect(storage.setQuickLinks).toHaveBeenCalledOnce();
+      expect(await tab.getState().addQuickLink('', 'github.com')).toBe(true);
+
+      expect((await getQuickLinksRaw())[2]).toMatchObject({
+        title: 'github.com',
+        url: 'https://github.com/',
+      });
     });
 
     it('keeps an explicit title', async () => {
-      await useQuickLinksStore.getState().addQuickLink('My Repo', 'github.com/kYem');
+      const tab = await openQuickLinksTab();
 
-      const [link] = useQuickLinksStore.getState().quickLinks;
-      expect(link.title).toBe('My Repo');
+      await tab.getState().addQuickLink('My Repo', 'github.com/kYem');
+
+      expect(tab.getState().quickLinks[2].title).toBe('My Repo');
+    });
+
+    it('keeps a link another open tab added', async () => {
+      const tab = await openQuickLinksTab();
+      const other = await openQuickLinksTab();
+
+      await tab.getState().addQuickLink('Docs', 'docs.example.com');
+      await other.getState().addQuickLink('Mail', 'mail.example.com');
+
+      expect(await storedTitles()).toEqual([first.title, second.title, 'Docs', 'Mail']);
+      expect(other.getState().quickLinks).toHaveLength(4);
     });
 
     it('rejects an invalid URL without persisting', async () => {
-      const ok = await useQuickLinksStore.getState().addQuickLink('Bad', 'not a url');
+      const tab = await openQuickLinksTab();
 
-      expect(ok).toBe(false);
-      expect(useQuickLinksStore.getState().quickLinks).toHaveLength(0);
-      expect(storage.setQuickLinks).not.toHaveBeenCalled();
-      expect(toastError).toHaveBeenCalled();
+      expect(await tab.getState().addQuickLink('Bad', 'not a url')).toBe(false);
+
+      expect(await getQuickLinksRaw()).toEqual([first, second]);
+      expect(toastError).toHaveBeenCalledWith('Enter a valid website address.');
     });
 
-    it('rejects adding beyond the cap', async () => {
-      const atCap = Array.from({ length: QUICK_LINKS_MAX }, (_, i) => buildLink({ id: `${i}` }));
-      useQuickLinksStore.setState({ quickLinks: atCap });
+    it('counts links pinned in another tab towards the cap', async () => {
+      const tab = await openQuickLinksTab();
+      const full = quickLinks(QUICK_LINKS_MAX);
+      await setQuickLinksRaw(full);
 
-      const ok = await useQuickLinksStore.getState().addQuickLink('One More', 'example.com');
+      expect(await tab.getState().addQuickLink('One More', 'example.com')).toBe(false);
 
-      expect(ok).toBe(false);
-      expect(useQuickLinksStore.getState().quickLinks).toHaveLength(QUICK_LINKS_MAX);
-      expect(storage.setQuickLinks).not.toHaveBeenCalled();
+      expect(await getQuickLinksRaw()).toEqual(full);
+      expect(toastError).toHaveBeenCalledWith(`You can pin up to ${QUICK_LINKS_MAX} quick links.`);
     });
 
-    it('honors a failed persist result and does not update state', async () => {
-      vi.mocked(storage.setQuickLinks).mockResolvedValue(storageFailure('write failed'));
+    it('shows no new link when the save fails', async () => {
+      const tab = await openQuickLinksTab();
+      refuseNextSave('QUOTA_BYTES quota exceeded');
 
-      const ok = await useQuickLinksStore.getState().addQuickLink('GitHub', 'github.com');
+      expect(await tab.getState().addQuickLink('GitHub', 'github.com')).toBe(false);
 
-      expect(ok).toBe(false);
-      expect(useQuickLinksStore.getState().quickLinks).toHaveLength(0);
-      expect(toastError).toHaveBeenCalled();
+      expect(tab.getState().quickLinks).toEqual([first, second]);
+      expect(toastError).toHaveBeenCalledWith('Storage is full. Free up some space to continue.');
     });
   });
 
   describe('updateQuickLink', () => {
     it('updates the title and normalizes a new URL', async () => {
-      useQuickLinksStore.setState({ quickLinks: [buildLink({ id: '1' })] });
+      const tab = await openQuickLinksTab();
 
-      const ok = await useQuickLinksStore
+      const ok = await tab
         .getState()
-        .updateQuickLink('1', { title: 'Renamed', url: 'example.com' });
+        .updateQuickLink(first.id, { title: 'Renamed', url: 'example.com' });
 
       expect(ok).toBe(true);
-      const [link] = useQuickLinksStore.getState().quickLinks;
-      expect(link.title).toBe('Renamed');
-      expect(link.url).toBe('https://example.com/');
+      expect(await getQuickLinksRaw()).toEqual([
+        { id: first.id, title: 'Renamed', url: 'https://example.com/' },
+        second,
+      ]);
     });
 
-    it('returns false for an unknown id', async () => {
-      const ok = await useQuickLinksStore.getState().updateQuickLink('missing', { title: 'x' });
+    it('says so when another tab removed the link', async () => {
+      const tab = await openQuickLinksTab();
+      await setQuickLinksRaw([second]);
 
-      expect(ok).toBe(false);
-      expect(storage.setQuickLinks).not.toHaveBeenCalled();
+      expect(await tab.getState().updateQuickLink(first.id, { title: 'Renamed' })).toBe(false);
+
+      expect(tab.getState().quickLinks).toEqual([second]);
+      expect(toastError).toHaveBeenCalledWith('That quick link was removed in another tab.');
     });
   });
 
   describe('removeQuickLink', () => {
-    it('removes the matching link', async () => {
-      useQuickLinksStore.setState({
-        quickLinks: [buildLink({ id: '1' }), buildLink({ id: '2' })],
-      });
+    it('removes only that link, keeping one another tab added', async () => {
+      const tab = await openQuickLinksTab();
+      const [, , third] = quickLinks(3);
+      await setQuickLinksRaw([first, second, third]);
 
-      const ok = await useQuickLinksStore.getState().removeQuickLink('1');
+      expect(await tab.getState().removeQuickLink(first.id)).toBe(true);
 
-      expect(ok).toBe(true);
-      const { quickLinks } = useQuickLinksStore.getState();
-      expect(quickLinks).toHaveLength(1);
-      expect(quickLinks[0].id).toBe('2');
+      expect(await getQuickLinksRaw()).toEqual([second, third]);
     });
   });
 });
