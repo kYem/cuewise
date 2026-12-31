@@ -834,7 +834,8 @@ describe('Goal Store', () => {
         const result = await useGoalStore.getState().duplicateTask(task.id);
 
         expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
+        expect(toastError).toHaveBeenCalled();
+        expect(useGoalStore.getState().error).toBeNull();
         expect(useGoalStore.getState().goals).toHaveLength(1); // unchanged
       });
 
@@ -848,7 +849,8 @@ describe('Goal Store', () => {
         const result = await useGoalStore.getState().setTaskDueDate(task.id, '2026-05-01');
 
         expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
+        expect(toastError).toHaveBeenCalled();
+        expect(useGoalStore.getState().error).toBeNull();
       });
 
       it('setTaskDueDate should return false for non-existent goal', async () => {
@@ -869,7 +871,8 @@ describe('Goal Store', () => {
         const result = await useGoalStore.getState().addSubtask(task.id, 'New subtask');
 
         expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
+        expect(toastError).toHaveBeenCalled();
+        expect(useGoalStore.getState().error).toBeNull();
       });
 
       it('addSubtask should return false for non-existent goal', async () => {
@@ -891,7 +894,8 @@ describe('Goal Store', () => {
         const result = await useGoalStore.getState().reorderTasks(0, 1);
 
         expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
+        expect(toastError).toHaveBeenCalled();
+        expect(useGoalStore.getState().error).toBeNull();
       });
     });
 

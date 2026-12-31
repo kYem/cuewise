@@ -353,7 +353,7 @@ describe('GoalsSection - add-goal shortcut', () => {
     press('n');
     expect(screen.getByRole('textbox', ADD_INPUT)).toBeInTheDocument();
 
-    mockStores({ goalViewMode: 'compact' }, undefined, { error: 'Could not save' });
+    mockStores({ goalViewMode: 'compact' }, undefined, { error: 'Could not load goals' });
     rerender(<GoalsSection />);
     mockStores({ goalViewMode: 'compact' });
     rerender(<GoalsSection />);

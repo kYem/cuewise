@@ -8,6 +8,7 @@ import {
   resetPlatform,
   STORAGE_KEYS,
   type SyncMutationSink,
+  storageFailure,
 } from '@cuewise/shared';
 import * as storage from '@cuewise/storage';
 import { recurringReminderFactory, reminderFactory } from '@cuewise/test-utils/factories';
@@ -335,6 +336,29 @@ describe('categorizeReminders with a paused reminder', () => {
 
     const { upcomingReminders } = useReminderStore.getState();
     expect(upcomingReminders.map((r) => r.id)).toEqual(['active-1', 'paused-2']);
+  });
+});
+
+describe('a save that fails', () => {
+  const stored = reminderFactory.build({ id: 'r1' });
+
+  beforeEach(() => {
+    vi.spyOn(logger, 'error').mockImplementation(() => {});
+    useReminderStore.setState({ reminders: [stored] });
+    setRemindersMock.mockResolvedValue(storageFailure('quota exceeded'));
+  });
+
+  it.each([
+    [
+      'adding',
+      () => useReminderStore.getState().addReminder('Water plants', new Date(Date.now() + 60_000)),
+    ],
+    ['editing', () => useReminderStore.getState().updateReminder('r1', { text: 'Water plants' })],
+  ])('while %s says so without marking the list as failed to load', async (_action, save) => {
+    await save();
+
+    expect(toastError).toHaveBeenCalled();
+    expect(useReminderStore.getState().error).toBeNull();
   });
 });
 
