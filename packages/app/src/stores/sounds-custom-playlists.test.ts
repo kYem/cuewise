@@ -2,6 +2,7 @@
 import { getCustomYoutubePlaylists } from '@cuewise/storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as player from '../services/youtube-player';
+import { onSavesOf } from './__fixtures__/storage-writes.fixtures';
 import { useSoundsStore } from './sounds-store';
 
 const toast = vi.hoisted(() => ({
@@ -15,12 +16,8 @@ vi.mock('./toast-store', () => ({ useToastStore: { getState: () => toast } }));
 const PLAYLIST_URL = 'https://youtube.com/playlist?list=PL123';
 
 function refusePlaylistSaves(): void {
-  const set = vi.mocked(chrome.storage.local.set);
-  const save = set.getMockImplementation() as (items: object) => Promise<void>;
-  set.mockImplementation((items) =>
-    'customYoutubePlaylists' in items
-      ? Promise.reject(new Error('QUOTA_BYTES quota exceeded'))
-      : save(items)
+  onSavesOf('customYoutubePlaylists', () =>
+    Promise.reject(new Error('QUOTA_BYTES quota exceeded'))
   );
 }
 

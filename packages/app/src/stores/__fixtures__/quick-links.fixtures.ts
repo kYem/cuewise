@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-export type QuickLinksTab = typeof import('../quick-links-store').useQuickLinksStore;
+type QuickLinksTab = typeof import('../quick-links-store').useQuickLinksStore;
 
 /** A separate copy of the store, as another open tab has. */
 export async function openQuickLinksTab(): Promise<QuickLinksTab> {
