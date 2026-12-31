@@ -9,7 +9,7 @@
  */
 
 import type { KeyValueStore, StorageArea, StorageResult, StoredValues } from '@cuewise/shared';
-import { configurePlatform, getStorage, logger } from '@cuewise/shared';
+import { configurePlatform, getStorage, logger, storageFailure } from '@cuewise/shared';
 import type { ZodMiniType } from 'zod/mini';
 import { ChromeKeyValueStore } from './chrome-key-value-store';
 import { LocalStorageKeyValueStore } from './local-storage-key-value-store';
@@ -124,7 +124,12 @@ export async function setValidatedListInStorage<T>(
   // One instance for the read-modify-write, so a `configurePlatform` swap mid-flight cannot
   // merge one backend's rows into another's.
   const store = getStorage();
-  const raw = await store.get<unknown>(key, area);
+  const stored = await store.getMany([key], area);
+  if (stored === null) {
+    return storageFailure(`Could not read the stored ${key} list before saving it`);
+  }
+  const entry = stored[key];
+  const raw = entry?.readable ? entry.value : null;
   if (!Array.isArray(raw)) {
     return store.set(key, items, area);
   }

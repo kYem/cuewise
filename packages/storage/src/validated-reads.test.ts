@@ -741,6 +741,23 @@ describe('a whole-list write', () => {
     expect(at('goals')).toEqual([readable, quarantined]);
   });
 
+  it('is refused when the stored list cannot be read first', async () => {
+    const { at, store } = capturingStore({ goals: [readable, quarantined] });
+    configurePlatform({
+      storage: {
+        ...store,
+        get: async () => null,
+        getMany: async (keys: string[], area: StorageArea = 'local') =>
+          keys.includes('goals') ? null : store.getMany(keys, area),
+      },
+    });
+
+    const result = await setGoals([readable as never]);
+
+    expect(result.success).toBe(false);
+    expect(at('goals')).toEqual([readable, quarantined]);
+  });
+
   it('still deletes an item the caller did remove', async () => {
     const { at, store } = capturingStore({ goals: [readable, quarantined] });
     configurePlatform({ storage: store });
