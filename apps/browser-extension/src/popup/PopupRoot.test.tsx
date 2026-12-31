@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { draftHasContent } from '../capture/capture-draft';
@@ -75,9 +75,10 @@ describe('PopupRoot', () => {
     const api = createFakeApi(UNSCRIPTABLE_DRAFT);
     render(<PopupRoot api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Save a concept or quote' }));
-    await userEvent.type(await screen.findByLabelText('Term'), 'Saga');
+    const term = await screen.findByLabelText('Term');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.change(term, { target: { value: 'Saga' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save a concept or quote' }));
 
     expect(await screen.findByLabelText('Term')).toHaveValue('Saga');

@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/@changesets/config@4.0.1/schema.json",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
+  "format": false,
   "fixed": [],
   "linked": [["@cuewise/browser-extension", "@cuewise/shared", "@cuewise/storage", "@cuewise/ui"]],
   "access": "restricted",
