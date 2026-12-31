@@ -9,6 +9,7 @@ import {
   type InboxWidgetEntry,
   inboxAddressLabel,
   inboxEmailAction,
+  inboxListUrl,
   inboxStateKey,
   inboxWidgetSources,
   isUnseenEmail,
@@ -309,22 +310,27 @@ export const ToolbarOverview: React.FC<{
           aria-labelledby={`inbox-${entry.source.id}`}
           className="border-b border-border py-1 last:border-b-0"
         >
-          <h2
-            id={`inbox-${entry.source.id}`}
-            className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
-          >
-            <InboxProviderLogo
-              provider={entry.source.id}
-              className="h-3 w-3 flex-none self-center text-secondary"
-            />
-            <span className="flex-none font-medium text-primary">{entry.source.label}</span>
-            <span className="min-w-0 flex-1 truncate text-secondary" title={address.all}>
-              {address.label}
-            </span>
-            {note !== null && <span className="flex-none text-secondary">{note}</span>}
-            {unseen.count > 0 && (
-              <span className="flex-none text-secondary">{newMailLabel(unseen, counts)}</span>
-            )}
+          <h2 id={`inbox-${entry.source.id}`} className="text-xs">
+            <a
+              href={inboxListUrl(entry)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`Open ${entry.source.label}`}
+              className="flex items-baseline gap-1.5 px-3 py-1.5 transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
+            >
+              <InboxProviderLogo
+                provider={entry.source.id}
+                className="h-3 w-3 flex-none self-center text-secondary"
+              />
+              <span className="flex-none font-medium text-primary">{entry.source.label}</span>
+              <span className="min-w-0 flex-1 truncate text-secondary" title={address.all}>
+                {address.label}
+              </span>
+              {note !== null && <span className="flex-none text-secondary">{note}</span>}
+              {unseen.count > 0 && (
+                <span className="flex-none text-secondary">{newMailLabel(unseen, counts)}</span>
+              )}
+            </a>
           </h2>
           {note === null && (
             <ul>
@@ -341,7 +347,7 @@ export const ToolbarOverview: React.FC<{
           )}
           {entry.emails.length > SHOWN_EACH && (
             <a
-              href={entry.source.listUrl}
+              href={inboxListUrl(entry)}
               target="_blank"
               rel="noopener noreferrer"
               className="block px-3 pt-1 pb-2 text-xs font-medium text-primary underline-offset-2 hover:underline"

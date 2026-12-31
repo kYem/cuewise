@@ -139,7 +139,30 @@ describe('ToolbarOverview', () => {
 
     const gmail = await screen.findByRole('region', { name: /Gmail/ });
     expect(within(gmail).getByText('No new mail')).toBeInTheDocument();
-    expect(within(gmail).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('opens an empty Gmail inbox in the account it names', async () => {
+    await seedInbox('gmail', [], 'kes@example.com');
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const gmail = await screen.findByRole('region', { name: /Gmail/ });
+    expect(within(gmail).getByRole('link', { name: /Gmail/ })).toHaveAttribute(
+      'href',
+      'https://mail.google.com/mail/?authuser=kes%40example.com#inbox'
+    );
+  });
+
+  it('opens an empty Resend inbox', async () => {
+    await seedInbox('resend', []);
+
+    render(<ToolbarOverview onCapture={vi.fn()} />);
+
+    const resend = await screen.findByRole('region', { name: /Resend/ });
+    expect(within(resend).getByRole('link', { name: /Resend/ })).toHaveAttribute(
+      'href',
+      RESEND.listUrl
+    );
   });
 
   it('says all clear under an empty inbox line, naming only the reminders', async () => {

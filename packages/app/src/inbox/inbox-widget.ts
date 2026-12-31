@@ -6,6 +6,7 @@ import {
   type InboxSource,
   type KeyValueStore,
 } from '@cuewise/shared';
+import { gmailAccountUrl } from '../gmail/gmail-inbox-source';
 import {
   actOnInboxEmail,
   INBOX_COUNT_MAX,
@@ -54,6 +55,11 @@ export type InboxWidgetEntry =
 export type WatchingInboxEntry = Extract<InboxWidgetEntry, { status: 'watching' }>;
 
 export const INBOX_SEEN_KEY = 'inboxWidgetSeenAt';
+
+/** Names the connected Gmail account, since a plain Gmail link opens the browser's default one. */
+export function inboxListUrl({ source, address }: WatchingInboxEntry): string {
+  return source.id === 'gmail' && address !== undefined ? gmailAccountUrl(address) : source.listUrl;
+}
 
 /** What an inbox with no mail says; null while it has mail to list. */
 export function emptyInboxNote(entry: WatchingInboxEntry, checkRunning: boolean): string | null {
