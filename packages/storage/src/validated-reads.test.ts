@@ -1314,8 +1314,6 @@ describe('writes land in the area their reader uses', () => {
     });
   });
 
-  // No raw counterpart — neither is synced — but both had their area line rewritten by this
-  // branch, and both are read back through `getStorageArea()` on the very next page load.
   it.each([
     ['quickLinks', quickLink, () => setQuickLinks([quickLink as never]), getQuickLinks],
     ['conceptCards', card, () => setConceptCards([card as never]), getConceptCards],

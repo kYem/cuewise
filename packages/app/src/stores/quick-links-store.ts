@@ -1,18 +1,21 @@
 import {
+  assertPersisted,
   deriveQuickLinkTitle,
   generateId,
   logger,
   normalizeQuickLinkUrl,
   QUICK_LINKS_MAX,
   type QuickLink,
+  storageWriteErrorMessage,
 } from '@cuewise/shared';
-import { getQuickLinks as loadQuickLinks, setQuickLinks as saveQuickLinks } from '@cuewise/storage';
+import { getQuickLinks as loadQuickLinks, updateQuickLinks } from '@cuewise/storage';
 import { create } from 'zustand';
 import { useToastStore } from './toast-store';
 
 const INVALID_URL_MESSAGE = 'Enter a valid website address.';
 const SAVE_ERROR_MESSAGE = 'Failed to save quick link. Please try again.';
 const REMOVE_ERROR_MESSAGE = 'Failed to remove quick link. Please try again.';
+const MISSING_LINK_MESSAGE = 'That quick link was removed in another tab.';
 const LOAD_ERROR_MESSAGE = 'Failed to load quick links. Please refresh the page.';
 
 interface QuickLinksStore {
@@ -33,7 +36,7 @@ function reportError(set: (partial: Partial<QuickLinksStore>) => void, message: 
   return false;
 }
 
-export const useQuickLinksStore = create<QuickLinksStore>((set, get) => ({
+export const useQuickLinksStore = create<QuickLinksStore>((set) => ({
   quickLinks: [],
   isLoading: true,
   error: null,
@@ -56,11 +59,6 @@ export const useQuickLinksStore = create<QuickLinksStore>((set, get) => ({
       return reportError(set, INVALID_URL_MESSAGE);
     }
 
-    const { quickLinks } = get();
-    if (quickLinks.length >= QUICK_LINKS_MAX) {
-      return reportError(set, `You can pin up to ${QUICK_LINKS_MAX} quick links.`);
-    }
-
     try {
       const newLink: QuickLink = {
         id: generateId(),
@@ -68,74 +66,65 @@ export const useQuickLinksStore = create<QuickLinksStore>((set, get) => ({
         url: normalizedUrl,
       };
 
-      const updatedLinks = [...quickLinks, newLink];
-      const result = await saveQuickLinks(updatedLinks);
-      if (result?.success === false) {
-        return reportError(set, SAVE_ERROR_MESSAGE);
+      const { result, links } = await updateQuickLinks((current) =>
+        current.length < QUICK_LINKS_MAX ? [...current, newLink] : current
+      );
+      assertPersisted(result);
+      set({ quickLinks: links, error: null });
+      if (!links.includes(newLink)) {
+        return reportError(set, `You can pin up to ${QUICK_LINKS_MAX} quick links.`);
       }
-
-      set({ quickLinks: updatedLinks, error: null });
       return true;
     } catch (error) {
       logger.error('Error adding quick link', error);
-      return reportError(set, SAVE_ERROR_MESSAGE);
+      return reportError(set, storageWriteErrorMessage(error, SAVE_ERROR_MESSAGE));
     }
   },
 
   updateQuickLink: async (id: string, updates: { title?: string; url?: string }) => {
-    const { quickLinks } = get();
-    const existing = quickLinks.find((link) => link.id === id);
-    if (!existing) {
-      return false;
+    const normalizedUrl =
+      updates.url === undefined ? undefined : normalizeQuickLinkUrl(updates.url);
+    if (normalizedUrl === null) {
+      return reportError(set, INVALID_URL_MESSAGE);
     }
-
-    let nextUrl = existing.url;
-    if (updates.url !== undefined) {
-      const normalizedUrl = normalizeQuickLinkUrl(updates.url);
-      if (!normalizedUrl) {
-        return reportError(set, INVALID_URL_MESSAGE);
-      }
-      nextUrl = normalizedUrl;
-    }
-
-    const nextTitle =
-      updates.title !== undefined
-        ? updates.title.trim() || deriveQuickLinkTitle(nextUrl)
-        : existing.title;
 
     try {
-      const updatedLinks = quickLinks.map((link) =>
-        link.id === id ? { ...link, title: nextTitle, url: nextUrl } : link
+      const { result, links } = await updateQuickLinks((current) =>
+        current.map((link) => {
+          if (link.id !== id) {
+            return link;
+          }
+          const url = normalizedUrl ?? link.url;
+          const title =
+            updates.title === undefined
+              ? link.title
+              : updates.title.trim() || deriveQuickLinkTitle(url);
+          return { ...link, title, url };
+        })
       );
-
-      const result = await saveQuickLinks(updatedLinks);
-      if (result?.success === false) {
-        return reportError(set, SAVE_ERROR_MESSAGE);
+      assertPersisted(result);
+      set({ quickLinks: links, error: null });
+      if (!links.some((link) => link.id === id)) {
+        return reportError(set, MISSING_LINK_MESSAGE);
       }
-
-      set({ quickLinks: updatedLinks, error: null });
       return true;
     } catch (error) {
       logger.error('Error updating quick link', error);
-      return reportError(set, SAVE_ERROR_MESSAGE);
+      return reportError(set, storageWriteErrorMessage(error, SAVE_ERROR_MESSAGE));
     }
   },
 
   removeQuickLink: async (id: string) => {
     try {
-      const { quickLinks } = get();
-      const updatedLinks = quickLinks.filter((link) => link.id !== id);
-
-      const result = await saveQuickLinks(updatedLinks);
-      if (result?.success === false) {
-        return reportError(set, REMOVE_ERROR_MESSAGE);
-      }
-
-      set({ quickLinks: updatedLinks, error: null });
+      const { result, links } = await updateQuickLinks((current) =>
+        current.filter((link) => link.id !== id)
+      );
+      assertPersisted(result);
+      set({ quickLinks: links, error: null });
       return true;
     } catch (error) {
       logger.error('Error removing quick link', error);
-      return reportError(set, REMOVE_ERROR_MESSAGE);
+      return reportError(set, storageWriteErrorMessage(error, REMOVE_ERROR_MESSAGE));
     }
   },
 }));

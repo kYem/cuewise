@@ -20,6 +20,8 @@ language js(typescript)
     `setConceptCards`,
     `setHabitHistoryRaw`,
     `setPomodoroSessionsRaw`,
+    `setQuickLinks`,
+    `setQuickLinksRaw`,
     `writeRaw`
   },
   $filename <: not r".*\.test\.tsx?$",

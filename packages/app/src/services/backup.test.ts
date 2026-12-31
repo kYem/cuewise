@@ -132,6 +132,15 @@ describe('restoreSection', () => {
   });
 
   describe('quick links', () => {
+    it('fails the restore when the links cannot be saved', async () => {
+      await setQuickLinksRaw([]);
+      vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('QUOTA_BYTES'));
+
+      await expect(
+        restoreSection('quickLinks', { ...EMPTY_BACKUP, quickLinks: quickLinks(1) }, true)
+      ).rejects.toThrow();
+    });
+
     it('keeps the links already pinned when the backup does not fit', async () => {
       const mine = quickLinks(10, 'mine');
       await setQuickLinksRaw(mine);

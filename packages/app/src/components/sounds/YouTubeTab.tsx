@@ -32,7 +32,13 @@ export const YouTubeTab: React.FC = () => {
     if (!newPlaylistUrl.trim()) {
       return;
     }
-    await addCustomPlaylist(newPlaylistUrl.trim(), newPlaylistName.trim() || undefined);
+    const added = await addCustomPlaylist(
+      newPlaylistUrl.trim(),
+      newPlaylistName.trim() || undefined
+    );
+    if (!added) {
+      return;
+    }
     setNewPlaylistUrl('');
     setNewPlaylistName('');
     setShowAddForm(false);

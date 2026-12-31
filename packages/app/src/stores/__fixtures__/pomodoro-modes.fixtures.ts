@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import type { SavedTimer } from '../pomodoro-session-end';
 import { openPomodoroTab, type PomodoroTab } from './pomodoro-tabs.fixtures';
 import { savedTimer } from './pomodoro-timer.fixtures';
+import { onSavesOf } from './storage-writes.fixtures';
 import { deferred } from './weather-store.fixtures';
 
 export const WORK_SECONDS = 25 * 60;
@@ -42,16 +43,8 @@ export async function receiveSyncedMode(timerMode: TimerMode): Promise<void> {
   await vi.advanceTimersByTimeAsync(0);
 }
 
-function onSessionSaves(answer: (save: () => Promise<void>) => Promise<void>): void {
-  const set = vi.mocked(chrome.storage.local.set);
-  const save = set.getMockImplementation() as (items: object) => Promise<void>;
-  set.mockImplementation((items) =>
-    'pomodoroSessions' in items ? answer(() => save(items)) : save(items)
-  );
-}
-
 export function refuseSessionSaves(reason = 'disk full'): void {
-  onSessionSaves(() => Promise.reject(new Error(reason)));
+  onSavesOf('pomodoroSessions', () => Promise.reject(new Error(reason)));
 }
 
 export function refuseSessionReads(): void {
@@ -69,7 +62,7 @@ export function refuseSessionReads(): void {
 export function holdSessionSaves() {
   const gate = deferred<void>();
   const reached = deferred<void>();
-  onSessionSaves(async (save) => {
+  onSavesOf('pomodoroSessions', async (save) => {
     reached.release();
     await gate.promise;
     await save();

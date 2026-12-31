@@ -10,19 +10,18 @@ import {
 } from '@cuewise/shared';
 import {
   getValidatedListFromStorage,
+  keepValidListItems,
   type StorageResult,
   setValidatedListInStorage,
 } from './chrome-storage';
+import { getListRaw } from './raw-list';
 
 // Custom YouTube Playlists (for Pomodoro music)
 // Note: Custom playlists are stored in local storage (not synced)
 export async function getCustomYoutubePlaylists(): Promise<YoutubePlaylist[]> {
-  const playlists = await getValidatedListFromStorage<YoutubePlaylist>(
-    STORAGE_KEYS.CUSTOM_YOUTUBE_PLAYLISTS,
-    youtubePlaylistSchema,
-    'local'
-  );
-  return playlists ?? [];
+  const key = STORAGE_KEYS.CUSTOM_YOUTUBE_PLAYLISTS;
+  const raw = await getListRaw<unknown>(key, 'local');
+  return keepValidListItems<YoutubePlaylist>(raw, youtubePlaylistSchema, key, 'local');
 }
 
 export async function setCustomYoutubePlaylists(

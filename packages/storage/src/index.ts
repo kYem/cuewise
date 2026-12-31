@@ -48,8 +48,8 @@ export {
 export {
   getQuickLinks,
   getQuickLinksRaw,
-  setQuickLinks,
   setQuickLinksRaw,
+  updateQuickLinks,
 } from './quick-links';
 export {
   getCollections,
