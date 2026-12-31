@@ -316,22 +316,27 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
         align={position === 'right' ? 'end' : 'start'}
       >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="flex min-w-0 items-baseline gap-1.5">
-            {solo && (
+          {solo ? (
+            <a
+              href={inboxListUrl(solo)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group focus-ring flex min-w-0 items-baseline gap-1.5 rounded-sm"
+            >
               <InboxProviderLogo
                 provider={solo.source.id}
                 className="h-3.5 w-3.5 flex-none self-center text-secondary"
               />
-            )}
-            <span className="flex-none text-sm font-medium text-primary">
-              {solo?.source.label ?? 'Inbox'}
-            </span>
-            {solo && (
+              <span className="flex-none text-sm font-medium text-primary underline-offset-2 group-hover:underline">
+                {solo.source.label}
+              </span>
               <span className="truncate text-xs text-secondary" title={inboxAddressLabel(solo).all}>
                 {inboxAddressLabel(solo).label}
               </span>
-            )}
-          </span>
+            </a>
+          ) : (
+            <span className="text-sm font-medium text-primary">Inbox</span>
+          )}
           <div className="flex items-center gap-2">
             {unseen > 0 && (
               <span className="whitespace-nowrap text-xs text-secondary">{unseenText}</span>
@@ -398,32 +403,48 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
             <div ref={list.contentRef}>
               {watching.map((entry) => {
                 const all = addresses(entry);
+                const note = emptyInboxNote(entry, checking);
                 return (
                   <section
                     key={entry.source.id}
                     aria-label={entry.source.label}
                     className="[&+&]:mt-1 [&+&]:border-t [&+&]:border-border [&+&]:pt-1"
                   >
-                    {solo === null && (
-                      <h3
-                        title={all.length > 1 ? all.join(', ') : undefined}
-                        className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
+                    {(solo === null || note !== null) && (
+                      <a
+                        href={inboxListUrl(entry)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block transition-colors hover:bg-surface-variant focus-visible:bg-surface-variant"
                       >
-                        <InboxProviderLogo
-                          provider={entry.source.id}
-                          className="h-3 w-3 flex-none self-center text-secondary"
-                        />
-                        <span className="flex-none font-medium text-primary">
-                          {entry.source.label}
-                        </span>
-                        <span className="min-w-0 truncate text-secondary">{addressLabel(all)}</span>
-                      </h3>
+                        {solo === null && (
+                          <h3
+                            title={all.length > 1 ? all.join(', ') : undefined}
+                            className="flex items-baseline gap-1.5 px-3 pt-2 pb-1 text-xs"
+                          >
+                            <InboxProviderLogo
+                              provider={entry.source.id}
+                              className="h-3 w-3 flex-none self-center text-secondary"
+                            />
+                            <span className="flex-none font-medium text-primary">
+                              {entry.source.label}
+                            </span>
+                            <span className="min-w-0 truncate text-secondary">
+                              {addressLabel(all)}
+                            </span>
+                          </h3>
+                        )}
+                        {note !== null && (
+                          <p className="px-3 py-2 text-sm text-secondary">
+                            {solo !== null && (
+                              <span className="sr-only">{entry.source.label}: </span>
+                            )}
+                            {note}
+                          </p>
+                        )}
+                      </a>
                     )}
-                    {entry.emails.length === 0 ? (
-                      <p className="px-3 py-2 text-sm text-secondary">
-                        {emptyInboxNote(entry, checking)}
-                      </p>
-                    ) : (
+                    {note === null && (
                       <ul>
                         {entry.emails.slice(0, shown).map((email) => (
                           <EmailRow
