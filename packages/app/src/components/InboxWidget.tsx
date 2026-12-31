@@ -10,6 +10,7 @@ import {
   emptyInboxNote,
   type InboxWidgetEntry,
   inboxEmailAction,
+  inboxListUrl,
   isUnseenEmail,
   markInboxSeen,
   newestReceivedAt,
@@ -437,7 +438,7 @@ export const InboxWidget: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSe
                     )}
                     {entry.emails.length > shown && (
                       <a
-                        href={entry.source.listUrl}
+                        href={inboxListUrl(entry)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="block px-3 pt-1 pb-2 text-xs font-medium text-primary underline-offset-2 hover:underline"

@@ -20,6 +20,7 @@ export {
   INBOX_SEEN_KEY,
   type InboxWidgetEntry,
   inboxEmailAction,
+  inboxListUrl,
   inboxWidgetSources,
   isUnseenEmail,
   markInboxSeen,
