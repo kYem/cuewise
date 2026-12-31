@@ -205,8 +205,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error adding goal', error);
-      const errorMessage = 'Failed to add goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to add goal. Please try again.');
       return false;
     }
   },
@@ -226,8 +225,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error updating goal', error);
-      const errorMessage = 'Failed to update goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update goal. Please try again.');
       return false;
     }
   },
@@ -245,8 +243,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error toggling goal', error);
-      const errorMessage = 'Failed to update goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update goal. Please try again.');
       return false;
     }
   },
@@ -262,8 +259,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error deleting goal', error);
-      const errorMessage = 'Failed to delete goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to delete goal. Please try again.');
       return false;
     }
   },
@@ -292,8 +288,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error transferring goal', error);
-      const errorMessage = 'Failed to transfer goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to transfer goal. Please try again.');
       return false;
     }
   },
@@ -322,8 +317,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error moving goal to today', error);
-      const errorMessage = 'Failed to move goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to move goal. Please try again.');
       return false;
     }
   },
@@ -357,8 +351,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error moving tasks to today', error);
-      const errorMessage = 'Failed to move tasks. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to move tasks. Please try again.');
       return false;
     }
   },
@@ -463,8 +456,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error duplicating task', error);
-      const errorMessage = 'Failed to duplicate task. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to duplicate task. Please try again.');
       return false;
     }
   },
@@ -494,8 +486,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error setting task due date', error);
-      const errorMessage = 'Failed to set due date. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to set due date. Please try again.');
       return false;
     }
   },
@@ -525,8 +516,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error adding subtask', error);
-      const errorMessage = 'Failed to add subtask. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to add subtask. Please try again.');
       return false;
     }
   },
@@ -552,8 +542,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error toggling subtask', error);
-      const errorMessage = 'Failed to update subtask. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update subtask. Please try again.');
       return false;
     }
   },
@@ -579,8 +568,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error removing subtask', error);
-      const errorMessage = 'Failed to remove subtask. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to remove subtask. Please try again.');
       return false;
     }
   },
@@ -622,8 +610,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error reordering tasks', error);
-      const errorMessage = 'Failed to reorder tasks. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to reorder tasks. Please try again.');
       return false;
     }
   },
@@ -658,8 +645,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error adding goal', error);
-      const errorMessage = 'Failed to create goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to create goal. Please try again.');
       return false;
     }
   },
@@ -700,8 +686,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error updating goal', error);
-      const errorMessage = 'Failed to update goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update goal. Please try again.');
       return false;
     }
   },
@@ -735,8 +720,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error deleting goal', error);
-      const errorMessage = 'Failed to delete goal. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to delete goal. Please try again.');
       return false;
     }
   },
@@ -764,8 +748,7 @@ export const useGoalStore = create<GoalStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error linking task to goal', error);
-      const errorMessage = 'Failed to link task. Please try again.';
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to link task. Please try again.');
       return false;
     }
   },
