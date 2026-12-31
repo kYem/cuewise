@@ -131,6 +131,32 @@ describe('Quick Links Store', () => {
       ]);
     });
 
+    it('names a link after its address when the title is cleared', async () => {
+      const tab = await openQuickLinksTab();
+
+      await tab.getState().updateQuickLink(first.id, { title: ' ', url: 'example.com' });
+
+      expect(tab.getState().quickLinks[0].title).toBe('example.com');
+    });
+
+    it('rejects an invalid URL', async () => {
+      const tab = await openQuickLinksTab();
+
+      expect(await tab.getState().updateQuickLink(first.id, { url: 'not a url' })).toBe(false);
+
+      expect(toastError).toHaveBeenCalledWith('Enter a valid website address.');
+    });
+
+    it('keeps the old link when the save fails', async () => {
+      const tab = await openQuickLinksTab();
+      refuseNextSave('QUOTA_BYTES quota exceeded');
+
+      expect(await tab.getState().updateQuickLink(first.id, { title: 'Renamed' })).toBe(false);
+
+      expect(tab.getState().quickLinks).toEqual([first, second]);
+      expect(toastError).toHaveBeenCalledWith('Storage is full. Free up some space to continue.');
+    });
+
     it('says so when another tab removed the link', async () => {
       const tab = await openQuickLinksTab();
       await setQuickLinksRaw([second]);
@@ -143,6 +169,16 @@ describe('Quick Links Store', () => {
   });
 
   describe('removeQuickLink', () => {
+    it('keeps the link when the save fails', async () => {
+      const tab = await openQuickLinksTab();
+      refuseNextSave('QUOTA_BYTES quota exceeded');
+
+      expect(await tab.getState().removeQuickLink(first.id)).toBe(false);
+
+      expect(tab.getState().quickLinks).toEqual([first, second]);
+      expect(toastError).toHaveBeenCalledWith('Storage is full. Free up some space to continue.');
+    });
+
     it('removes only that link, keeping one another tab added', async () => {
       const tab = await openQuickLinksTab();
       const [, , third] = quickLinks(3);

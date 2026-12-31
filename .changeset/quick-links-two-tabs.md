@@ -3,4 +3,4 @@
 "@cuewise/macos": patch
 ---
 
-Quick links added in one tab are no longer lost when you add one in another.
+Quick links added in two open tabs are both kept, and a playlist that can't be saved now says so.

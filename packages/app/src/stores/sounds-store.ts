@@ -88,7 +88,7 @@ interface SoundsStore {
   setActiveTab: (tab: 'soundscapes' | 'youtube' | 'nowPlaying') => void;
 
   // Playlist management
-  addCustomPlaylist: (url: string, name?: string) => Promise<void>;
+  addCustomPlaylist: (url: string, name?: string) => Promise<boolean>;
   removeCustomPlaylist: (id: string) => Promise<void>;
 
   // Getters
@@ -467,7 +467,7 @@ export const useSoundsStore = create<SoundsStore>()(
         if (!youtubeInfo) {
           const errorMessage = 'Invalid YouTube playlist URL.';
           useToastStore.getState().error(errorMessage);
-          return;
+          return false;
         }
 
         const { playlistId: youtubePlaylistId, videoId } = youtubeInfo;
@@ -475,7 +475,7 @@ export const useSoundsStore = create<SoundsStore>()(
         const existingPlaylist = playlists.find((p) => p.playlistId === youtubePlaylistId);
         if (existingPlaylist) {
           useToastStore.getState().warning('This playlist has already been added.');
-          return;
+          return false;
         }
 
         useToastStore.getState().info('Loading playlist info...');
@@ -510,11 +510,13 @@ export const useSoundsStore = create<SoundsStore>()(
             name: newPlaylist.name,
             playlistId: youtubePlaylistId,
           });
+          return true;
         } catch (error) {
           logger.error('Error adding custom playlist', error);
           useToastStore
             .getState()
             .error(storageWriteErrorMessage(error, 'Failed to add playlist.'));
+          return false;
         }
       },
 

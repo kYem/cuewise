@@ -21,7 +21,7 @@ export async function setQuickLinks(links: QuickLink[]): Promise<StorageResult> 
   return setValidatedListInStorage(STORAGE_KEYS.QUICK_LINKS, links, quickLinkSchema, area);
 }
 
-/** Changes the quick links, reading inside the lock. See `updateGoals` for why. */
+/** Reads inside the lock, so a link another open tab just added is kept. */
 export async function updateQuickLinks(
   mutate: (links: QuickLink[]) => QuickLink[]
 ): Promise<{ result: StorageResult; links: QuickLink[] }> {
