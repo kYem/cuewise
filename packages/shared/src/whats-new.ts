@@ -5,8 +5,8 @@ export interface AnnouncedRelease {
 
 /** The release the menu points to, worded as on cuewise.app/whats-new; null announces nothing. */
 export const ANNOUNCED_RELEASE: AnnouncedRelease | null = {
-  version: '1.32',
-  headline: 'Festive season backgrounds',
+  version: '1.33',
+  headline: 'Plain timer and stopwatch',
 };
 
 export const WHATS_NEW_SHOW_MS = 7 * 24 * 60 * 60 * 1000;

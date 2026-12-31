@@ -1,5 +1,18 @@
 # @cuewise/macos
 
+## 0.16.0
+
+### Minor Changes
+
+- 81fde71: Complete exports now include your settings, quick links, reminders, concept cards and quote collections, and importing one restores them.
+- 09398f7: The focus timer can now run as a plain timer or a stopwatch instead of Pomodoro.
+
+### Patch Changes
+
+- 81eae9a: Insights drops passive counts and shows weekly focus time in hours, and timers, sounds and due reminders no longer pulse.
+- 9fea3be: The focus timer finishes on time in a background tab and no longer undoes a pause or reset made as the session ends.
+- 841e2d0: The focus timer now keeps counting down on every page, not just Home and Pomodoro.
+
 ## 0.15.0
 
 ### Minor Changes
