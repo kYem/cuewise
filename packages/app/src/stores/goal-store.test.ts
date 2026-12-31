@@ -834,21 +834,7 @@ describe('Goal Store', () => {
         const result = await useGoalStore.getState().duplicateTask(task.id);
 
         expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
         expect(useGoalStore.getState().goals).toHaveLength(1); // unchanged
-      });
-
-      it('setTaskDueDate should handle storage errors', async () => {
-        const today = getTodayDateString();
-        const task = goalFactory.build({ date: today });
-
-        vi.mocked(storage.setGoals).mockRejectedValue(new Error('Storage error'));
-        useGoalStore.setState({ goals: [task], todayTasks: [task] });
-
-        const result = await useGoalStore.getState().setTaskDueDate(task.id, '2026-05-01');
-
-        expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
       });
 
       it('setTaskDueDate should return false for non-existent goal', async () => {
@@ -859,39 +845,12 @@ describe('Goal Store', () => {
         expect(result).toBe(false);
       });
 
-      it('addSubtask should handle storage errors', async () => {
-        const today = getTodayDateString();
-        const task = goalFactory.build({ date: today });
-
-        vi.mocked(storage.setGoals).mockRejectedValue(new Error('Storage error'));
-        useGoalStore.setState({ goals: [task], todayTasks: [task] });
-
-        const result = await useGoalStore.getState().addSubtask(task.id, 'New subtask');
-
-        expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
-      });
-
       it('addSubtask should return false for non-existent goal', async () => {
         useGoalStore.setState({ goals: [], todayTasks: [] });
 
         const result = await useGoalStore.getState().addSubtask('non-existent', 'Text');
 
         expect(result).toBe(false);
-      });
-
-      it('reorderTasks should handle storage errors', async () => {
-        const today = getTodayDateString();
-        const task1 = goalFactory.build({ date: today, sortOrder: 0 });
-        const task2 = goalFactory.build({ date: today, sortOrder: 1 });
-
-        vi.mocked(storage.setGoals).mockRejectedValue(new Error('Storage error'));
-        useGoalStore.setState({ goals: [task1, task2], todayTasks: [task1, task2] });
-
-        const result = await useGoalStore.getState().reorderTasks(0, 1);
-
-        expect(result).toBe(false);
-        expect(useGoalStore.getState().error).toBeTruthy();
       });
     });
 
@@ -1640,6 +1599,7 @@ describe('resolved write failures are honored across writers', () => {
     expect(result).toBe(false);
     verify();
     expect(toastError).toHaveBeenCalledOnce();
+    expect(store().error).toBeNull();
   });
 });
 

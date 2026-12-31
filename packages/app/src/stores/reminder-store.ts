@@ -325,9 +325,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       ]);
       if (result?.success === false) {
         logger.error('Failed to persist new reminder', result.error);
-        const errorMessage = 'Failed to add reminder. Please try again.';
-        set({ error: errorMessage });
-        useToastStore.getState().error(errorMessage);
+        useToastStore.getState().error('Failed to add reminder. Please try again.');
         return false;
       }
 
@@ -340,9 +338,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error adding reminder', error);
-      const errorMessage = 'Failed to add reminder. Please try again.';
-      set({ error: errorMessage });
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to add reminder. Please try again.');
       return false;
     }
   },
@@ -442,9 +438,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       }
     } catch (error) {
       logger.error('Error toggling reminder', error);
-      const errorMessage = 'Failed to update reminder. Please try again.';
-      set({ error: errorMessage });
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update reminder. Please try again.');
     }
   },
 
@@ -477,9 +471,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       await clearReminderAlarm(reminderId);
     } catch (error) {
       logger.error('Error deleting reminder', error);
-      const errorMessage = 'Failed to delete reminder. Please try again.';
-      set({ error: errorMessage });
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to delete reminder. Please try again.');
     }
   },
 
@@ -521,9 +513,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       );
       if (result?.success === false) {
         logger.error('Failed to persist reminder update', result.error);
-        const errorMessage = 'Failed to update reminder. Please try again.';
-        set({ error: errorMessage });
-        useToastStore.getState().error(errorMessage);
+        useToastStore.getState().error('Failed to update reminder. Please try again.');
         return false;
       }
       // A pull deleted it while the lock was held: the edit went nowhere, so reporting success
@@ -553,9 +543,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       return true;
     } catch (error) {
       logger.error('Error updating reminder', error);
-      const errorMessage = 'Failed to update reminder. Please try again.';
-      set({ error: errorMessage });
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to update reminder. Please try again.');
       return false;
     }
   },
@@ -605,9 +593,7 @@ export const useReminderStore = create<ReminderStore>((set, get) => ({
       }
     } catch (error) {
       logger.error('Error snoozing reminder', error);
-      const errorMessage = 'Failed to snooze reminder. Please try again.';
-      set({ error: errorMessage });
-      useToastStore.getState().error(errorMessage);
+      useToastStore.getState().error('Failed to snooze reminder. Please try again.');
     }
   },
 

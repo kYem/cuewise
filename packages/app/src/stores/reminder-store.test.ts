@@ -8,6 +8,7 @@ import {
   resetPlatform,
   STORAGE_KEYS,
   type SyncMutationSink,
+  storageFailure,
 } from '@cuewise/shared';
 import * as storage from '@cuewise/storage';
 import { recurringReminderFactory, reminderFactory } from '@cuewise/test-utils/factories';
@@ -335,6 +336,32 @@ describe('categorizeReminders with a paused reminder', () => {
 
     const { upcomingReminders } = useReminderStore.getState();
     expect(upcomingReminders.map((r) => r.id)).toEqual(['active-1', 'paused-2']);
+  });
+});
+
+describe.each([
+  ['is refused', () => setRemindersMock.mockResolvedValue(storageFailure('quota exceeded'))],
+  ['throws', () => setRemindersMock.mockRejectedValue(new Error('Storage error'))],
+])('a save that %s', (_how, failSaves) => {
+  const store = () => useReminderStore.getState();
+
+  beforeEach(() => {
+    vi.spyOn(logger, 'error').mockImplementation(() => {});
+    useReminderStore.setState({ reminders: [reminderFactory.build({ id: 'r1' })] });
+    failSaves();
+  });
+
+  it.each([
+    ['adding', () => store().addReminder('Water plants', new Date(Date.now() + 60_000))],
+    ['editing', () => store().updateReminder('r1', { text: 'Water plants' })],
+    ['ticking', () => store().toggleReminder('r1')],
+    ['deleting', () => store().deleteReminder('r1')],
+    ['snoozing', () => store().snoozeReminder('r1', 5)],
+  ])('while %s says so without marking the list as failed to load', async (_action, save) => {
+    await save();
+
+    expect(toastError).toHaveBeenCalled();
+    expect(store().error).toBeNull();
   });
 });
 
