@@ -79,8 +79,8 @@ jobs:
       - name: Run tests
         run: pnpm --filter @cuewise/browser-extension test
 
-      - name: Build all packages
-        run: pnpm build
+      - name: Build extension zip
+        run: pnpm release:extension
         env:
           # Public Chrome-Extension OAuth client id (ships in the manifest). When
           # set, the build provisions the Google Calendar integration; empty ->
@@ -93,17 +93,6 @@ jobs:
           VITE_GOOGLE_SYNC_CLIENT_ID: ${{ vars.VITE_GOOGLE_SYNC_CLIENT_ID }}
           # Notion's public client id (same value as the Worker's NOTION_CLIENT_ID). Empty ->
           # every Notion surface stays hidden in the release.
-          VITE_NOTION_CLIENT_ID: ${{ vars.VITE_NOTION_CLIENT_ID }}
-          VITE_GMAIL_INBOX: ${{ vars.VITE_GMAIL_INBOX }}
-
-      - name: Build extension zip
-        run: pnpm release:extension
-        env:
-          # release:extension rebuilds the extension (build:store), so these must
-          # be present here too — this is the build that gets zipped.
-          VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ vars.VITE_GOOGLE_OAUTH_CLIENT_ID }}
-          VITE_SYNC_API_BASE_URL: ${{ vars.VITE_SYNC_API_BASE_URL }}
-          VITE_GOOGLE_SYNC_CLIENT_ID: ${{ vars.VITE_GOOGLE_SYNC_CLIENT_ID }}
           VITE_NOTION_CLIENT_ID: ${{ vars.VITE_NOTION_CLIENT_ID }}
           VITE_GMAIL_INBOX: ${{ vars.VITE_GMAIL_INBOX }}
 
