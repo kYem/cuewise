@@ -58,7 +58,7 @@ describe('custom playlists when storage fails', () => {
   });
 
   it('keeps a playlist it could not remove', async () => {
-    await useSoundsStore.getState().addCustomPlaylist(PLAYLIST_URL, 'Focus');
+    expect(await useSoundsStore.getState().addCustomPlaylist(PLAYLIST_URL, 'Focus')).toBe(true);
     const [added] = await getCustomYoutubePlaylists();
     refusePlaylistSaves();
     toast.success.mockClear();

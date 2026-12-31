@@ -133,6 +133,7 @@ describe('restoreSection', () => {
 
   describe('quick links', () => {
     it('fails the restore when the links cannot be saved', async () => {
+      await setQuickLinksRaw([]);
       vi.mocked(chrome.storage.local.set).mockRejectedValueOnce(new Error('QUOTA_BYTES'));
 
       await expect(
