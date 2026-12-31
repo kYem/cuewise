@@ -339,26 +339,29 @@ describe('categorizeReminders with a paused reminder', () => {
   });
 });
 
-describe('a save that fails', () => {
-  const stored = reminderFactory.build({ id: 'r1' });
+describe.each([
+  ['is refused', () => setRemindersMock.mockResolvedValue(storageFailure('quota exceeded'))],
+  ['throws', () => setRemindersMock.mockRejectedValue(new Error('Storage error'))],
+])('a save that %s', (_how, failSaves) => {
+  const store = () => useReminderStore.getState();
 
   beforeEach(() => {
     vi.spyOn(logger, 'error').mockImplementation(() => {});
-    useReminderStore.setState({ reminders: [stored] });
-    setRemindersMock.mockResolvedValue(storageFailure('quota exceeded'));
+    useReminderStore.setState({ reminders: [reminderFactory.build({ id: 'r1' })] });
+    failSaves();
   });
 
   it.each([
-    [
-      'adding',
-      () => useReminderStore.getState().addReminder('Water plants', new Date(Date.now() + 60_000)),
-    ],
-    ['editing', () => useReminderStore.getState().updateReminder('r1', { text: 'Water plants' })],
+    ['adding', () => store().addReminder('Water plants', new Date(Date.now() + 60_000))],
+    ['editing', () => store().updateReminder('r1', { text: 'Water plants' })],
+    ['ticking', () => store().toggleReminder('r1')],
+    ['deleting', () => store().deleteReminder('r1')],
+    ['snoozing', () => store().snoozeReminder('r1', 5)],
   ])('while %s says so without marking the list as failed to load', async (_action, save) => {
     await save();
 
     expect(toastError).toHaveBeenCalled();
-    expect(useReminderStore.getState().error).toBeNull();
+    expect(store().error).toBeNull();
   });
 });
 
